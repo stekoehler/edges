@@ -1,0 +1,44 @@
+:root {
+  --ice: #f2f6f9;
+  --ice-deep: #e1eaf1;
+  --ice-shadow: #dde6ec;
+  --frost: #c4d2dd;
+  --blade: #1a2a33;
+  --ink: #14222b;
+  --edge: #5a6b77;
+  --accent: #3b6fe0;
+  --ember: #e8654f;
+  --jump: #2e6be6;
+  --spin: #178a7e;
+  --step: #6e5ac0;
+  --success: #178a7e;
+  --fail: #e8654f;
+  font-family: 'Segoe UI', system-ui, sans-serif;
+  font-size: 13px;
+  color: var(--ink);
+  background: var(--ice);
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  min-height: 100vh;
+}
+
+.mono {
+  font-family: ui-monospace, 'SF Mono', monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+button {
+  font: inherit;
+  cursor: pointer;
+}
+
+input, select {
+  font: inherit;
+}

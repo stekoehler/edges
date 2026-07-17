@@ -1,0 +1,78 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://edges.app/schema/v1/package.schema.json",
+  "title": "EDGES Program Package",
+  "description": "Portable coach-to-coach interchange bundle (.edges zip). The full n-dimensional program document plus assets; opened by EDGES, not a lossy export.",
+  "type": "object",
+  "required": ["packageVersion", "format", "createdUtc", "program", "assets"],
+  "properties": {
+    "packageVersion": {
+      "type": "string",
+      "const": "1.0"
+    },
+    "format": {
+      "type": "string",
+      "const": "edges"
+    },
+    "createdUtc": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "exportedBy": {
+      "type": "string",
+      "description": "Tool that produced the package, e.g. edges-app/0.1.0 or edges-pack/1.0"
+    },
+    "program": {
+      "type": "object",
+      "required": ["filename", "formatVersion"],
+      "properties": {
+        "filename": {
+          "type": "string",
+          "const": "program.json"
+        },
+        "formatVersion": {
+          "type": "string",
+          "description": "choreo document formatVersion at pack time"
+        },
+        "title": {
+          "type": "string"
+        }
+      }
+    },
+    "ruleset": {
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "profileId": { "type": "string" },
+        "sovTableId": { "type": "string" },
+        "catalogues": {
+          "type": "object",
+          "properties": {
+            "elements": { "type": "string" },
+            "turns": { "type": "string" },
+            "pairs": { "type": "string" }
+          }
+        }
+      }
+    },
+    "assets": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["filename", "role", "sha256"],
+        "properties": {
+          "filename": { "type": "string" },
+          "role": {
+            "type": "string",
+            "enum": ["music", "video", "image", "other"]
+          },
+          "sha256": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          },
+          "mimeType": { "type": "string" }
+        }
+      }
+    }
+  }
+}

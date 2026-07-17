@@ -1,0 +1,714 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://chorecode.org/schema/v0.3/choreo.schema.json",
+  "title": "ChoreoCode Program Document",
+  "description": "A declarative, serializable representation of a single-skating program. The document is authoritative; planners, exporters, renderers and scoring tools are transforms over it (like SVG: the file is the source of truth, tools are interchangeable). v0.2 adds a parallel BODY LAYER (coarse keyframed poses per zone) and first-class THEATRICAL events, without changing the shape of a blade event.",
+  "type": "object",
+  "required": [
+    "formatVersion",
+    "discipline",
+    "rink",
+    "music",
+    "events"
+  ],
+  "properties": {
+    "formatVersion": {
+      "type": "string",
+      "const": "0.3",
+      "description": "Superset of v0.2: singles docs unchanged. Adds optional partnering layer + roster for pairs/dance. Absence of partnering == singles == identical behavior."
+    },
+    "meta": {
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string"
+        },
+        "skater": {
+          "type": "string"
+        },
+        "choreographer": {
+          "type": "string"
+        },
+        "authoredBy": {
+          "type": "string"
+        },
+        "createdUtc": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "notes": {
+          "type": "string"
+        }
+      }
+    },
+    "discipline": {
+      "type": "string",
+      "enum": [
+        "singles",
+        "pairs",
+        "ice_dance"
+      ],
+      "description": "Discipline. pairs/dance use the OPTIONAL partnering layer; the event shape is unchanged for singles."
+    },
+    "segment": {
+      "type": "string",
+      "enum": [
+        "short",
+        "free",
+        "show"
+      ],
+      "default": "short",
+      "description": "'show' makes exhibition/theatrical programs (no ISU ruleset) first-class."
+    },
+    "ruleset": {
+      "type": "object",
+      "description": "Compliance/scoring ruleset, referenced by id and loaded as DATA not code. Optional: a show program may carry none.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "examples": [
+            "isu.singles.2025-26.junior.ladies.sp"
+          ]
+        },
+        "sovTableId": {
+          "type": "string",
+          "examples": [
+            "isu.comm2701.sov.2025-26"
+          ]
+        }
+      }
+    },
+    "vocabularies": {
+      "type": "object",
+      "description": "Referenced-by-id content packs so coarse named values are DATA (extensible, translatable, e.g. a German pose-label pack), exactly like rulesets. Deepening a vocabulary never changes model shape.",
+      "properties": {
+        "poseVocabId": {
+          "type": "string",
+          "examples": [
+            "chorecode.pose.core.v1"
+          ]
+        },
+        "beatVocabId": {
+          "type": "string",
+          "examples": [
+            "chorecode.theatrical.core.v1"
+          ]
+        }
+      }
+    },
+    "rink": {
+      "type": "object",
+      "description": "Coordinate frame. Chosen ONCE, never changed once data exists.",
+      "required": [
+        "standard",
+        "units",
+        "origin",
+        "axes"
+      ],
+      "properties": {
+        "standard": {
+          "type": "string",
+          "enum": [
+            "iso_60x30",
+            "nhl_60x26"
+          ],
+          "default": "iso_60x30"
+        },
+        "units": {
+          "type": "string",
+          "const": "meters"
+        },
+        "origin": {
+          "type": "string",
+          "const": "center"
+        },
+        "axes": {
+          "type": "string",
+          "const": "x_long_y_short_z_up"
+        }
+      }
+    },
+    "music": {
+      "type": "object",
+      "description": "Two time layers: seconds (audio truth) and beats (interpretive truth) with an explicit map. EVERY layer — blade events, body keyframes, theatrical beats, annotations — anchors to this one timeline.",
+      "required": [
+        "durationSec"
+      ],
+      "properties": {
+        "audioRef": {
+          "type": "string"
+        },
+        "durationSec": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "beatMap": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "atSec",
+              "bpm"
+            ],
+            "properties": {
+              "atSec": {
+                "type": "number",
+                "minimum": 0
+              },
+              "bpm": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "beatsPerBar": {
+                "type": "integer",
+                "default": 4
+              }
+            }
+          }
+        },
+        "phrases": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "id",
+              "startSec"
+            ],
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "label": {
+                "type": "string"
+              },
+              "startSec": {
+                "type": "number",
+                "minimum": 0
+              }
+            }
+          }
+        }
+      }
+    },
+    "events": {
+      "type": "array",
+      "description": "Blade/action spine. Every skated OR staged thing is the same timed shape. 'element' scores; 'transition'/'step' connect; 'choreo' is expressive skating; 'pose' is a held position; 'theatrical' is a non-skated beat.",
+      "items": {
+        "$ref": "#/$defs/event"
+      }
+    },
+    "body": {
+      "type": "object",
+      "description": "EXPANDABILITY LAYER. Head/torso/arms/free-leg as PARALLEL channels of keyframed coarse poses, anchored to the shared timeline but owned by no event. This is why 'a held edge where the blade does nothing and the body does everything' has a clean home. Coarse tokens now; the SAME structure holds structured positions or joint-level mocap later by enriching the value — shape does not move.",
+      "properties": {
+        "channels": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/bodyChannel"
+          }
+        }
+      }
+    },
+    "annotations": {
+      "type": "array",
+      "description": "Coach-to-coach nuance layer, anchored in space/time/event/zone.",
+      "items": {
+        "$ref": "#/$defs/annotation"
+      }
+    },
+    "roster": {
+      "type": "object",
+      "description": "Present for multi-skater disciplines. Names the skaters that partnering blocks reference by id. Absent for singles.",
+      "properties": {
+        "skaters": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "id"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "description": "Stable id referenced by partnering.skaters keys (e.g. 'A','B')."
+              },
+              "defaultRole": {
+                "type": "string"
+              },
+              "label": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "point": {
+      "type": "object",
+      "required": [
+        "x",
+        "y"
+      ],
+      "properties": {
+        "x": {
+          "type": "number",
+          "minimum": -30,
+          "maximum": 30
+        },
+        "y": {
+          "type": "number",
+          "minimum": -15,
+          "maximum": 15
+        }
+      }
+    },
+    "pathCurve": {
+      "type": "object",
+      "required": ["kind", "segments"],
+      "properties": {
+        "kind": { "type": "string", "const": "bezier" },
+        "segments": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["p0", "p1", "p2", "p3"],
+            "properties": {
+              "p0": { "$ref": "#/$defs/point" },
+              "p1": { "$ref": "#/$defs/point" },
+              "p2": { "$ref": "#/$defs/point" },
+              "p3": { "$ref": "#/$defs/point" }
+            }
+          }
+        }
+      }
+    },
+    "skaterState": {
+      "type": "object",
+      "description": "Blade condition at an event boundary. Entry/exit continuity lets a program 'compile'.",
+      "properties": {
+        "pos": {
+          "$ref": "#/$defs/point"
+        },
+        "foot": {
+          "type": "string",
+          "enum": [
+            "L",
+            "R",
+            "both",
+            "air",
+            "none"
+          ]
+        },
+        "edge": {
+          "type": "string",
+          "enum": [
+            "FO",
+            "FI",
+            "BO",
+            "BI",
+            "flat",
+            "none"
+          ]
+        },
+        "facing": {
+          "type": "number"
+        }
+      }
+    },
+    "event": {
+      "type": "object",
+      "required": [
+        "id",
+        "kind",
+        "time"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "element",
+            "transition",
+            "step",
+            "choreo",
+            "pose",
+            "theatrical"
+          ],
+          "description": "'theatrical' is first-class: real beat with time and intent but NO required edge and NO score. Not forced to masquerade as a skating element."
+        },
+        "time": {
+          "type": "object",
+          "required": [
+            "startSec"
+          ],
+          "properties": {
+            "startSec": {
+              "type": "number",
+              "minimum": 0
+            },
+            "durationSec": {
+              "type": "number",
+              "minimum": 0
+            },
+            "beat": {
+              "type": "number"
+            },
+            "phraseId": {
+              "type": "string"
+            }
+          }
+        },
+        "entry": {
+          "$ref": "#/$defs/skaterState"
+        },
+        "exit": {
+          "$ref": "#/$defs/skaterState"
+        },
+        "path": {
+          "type": "array",
+          "description": "Blade tracing as polyline (legacy/placeholder). Prefer pathCurve for planner-authored edges.",
+          "items": {
+            "$ref": "#/$defs/point"
+          }
+        },
+        "pathCurve": {
+          "$ref": "#/$defs/pathCurve",
+          "description": "v0.4+: cubic Bézier blade tracing. Coexists with path; renderers prefer pathCurve when present."
+        },
+        "element": {
+          "$ref": "#/$defs/elementSpec",
+          "description": "Present iff kind == 'element'."
+        },
+        "beat": {
+          "$ref": "#/$defs/theatricalSpec",
+          "description": "Present iff kind == 'theatrical'."
+        },
+        "label": {
+          "type": "string"
+        },
+        "partnering": {
+          "$ref": "#/$defs/partnering",
+          "description": "OPTIONAL. Present only for pair/dance elements. Its absence means a single-skater event — identical to v0.2. This one optional field is the entire multi-skater extension."
+        }
+      }
+    },
+    "elementSpec": {
+      "type": "object",
+      "required": [
+        "code"
+      ],
+      "properties": {
+        "code": {
+          "type": "string",
+          "examples": [
+            "2A",
+            "3Lz+3T",
+            "FSSp4",
+            "StSq3",
+            "ChSq1"
+          ]
+        },
+        "type": {
+          "type": "string",
+          "enum": [
+            "jump",
+            "jump_combo",
+            "jump_sequence",
+            "spin",
+            "step_sequence",
+            "choreo_sequence",
+            "pair_lift",
+            "pair_twist",
+            "throw_jump",
+            "death_spiral",
+            "pair_spin"
+          ]
+        },
+        "callSigns": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "<",
+              "<<",
+              "q",
+              "e",
+              "!",
+              "V",
+              "+REP",
+              "*"
+            ]
+          }
+        },
+        "plannedBaseValue": {
+          "type": "number"
+        },
+        "pairElement": {
+          "type": "boolean",
+          "description": "True for elements scored as a pair unit (lift, twist, throw, death spiral, pair spin) or side-by-side unison elements."
+        }
+      }
+    },
+    "theatricalSpec": {
+      "type": "object",
+      "description": "Non-skated beat. No edge, no score. Intent is the payload that must survive coach-to-coach transmission.",
+      "required": [
+        "intent"
+      ],
+      "properties": {
+        "intent": {
+          "type": "string",
+          "examples": [
+            "pause.suspend",
+            "gesture.reach_to_audience",
+            "character.collapse"
+          ]
+        },
+        "focus": {
+          "type": "string",
+          "examples": [
+            "audience",
+            "inward",
+            "upward",
+            "downstage",
+            "partner"
+          ]
+        },
+        "propRef": {
+          "type": "string",
+          "description": "Optional prop/staging asset ref. Prop is an attachment hung on a beat; staging modeling deferred as content."
+        }
+      }
+    },
+    "bodyChannel": {
+      "type": "object",
+      "description": "One zone's timeline of coarse poses. Zones are independent so head can do one thing while arms do another — the case a flat single-position model cannot express.",
+      "required": [
+        "zone",
+        "keyframes"
+      ],
+      "properties": {
+        "zone": {
+          "type": "string",
+          "enum": [
+            "head",
+            "torso",
+            "arms",
+            "free_leg"
+          ],
+          "description": "Coarse zone set. More zones (hands, gaze, shoulders) added by extending this enum — additive, not structural."
+        },
+        "keyframes": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/bodyKeyframe"
+          }
+        }
+      }
+    },
+    "bodyKeyframe": {
+      "type": "object",
+      "description": "Coarse named pose for one zone at one moment on the shared timeline. 'pose' is a token today; the SAME field later holds a structured position or joint set — enrichment, not reshape.",
+      "required": [
+        "atSec",
+        "pose"
+      ],
+      "properties": {
+        "atSec": {
+          "type": "number",
+          "minimum": 0
+        },
+        "beat": {
+          "type": "number"
+        },
+        "pose": {
+          "type": "string",
+          "examples": [
+            "reach_high",
+            "turned_away",
+            "cambre_deep",
+            "wrapped_in",
+            "extended_back"
+          ]
+        },
+        "quality": {
+          "type": "string",
+          "examples": [
+            "sharp",
+            "sustained",
+            "melting",
+            "suspended"
+          ]
+        },
+        "eventId": {
+          "type": "string",
+          "description": "Optional soft link to a co-occurring blade event, for editing convenience only. Channel is NOT owned by the event — that independence is the point."
+        },
+        "skaterId": {
+          "type": "string",
+          "description": "OPTIONAL. Which skater this pose belongs to (pairs). Absent = the sole skater (singles)."
+        }
+      }
+    },
+    "annotation": {
+      "type": "object",
+      "required": [
+        "id",
+        "anchor",
+        "body"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "role": {
+          "type": "string",
+          "enum": [
+            "intent",
+            "timing",
+            "carriage",
+            "quality",
+            "warning",
+            "coach_cue",
+            "correction"
+          ]
+        },
+        "anchor": {
+          "type": "object",
+          "properties": {
+            "eventId": {
+              "type": "string"
+            },
+            "channelZone": {
+              "type": "string",
+              "enum": [
+                "head",
+                "torso",
+                "arms",
+                "free_leg"
+              ],
+              "description": "Annotation can target a BODY ZONE, not just a blade event."
+            },
+            "pos": {
+              "$ref": "#/$defs/point"
+            },
+            "atSec": {
+              "type": "number",
+              "minimum": 0
+            },
+            "phraseId": {
+              "type": "string"
+            },
+            "skaterId": {
+              "type": "string",
+              "description": "OPTIONAL. Target a specific skater in a pair."
+            }
+          }
+        },
+        "body": {
+          "type": "string"
+        },
+        "mediaRef": {
+          "type": "string"
+        }
+      }
+    },
+    "partnering": {
+      "type": "object",
+      "description": "Describes a moment involving more than one skater: per-skater sub-states keyed by role, plus the RELATIONSHIP between them (the thing that has no home in a single-skater model).",
+      "required": [
+        "relation",
+        "skaters"
+      ],
+      "properties": {
+        "relation": {
+          "type": "string",
+          "enum": [
+            "side_by_side",
+            "lift",
+            "twist",
+            "throw",
+            "death_spiral",
+            "pair_spin",
+            "hold",
+            "dance_element"
+          ],
+          "description": "What kind of togetherness. side_by_side = independent tracings scored for unison; the rest are linked."
+        },
+        "unisonScored": {
+          "type": "boolean",
+          "description": "For side_by_side: match/unison between skaters is judged."
+        },
+        "group": {
+          "type": "string",
+          "description": "Lift group (1-5 / 5S,5T,5B,5A,5R) where relevant."
+        },
+        "skaters": {
+          "type": "object",
+          "description": "Keyed by skater id (matching roster). Each value is that skater's state/path for THIS event — the per-skater analogue of the singles entry/exit/path.",
+          "additionalProperties": {
+            "type": "object",
+            "properties": {
+              "role": {
+                "type": "string",
+                "examples": [
+                  "base",
+                  "flyer",
+                  "pivot",
+                  "partner",
+                  "thrower",
+                  "lander"
+                ]
+              },
+              "entry": {
+                "$ref": "#/$defs/skaterState"
+              },
+              "exit": {
+                "$ref": "#/$defs/skaterState"
+              },
+              "path": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/point"
+                }
+              },
+              "airborne": {
+                "type": "boolean"
+              },
+              "revolutions": {
+                "type": "number"
+              }
+            }
+          }
+        },
+        "path": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/point"
+          },
+          "description": "Optional single travelling tracing for the pair as a unit (e.g. a lift crossing the ice)."
+        },
+        "geometry": {
+          "type": "object",
+          "description": "Relationship geometry that isn't a per-skater point (e.g. death-spiral pivot + radius).",
+          "properties": {
+            "pivotPos": {
+              "$ref": "#/$defs/point"
+            },
+            "radius": {
+              "type": "number"
+            }
+          }
+        },
+        "link": {
+          "type": "string",
+          "description": "Human description of the physical relationship/handoff."
+        }
+      }
+    }
+  }
+}

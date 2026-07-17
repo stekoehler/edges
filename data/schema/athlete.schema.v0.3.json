@@ -1,0 +1,85 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://chorecode.org/schema/v0.3/athlete.schema.json",
+  "title": "ChoreoCode Athlete Profile",
+  "description": "A skater's element roster with per-element performance estimates feeding the optimizer. Designed so THREE input tiers (manual / single-scoresheet / auto-import) produce the SAME shape; each estimate carries its source and confidence so the optimizer reads them identically and only the trust level differs.",
+  "type": "object",
+  "required": ["athleteId", "discipline", "roster"],
+  "properties": {
+    "athleteId": { "type": "string" },
+    "label": { "type": "string" },
+    "discipline": { "type": "string", "enum": ["singles", "pairs", "ice_dance"] },
+    "pcsBaseline": {
+      "type": "object",
+      "description": "The skater's established PCS floor — near-fixed, sets the optimizer's RISK BUDGET (high PCS => afford safe jumps; low PCS => must take technical risk). Same tiered-source model as elements.",
+      "properties": {
+        "skatingSkills": { "$ref": "#/$defs/estimate" },
+        "composition":   { "$ref": "#/$defs/estimate" },
+        "presentation":  { "$ref": "#/$defs/estimate" },
+        "segmentFactor": { "type": "number", "description": "SP/FS component multiplier, from ruleset." }
+      }
+    },
+    "roster": {
+      "type": "object",
+      "description": "Landable elements grouped by family. Each element carries its outcome distribution + expected GOE.",
+      "properties": {
+        "jumps": { "type": "array", "items": { "$ref": "#/$defs/rosterElement" } },
+        "spins": { "type": "array", "items": { "$ref": "#/$defs/rosterElement" } },
+        "steps": { "type": "array", "items": { "$ref": "#/$defs/rosterElement" } }
+      }
+    },
+    "provenance": {
+      "type": "object",
+      "description": "Where this profile's data came from and consent posture. GATING for anything beyond a coach's own skater.",
+      "properties": {
+        "primarySource": { "type": "string", "examples": ["coach-manual","protocol:DM2026","deu-s.de"] },
+        "consentScope": { "type": "string", "enum": ["own-athlete","athlete-consented","public-analysis-only"],
+          "description": "Safe default own-athlete. Broader scopes (esp. minors) need explicit permission." },
+        "lastUpdated": { "type": "string", "format": "date-time" }
+      }
+    }
+  },
+  "$defs": {
+    "estimate": {
+      "type": "object",
+      "description": "A single numeric estimate that ALWAYS carries where it came from and how much to trust it. This wrapper is what lets manual / one-sheet / auto-import be swapped without changing the optimizer.",
+      "required": ["value", "source", "confidence"],
+      "properties": {
+        "value": { "type": "number" },
+        "source": { "type": "string",
+          "description": "e.g. 'coach', 'protocol:DM2026', 'deu-s'.",
+          "examples": ["coach","protocol:DM2026","deu-s"] },
+        "confidence": { "type": "string",
+          "enum": ["assumption","single-sample","multi-sample","multi-sample-stale"],
+          "description": "assumption=coach guess; single-sample=one scoresheet; multi-sample=aggregated AND recent; multi-sample-stale=aggregated but old relative to a developing athlete (high n but LOW trust). For young/developing skaters, n alone must NOT drive confidence — combine with recency + developmental stage." },
+        "n": { "type": "integer", "description": "Sample size. NOTE: high n does not imply high trust for a rapidly developing athlete — see recencyWeighted / trajectory." },
+        "recencyWeighted": { "type": "boolean", "description": "True if recency-weighted aggregation (recent comps weighted more; curve steeper for younger athletes) rather than flat averaging." },
+        "trajectory": { "type": "string", "enum": ["rising","stable","declining","insufficient-data"],
+          "description": "Direction of change across recent comps. For developing athletes 'rising' means the flat average UNDERSTATES current ability — surface as a range/trend, never a false-precision point." },
+        "asOf": { "type": "string", "description": "Date/competition the estimate reflects." }
+      }
+    },
+    "rosterElement": {
+      "type": "object",
+      "required": ["code", "outcomeDistribution"],
+      "properties": {
+        "code": { "type": "string", "examples": ["3Lz","3Lz+3T","FSSp4","StSq3"] },
+        "outcomeDistribution": {
+          "type": "object",
+          "description": "Probabilities over ISU call outcomes — misses degrade softly, they are NOT zero. Values via the catalogue's derived variants (clean/q full base, < ~80%, << one-lower-rotation, fall = degraded base - deduction). Each probability is an estimate wrapper.",
+          "properties": {
+            "clean":     { "$ref": "#/$defs/estimate" },
+            "quarter":   { "$ref": "#/$defs/estimate" },
+            "under":     { "$ref": "#/$defs/estimate" },
+            "downgrade": { "$ref": "#/$defs/estimate" },
+            "fall":      { "$ref": "#/$defs/estimate" }
+          }
+        },
+        "expectedGOE": { "$ref": "#/$defs/estimate",
+          "description": "Expected GOE for this element for THIS skater. Manual: coach guess. Parsed: from real judge marks. A clean bold jump earns +GOE; a marginal one bleeds it." },
+        "manualOverride": { "type": "boolean",
+          "description": "True if a coach hand-set/adjusted these values over an imported estimate. Manual always wins and is preserved across re-imports." }
+      }
+    }
+  }
+}

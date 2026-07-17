@@ -1,0 +1,129 @@
+export interface Point {
+  x: number
+  y: number
+}
+
+export interface CubicSegment {
+  p0: Point
+  p1: Point
+  p2: Point
+  p3: Point
+}
+
+export interface PathCurve {
+  kind: 'bezier'
+  segments: CubicSegment[]
+}
+
+export interface SkaterState {
+  pos: Point
+  foot?: string
+  edge?: string
+  facing?: number
+}
+
+export interface ElementSpec {
+  code: string
+  type?: string
+  callSigns?: string[]
+  plannedBaseValue?: number
+}
+
+export interface ProgramEvent {
+  id: string
+  kind: 'element' | 'transition' | 'step' | 'choreo' | 'pose' | 'theatrical'
+  label?: string
+  time: {
+    startSec: number
+    durationSec?: number
+    beat?: number
+    phraseId?: string
+  }
+  entry?: SkaterState
+  exit?: SkaterState
+  path?: Point[]
+  pathCurve?: PathCurve
+  element?: ElementSpec
+  beat?: { intent?: string; focus?: string }
+}
+
+export interface Annotation {
+  id: string
+  role: string
+  text: string
+  atSec?: number
+  eventId?: string
+  pos?: Point
+}
+
+export interface ProgramDocument {
+  formatVersion: string
+  meta?: {
+    title?: string
+    skater?: string
+    choreographer?: string
+  }
+  discipline: string
+  segment?: string
+  ruleset?: {
+    id?: string
+    sovTableId?: string
+  }
+  rink: {
+    standard: string
+    units: string
+    origin: string
+  }
+  music: {
+    audioRef?: string
+    durationSec: number
+    beatMap?: unknown[]
+    phrases?: { id: string; label: string; startSec: number }[]
+  }
+  events: ProgramEvent[]
+  annotations?: Annotation[]
+  body?: unknown
+}
+
+export interface PackageManifest {
+  packageVersion: string
+  format: string
+  createdUtc: string
+  exportedBy?: string
+  program: {
+    filename: string
+    formatVersion: string
+    title?: string
+  }
+  ruleset?: {
+    id?: string
+    profileId?: string
+    catalogues?: Record<string, string>
+  }
+  assets: {
+    filename: string
+    role: string
+    sha256: string
+    mimeType?: string
+  }[]
+}
+
+export interface LoadedPackage {
+  manifest: PackageManifest
+  program: ProgramDocument
+  audioBlob: Blob | null
+}
+
+export type FindingStatus = 'PASS' | 'FAIL' | 'WARN'
+
+export interface Finding {
+  status: FindingStatus
+  message: string
+}
+
+export interface ScoredElement {
+  id: string
+  code: string
+  cached: number
+  engine: number
+}

@@ -1,0 +1,38 @@
+{
+  "$schema": "https://chorecode.org/schema/v0.2/requirements.schema.json",
+  "profileId": "isu.singles.2025-26.junior.ladies.sp",
+  "source": "ISU Technical Panel Handbook Single Skating 2025-26; ISU Comm 2701",
+  "discipline": "singles",
+  "segment": "short",
+  "category": "junior",
+  "gender": "ladies",
+  "durationSec": { "target": 150, "toleranceSec": 10 },
+  "jumps": {
+    "passes": 3,
+    "requiredAxel": { "code": "2A", "note": "Junior Women SP requires exactly a double Axel; single Axel = no value." },
+    "soloNonAxel": { "min": 1, "note": "One solo non-Axel jump, triple or (permitted) double." },
+    "combination": {
+      "count": 1,
+      "note": "One jump combination. Junior Women: two double jumps also permitted.",
+      "allowTwoDoubles": true
+    },
+    "boxes": 3,
+    "boxBlockingRule": "A jump not satisfying requirements has no value but still blocks an empty jumping box."
+  },
+  "spins": {
+    "count": 3,
+    "distinctAbbrev": true,
+    "requirements": [
+      { "id": "flying", "must": "flying spin", "note": "One flying spin required." },
+      { "id": "changefoot_combo", "must": "spin combination with change of foot", "note": "One combination spin with change of foot." },
+      { "id": "single_pos", "must": "spin in one position (layback/camel/sit) ", "note": "One spin in one position; change of foot per season rules." }
+    ]
+  },
+  "sequences": {
+    "stepSequence": { "count": 1, "note": "One step sequence fully utilizing the ice surface." }
+  },
+  "notPermitted": {
+    "choreoSequence": true,
+    "note": "Choreographic sequence is a FREE SKATE element, not part of the SP."
+  }
+}

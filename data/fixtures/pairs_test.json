@@ -1,0 +1,82 @@
+{
+  "formatVersion": "0.3",
+  "meta": { "title": "Pairs stress-test fragment", "notes": "Proves the partnering layer expresses lift/twist/throw/side-by-side/death-spiral without breaking singles." },
+  "discipline": "pairs",
+  "segment": "short",
+  "rink": { "standard": "iso_60x30", "units": "meters", "origin": "center", "axes": "x_long_y_short_z_up" },
+  "music": { "durationSec": 165 },
+  "roster": {
+    "skaters": [
+      { "id": "A", "defaultRole": "base", "label": "Partner A" },
+      { "id": "B", "defaultRole": "flyer", "label": "Partner B" }
+    ]
+  },
+  "events": [
+    {
+      "id": "sbs1", "kind": "element", "time": { "startSec": 20, "durationSec": 1.6 },
+      "label": "Side-by-side solo triple toe (unison)",
+      "element": { "code": "3T", "type": "jump", "pairElement": true },
+      "partnering": {
+        "relation": "side_by_side",
+        "unisonScored": true,
+        "skaters": {
+          "A": { "entry": {"pos":{"x":-6,"y":4},"foot":"R","edge":"BO","facing":200},
+                 "exit":  {"pos":{"x":-2,"y":4},"foot":"R","edge":"BO","facing":200},
+                 "path": [{"x":-8,"y":4},{"x":-5,"y":4},{"x":-2,"y":4}] },
+          "B": { "entry": {"pos":{"x":-6,"y":-4},"foot":"R","edge":"BO","facing":200},
+                 "exit":  {"pos":{"x":-2,"y":-4},"foot":"R","edge":"BO","facing":200},
+                 "path": [{"x":-8,"y":-4},{"x":-5,"y":-4},{"x":-2,"y":-4}] }
+        }
+      }
+    },
+    {
+      "id": "tw1", "kind": "element", "time": { "startSec": 40, "durationSec": 3 },
+      "label": "Triple twist",
+      "element": { "code": "3Tw2", "type": "pair_twist", "pairElement": true },
+      "partnering": {
+        "relation": "twist",
+        "skaters": {
+          "A": { "role": "base",  "entry": {"pos":{"x":0,"y":0},"foot":"both","edge":"flat","facing":90} },
+          "B": { "role": "flyer", "entry": {"pos":{"x":0,"y":0.4},"foot":"both","edge":"none","facing":90},
+                 "airborne": true, "revolutions": 3 }
+        },
+        "link": "B launched from A's hold, 3 air revolutions, caught and set down"
+      }
+    },
+    {
+      "id": "li1", "kind": "element", "time": { "startSec": 62, "durationSec": 7 },
+      "label": "Group 3 lasso lift, level 4",
+      "element": { "code": "3Li4", "type": "pair_lift", "pairElement": true },
+      "partnering": {
+        "relation": "lift",
+        "group": "3",
+        "skaters": {
+          "A": { "role": "base",  "entry": {"pos":{"x":10,"y":0},"foot":"L","edge":"FO","facing":0} },
+          "B": { "role": "flyer", "entry": {"pos":{"x":10,"y":0},"facing":0, "airborne": true } }
+        },
+        "path": [{"x":10,"y":0},{"x":18,"y":3},{"x":24,"y":0}],
+        "link": "single travelling tracing for the pair while B is overhead"
+      }
+    },
+    {
+      "id": "ds1", "kind": "element", "time": { "startSec": 90, "durationSec": 6 },
+      "label": "Back inside death spiral, level 4",
+      "element": { "code": "3FoxSp4", "type": "death_spiral", "pairElement": true },
+      "partnering": {
+        "relation": "death_spiral",
+        "skaters": {
+          "A": { "role": "pivot",   "entry": {"pos":{"x":-14,"y":-6},"foot":"L","edge":"FI","facing":270} },
+          "B": { "role": "partner", "entry": {"pos":{"x":-12,"y":-6},"foot":"R","edge":"BI","facing":90} }
+        },
+        "geometry": { "pivotPos": {"x":-14,"y":-6}, "radius": 2.0 },
+        "link": "A anchors pivot; B circles low on back inside edge at radius"
+      }
+    },
+    {
+      "id": "solo_A", "kind": "element", "time": { "startSec": 110, "durationSec": 1.5 },
+      "label": "A does a singles-style solo spin (NO partnering block — proves singles events coexist)",
+      "entry": {"pos":{"x":0,"y":0},"foot":"R","edge":"BI","facing":270},
+      "element": { "code": "CCoSp4", "type": "spin" }
+    }
+  ]
+}

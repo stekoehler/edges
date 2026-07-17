@@ -1,0 +1,167 @@
+"""EDGES program package (.edges) — pack, unpack, validate."""
+
+from __future__ import annotations
+
+import hashlib
+import io
+import json
+import wave
+import zipfile
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Any
+
+PACKAGE_VERSION = "1.0"
+PROGRAM_FILENAME = "program.json"
+MANIFEST_FILENAME = "manifest.json"
+MUSIC_ASSET_PATH = "assets/audio.wav"
+EXPORTED_BY = "edges-pack/1.0"
+
+
+def sha256_bytes(data: bytes) -> str:
+    return hashlib.sha256(data).hexdigest()
+
+
+def sha256_ref(digest: str) -> str:
+    return f"sha256:{digest}"
+
+
+def make_silent_wav(duration_sec: float = 1.0, sample_rate: int = 22050) -> bytes:
+    """Minimal silent WAV for packages without a real music file."""
+    n_frames = int(duration_sec * sample_rate)
+    buf = io.BytesIO()
+    with wave.open(buf, "wb") as wf:
+        wf.setnchannels(1)
+        wf.setsampwidth(2)
+        wf.setframerate(sample_rate)
+        wf.writeframes(b"\x00\x00" * n_frames)
+    return buf.getvalue()
+
+
+def infer_ruleset_meta(program: dict[str, Any]) -> dict[str, Any]:
+    ruleset = program.get("ruleset") or {}
+    rid = ruleset.get("id", "")
+    catalogues: dict[str, str] = {
+        "elements": "catalogue.elements.2025-26.json",
+        "turns": "catalogue.turns-steps.2025-26.json",
+    }
+    if program.get("discipline") == "pairs":
+        catalogues["pairs"] = "catalogue.pairs.2025-26.json"
+    profile_id = rid
+    return {
+        "id": rid,
+        "profileId": profile_id,
+        "sovTableId": ruleset.get("sovTableId"),
+        "catalogues": catalogues,
+    }
+
+
+def build_manifest(
+    program: dict[str, Any],
+    audio_sha256: str,
+    *,
+    exported_by: str = EXPORTED_BY,
+) -> dict[str, Any]:
+    meta = program.get("meta") or {}
+    return {
+        "packageVersion": PACKAGE_VERSION,
+        "format": "edges",
+        "createdUtc": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "exportedBy": exported_by,
+        "program": {
+            "filename": PROGRAM_FILENAME,
+            "formatVersion": program.get("formatVersion", "0.2"),
+            "title": meta.get("title"),
+        },
+        "ruleset": infer_ruleset_meta(program),
+        "assets": [
+            {
+                "filename": MUSIC_ASSET_PATH,
+                "role": "music",
+                "sha256": audio_sha256,
+                "mimeType": "audio/wav",
+            }
+        ],
+    }
+
+
+def pack_program(
+    program: dict[str, Any],
+    audio_bytes: bytes | None = None,
+    *,
+    exported_by: str = EXPORTED_BY,
+) -> bytes:
+    """Return .edges zip bytes. Updates program.music.audioRef to match bundled audio."""
+    if audio_bytes is None:
+        audio_bytes = make_silent_wav(2.0)
+
+    digest = sha256_bytes(audio_bytes)
+    program_out = json.loads(json.dumps(program))
+    music = dict(program_out.get("music") or {})
+    music["audioRef"] = sha256_ref(digest)
+    program_out["music"] = music
+
+    manifest = build_manifest(program_out, digest, exported_by=exported_by)
+    program_json = json.dumps(program_out, indent=2, ensure_ascii=False).encode("utf-8")
+
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w", compression=zipfile.ZIP_DEFLATED) as zf:
+        zf.writestr(MANIFEST_FILENAME, json.dumps(manifest, indent=2))
+        zf.writestr(PROGRAM_FILENAME, program_json)
+        zf.writestr(MUSIC_ASSET_PATH, audio_bytes)
+    return buf.getvalue()
+
+
+def unpack_package(data: bytes) -> dict[str, Any]:
+    """Unpack .edges zip; verify hashes; return manifest, program, assets."""
+    with zipfile.ZipFile(io.BytesIO(data), "r") as zf:
+        names = set(zf.namelist())
+        if MANIFEST_FILENAME not in names:
+            raise ValueError(f"missing {MANIFEST_FILENAME}")
+        if PROGRAM_FILENAME not in names:
+            raise ValueError(f"missing {PROGRAM_FILENAME}")
+
+        manifest = json.loads(zf.read(MANIFEST_FILENAME))
+        program = json.loads(zf.read(PROGRAM_FILENAME))
+        assets: dict[str, bytes] = {}
+        for asset in manifest.get("assets", []):
+            fn = asset["filename"]
+            if fn not in names:
+                raise ValueError(f"manifest asset missing from zip: {fn}")
+            raw = zf.read(fn)
+            expected = asset["sha256"]
+            actual = sha256_bytes(raw)
+            if actual != expected:
+                raise ValueError(f"hash mismatch for {fn}: expected {expected}, got {actual}")
+            assets[fn] = raw
+
+        audio_ref = (program.get("music") or {}).get("audioRef", "")
+        if audio_ref.startswith("sha256:"):
+            expected_ref = audio_ref.split(":", 1)[1]
+            music_asset = assets.get(MUSIC_ASSET_PATH)
+            if music_asset and sha256_bytes(music_asset) != expected_ref:
+                raise ValueError("program.music.audioRef does not match bundled audio")
+
+        return {"manifest": manifest, "program": program, "assets": assets}
+
+
+def validate_package(data: bytes) -> list[str]:
+    """Return list of errors; empty means valid."""
+    errors: list[str] = []
+    try:
+        result = unpack_package(data)
+    except (zipfile.BadZipFile, ValueError, json.JSONDecodeError) as exc:
+        return [str(exc)]
+
+    manifest = result["manifest"]
+    if manifest.get("packageVersion") != PACKAGE_VERSION:
+        errors.append(f"unsupported packageVersion: {manifest.get('packageVersion')}")
+    if manifest.get("format") != "edges":
+        errors.append(f"unsupported format: {manifest.get('format')}")
+
+    program = result["program"]
+    for key in ("formatVersion", "discipline", "rink", "music", "events"):
+        if key not in program:
+            errors.append(f"program missing required key: {key}")
+
+    return errors

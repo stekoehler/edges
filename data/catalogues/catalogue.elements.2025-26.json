@@ -1,0 +1,496 @@
+{
+  "$schema": "https://chorecode.org/schema/v0.2/catalogue.schema.json",
+  "catalogueVersion": "0.2",
+  "source": {
+    "sovEdition": "isu.2707.2025-26",
+    "communication": "ISU Communication No. 2707",
+    "validAsOf": "2025-07-01",
+    "replaces": "ISU Communication No. 2656",
+    "discipline": "singles_pairs",
+    "note": "Base values are the clean (no error sign) values. Error-sign variants and combination totals are derived by the engine per ISU rules."
+  },
+  "jumps": [
+    {
+      "code": "1T",
+      "name": "Single Toe Loop",
+      "baseValue": 0.4,
+      "revolutions": 1,
+      "takeoff": "toe",
+      "edgeError": false
+    },
+    {
+      "code": "1S",
+      "name": "Single Salchow",
+      "baseValue": 0.4,
+      "revolutions": 1,
+      "takeoff": "edge",
+      "edgeError": false
+    },
+    {
+      "code": "1Lo",
+      "name": "Single Loop",
+      "baseValue": 0.5,
+      "revolutions": 1,
+      "takeoff": "edge",
+      "edgeError": false
+    },
+    {
+      "code": "1Eu",
+      "name": "Single Euler",
+      "baseValue": 0.5,
+      "revolutions": 1,
+      "takeoff": "edge",
+      "edgeError": false
+    },
+    {
+      "code": "1F",
+      "name": "Single Flip",
+      "baseValue": 0.5,
+      "revolutions": 1,
+      "takeoff": "toe",
+      "edgeError": true
+    },
+    {
+      "code": "1Lz",
+      "name": "Single Lutz",
+      "baseValue": 0.6,
+      "revolutions": 1,
+      "takeoff": "toe",
+      "edgeError": true
+    },
+    {
+      "code": "1A",
+      "name": "Single Axel",
+      "baseValue": 1.1,
+      "revolutions": 1,
+      "takeoff": "edge_axel",
+      "edgeError": false
+    },
+    {
+      "code": "2T",
+      "name": "Double Toe Loop",
+      "baseValue": 1.3,
+      "revolutions": 2,
+      "takeoff": "toe",
+      "edgeError": false
+    },
+    {
+      "code": "2S",
+      "name": "Double Salchow",
+      "baseValue": 1.3,
+      "revolutions": 2,
+      "takeoff": "edge",
+      "edgeError": false
+    },
+    {
+      "code": "2Lo",
+      "name": "Double Loop",
+      "baseValue": 1.7,
+      "revolutions": 2,
+      "takeoff": "edge",
+      "edgeError": false
+    },
+    {
+      "code": "2F",
+      "name": "Double Flip",
+      "baseValue": 1.8,
+      "revolutions": 2,
+      "takeoff": "toe",
+      "edgeError": true
+    },
+    {
+      "code": "2Lz",
+      "name": "Double Lutz",
+      "baseValue": 2.1,
+      "revolutions": 2,
+      "takeoff": "toe",
+      "edgeError": true
+    },
+    {
+      "code": "2A",
+      "name": "Double Axel",
+      "baseValue": 3.3,
+      "revolutions": 2,
+      "takeoff": "edge_axel",
+      "edgeError": false
+    },
+    {
+      "code": "3T",
+      "name": "Triple Toe Loop",
+      "baseValue": 4.2,
+      "revolutions": 3,
+      "takeoff": "toe",
+      "edgeError": false
+    },
+    {
+      "code": "3S",
+      "name": "Triple Salchow",
+      "baseValue": 4.3,
+      "revolutions": 3,
+      "takeoff": "edge",
+      "edgeError": false
+    },
+    {
+      "code": "3Lo",
+      "name": "Triple Loop",
+      "baseValue": 4.9,
+      "revolutions": 3,
+      "takeoff": "edge",
+      "edgeError": false
+    },
+    {
+      "code": "3F",
+      "name": "Triple Flip",
+      "baseValue": 5.3,
+      "revolutions": 3,
+      "takeoff": "toe",
+      "edgeError": true
+    },
+    {
+      "code": "3Lz",
+      "name": "Triple Lutz",
+      "baseValue": 5.9,
+      "revolutions": 3,
+      "takeoff": "toe",
+      "edgeError": true
+    },
+    {
+      "code": "3A",
+      "name": "Triple Axel",
+      "baseValue": 8.0,
+      "revolutions": 3,
+      "takeoff": "edge_axel",
+      "edgeError": false
+    },
+    {
+      "code": "4T",
+      "name": "Quad Toe Loop",
+      "baseValue": 9.5,
+      "revolutions": 4,
+      "takeoff": "toe",
+      "edgeError": false
+    },
+    {
+      "code": "4S",
+      "name": "Quad Salchow",
+      "baseValue": 9.7,
+      "revolutions": 4,
+      "takeoff": "edge",
+      "edgeError": false
+    },
+    {
+      "code": "4Lo",
+      "name": "Quad Loop",
+      "baseValue": 10.5,
+      "revolutions": 4,
+      "takeoff": "edge",
+      "edgeError": false
+    },
+    {
+      "code": "4F",
+      "name": "Quad Flip",
+      "baseValue": 11.0,
+      "revolutions": 4,
+      "takeoff": "toe",
+      "edgeError": true
+    },
+    {
+      "code": "4Lz",
+      "name": "Quad Lutz",
+      "baseValue": 11.5,
+      "revolutions": 4,
+      "takeoff": "toe",
+      "edgeError": true
+    },
+    {
+      "code": "4A",
+      "name": "Quad Axel",
+      "baseValue": 12.5,
+      "revolutions": 4,
+      "takeoff": "edge_axel",
+      "edgeError": false
+    },
+    {
+      "code": "5T",
+      "name": "Quint Toe Loop",
+      "baseValue": 14.0,
+      "revolutions": 5,
+      "takeoff": "toe",
+      "edgeError": false
+    },
+    {
+      "code": "5S",
+      "name": "Quint Salchow",
+      "baseValue": 14.0,
+      "revolutions": 5,
+      "takeoff": "edge",
+      "edgeError": false
+    },
+    {
+      "code": "5Lo",
+      "name": "Quint Loop",
+      "baseValue": 14.0,
+      "revolutions": 5,
+      "takeoff": "edge",
+      "edgeError": false
+    },
+    {
+      "code": "5F",
+      "name": "Quint Flip",
+      "baseValue": 14.0,
+      "revolutions": 5,
+      "takeoff": "toe",
+      "edgeError": true
+    },
+    {
+      "code": "5Lz",
+      "name": "Quint Lutz",
+      "baseValue": 14.0,
+      "revolutions": 5,
+      "takeoff": "toe",
+      "edgeError": true
+    }
+  ],
+  "spins": [
+    {
+      "code": "USp",
+      "name": "Upright spin, one position, no change of foot",
+      "levels": {
+        "B": 1.0,
+        "1": 1.2,
+        "2": 1.5,
+        "3": 1.9,
+        "4": 2.4
+      }
+    },
+    {
+      "code": "LSp",
+      "name": "Layback spin, one position, no change of foot",
+      "levels": {
+        "B": 1.2,
+        "1": 1.5,
+        "2": 1.9,
+        "3": 2.4,
+        "4": 2.7
+      }
+    },
+    {
+      "code": "CSp",
+      "name": "Camel spin, one position, no change of foot",
+      "levels": {
+        "B": 1.1,
+        "1": 1.4,
+        "2": 1.8,
+        "3": 2.3,
+        "4": 2.6
+      }
+    },
+    {
+      "code": "SSp",
+      "name": "Sit spin, one position, no change of foot",
+      "levels": {
+        "B": 1.1,
+        "1": 1.3,
+        "2": 1.6,
+        "3": 2.1,
+        "4": 2.5
+      }
+    },
+    {
+      "code": "FUSp",
+      "name": "Flying upright spin",
+      "levels": {
+        "B": 1.5,
+        "1": 1.7,
+        "2": 2.0,
+        "3": 2.4,
+        "4": 2.9
+      }
+    },
+    {
+      "code": "FLSp",
+      "name": "Flying layback spin",
+      "levels": {
+        "B": 1.7,
+        "1": 2.0,
+        "2": 2.4,
+        "3": 2.9,
+        "4": 3.2
+      }
+    },
+    {
+      "code": "FCSp",
+      "name": "Flying camel spin",
+      "levels": {
+        "B": 1.6,
+        "1": 1.9,
+        "2": 2.3,
+        "3": 2.8,
+        "4": 3.2
+      }
+    },
+    {
+      "code": "FSSp",
+      "name": "Flying sit spin",
+      "levels": {
+        "B": 1.7,
+        "1": 2.0,
+        "2": 2.3,
+        "3": 2.6,
+        "4": 3.0
+      }
+    },
+    {
+      "code": "CUSp",
+      "name": "Upright spin, change of foot",
+      "levels": {
+        "B": 1.5,
+        "1": 1.7,
+        "2": 2.0,
+        "3": 2.4,
+        "4": 2.9
+      }
+    },
+    {
+      "code": "FCUSp",
+      "name": "Flying upright spin, change of foot",
+      "levels": {
+        "B": 1.5,
+        "1": 1.7,
+        "2": 2.0,
+        "3": 2.4,
+        "4": 2.9
+      }
+    },
+    {
+      "code": "CLSp",
+      "name": "Layback spin, change of foot",
+      "levels": {
+        "B": 1.7,
+        "1": 2.0,
+        "2": 2.4,
+        "3": 2.9,
+        "4": 3.2
+      }
+    },
+    {
+      "code": "FCLSp",
+      "name": "Flying layback spin, change of foot",
+      "levels": {
+        "B": 1.7,
+        "1": 2.0,
+        "2": 2.4,
+        "3": 2.9,
+        "4": 3.2
+      }
+    },
+    {
+      "code": "CCSp",
+      "name": "Camel spin, change of foot",
+      "levels": {
+        "B": 1.7,
+        "1": 2.0,
+        "2": 2.3,
+        "3": 2.8,
+        "4": 3.2
+      }
+    },
+    {
+      "code": "FCCSp",
+      "name": "Flying camel spin, change of foot",
+      "levels": {
+        "B": 1.7,
+        "1": 2.0,
+        "2": 2.3,
+        "3": 2.8,
+        "4": 3.2
+      }
+    },
+    {
+      "code": "CSSp",
+      "name": "Sit spin, change of foot",
+      "levels": {
+        "B": 1.6,
+        "1": 1.9,
+        "2": 2.3,
+        "3": 2.6,
+        "4": 3.0
+      }
+    },
+    {
+      "code": "FCSSp",
+      "name": "Flying sit spin, change of foot",
+      "levels": {
+        "B": 1.6,
+        "1": 1.9,
+        "2": 2.3,
+        "3": 2.6,
+        "4": 3.0
+      }
+    },
+    {
+      "code": "CoSp",
+      "name": "Spin combination, change of position, no change of foot",
+      "levels": {
+        "B": 1.5,
+        "1": 1.7,
+        "2": 2.0,
+        "3": 2.5,
+        "4": 3.0
+      }
+    },
+    {
+      "code": "FCoSp",
+      "name": "Flying spin combination, change of position, no change of foot",
+      "levels": {
+        "B": 1.5,
+        "1": 1.7,
+        "2": 2.0,
+        "3": 2.5,
+        "4": 3.0
+      }
+    },
+    {
+      "code": "CCoSp",
+      "name": "Spin combination, change of position and change of foot",
+      "levels": {
+        "B": 1.7,
+        "1": 2.0,
+        "2": 2.5,
+        "3": 3.0,
+        "4": 3.5
+      }
+    },
+    {
+      "code": "FCCoSp",
+      "name": "Flying spin combination, change of position and change of foot",
+      "levels": {
+        "B": 1.7,
+        "1": 2.0,
+        "2": 2.5,
+        "3": 3.0,
+        "4": 3.5
+      }
+    }
+  ],
+  "sequences": [
+    {
+      "code": "StSq",
+      "name": "Step sequence",
+      "levels": {
+        "B": 1.5,
+        "1": 1.8,
+        "2": 2.6,
+        "3": 3.3,
+        "4": 3.9
+      }
+    },
+    {
+      "code": "ChSq",
+      "name": "Choreographic sequence (fixed value, GOE not percentage-based)",
+      "levels": {
+        "1": 3.0
+      }
+    }
+  ]
+}

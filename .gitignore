@@ -1,0 +1,25 @@
+# Secrets & personal constants
+config/local.env
+*.env.local
+scripts/scheduler/env.local.sh
+.env
+*.key
+*.pem
+
+# Live state / large data (SOT stays on DSW / warehouse)
+outputs/
+data/inputs/
+data/outputs/
+
+# Internal reference CSVs (unrelated template carryover — keep local)
+archive/
+
+# Python
+.venv/
+app/node_modules/
+app/dist/
+__pycache__/
+*.pyc
+
+# OS
+.DS_Store
