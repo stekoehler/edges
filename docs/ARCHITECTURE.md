@@ -1,6 +1,6 @@
-# ChoreoCode — Product Architecture
+# ChoreoCode / EDGES — Product Architecture
 
-*The engine half is covered in PLAN.md. This is the app half: what gets built around the document.*
+*Engine/runtime constraints: `RUNTIME.md`. Hosting/delivery: `HOSTING.md`. Engine handoff: `PLAN.md`.*
 
 ## The decision that shapes everything: v1 is the planner
 
@@ -33,7 +33,8 @@ than to a form). That's deliberate and correct — it's the load-bearing one.
 
 Author locally, score/check locally, export a file. The document IS the shareable artifact — the
 coach-to-coach transfer achieved as file export, no server. This is the cleanest expression of
-"the file is the source of truth."
+"the file is the source of truth." See `HOSTING.md` for how the **app** is delivered (static web
+host) vs how **programs** move (`.edges` files on coaches' devices).
 
 A backend earns its place only later, for: accounts, cross-device sync, serving ruleset editions,
 collaboration. Defer until one of those is actually needed.

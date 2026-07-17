@@ -47,6 +47,7 @@ ALLOWLIST = {
     "scoring.py",
     "check_modularity.py",
     "ci_gate.py",
+    "parity_check.py",
 }
 
 
@@ -122,9 +123,15 @@ def main() -> int:
         "uv", "run", "python", "scripts/compliance_checker.py", "--adversarial",
     ])
     code |= run_cmd("package round-trip", ["uv", "run", "python", "scripts/roundtrip_package.py"])
+    code |= run_cmd("python ↔ typescript parity", ["uv", "run", "python", "scripts/parity_check.py"])
     code |= run_cmd(
         "app typecheck",
         ["npm", "run", "check"],
+        cwd=ROOT / "app",
+    )
+    code |= run_cmd(
+        "app production build",
+        ["npm", "run", "build"],
         cwd=ROOT / "app",
     )
 

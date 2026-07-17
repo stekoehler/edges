@@ -1,0 +1,146 @@
+<script lang="ts">
+  import type { Snippet } from 'svelte'
+
+  interface Props {
+    title: string
+    x: number
+    y: number
+    w: number
+    h: number
+    zIndex?: number
+    onMove?: (x: number, y: number) => void
+    onResize?: (w: number, h: number) => void
+    children: Snippet
+  }
+
+  let {
+    title,
+    x,
+    y,
+    w,
+    h,
+    zIndex = 10,
+    onMove,
+    onResize,
+    children,
+  }: Props = $props()
+
+  let dragging = $state(false)
+  let resizing = $state(false)
+  let dragOx = 0
+  let dragOy = 0
+  let startW = 0
+  let startH = 0
+
+  function onHeaderDown(e: MouseEvent) {
+    dragging = true
+    dragOx = e.clientX - x
+    dragOy = e.clientY - y
+    e.preventDefault()
+  }
+
+  function onResizeDown(e: MouseEvent) {
+    resizing = true
+    dragOx = e.clientX
+    dragOy = e.clientY
+    startW = w
+    startH = h
+    e.preventDefault()
+    e.stopPropagation()
+  }
+
+  function onWindowMove(e: MouseEvent) {
+    if (dragging && onMove) onMove(e.clientX - dragOx, e.clientY - dragOy)
+    if (resizing && onResize) {
+      onResize(
+        Math.max(200, startW + (e.clientX - dragOx)),
+        Math.max(120, startH + (e.clientY - dragOy)),
+      )
+    }
+  }
+
+  function onWindowUp() {
+    dragging = false
+    resizing = false
+  }
+</script>
+
+<svelte:window onmousemove={onWindowMove} onmouseup={onWindowUp} />
+
+<div
+  class="pane"
+  class:dragging
+  class:resizing
+  style="left:{x}px;top:{y}px;width:{w}px;height:{h}px;z-index:{zIndex}"
+  role="region"
+  aria-label={title}
+>
+  <!-- svelte-ignore a11y_no_static_element_interactions -->
+  <div class="header" onmousedown={onHeaderDown}>
+    <span class="title">{title}</span>
+  </div>
+  <div class="body pane-fill">
+    {@render children()}
+  </div>
+  <!-- svelte-ignore a11y_no_static_element_interactions -->
+  <div class="resize" onmousedown={onResizeDown} aria-hidden="true"></div>
+</div>
+
+<style>
+  .pane {
+    position: absolute;
+    display: flex;
+    flex-direction: column;
+    background: var(--glass-bg);
+    backdrop-filter: blur(28px) saturate(1.4);
+    -webkit-backdrop-filter: blur(28px) saturate(1.4);
+    border: 1px solid var(--glass-border);
+    border-top: 1px solid var(--glass-highlight);
+    border-radius: 10px;
+    box-shadow:
+      0 24px 48px -12px rgba(46, 74, 99, 0.2),
+      0 8px 16px -8px rgba(46, 74, 99, 0.12);
+    overflow: hidden;
+    transform: translateY(0);
+    transition: box-shadow 0.2s ease, transform 0.2s ease;
+  }
+  .pane.dragging,
+  .pane.resizing {
+    transform: translateY(-4px);
+    box-shadow:
+      0 32px 64px -14px rgba(46, 74, 99, 0.26),
+      0 12px 24px -10px rgba(46, 74, 99, 0.16);
+  }
+  .header {
+    cursor: grab;
+    padding: 9px 14px;
+    font-size: 10px;
+    font-weight: 500;
+    letter-spacing: 1.4px;
+    text-transform: uppercase;
+    color: var(--edge);
+    border-bottom: 1px solid rgba(185, 215, 234, 0.35);
+    background: var(--glass-bg-header);
+    user-select: none;
+    flex: 0 0 auto;
+  }
+  .header:active {
+    cursor: grabbing;
+  }
+  .body {
+    flex: 1;
+    min-height: 0;
+    overflow: hidden;
+  }
+  .resize {
+    position: absolute;
+    right: 2px;
+    bottom: 2px;
+    width: 14px;
+    height: 14px;
+    cursor: nwse-resize;
+    z-index: 2;
+    border-right: 2px solid rgba(118, 159, 205, 0.45);
+    border-bottom: 2px solid rgba(118, 159, 205, 0.45);
+  }
+</style>

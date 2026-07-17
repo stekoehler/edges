@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EDGES — Typology &amp; color lab</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Nunito+Sans:ital,opsz,wght@0,6..12,300;0,6..12,400;0,6..12,500;0,6..12,600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --palette-100: #f7fbfc;
+    --palette-200: #d6e6f2;
+    --palette-300: #b9d7ea;
+    --palette-400: #769fcd;
+    --canvas-void: #d6e6f2;
+    --ice: #f7fbfc;
+    --ice-surface: #eef6fc;
+    --frost: #b9d7ea;
+    --ink: #2e4a63;
+    --blade: #2e4a63;
+    --edge: #6b8aab;
+    --accent: #769fcd;
+    --accent-sage: #bfcc76;
+    --accent-coral: #cc584a;
+    --accent-slate: #646d78;
+    --accent-forest: #2e4d0c;
+    --ember: #cc584a;
+    --glass-bg: rgba(247, 251, 252, 0.28);
+    --glass-header: rgba(255, 255, 255, 0.18);
+    --glass-border: rgba(255, 255, 255, 0.55);
+    --rink-center: rgba(204, 88, 74, 0.55);
+    --rink-quarter: rgba(118, 159, 205, 0.5);
+    --rink-boards: #b9d7ea;
+    font-family: 'Nunito Sans', system-ui, sans-serif;
+    font-size: 13px;
+    font-weight: 300;
+    color: var(--ink);
+    background: var(--palette-200);
+    -webkit-font-smoothing: antialiased;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  .data { font-weight: 400; font-variant-numeric: tabular-nums; letter-spacing: 0.02em; }
+
+  header {
+    position: sticky; top: 0; z-index: 50;
+    display: flex; align-items: center; gap: 16px;
+    padding: 12px 20px;
+    background: rgba(247, 251, 252, 0.72);
+    backdrop-filter: blur(18px) saturate(1.35);
+    border-bottom: 1px solid rgba(185, 215, 234, 0.5);
+    box-shadow: 0 1px 0 rgba(255, 255, 255, 0.85) inset;
+  }
+  header h1 { font-size: 13px; letter-spacing: 2.5px; font-weight: 500; }
+  header p { color: var(--edge); font-size: 11px; flex: 1; }
+  .tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+  .tabs button {
+    border: 1px solid rgba(185, 215, 234, 0.65);
+    background: rgba(255, 255, 255, 0.45);
+    padding: 6px 12px; font-size: 11px; font-weight: 400;
+    cursor: pointer; color: var(--ink);
+  }
+  .tabs button.on { background: var(--accent); color: var(--palette-100); border-color: var(--accent); }
+
+  main { max-width: 1280px; margin: 0 auto; padding: 24px 20px 80px; }
+  section { margin-bottom: 48px; }
+  h2 { font-size: 11px; letter-spacing: 1.5px; text-transform: uppercase; color: var(--edge); margin-bottom: 8px; }
+  h3 { font-size: 15px; font-weight: 500; margin-bottom: 6px; }
+  .lead { color: var(--edge); max-width: 68ch; line-height: 1.6; margin-bottom: 20px; }
+  .note {
+    font-size: 11px; color: var(--edge); line-height: 1.55;
+    padding: 10px 12px; border-left: 2px solid var(--frost);
+    background: rgba(255, 255, 255, 0.35); margin-top: 12px;
+  }
+  .note strong { color: var(--ink); font-weight: 500; }
+
+  .scene-wrap {
+    border: 1px solid var(--frost);
+    border-radius: 10px;
+    overflow: hidden;
+    background: var(--canvas-void);
+    height: 540px;
+    position: relative;
+  }
+  .scene-wrap::before {
+    content: '';
+    position: absolute; inset: 0;
+    background: radial-gradient(ellipse 120% 80% at 50% 0%, rgba(247, 251, 252, 0.85) 0%, transparent 55%);
+    pointer-events: none;
+    z-index: 0;
+  }
+  .world {
+    position: absolute; left: 50%; top: 46%;
+    transform: translate(-50%, -50%);
+    z-index: 1;
+  }
+  .rink-origin { position: relative; width: 840px; height: 420px; }
+
+  .pane {
+    position: absolute;
+    background: var(--glass-bg);
+    backdrop-filter: blur(24px) saturate(1.35);
+    border: 1px solid var(--glass-border);
+    border-top: 1px solid rgba(255,255,255,0.65);
+    border-radius: 10px;
+    overflow: hidden;
+    font-size: 10px;
+    box-shadow: 0 24px 48px -12px rgba(46,74,99,0.2), 0 8px 16px -8px rgba(46,74,99,0.12);
+    z-index: 20;
+  }
+  .pane-h {
+    position: relative;
+    padding: 9px 12px; letter-spacing: 1.3px; text-transform: uppercase;
+    color: var(--edge); font-weight: 500; font-size: 9px;
+    border-bottom: 1px solid rgba(185,215,234,0.35);
+    background: var(--glass-header);
+  }
+  .pane-timeline { left: 20px; bottom: 16px; right: 20px; height: 168px; }
+  .pane-protocol { right: 20px; top: 20px; width: 260px; height: 200px; }
+  .pane-protocol .body { padding: 10px 12px; position: relative; }
+  .track-row {
+    display: grid; grid-template-columns: 72px 1fr;
+    border-bottom: 1px solid rgba(185,215,234,0.35);
+    min-height: 24px;
+  }
+  .track-label {
+    padding: 4px 8px; font-size: 8px; font-weight: 500;
+    display: flex; align-items: center;
+    color: var(--lane, var(--edge));
+    border-right: 2px solid var(--lane, var(--frost));
+    background: rgba(255,255,255,0.12);
+  }
+  .track-lane { position: relative; }
+  .clip {
+    position: absolute; top: 3px; bottom: 3px; border-radius: 3px;
+    font-size: 8px; font-weight: 500; color: var(--ink);
+    display: flex; align-items: center; padding: 0 4px;
+    white-space: nowrap; overflow: hidden;
+  }
+  .playhead { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--accent-coral); z-index: 2; }
+  .axis-mock { position: absolute; inset: 0 8px 4px 4px; }
+  .baseline { position: absolute; left: 0; right: 0; bottom: 10px; height: 1px; background: rgba(100,109,120,0.45); }
+  .minor-tick { position: absolute; bottom: 10px; width: 1px; height: 4px; background: rgba(100,109,120,0.3); transform: translateX(-50%); }
+  .major-tick { position: absolute; bottom: 0; transform: translateX(-50%); text-align: center; font-size: 8px; color: var(--edge); }
+  .major-mark { width: 1px; height: 12px; background: var(--lane); margin: 0 auto 2px; }
+
+  .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  @media (max-width: 960px) { .grid-3 { grid-template-columns: 1fr; } }
+  .card { border: 1px solid var(--frost); border-radius: 8px; background: var(--ice); overflow: hidden; }
+  .card-head { padding: 12px 14px; border-bottom: 1px solid var(--frost); }
+  .card-head .tag { font-size: 9px; letter-spacing: 1px; text-transform: uppercase; color: var(--edge); margin-bottom: 4px; }
+  .card-body { padding: 14px; }
+  .card.rec { outline: 2px solid var(--ink); outline-offset: -1px; }
+  .swatches { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; }
+  .sw { width: 56px; text-align: center; font-size: 8px; color: var(--edge); }
+  .sw i { display: block; height: 28px; border-radius: 3px; margin-bottom: 4px; border: 1px solid rgba(0,0,0,0.05); }
+  .glyph-row { display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-end; padding: 12px 0; }
+  .glyph-item { text-align: center; width: 72px; }
+  .glyph-item span { display: block; font-size: 9px; color: var(--edge); margin-top: 6px; }
+  .legend-table { width: 100%; border-collapse: collapse; font-size: 11px; }
+  .legend-table th {
+    text-align: left; font-weight: 500; color: var(--edge);
+    font-size: 9px; letter-spacing: 1px; text-transform: uppercase;
+    padding: 6px 8px; border-bottom: 1px solid var(--frost);
+  }
+  .legend-table td { padding: 8px; border-bottom: 1px solid rgba(185, 215, 234, 0.45); vertical-align: middle; }
+  .problems { color: #9b6b6b; font-size: 11px; line-height: 1.5; }
+  .pros { color: var(--accent); font-size: 11px; line-height: 1.5; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>EDGES</h1>
+  <p>Typology &amp; color lab — infinite canvas + faithful ISU sheet</p>
+  <div class="tabs" id="paletteTabs">
+    <button type="button" data-palette="status">A · Saturated</button>
+    <button type="button" data-palette="shape" class="on">B · Shape-first</button>
+    <button type="button" data-palette="lane">C · Lane tints</button>
+  </div>
+</header>
+
+<main>
+  <section>
+    <h2>Live scene</h2>
+    <h3>Infinite canvas · rink anchor · floating panes</h3>
+    <p class="lead">
+      The <strong>void</strong> extends with <strong>+</strong> crosses every 5&nbsp;m (faint).
+      The <strong>rink</strong> sits on top: ice fill, rounded boards, ISU red center line,
+      blue quarter-lines at ±15&nbsp;m, and the same crosses (slightly stronger on ice).
+      Program geometry and panes float above.
+    </p>
+    <div class="scene-wrap">
+      <div class="world">
+        <div class="rink-origin" id="rinkOrigin">
+          <svg id="gridSvg" aria-hidden="true"></svg>
+          <svg id="rinkSvg" aria-label="Rink and program map"></svg>
+        </div>
+      </div>
+      <div class="pane pane-protocol">
+        <div class="pane-h">Protocol</div>
+        <div class="body" style="padding:0; display:flex; flex-direction:column; height:calc(100% - 32px)">
+          <table class="legend-table" style="font-size:9px">
+            <thead><tr><th>#</th><th>Code</th><th>Element</th><th>BV</th><th>GOE</th><th>St</th></tr></thead>
+            <tbody>
+              <tr class="sel"><td>2</td><td>3Lz+3T</td><td>Jump</td><td>10.10</td><td>+0.00</td><td>plan</td></tr>
+              <tr><td>1</td><td>2A</td><td>Jump</td><td>3.30</td><td>+0.00</td><td>plan</td></tr>
+              <tr><td>3</td><td>FSSp4</td><td>Spin</td><td>3.00</td><td>+0.00</td><td>plan</td></tr>
+            </tbody>
+          </table>
+          <div style="padding:10px 12px; border-top:1px solid rgba(185,215,234,0.4); flex:1">
+            <div style="font-size:8px;letter-spacing:1px;text-transform:uppercase;color:var(--edge);margin-bottom:6px">Selected</div>
+            <div class="data" style="font-size:22px;font-weight:500">3Lz+3T</div>
+            <div style="font-size:10px;color:var(--edge);margin-top:4px">Jump · edit BV / GOE / start</div>
+          </div>
+        </div>
+      </div>
+      <div class="pane pane-timeline">
+        <div class="pane-h">Timeline · <span class="data">58.2s / 160s</span></div>
+        <div id="tracks" style="padding-top:4px; position:relative"></div>
+      </div>
+    </div>
+    <div class="note" id="paletteNote"></div>
+  </section>
+
+  <section>
+    <h2>Palette anchors</h2>
+    <div class="swatches" style="margin-bottom:24px">
+      <div class="sw"><i style="background:#F7FBFC"></i>100</div>
+      <div class="sw"><i style="background:#D6E6F2"></i>200 void</div>
+      <div class="sw"><i style="background:#B9D7EA"></i>300 frost</div>
+      <div class="sw"><i style="background:#769FCD"></i>400 accent</div>
+      <div class="sw"><i style="background:#eef6fc;border-color:#b9d7ea"></i>ice surface</div>
+    </div>
+    <div class="grid-3">
+      <div class="card" data-card="status">
+        <div class="card-head"><div class="tag">A</div><h3>Saturated fills</h3></div>
+        <div class="card-body"><div class="swatches" id="sw-status"></div><p class="problems">Confetti on ice; jump blue fights accent.</p></div>
+      </div>
+      <div class="card rec" data-card="shape">
+        <div class="card-head"><div class="tag">B</div><h3>Shape-first</h3></div>
+        <div class="card-body"><div class="swatches" id="sw-shape"></div><p class="pros">Ink on ice; palette washes in timeline only.</p></div>
+      </div>
+      <div class="card" data-card="lane">
+        <div class="card-head"><div class="tag">C</div><h3>Lane tints</h3></div>
+        <div class="card-body"><div class="swatches" id="sw-lane"></div><p class="pros">Outline badges + saturated lanes.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Glyph typology</h2>
+    <div class="grid-3">
+      <div class="card">
+        <div class="card-head"><div class="tag">Current</div><h3>Geometric</h3></div>
+        <div class="card-body"><div class="glyph-row" id="glyph-geo"></div></div>
+      </div>
+      <div class="card rec">
+        <div class="card-head"><div class="tag">Proposal</div><h3>Tech-panel badges</h3></div>
+        <div class="card-body"><div class="glyph-row" id="glyph-badge"></div></div>
+      </div>
+      <div class="card">
+        <div class="card-head"><div class="tag">Alt</div><h3>Pass numbers</h3></div>
+        <div class="card-body"><div class="glyph-row" id="glyph-pass"></div></div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Rink markings (faithful)</h2>
+    <table class="legend-table card" style="display:table">
+      <thead><tr><th>Marking</th><th>Spec</th><th>Render</th></tr></thead>
+      <tbody>
+        <tr><td>Sheet</td><td>60 × 30 m</td><td>Ice fill <code>#EEF6FC</code> on void <code>#D6E6F2</code></td></tr>
+        <tr><td>Boards</td><td>8 m corner radius</td><td>Rounded rect outline</td></tr>
+        <tr><td>Center line</td><td>30 cm at x = 0</td><td><code>--rink-center</code> coral @ 55%</td></tr>
+        <tr><td>Quarter lines</td><td>±15 m</td><td><code>--rink-quarter</code> blue @ 50%</td></tr>
+        <tr><td>Coordinates</td><td>+ every 5 m</td><td>Void + ice (stronger on ice)</td></tr>
+      </tbody>
+    </table>
+  </section>
+</main>
+
+<script>
+const SCALE = 14;
+const RINK_W = 60, RINK_H = 30, CORNER_R = 8, LINE_W = 0.3;
+const BLUE_OFF = 15, CROSS = 5, EXTENT = 90;
+const RINK_CENTER = 'rgba(204,88,74,0.55)', RINK_QUARTER = 'rgba(118,159,205,0.5)', RINK_BOARDS = '#b9d7ea';
+const PROGRESS_FILLS = ['#eef6fc','#d6e6f2','#b9d7ea','#9bb8d4','#769fcd','#646d78','#4a6278','#2e4a63'];
+function progFill(i, total) {
+  if (total <= 1) return PROGRESS_FILLS[PROGRESS_FILLS.length-1];
+  const s = Math.round((i/(total-1))*(PROGRESS_FILLS.length-1));
+  return PROGRESS_FILLS[Math.min(s, PROGRESS_FILLS.length-1)];
+}
+const TRACK_META = {
+  elements: { lane: '#769fcd', clip: 'rgba(118,159,205,0.42)' },
+  step: { lane: '#bfcc76', clip: 'rgba(191,204,118,0.45)' },
+  music: { lane: '#646d78', clip: 'rgba(100,109,120,0.32)' },
+  expr: { lane: '#cc584a', clip: 'rgba(204,88,74,0.38)' },
+};
+const ICE_FILL = '#eef6fc';
+const FONT = "Nunito Sans, system-ui, sans-serif";
+
+const PALETTES = {
+  status: {
+    vars: { '--jump': '#769fcd', '--spin': '#5d84ad', '--step': '#9bb8d4', '--ember': '#5a7fad', '--accent': '#769fcd', '--blade': '#2e4a63' },
+    map: { jump: { fill: '#769fcd', label: '#f7fbfc' }, spin: { stroke: '#5d84ad', label: '#5d84ad' }, step: { fill: '#9bb8d4', label: '#2e4a63' }, theatrical: { stroke: '#5a7fad', label: '#5a7fad' } },
+    clips: { jump: 'rgba(118,159,205,0.55)', spin: 'rgba(93,132,173,0.5)', step: 'rgba(155,184,212,0.55)', music: 'rgba(118,159,205,0.28)', expr: 'rgba(90,127,173,0.45)' },
+    note: '<strong>A · Saturated</strong> — full palette on markers and clips.',
+  },
+  shape: {
+    vars: { '--jump': '#2e4a63', '--spin': '#2e4a63', '--step': '#2e4a63', '--ember': '#5a7fad', '--accent': '#769fcd', '--blade': '#2e4a63' },
+    map: { jump: { fill: '#2e4a63', label: '#f7fbfc' }, spin: { stroke: '#2e4a63', label: '#2e4a63' }, step: { stroke: '#6b8aab', label: '#6b8aab' }, theatrical: { stroke: '#5a7fad', label: '#5a7fad' } },
+    clips: { jump: 'rgba(118,159,205,0.35)', spin: 'rgba(93,132,173,0.32)', step: 'rgba(155,184,212,0.35)', music: 'rgba(118,159,205,0.18)', expr: 'rgba(90,127,173,0.38)' },
+    note: '<strong>B · Shape-first</strong> — faithful rink + ink markers; tune glass, ice fill, and clip opacity here.',
+  },
+  lane: {
+    vars: { '--jump': '#769fcd', '--spin': '#5d84ad', '--step': '#9bb8d4', '--ember': '#5a7fad', '--accent': '#769fcd', '--blade': '#2e4a63' },
+    map: { jump: { fill: '#fff', stroke: '#769fcd', label: '#2e4a63', dot: '#769fcd' }, spin: { fill: '#fff', stroke: '#5d84ad', label: '#2e4a63', dot: '#5d84ad' }, step: { fill: '#fff', stroke: '#9bb8d4', label: '#2e4a63', dot: '#9bb8d4' }, theatrical: { stroke: '#5a7fad', label: '#5a7fad' } },
+    clips: { jump: '#769fcd', spin: '#5d84ad', step: '#9bb8d4', music: 'rgba(118,159,205,0.25)', expr: '#5a7fad' },
+    note: '<strong>C · Lane tints</strong> — outline badges on ice, stronger timeline lanes.',
+  },
+};
+
+const ELEMENTS = [
+  { code: '2A', type: 'jump', x: -8, y: 4, selected: false },
+  { code: '3Lz+3T', type: 'jump', x: 12, y: -2, selected: true },
+  { code: '3Lo', type: 'jump', x: -14, y: -6 },
+  { code: 'FSSp4', type: 'spin', x: 6, y: 8 },
+  { code: 'StSq3', type: 'step', x: -4, y: -10 },
+  { code: 'LSp4', type: 'spin', x: 18, y: 5 },
+  { code: 'cue', type: 'theatrical', x: 10, y: 6, label: 'arm' },
+];
+
+const TRACKS = [
+  { label: 'Time', lane: TRACK_META.music.lane, k: 'time', axis: true },
+  { label: 'Elements', lane: TRACK_META.elements.lane, k: 'elements', clips: [
+    { l: '2A', s: 8, w: 6 }, { l: '3Lz+3T', s: 28, w: 8 },
+    { l: '3Lo', s: 52, w: 6 }, { l: 'FSSp4', s: 38, w: 7 },
+  ]},
+  { label: 'Steps', lane: TRACK_META.step.lane, k: 'step', clips: [{ l: 'StSq3', s: 58, w: 14 }] },
+  { label: 'Music', lane: TRACK_META.music.lane, k: 'music', clips: [{ l: 'Intro', s: 0, w: 22 }, { l: 'Chorus', s: 35, w: 30 }] },
+  { label: 'Expression', lane: TRACK_META.expr.lane, k: 'expr', clips: [{ l: 'arm', s: 42, w: 5 }] },
+];
+
+function mx(m) { return RINK_W * SCALE / 2 + m * SCALE; }
+function my(m) { return RINK_H * SCALE / 2 - m * SCALE; }
+function gx(m) { return EXTENT * SCALE + m * SCALE; }
+function gy(m) { return EXTENT * SCALE - m * SCALE; }
+function onIce(xm, ym) { return Math.abs(xm) <= RINK_W / 2 && Math.abs(ym) <= RINK_H / 2; }
+
+function drawInfiniteGrid(svg) {
+  const size = EXTENT * 2 * SCALE;
+  svg.setAttribute('width', size);
+  svg.setAttribute('height', size);
+  svg.style.cssText = `position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);pointer-events:none;z-index:0`;
+  svg.setAttribute('viewBox', `0 0 ${size} ${size}`);
+  let h = '';
+  for (let xm = -EXTENT; xm <= EXTENT; xm += CROSS) {
+    for (let ym = -EXTENT; ym <= EXTENT; ym += CROSS) {
+      const ice = onIce(xm, ym);
+      const heavy = xm === 0 && ym === 0;
+      const stroke = heavy ? '#769fcd' : ice ? 'rgba(118,159,205,0.38)' : 'rgba(118,159,205,0.24)';
+      const sw = heavy ? 1.5 : 1;
+      h += `<g transform="translate(${gx(xm)},${gy(ym)})"><line x1="-4" y1="0" x2="4" y2="0" stroke="${stroke}" stroke-width="${sw}"/><line x1="0" y1="-4" x2="0" y2="4" stroke="${stroke}" stroke-width="${sw}"/></g>`;
+    }
+  }
+  svg.innerHTML = h;
+}
+
+function drawRink(svg, pal) {
+  const pxW = RINK_W * SCALE, pxH = RINK_H * SCALE;
+  const corner = CORNER_R * SCALE, line = Math.max(2, LINE_W * SCALE);
+  svg.setAttribute('width', pxW);
+  svg.setAttribute('height', pxH);
+  svg.style.cssText = 'position:absolute;left:0;top:0;z-index:1;filter:drop-shadow(0 12px 40px rgba(46,74,99,0.12))';
+  svg.setAttribute('viewBox', `0 0 ${pxW} ${pxH}`);
+
+  let h = `<defs><linearGradient id="blade-grad" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#f7fbfc"/><stop offset="100%" stop-color="#2e4a63"/></linearGradient></defs>`;
+  h += `<rect x="0" y="0" width="${pxW}" height="${pxH}" rx="${corner}" fill="${ICE_FILL}"/>`;
+  h += `<rect x="${line/2}" y="${line/2}" width="${pxW-line}" height="${pxH-line}" rx="${Math.max(0,corner-line/2)}" fill="none" stroke="${RINK_BOARDS}" stroke-width="${line}"/>`;
+  h += `<line x1="${mx(-BLUE_OFF)}" y1="0" x2="${mx(-BLUE_OFF)}" y2="${pxH}" stroke="${RINK_QUARTER}" stroke-width="${line}"/>`;
+  h += `<line x1="${mx(BLUE_OFF)}" y1="0" x2="${mx(BLUE_OFF)}" y2="${pxH}" stroke="${RINK_QUARTER}" stroke-width="${line}"/>`;
+  h += `<line x1="${mx(0)}" y1="0" x2="${mx(0)}" y2="${pxH}" stroke="${RINK_CENTER}" stroke-width="${line}"/>`;
+
+  for (let xm = -RINK_W/2; xm <= RINK_W/2; xm += CROSS) {
+    for (let ym = -RINK_H/2; ym <= RINK_H/2; ym += CROSS) {
+      const heavy = xm === 0 && ym === 0;
+      const stroke = heavy ? '#769fcd' : 'rgba(118,159,205,0.5)';
+      const sw = heavy ? 1.5 : 1;
+      h += `<g transform="translate(${mx(xm)},${my(ym)})"><line x1="-4" y1="0" x2="4" y2="0" stroke="${stroke}" stroke-width="${sw}"/><line x1="0" y1="-4" x2="0" y2="4" stroke="${stroke}" stroke-width="${sw}"/></g>`;
+    }
+  }
+
+  h += `<path d="M ${mx(-22)} ${my(-8)} C ${mx(-12)} ${my(6)}, ${mx(-2)} ${my(10)}, ${mx(8)} ${my(4)} S ${mx(20)} ${my(-6)}, ${mx(16)} ${my(-4)}" fill="none" stroke="url(#blade-grad)" stroke-width="2.2" stroke-linecap="round"/>`;
+  let jumpN = 0;
+  const ordered = ELEMENTS.filter(e=>e.type==='jump'||e.type==='spin'||e.type==='step');
+  ELEMENTS.forEach(el => {
+    if(el.type==='jump') el.pass=++jumpN;
+    el.prog = ordered.indexOf(el);
+    h += markerSvg(el, ordered.length);
+  });
+  svg.innerHTML = h;
+}
+
+function markerSvg(el, total) {
+  const sx = mx(el.x), sy = my(el.y);
+  const tf = FONT;
+  const fill = progFill(el.prog ?? 0, total);
+  if (el.type === 'jump') {
+    return `<g transform="translate(${sx},${sy})"><polygon points="0,-7 6,5 -6,5" fill="${fill}" stroke="#769fcd" stroke-width="1"/><text x="9" y="4" font-size="10" font-weight="500" fill="#2e4a63" font-family="${tf}">${el.code}</text></g>`;
+  }
+  if (el.type === 'spin') {
+    return `<g transform="translate(${sx},${sy})"><path d="M -5 3 A 5 5 0 1 1 4 -4" fill="none" stroke="${fill}" stroke-width="2"/><path d="M 4 -4 L 1 -7 L 3 -3 Z" fill="${fill}"/><text x="9" y="4" font-size="10" font-weight="500" fill="#2e4a63" font-family="${tf}">${el.code}</text></g>`;
+  }
+  if (el.type === 'step') {
+    return `<g transform="translate(${sx},${sy})"><circle r="5" fill="${fill}"/><text x="9" y="4" font-size="10" font-weight="500" fill="#2e4a63" font-family="${tf}">${el.code}</text></g>`;
+  }
+  return `<g transform="translate(${sx},${sy})"><circle r="7" fill="none" stroke="#2e4d0c" stroke-width="1.5"/><text x="9" y="4" font-size="9" fill="#2e4d0c" font-family="${tf}">${el.label}</text></g>`;
+}
+
+function renderScene(key) {
+  const pal = PALETTES[key];
+  Object.entries(pal.vars).forEach(([k, v]) => document.documentElement.style.setProperty(k, v));
+  document.getElementById('paletteNote').innerHTML = pal.note;
+  drawInfiniteGrid(document.getElementById('gridSvg'));
+  drawRink(document.getElementById('rinkSvg'), pal);
+  document.getElementById('tracks').innerHTML = TRACKS.map(t => {
+    if (t.axis) {
+      const dur = 160, maj = 20, minors = [];
+      for (let s = 5; s < dur; s += 5) if (s % maj) minors.push(s);
+      const majors = [];
+      for (let s = 0; s <= dur; s += maj) majors.push(s);
+      const axis = `<div class="axis-mock"><div class="baseline"></div>${minors.map(s=>`<div class="minor-tick" style="left:${s/dur*100}%"></div>`).join('')}${majors.map(s=>`<div class="major-tick" style="left:${s/dur*100}%"><div class="major-mark"></div><span class="data">${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}</span></div>`).join('')}</div>`;
+      return `<div class="track-row" style="--lane:${t.lane};min-height:38px"><div class="track-label">${t.label}</div><div class="track-lane">${axis}<div class="playhead" style="left:36%"></div></div></div>`;
+    }
+    const clipColor = TRACK_META[t.k]?.clip || 'rgba(118,159,205,0.3)';
+    const clips = t.clips.map(c => `<div class="clip data" style="left:${c.s}%;width:${c.w}%;background:${clipColor}">${c.l}</div>`).join('');
+    return `<div class="track-row" style="--lane:${t.lane}"><div class="track-label">${t.label}</div><div class="track-lane">${clips}<div class="playhead" style="left:36%"></div></div></div>`;
+  }).join('');
+  document.querySelectorAll('#paletteTabs button').forEach(b => b.classList.toggle('on', b.dataset.palette === key));
+}
+
+function swatchHtml(pal, id) {
+  document.getElementById(id).innerHTML = [
+    ['Jump', pal.vars['--jump']], ['Spin', pal.vars['--spin']], ['Step', pal.vars['--step']],
+    ['Clip', pal.clips.jump],
+  ].map(([n, c]) => `<div class="sw"><i style="background:${c}"></i>${n}</div>`).join('');
+}
+
+function glyphSamples() {
+  document.getElementById('glyph-geo').innerHTML = [
+    ['jump', '<polygon points="36,18 48,30 36,42 24,30" fill="#769fcd"/>'],
+    ['spin', '<path d="M24 30 A12 12 0 1 1 44 22" fill="none" stroke="#5d84ad" stroke-width="3"/>'],
+    ['step', '<circle cx="36" cy="30" r="10" fill="#9bb8d4"/>'],
+  ].map(([n, g]) => `<div class="glyph-item"><svg width="72" height="60" viewBox="0 0 72 60">${g}</svg><span>${n}</span></div>`).join('');
+
+  document.getElementById('glyph-badge').innerHTML = [
+    ['jump', '<rect x="14" y="20" width="44" height="20" rx="3" fill="#2e4a63"/><text x="36" y="34" text-anchor="middle" fill="#f7fbfc" font-size="10" font-family="Nunito Sans">3Lz+3T</text>'],
+    ['spin', '<rect x="18" y="20" width="36" height="20" rx="3" fill="#fff" stroke="#2e4a63"/><text x="36" y="34" text-anchor="middle" fill="#2e4a63" font-size="9" font-family="Nunito Sans">FSSp4</text>'],
+  ].map(([n, g]) => `<div class="glyph-item"><svg width="72" height="60" viewBox="0 0 72 60">${g}</svg><span>${n}</span></div>`).join('');
+
+  document.getElementById('glyph-pass').innerHTML = [
+    ['①', '<circle cx="36" cy="30" r="14" fill="#2e4a63"/><text x="36" y="35" text-anchor="middle" fill="#f7fbfc" font-size="14" font-family="Nunito Sans">1</text>'],
+    ['②', '<circle cx="36" cy="30" r="14" fill="none" stroke="#769fcd" stroke-width="2"/><text x="36" y="35" text-anchor="middle" fill="#2e4a63" font-size="14" font-family="Nunito Sans">2</text>'],
+  ].map(([n, g]) => `<div class="glyph-item"><svg width="72" height="60" viewBox="0 0 72 60">${g}</svg><span>${n}</span></div>`).join('');
+}
+
+document.getElementById('paletteTabs').addEventListener('click', e => {
+  if (e.target.dataset.palette) renderScene(e.target.dataset.palette);
+});
+
+swatchHtml(PALETTES.status, 'sw-status');
+swatchHtml(PALETTES.shape, 'sw-shape');
+swatchHtml(PALETTES.lane, 'sw-lane');
+glyphSamples();
+renderScene('shape');
+</script>
+</body>
+</html>

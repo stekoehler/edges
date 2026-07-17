@@ -1,22 +1,62 @@
 :root {
-  --ice: #f2f6f9;
-  --ice-deep: #e1eaf1;
-  --ice-shadow: #dde6ec;
-  --frost: #c4d2dd;
-  --blade: #1a2a33;
-  --ink: #14222b;
-  --edge: #5a6b77;
-  --accent: #3b6fe0;
-  --ember: #e8654f;
-  --jump: #2e6be6;
-  --spin: #178a7e;
-  --step: #6e5ac0;
-  --success: #178a7e;
-  --fail: #e8654f;
-  font-family: 'Segoe UI', system-ui, sans-serif;
+  /* Core anchors */
+  --palette-100: #f7fbfc;
+  --palette-200: #d6e6f2;
+  --palette-300: #b9d7ea;
+  --palette-400: #769fcd;
+
+  /* Accent anchors */
+  --accent-sage: #bfcc76;
+  --accent-coral: #cc584a;
+  --accent-slate: #646d78;
+  --accent-forest: #2e4d0c;
+
+  --canvas-void: #d6e6f2;
+  --ice: #f7fbfc;
+  --ice-surface: #eef6fc;
+  --ice-deep: #d6e6f2;
+  --ice-shadow: #b9d7ea;
+  --frost: #b9d7ea;
+  --accent: #769fcd;
+
+  --ink: #2e4a63;
+  --blade: #2e4a63;
+  --edge: #6b8aab;
+
+  --jump: #769fcd;
+  --spin: #646d78;
+  --step: #bfcc76;
+
+  --ember: #cc584a;
+  --success: #769fcd;
+  --fail: #cc584a;
+
+  /* Rink markings — muted from approved palette */
+  --rink-boards: #b9d7ea;
+  --rink-center: rgba(204, 88, 74, 0.55);
+  --rink-quarter: rgba(118, 159, 205, 0.5);
+
+  /* Timeline track lanes */
+  --track-elements: #769fcd;
+  --track-steps: #bfcc76;
+  --track-music: #646d78;
+  --track-expression: #cc584a;
+  --track-theatrical: #2e4d0c;
+  --track-ruler: #646d78;
+
+  /* Glass — whiter tint, higher transparency */
+  --glass-bg: rgba(255, 255, 255, 0.12);
+  --glass-bg-header: rgba(255, 255, 255, 0.2);
+  --glass-border: rgba(255, 255, 255, 0.42);
+  --glass-edge: rgba(185, 215, 234, 0.28);
+  --glass-highlight: rgba(255, 255, 255, 0.55);
+
+  font-family: 'Nunito Sans', system-ui, sans-serif;
   font-size: 13px;
+  font-weight: 300;
   color: var(--ink);
   background: var(--ice);
+  -webkit-font-smoothing: antialiased;
 }
 
 * {
@@ -29,9 +69,12 @@ body {
   min-height: 100vh;
 }
 
-.mono {
-  font-family: ui-monospace, 'SF Mono', monospace;
+.mono,
+.data {
+  font-family: inherit;
+  font-weight: 400;
   font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
 }
 
 button {
@@ -39,6 +82,46 @@ button {
   cursor: pointer;
 }
 
-input, select {
-  font: inherit;
+input,
+select,
+textarea {
+  font-family: 'Nunito Sans', system-ui, sans-serif;
+  font-size: 11px;
+  font-weight: 400;
+  color: var(--ink);
+}
+
+select.ui-select,
+.ui-select {
+  padding: 5px 7px;
+  border: 1px solid rgba(185, 215, 234, 0.55);
+  background: rgba(255, 255, 255, 0.35);
+  border-radius: 3px;
+  appearance: none;
+  -webkit-appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath fill='%236b8aab' d='M1 1l4 4 4-4'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 7px center;
+  padding-right: 22px;
+}
+
+select.ui-select option,
+.ui-select option {
+  font-family: 'Nunito Sans', system-ui, sans-serif;
+  font-weight: 400;
+  color: var(--ink);
+  background: var(--palette-100);
+}
+
+select.ui-select option:disabled {
+  color: var(--edge);
+}
+
+/* Pane children fill resizable area */
+.pane-fill {
+  height: 100%;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  container-type: size;
 }

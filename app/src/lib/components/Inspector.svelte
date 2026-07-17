@@ -24,7 +24,7 @@
   <div class="seclabel">INSPECTOR</div>
   {#if event}
     <div class="body">
-      <div class="code mono">{event.element?.code ?? event.kind}</div>
+      <div class="code data">{event.element?.code ?? event.kind}</div>
       <div class="kind">{event.kind}</div>
       <label class="field">
         <span>Label</span>
@@ -33,10 +33,10 @@
       {#if event.element}
         <label class="field">
           <span>Element code</span>
-          <input class="mono" value={event.element.code} oninput={onCodeInput} />
+          <input class="data" value={event.element.code} oninput={onCodeInput} />
         </label>
       {/if}
-      <div class="meta mono">
+      <div class="meta data">
         t={event.time.startSec}s
         {#if event.time.durationSec !== undefined}
           · Δ{event.time.durationSec}s
@@ -63,9 +63,8 @@
 
 <style>
   .inspector {
-    border-top: 1px solid var(--frost);
-    background: var(--ice-deep);
     min-height: 160px;
+    background: transparent;
   }
   .seclabel {
     padding: 7px 14px;
@@ -78,9 +77,10 @@
     padding: 14px 16px;
   }
   .code {
-    font-size: 32px;
-    font-weight: 600;
+    font-size: 30px;
+    font-weight: 500;
     line-height: 1;
+    letter-spacing: 0.02em;
   }
   .kind {
     font-size: 11px;

@@ -1,0 +1,30 @@
+{
+  "$schema": "https://chorecode.org/schema/v0.3/athlete.schema.json",
+  "athleteId": "ref-junior-lady",
+  "label": "Reference Junior Lady",
+  "discipline": "singles",
+  "roster": {
+    "jumps": [
+      { "code": "2A",  "landRate": 0.95 },
+      { "code": "3T",  "landRate": 0.90 },
+      { "code": "3S",  "landRate": 0.88 },
+      { "code": "3Lo", "landRate": 0.80 },
+      { "code": "3F",  "landRate": 0.72 },
+      { "code": "3Lz", "landRate": 0.65 },
+      { "code": "3F+3T", "landRate": 0.55 },
+      { "code": "3Lz+3T", "landRate": 0.45 },
+      { "code": "3T+3T", "landRate": 0.70 }
+    ],
+    "spins": [
+      { "code": "FSSp4", "landRate": 0.92 },
+      { "code": "LSp4",  "landRate": 0.90 },
+      { "code": "CCoSp4","landRate": 0.93 },
+      { "code": "CCoSp3","landRate": 0.97 }
+    ],
+    "steps": [
+      { "code": "StSq3", "landRate": 0.95 },
+      { "code": "StSq2", "landRate": 0.99 }
+    ]
+  },
+  "note": "landRate = observed probability of executing the element cleanly (fully rotated, no fall). Drives EXPECTED value, not theoretical value."
+}

@@ -1,22 +1,34 @@
 <script lang="ts">
   import { onMount } from 'svelte'
-  import Inspector from './lib/components/Inspector.svelte'
-  import RinkView from './lib/components/RinkView.svelte'
-  import ScorePanel from './lib/components/ScorePanel.svelte'
-  import Timeline from './lib/components/Timeline.svelte'
+  import AthletePane from './lib/components/AthletePane.svelte'
+  import BuilderPane from './lib/components/BuilderPane.svelte'
+  import ProtocolPanel from './lib/components/ProtocolPanel.svelte'
+  import CanvasCrossGrid from './lib/components/studio/CanvasCrossGrid.svelte'
+  import FloatingPane from './lib/components/studio/FloatingPane.svelte'
+  import InfiniteCanvas from './lib/components/studio/InfiniteCanvas.svelte'
+  import ProgramMap from './lib/components/studio/ProgramMap.svelte'
+  import RinkSheet from './lib/components/studio/RinkSheet.svelte'
+  import TrackTimeline from './lib/components/studio/TrackTimeline.svelte'
   import { loadPackageFile, packProgram, downloadPackage, unpackPackage } from './lib/package/edges'
+  import {
+    loadPaneLayout,
+    savePaneLayout,
+    type PaneId,
+    type PaneLayout,
+  } from './lib/studio/layout'
   import {
     audioUrl,
     currentTime,
     drawMode,
     isPlaying,
+    ensureAthleteProfile,
     program,
     selectedId,
     setPackage,
   } from './lib/store'
-  import type { ProgramEvent } from './lib/types'
+  import type { ProgramDocument } from './lib/types'
 
-  const RINK_LABEL = '60×30m · synchronized projections'
+  const RINK_SCALE = 14
 
   let doc = $state<import('./lib/types').ProgramDocument | null>(null)
   let time = $state(0)
@@ -25,6 +37,8 @@
   let playing = $state(false)
   let drawing = $state(false)
   let audioEl: HTMLAudioElement | undefined = $state()
+  let studioEl: HTMLDivElement | undefined = $state()
+  let panes = $state<PaneLayout>(loadPaneLayout(1200, 800))
 
   program.subscribe((v) => {
     doc = v
@@ -45,16 +59,40 @@
     drawing = v
   })
 
-  onMount(async () => {
-    try {
-      const res = await fetch('/demo/example.junior-ladies-sp.edges')
-      if (res.ok) {
-        const buf = new Uint8Array(await res.arrayBuffer())
-        setPackage(await unpackPackage(buf))
+  function refreshLayout() {
+    if (!studioEl) return
+    panes = loadPaneLayout(studioEl.clientWidth, studioEl.clientHeight)
+  }
+
+  function movePane(id: PaneId, x: number, y: number) {
+    panes = { ...panes, [id]: { ...panes[id], x, y } }
+    savePaneLayout(panes)
+  }
+
+  function resizePane(id: PaneId, w: number, h: number) {
+    panes = { ...panes, [id]: { ...panes[id], w, h } }
+    savePaneLayout(panes)
+  }
+
+  onMount(() => {
+    refreshLayout()
+    const ro = new ResizeObserver(refreshLayout)
+    if (studioEl) ro.observe(studioEl)
+
+    void (async () => {
+      try {
+        const res = await fetch('/demo/example.junior-ladies-sp.edges')
+        if (res.ok) {
+          const buf = new Uint8Array(await res.arrayBuffer())
+          setPackage(await unpackPackage(buf))
+        }
+      } catch {
+        /* demo optional */
       }
-    } catch {
-      /* demo optional */
-    }
+      await ensureAthleteProfile()
+    })()
+
+    return () => ro.disconnect()
   })
 
   function onOpen() {
@@ -105,16 +143,12 @@
   function select(id: string) {
     selectedId.set(id)
   }
-
-  const selectedEvent = $derived(
-    doc?.events.find((e) => e.id === sel) ?? null,
-  ) as ProgramEvent | null
 </script>
 
 <div class="app">
   <header class="topbar">
     <div class="brand">EDGES</div>
-    <div class="file mono">{doc?.meta?.title ?? 'No program open'}</div>
+    <div class="file data">{doc?.meta?.title ?? 'No program open'}</div>
     <div class="actions">
       <button type="button" onclick={onOpen}>Open .edges</button>
       <button type="button" onclick={onShare} disabled={!doc}>Share .edges</button>
@@ -134,25 +168,78 @@
   </header>
 
   {#if doc}
-    <main class="main">
-      <section class="stage">
-        <div class="seclabel">RINK · {RINK_LABEL}</div>
-        <div class="rinkwrap">
-          <RinkView
-            {doc}
-            playheadSec={time}
-            selected={sel}
-            drawMode={drawing}
-            onSelect={select}
-          />
-        </div>
-        <Timeline {doc} playheadSec={time} selected={sel} onSelect={select} onSeek={seek} />
-      </section>
-      <aside class="side">
-        <ScorePanel {doc} />
-        <Inspector event={selectedEvent} />
-      </aside>
-    </main>
+    {@const programDoc = doc}
+    <div class="studio" bind:this={studioEl}>
+      <InfiniteCanvas>
+        {#snippet children()}
+          <div class="rink-stack">
+            <div class="rink-origin">
+              <CanvasCrossGrid scale={RINK_SCALE} />
+              <RinkSheet scale={RINK_SCALE} />
+              <ProgramMap
+                doc={programDoc}
+                scale={RINK_SCALE}
+                selected={sel}
+                drawMode={drawing}
+                onSelect={select}
+              />
+            </div>
+          </div>
+        {/snippet}
+      </InfiniteCanvas>
+
+      <FloatingPane
+        title="Timeline"
+        x={panes.timeline.x}
+        y={panes.timeline.y}
+        w={panes.timeline.w}
+        h={panes.timeline.h}
+        zIndex={20}
+        onMove={(x, y) => movePane('timeline', x, y)}
+        onResize={(w, h) => resizePane('timeline', w, h)}
+      >
+        <TrackTimeline doc={programDoc} playheadSec={time} selected={sel} onSelect={select} onSeek={seek} />
+      </FloatingPane>
+
+      <FloatingPane
+        title="Protocol"
+        x={panes.protocol.x}
+        y={panes.protocol.y}
+        w={panes.protocol.w}
+        h={panes.protocol.h}
+        zIndex={21}
+        onMove={(x, y) => movePane('protocol', x, y)}
+        onResize={(w, h) => resizePane('protocol', w, h)}
+      >
+        <ProtocolPanel doc={programDoc} selected={sel} onSelect={select} />
+      </FloatingPane>
+
+      <FloatingPane
+        title="Athlete"
+        x={panes.athlete.x}
+        y={panes.athlete.y}
+        w={panes.athlete.w}
+        h={panes.athlete.h}
+        zIndex={19}
+        onMove={(x, y) => movePane('athlete', x, y)}
+        onResize={(w, h) => resizePane('athlete', w, h)}
+      >
+        <AthletePane selected={sel} />
+      </FloatingPane>
+
+      <FloatingPane
+        title="Design"
+        x={panes.builder.x}
+        y={panes.builder.y}
+        w={panes.builder.w}
+        h={panes.builder.h}
+        zIndex={18}
+        onMove={(x, y) => movePane('builder', x, y)}
+        onResize={(w, h) => resizePane('builder', w, h)}
+      >
+        <BuilderPane selected={sel} />
+      </FloatingPane>
+    </div>
     {#if audioSrc}
       <audio
         bind:this={audioEl}
@@ -182,12 +269,17 @@
     align-items: center;
     gap: 16px;
     padding: 10px 18px;
-    border-bottom: 1px solid var(--frost);
-    background: var(--ice);
+    border-bottom: 1px solid rgba(185, 215, 234, 0.5);
+    background: rgba(255, 255, 255, 0.14);
+    backdrop-filter: blur(18px) saturate(1.35);
+    -webkit-backdrop-filter: blur(18px) saturate(1.35);
+    box-shadow: 0 1px 0 rgba(255, 255, 255, 0.85) inset;
+    z-index: 100;
+    position: relative;
   }
   .brand {
-    font-weight: 700;
-    letter-spacing: 2px;
+    font-weight: 500;
+    letter-spacing: 2.5px;
     font-size: 14px;
   }
   .file {
@@ -203,11 +295,12 @@
     gap: 8px;
   }
   .actions button {
-    border: 1px solid var(--frost);
-    background: var(--ice);
+    border: 1px solid rgba(185, 215, 234, 0.65);
+    background: rgba(255, 255, 255, 0.45);
     padding: 6px 12px;
     font-size: 11px;
-    letter-spacing: 0.3px;
+    font-weight: 400;
+    letter-spacing: 0.4px;
     color: var(--ink);
   }
   .actions button:disabled {
@@ -215,37 +308,29 @@
     cursor: not-allowed;
   }
   .actions button.active {
-    background: var(--ink);
-    color: var(--ice);
+    background: var(--accent);
+    color: var(--palette-100);
+    border-color: var(--accent);
   }
-  .main {
-    flex: 1;
-    display: grid;
-    grid-template-columns: 1.55fr 1fr;
-    overflow: hidden;
-  }
-  .stage {
-    display: flex;
-    flex-direction: column;
-    border-right: 1px solid var(--frost);
-    overflow: hidden;
-  }
-  .seclabel {
-    font-size: 10px;
-    letter-spacing: 1.5px;
-    color: var(--edge);
-    padding: 7px 14px;
-    border-bottom: 1px solid var(--frost);
-  }
-  .rinkwrap {
+  .studio {
+    position: relative;
     flex: 1;
     min-height: 0;
-    padding: 20px;
-  }
-  .side {
-    display: flex;
-    flex-direction: column;
     overflow: hidden;
+  }
+  .studio :global(.rink-stack) {
+    position: relative;
+  }
+  .studio :global(.rink-origin) {
+    position: relative;
+    width: calc(60 * 14px);
+    height: calc(30 * 14px);
+  }
+  .studio :global(.rink-origin .sheet),
+  .studio :global(.rink-origin .map) {
+    position: absolute;
+    left: 0;
+    top: 0;
   }
   .welcome {
     flex: 1;

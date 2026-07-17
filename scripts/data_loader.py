@@ -98,4 +98,12 @@ def validate_manifest() -> list[str]:
             _resolve_data_path(rel)
         except FileNotFoundError as exc:
             errors.append(str(exc))
+
+    # Every profile.*.json on disk must be registered (no orphan data files).
+    registered_paths = {manifest["profiles"][k] for k in manifest.get("profiles", {})}
+    for path in sorted(PROFILES.glob("profile.*.json")):
+        rel = f"profiles/{path.name}"
+        if rel not in registered_paths:
+            errors.append(f"orphan profile file not in manifest: {rel}")
+
     return errors

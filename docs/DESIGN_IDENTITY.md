@@ -14,8 +14,9 @@ time, element, music, and nuance readable at once IS a core design problem, equa
 Optimizing two contexts equally in ONE view yields something mediocre at both — too dense for
 cold-hands rinkside, too compromised for precise desk work. Resolution uses the architecture we
 already have: the **projection system**. Two purpose-built surfaces rendered from ONE document:
-- **Studio (desk):** full multi-panel planning canvas — rink + timeline + inspector + score/compliance.
-  Density and precision.
+- **Studio (desk):** full multi-panel planning canvas — infinite rink sheet + floating panes +
+  multi-track timeline + inspector + score/compliance. See **`docs/DESIGN_STUDIO.md`** for the
+  locked shell (pan/zoom canvas, `+` coordinate markers, DAW-style tracks, map typology).
 - **Rinkside (glance):** a deliberately minimal projection — large type, high contrast, one thing at a
   time, big touch targets. NOT the studio shrunk; a different view of the same truth.
 "Both" without the mush: don't stretch one interface across two jobs, render two views from one document.

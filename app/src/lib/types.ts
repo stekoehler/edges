@@ -27,6 +27,8 @@ export interface ElementSpec {
   type?: string
   callSigns?: string[]
   plannedBaseValue?: number
+  plannedGOE?: number
+  passNumber?: number
 }
 
 export interface ProgramEvent {

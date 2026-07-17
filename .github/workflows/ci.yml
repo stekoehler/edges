@@ -33,3 +33,5 @@ jobs:
 
       - name: CI gate
         run: uv run python scripts/ci_gate.py
+        env:
+          NPM_CONFIG_REGISTRY: https://registry.npmjs.org

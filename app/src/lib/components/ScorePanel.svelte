@@ -30,7 +30,7 @@
 
 <div class="score">
   <div class="seclabel">
-    <span>PROTOCOL · <span class="mono">{profileId}</span></span>
+    <span>PROTOCOL · <span class="data">{profileId}</span></span>
     <span class="{compliant ? 'ok' : 'bad'}">{compliant ? 'COMPLIANT' : 'ISSUES'}</span>
   </div>
   <table>
@@ -44,15 +44,15 @@
     <tbody>
       {#each scored as row (row.id)}
         <tr>
-          <td class="mono">{row.code}</td>
-          <td class="mono">{row.cached.toFixed(2)}</td>
-          <td class="mono">{(row.engine ?? 0).toFixed(2)}</td>
+          <td class="data">{row.code}</td>
+          <td class="data">{row.cached.toFixed(2)}</td>
+          <td class="data">{(row.engine ?? 0).toFixed(2)}</td>
         </tr>
       {/each}
       <tr class="total">
         <td>TOTAL TES</td>
-        <td class="mono">{totalCached.toFixed(2)}</td>
-        <td class="mono">{totalEngine.toFixed(2)}</td>
+        <td class="data">{totalCached.toFixed(2)}</td>
+        <td class="data">{totalEngine.toFixed(2)}</td>
       </tr>
     </tbody>
   </table>
@@ -67,7 +67,7 @@
   .score {
     flex: 1;
     overflow: auto;
-    border-bottom: 1px solid var(--frost);
+    background: transparent;
   }
   .seclabel {
     display: flex;

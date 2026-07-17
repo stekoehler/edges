@@ -1,0 +1,48 @@
+{
+  "themeId": "edges.studio.default",
+  "version": "1.2",
+  "description": "Studio render theme — Nunito Sans, palette + accent anchors, faithful rink markings.",
+  "palette": {
+    "100": "#F7FBFC",
+    "200": "#D6E6F2",
+    "300": "#B9D7EA",
+    "400": "#769FCD"
+  },
+  "accents": {
+    "sage": "#BFCC76",
+    "coral": "#CC584A",
+    "slate": "#646D78",
+    "forest": "#2E4D0C"
+  },
+  "sheet": {
+    "widthM": 60,
+    "heightM": 30,
+    "cornerRadiusM": 8,
+    "crossIntervalM": 5,
+    "centerLine": "var(--rink-center)",
+    "quarterLinesM": 15,
+    "quarterLine": "var(--rink-quarter)",
+    "boards": "var(--rink-boards)",
+    "iceSurface": "var(--ice-surface)"
+  },
+  "glyphs": {
+    "jump": { "shape": "triangle_up", "fill": "pass-gradient" },
+    "spin": { "shape": "spiral_arrow", "color": "var(--spin)" },
+    "step_sequence": { "shape": "circle_filled", "color": "var(--step)" },
+    "blade_path": { "stroke": "blade-gradient" },
+    "theatrical": { "shape": "ring", "color": "var(--accent-forest)" },
+    "annotation": { "shape": "pin", "color": "var(--accent-coral)" }
+  },
+  "tracks": {
+    "ruler": { "label": "Time", "color": "#646D78", "clip": "rgba(100,109,120,0.22)" },
+    "elements": { "label": "Elements", "color": "#769FCD", "clip": "rgba(118,159,205,0.42)" },
+    "steps": { "label": "Steps & paths", "color": "#BFCC76", "clip": "rgba(191,204,118,0.45)" },
+    "music": { "label": "Music & phrases", "color": "#646D78", "clip": "rgba(100,109,120,0.32)" },
+    "expression": { "label": "Expression", "color": "#CC584A", "clip": "rgba(204,88,74,0.38)" },
+    "theatrical": { "label": "Theatrical", "color": "#2E4D0C", "clip": "rgba(46,77,12,0.35)" }
+  },
+  "paneDefaults": {
+    "timeline": { "x": 24, "y": "bottom", "w": 920, "h": 210 },
+    "protocol": { "x": "right", "y": 64, "w": 360, "h": 520 }
+  }
+}
