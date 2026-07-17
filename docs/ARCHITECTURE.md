@@ -89,9 +89,23 @@ the maintainer publishes ISU editions AND federation variants (which use profile
 
 ## Immediate build order when we resume on the app
 
-1. Decide + implement the **path primitive** (cubic Bézier) as a schema v0.4 change (additive).
-2. **Port the engine to TypeScript** (score, check, catalogues) — mechanical, already tested.
-3. **Render a rink as SVG** + load a document + draw its event paths (read-only first).
-4. Add the **timeline** synchronized to the rink.
-5. Add **editing** (place/drag elements, draw edges) → live score/compliance panel.
-6. **Export** to SVG diagram — closes the original coach-to-coach loop.
+*Updated 2026-07-17 after Studio shell shipped (`7a02fcf`). User-locked sequence.*
+
+1. **Finish the Bézier primitive (O2 / schema v0.4).** Authoring UI: cubic segments on `pathCurve`,
+   snap to element entry/exit anchors; retire polyline-only as the primary draw path. This hardens
+   the canvas — the primitive becomes permanent in real documents the moment coaches draw.
+2. **Wire physics metadata into placement hints (O20 Tier 1, already built).** Load
+   `metadata.physics.tier1.json`; on place/select/sequence, surface directional constraints from
+   prior exit → candidate entry (e.g. RBO landing → what can chain, Euler need). Cheapest path to
+   manual authoring that feels intelligent; benefits every user, no LLM required. See
+   `PHYSICS_METADATA.md`.
+3. **Governance gate before any import.** Implement `provenance.consentScope` enforcement in code
+   (`GOVERNANCE.md`) before deu-s.de / scoresheet / auto-import surfaces. Import is blocked without
+   valid scope; default `own-athlete` only.
+4. **Optimizer-in-UI** — athlete roster + EV readout over ported TS engine; projection features
+   respect governance gate.
+5. **Rinkside** — phone glanceable projection (`DESIGN_HANDOVER.md`); after planner + optimizer
+   loops are credible.
+
+**Still parallel but not blocking the above:** annotation types alignment (`STUDIO_SCHEMA_AUDIT.md`),
+incremental docked pane defaults, `meta.notes` UI.

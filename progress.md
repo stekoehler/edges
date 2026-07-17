@@ -1,14 +1,19 @@
 # EDGES — Project Status Tracker
 
-*Last updated: 2026-07-17 — Placement UX, timeline drag, schema audit (grid dock reverted).*
+*Last updated: 2026-07-17 — Roadmap locked: Bézier → physics hints → governance → optimizer/Rinkside.*
 
 ## Current Goal
-- Docked pane layout (incremental on floating panes); Bézier path + snap; annotation types alignment.
+**Highest-leverage Studio sequence (user-locked):**
+1. **Finish Bézier primitive** — `pathCurve` authoring + snap (hardens the canvas; O2)
+2. **Physics metadata → placement hints** — wire `metadata.physics.tier1.json` into real-time manual planning (cheapest “intelligent” UX; benefits non-LLM cases)
+3. **Governance gate before any import** — consent-scope enforced in code (`GOVERNANCE.md`) before deu-s / scoresheet import
+4. **Optimizer-in-UI**, then **Rinkside**
 
 ## North Star
 - Declarative program document is the standard; coach-to-coach = `.edges` opened in EDGES. TypeScript runtime in browser; Python reference + CI parity only.
 
 ## Ideas / Backlog
+- Docked pane defaults (incremental on floating panes — no grid rewrite)
 - PWA service worker (offline rinkside)
 - Real music in reference fixture
 - Body-channel timeline lane
@@ -32,6 +37,17 @@
 - [x] PCS tab: text fields only, no sliders
 
 ---
+
+## 2026-07-17 — Roadmap locked (post–real-app)
+- **Why:** With a working Studio shell, sequence matters more than feature sprawl.
+- **Locked order:**
+  1. **Bézier `pathCurve`** — authoring UI + element-anchor snap; render path exists (`coords.ts`), draw mode still polyline-only
+  2. **Physics → placement hints** — `data/catalogues/metadata.physics.tier1.json` + directional constraint model → hint panel / ghost placement (“prior exit RBO → Lutz needs LBO setup room”); see `PHYSICS_METADATA.md`, `LLM_ENTRYPOINT.md` Tier 1
+  3. **Governance gate** — `provenance.consentScope` required + module checks **before** any athlete import (`GOVERNANCE.md`, `OPTIMIZER_INPUTS.md`)
+  4. **Optimizer-in-UI** — roster + EV panel over existing TS engine
+  5. **Rinkside** — glanceable phone projection (`DESIGN_HANDOVER.md`)
+- **Explicitly deferred:** LLM entrypoint (O19), grid dock layout, annotation UI until types aligned (`STUDIO_SCHEMA_AUDIT.md`)
+- **Next:** Bézier primitive (schema v0.4 authoring path)
 
 ## 2026-07-17 — Placement UX, timeline drag, builder fixes (grid dock reverted)
 - **Why:** Coaches need space/time authoring on rink + timeline; jump types must stay selectable; layout experiments must not break the shell.

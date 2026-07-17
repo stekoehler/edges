@@ -270,3 +270,27 @@ Caveats to check BEFORE committing (a name is expensive to change later):
 meaning. Look at this first if "Edges" is taken in a blocking way.
 
 Status: working name, not committed. Do the domain/trademark checks; otherwise Edges leads.
+
+---
+
+## 9. Studio app — next sequence (2026-07-17, app shipped)
+
+The Python reference suite and the TypeScript Studio app now coexist. The engine port and basic
+canvas/timeline/placement are in place (`app/`, commit `7a02fcf`). **Do not relitigate the
+document model** — focus on hardening and intelligence layers.
+
+| # | Work unit | Acceptance | Depends on |
+|---|-----------|------------|------------|
+| 1 | **Bézier authoring** | Coach draws `pathCurve` segments; snap to element anchors; round-trip in `.edges` | O2 decided |
+| 2 | **Physics placement hints** | Selecting/placing an element shows entry/exit constraint hints from Tier 1 physics; combo impossibilities flagged before export | `metadata.physics.tier1.json` |
+| 3 | **Governance gate** | Import/optimizer-projection refuse without `consentScope`; default `own-athlete` only | `GOVERNANCE.md` |
+| 4 | **Optimizer-in-UI** | Roster-driven EV panel; checker validates proposed set | #3 for any import path |
+| 5 | **Rinkside** | Glanceable phone projection of selected element + cue + scrubber | renderer stable |
+
+**Insight to preserve:** Tier 1 physics metadata is the cheapest way to make manual authoring feel
+smart — data already exists, no LLM, validates the O20 investment before Tier 2+.
+
+**Explicitly after #3:** any deu-s.de / scoresheet import (`OPTIMIZER_INPUTS.md`, O17).
+
+**Deferred:** LLM entrypoint (O19), CSS grid dock (reverted), full annotation authoring until
+`types.ts` aligned with schema (`STUDIO_SCHEMA_AUDIT.md`).
