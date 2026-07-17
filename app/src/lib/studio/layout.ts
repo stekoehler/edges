@@ -38,6 +38,8 @@ function resolveAnchors(layout: PaneLayout, viewW: number, viewH: number): PaneL
   const out = { ...DEFAULT, ...layout }
   for (const id of Object.keys(out) as PaneId[]) {
     const p = { ...out[id] }
+    if (p.w < 0) p.w = viewW + p.w
+    if (p.h < 0) p.h = viewH + p.h
     if (p.x < 0) p.x = viewW + p.x - p.w
     if (p.y < 0) p.y = viewH + p.y - p.h
     out[id] = p

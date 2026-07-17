@@ -8,6 +8,7 @@
     w: number
     h: number
     zIndex?: number
+    dock?: 'bottom' | null
     onMove?: (x: number, y: number) => void
     onResize?: (w: number, h: number) => void
     children: Snippet
@@ -20,6 +21,7 @@
     w,
     h,
     zIndex = 10,
+    dock = null,
     onMove,
     onResize,
     children,
@@ -71,6 +73,7 @@
   class="pane"
   class:dragging
   class:resizing
+  class:dock-bottom={dock === 'bottom'}
   style="left:{x}px;top:{y}px;width:{w}px;height:{h}px;z-index:{zIndex}"
   role="region"
   aria-label={title}
@@ -110,6 +113,10 @@
     box-shadow:
       0 32px 64px -14px rgba(46, 74, 99, 0.26),
       0 12px 24px -10px rgba(46, 74, 99, 0.16);
+  }
+  .pane.dock-bottom {
+    border-radius: 10px 10px 0 0;
+    border-bottom: none;
   }
   .header {
     cursor: grab;

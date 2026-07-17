@@ -1,9 +1,9 @@
 # EDGES — Project Status Tracker
 
-*Last updated: 2026-07-17 — Studio panes (Athlete + Builder bar) shipped.*
+*Last updated: 2026-07-17 — Placement UX, timeline drag, schema audit (grid dock reverted).*
 
 ## Current Goal
-- Canvas element placement + Bézier snap; `meta.notes` + annotation authoring.
+- Docked pane layout (incremental on floating panes); Bézier path + snap; annotation types alignment.
 
 ## North Star
 - Declarative program document is the standard; coach-to-coach = `.edges` opened in EDGES. TypeScript runtime in browser; Python reference + CI parity only.
@@ -32,6 +32,21 @@
 - [x] PCS tab: text fields only, no sliders
 
 ---
+
+## 2026-07-17 — Placement UX, timeline drag, builder fixes (grid dock reverted)
+- **Why:** Coaches need space/time authoring on rink + timeline; jump types must stay selectable; layout experiments must not break the shell.
+- **What shipped:**
+  - **Rink placement:** `placement.ts`, drag ghost on rink (Place on ice → drag → release), bar drag-drop, right-click menu (`RinkContextMenu.svelte`)
+  - **Timeline:** clip drag on Elements + Steps tracks; compact labels (72px); duplicate header removed
+  - **Builder:** Clear / Place on ice inline with controls; roster grey-out only (no `disabled` on jump types)
+  - **Canvas:** zoom anchors to cursor (`InfiniteCanvas`)
+  - **Layout:** v5 floating panes restored; negative width/height anchor fix in `layout.ts`; CSS grid dock **reverted**
+  - **Docs:** `docs/STUDIO_SCHEMA_AUDIT.md` — coach-facing field map before annotation UI
+- **Guarantee / result:** `npm run check` passes.
+- **Next:** Incremental docked defaults on floating panes (no grid rewrite); Bézier `pathCurve` + snap; `types.ts` Annotation alignment.
+
+## 2026-07-17 — Element placement + schema audit (superseded detail)
+- Initial placement arm-and-click flow; superseded by drag-ghost UX above.
 
 ## 2026-07-17 — Steps tab + athlete fields + builder width
 - **Why:** Design bar needed Steps + visible PCS; athlete identity fields belong on profile; builder shouldn't span full window.

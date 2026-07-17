@@ -36,8 +36,18 @@
 
   function onWheel(e: WheelEvent) {
     e.preventDefault()
+    if (!containerEl) return
+    const rect = containerEl.getBoundingClientRect()
+    const mx = e.clientX - rect.left
+    const my = e.clientY - rect.top
+    const originX = rect.width * 0.5
+    const originY = rect.height * 0.5
     const delta = e.deltaY > 0 ? 0.92 : 1.08
-    zoom = Math.min(2.5, Math.max(0.35, zoom * delta))
+    const newZoom = Math.min(2.5, Math.max(0.35, zoom * delta))
+    const ratio = newZoom / zoom
+    panX = panX + (mx - originX - panX) * (1 - ratio)
+    panY = panY + (my - originY - panY) * (1 - ratio)
+    zoom = newZoom
   }
 </script>
 
@@ -84,7 +94,7 @@
   .world {
     position: absolute;
     left: 50%;
-    top: 46%;
+    top: 50%;
     transform-origin: 0 0;
     will-change: transform;
   }

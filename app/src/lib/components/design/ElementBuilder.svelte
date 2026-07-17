@@ -27,7 +27,7 @@
     rosterJumpKeys,
     rosterSpins,
   } from '../../rosterIntel'
-  import { athleteProfile, updateElement } from '../../store'
+  import { athleteProfile, beginPlacementGhost, updateElement } from '../../store'
   import { enabledCodes } from '../../types-athlete'
   import type { AthleteProfile } from '../../types-athlete'
 
@@ -134,9 +134,14 @@
 
   function addElement() {
     if (!canAdd || !builtCode) return
-    if (selected) updateElement(selected, { code: builtCode })
+    if (selected) {
+      updateElement(selected, { code: builtCode })
+      onBuilt?.({ code: builtCode, kind: mode })
+      clearEntry()
+      return
+    }
+    beginPlacementGhost({ code: builtCode, mode })
     onBuilt?.({ code: builtCode, kind: mode })
-    clearEntry()
   }
 
   function spinFeatureClass(active: boolean, partial: SpinBuild): string {
@@ -186,24 +191,22 @@
 </script>
 
 <div class="builder" class:horizontal>
-  <div class="top">
-    {#if showModeTabs}
+  {#if showModeTabs}
+    <div class="top">
       <div class="mode-tabs">
         <button type="button" class:active={mode === 'jump'}>Jumps</button>
         <button type="button" class:active={mode === 'spin'}>Spins</button>
         <button type="button" class:active={mode === 'step'}>Steps</button>
       </div>
-    {/if}
-    {#if showModeTabs}
       <div class="preview data" class:empty={!builtCode}>{builtCode || '—'}</div>
-    {/if}
-    <div class="actions">
-      <button type="button" class="clear" onclick={clearEntry}>Clear</button>
-      <button type="button" class="add" disabled={!canAdd} onclick={addElement}>
-        {selected ? 'Apply' : 'Add'}
-      </button>
+      <div class="actions">
+        <button type="button" class="clear" onclick={clearEntry}>Clear</button>
+        <button type="button" class="add" disabled={!canAdd} onclick={addElement}>
+          {selected ? 'Apply' : 'Place on ice'}
+        </button>
+      </div>
     </div>
-  </div>
+  {/if}
 
   {#if mode === 'jump'}
     <div class="jump-inline">
@@ -228,10 +231,7 @@
         >
           <option value="">Type</option>
           {#each jumpTypes as t}
-            <option
-              value={t.id}
-              disabled={rosterActive && !isJumpTypeKnown(t.id, seg.rotations, jumpKeys)}
-            >{t.label}</option>
+            <option value={t.id}>{t.label}</option>
           {/each}
         </select>
         {#if i < segments.length - 1}
@@ -240,6 +240,13 @@
           <button type="button" class="plus-btn" title="Add jump to combination" onclick={appendSegment}>+</button>
         {/if}
       {/each}
+      {#if horizontal && !showModeTabs}
+        <span class="sep"></span>
+        <button type="button" class="clear inline-btn" onclick={clearEntry}>Clear</button>
+        <button type="button" class="add inline-btn" disabled={!canAdd} onclick={addElement}>
+          {selected ? 'Apply' : 'Place on ice'}
+        </button>
+      {/if}
     </div>
   {:else if mode === 'spin'}
     <div class="spin-inline">
@@ -276,6 +283,13 @@
           onclick={() => (spin = { ...spin, level: lv })}
         >{lv}</button>
       {/each}
+      {#if horizontal && !showModeTabs}
+        <span class="sep"></span>
+        <button type="button" class="clear inline-btn" onclick={clearEntry}>Clear</button>
+        <button type="button" class="add inline-btn" disabled={!canAdd} onclick={addElement}>
+          {selected ? 'Apply' : 'Place on ice'}
+        </button>
+      {/if}
     </div>
   {:else}
     <div class="step-inline">
@@ -318,12 +332,7 @@
         >
           <option value="">Lvl</option>
           {#each stepLevels as lv}
-            <option
-              value={lv}
-              disabled={rosterActive &&
-                step.seqType &&
-                !isStepCodeKnown(`${step.seqType}${lv}`, knownSteps)}
-            >{lv}</option>
+            <option value={lv}>{lv}</option>
           {/each}
         </select>
       {:else}
@@ -340,6 +349,13 @@
             <option value={code}>{code}</option>
           {/each}
         </select>
+      {/if}
+      {#if horizontal && !showModeTabs}
+        <span class="sep"></span>
+        <button type="button" class="clear inline-btn" onclick={clearEntry}>Clear</button>
+        <button type="button" class="add inline-btn" disabled={!canAdd} onclick={addElement}>
+          {selected ? 'Apply' : 'Place on ice'}
+        </button>
       {/if}
     </div>
   {/if}
@@ -358,6 +374,16 @@
     flex: 1;
     min-height: 0;
     justify-content: center;
+  }
+  .builder.horizontal {
+    padding: 2px 10px 4px;
+    gap: 0;
+  }
+  .builder.horizontal .jump-inline,
+  .builder.horizontal .spin-inline,
+  .builder.horizontal .step-inline {
+    flex: 1;
+    min-width: 0;
   }
   .builder.horizontal .top {
     display: flex;
@@ -381,6 +407,30 @@
   }
   .builder.horizontal:not(:has(.mode-tabs)) .top {
     justify-content: flex-end;
+  }
+  .inline-btn {
+    height: 28px;
+    padding: 0 10px;
+    font-size: 10px;
+    font-weight: 500;
+    border-radius: 3px;
+    cursor: pointer;
+    flex: 0 0 auto;
+    white-space: nowrap;
+  }
+  .inline-btn.clear {
+    border: 1px solid rgba(204, 88, 74, 0.65);
+    background: transparent;
+    color: var(--accent-coral, #cc584a);
+  }
+  .inline-btn.add {
+    border: 1px solid rgba(46, 77, 12, 0.55);
+    background: rgba(46, 77, 12, 0.08);
+    color: var(--accent-forest, #2e4d0c);
+  }
+  .inline-btn.add:disabled {
+    opacity: 0.4;
+    cursor: default;
   }
   .top {
     display: contents;

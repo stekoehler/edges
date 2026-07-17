@@ -7,6 +7,7 @@
   import FloatingPane from './lib/components/studio/FloatingPane.svelte'
   import InfiniteCanvas from './lib/components/studio/InfiniteCanvas.svelte'
   import ProgramMap from './lib/components/studio/ProgramMap.svelte'
+  import RinkContextMenu from './lib/components/studio/RinkContextMenu.svelte'
   import RinkSheet from './lib/components/studio/RinkSheet.svelte'
   import TrackTimeline from './lib/components/studio/TrackTimeline.svelte'
   import { loadPackageFile, packProgram, downloadPackage, unpackPackage } from './lib/package/edges'
@@ -18,10 +19,13 @@
   } from './lib/studio/layout'
   import {
     audioUrl,
+    clearPlacement,
     currentTime,
     drawMode,
     isPlaying,
     ensureAthleteProfile,
+    moveEventStart,
+    placementGhost,
     program,
     selectedId,
     setPackage,
@@ -30,12 +34,14 @@
 
   const RINK_SCALE = 14
 
-  let doc = $state<import('./lib/types').ProgramDocument | null>(null)
+  let doc = $state<ProgramDocument | null>(null)
   let time = $state(0)
   let sel = $state<string | null>(null)
   let audioSrc = $state<string | null>(null)
   let playing = $state(false)
   let drawing = $state(false)
+  let placing = $state(false)
+  let placeLabel = $state('')
   let audioEl: HTMLAudioElement | undefined = $state()
   let studioEl: HTMLDivElement | undefined = $state()
   let panes = $state<PaneLayout>(loadPaneLayout(1200, 800))
@@ -58,6 +64,14 @@
   drawMode.subscribe((v) => {
     drawing = v
   })
+  placementGhost.subscribe((v) => {
+    placing = !!v
+    placeLabel = v?.payload.code ?? ''
+  })
+
+  function onKeydown(e: KeyboardEvent) {
+    if (e.key === 'Escape' && placing) clearPlacement()
+  }
 
   function refreshLayout() {
     if (!studioEl) return
@@ -145,10 +159,18 @@
   }
 </script>
 
+<svelte:window onkeydown={onKeydown} />
+
 <div class="app">
   <header class="topbar">
     <div class="brand">EDGES</div>
-    <div class="file data">{doc?.meta?.title ?? 'No program open'}</div>
+    <div class="file data">
+      {#if placing}
+        <span class="place-hint">Drag {placeLabel} on rink to position · Esc to cancel</span>
+      {:else}
+        {doc?.meta?.title ?? 'No program open'}
+      {/if}
+    </div>
     <div class="actions">
       <button type="button" onclick={onOpen}>Open .edges</button>
       <button type="button" onclick={onShare} disabled={!doc}>Share .edges</button>
@@ -198,7 +220,14 @@
         onMove={(x, y) => movePane('timeline', x, y)}
         onResize={(w, h) => resizePane('timeline', w, h)}
       >
-        <TrackTimeline doc={programDoc} playheadSec={time} selected={sel} onSelect={select} onSeek={seek} />
+        <TrackTimeline
+          doc={programDoc}
+          playheadSec={time}
+          selected={sel}
+          onSelect={select}
+          onSeek={seek}
+          onMoveEvent={moveEventStart}
+        />
       </FloatingPane>
 
       <FloatingPane
@@ -239,6 +268,8 @@
       >
         <BuilderPane selected={sel} />
       </FloatingPane>
+
+      <RinkContextMenu />
     </div>
     {#if audioSrc}
       <audio
@@ -289,6 +320,10 @@
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+  }
+  .place-hint {
+    color: var(--accent);
+    font-weight: 500;
   }
   .actions {
     display: flex;
