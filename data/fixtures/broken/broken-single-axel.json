@@ -1,1 +1,706 @@
-{"formatVersion": "0.2", "meta": {"title": "Example Junior Ladies Short Program", "skater": "[skater]", "choreographer": "US coach", "authoredBy": "ChoreoCode hand-authored reference", "createdUtc": "2026-07-17T00:00:00Z", "notes": "Illustrative. Element layout is ISU-legal for a 2025-26 Junior Ladies SP (2A, one triple/triple-combo, one triple, flying spin, spin combo w/ change of foot, layback/other spin, step sequence). Positions are plausible, not measured."}, "discipline": "singles", "segment": "short", "ruleset": {"id": "isu.singles.2025-26.junior.ladies.sp", "sovTableId": "isu.comm2701.sov.2025-26"}, "rink": {"standard": "iso_60x30", "units": "meters", "origin": "center", "axes": "x_long_y_short_z_up"}, "music": {"audioRef": "sha256:PLACEHOLDER", "durationSec": 160, "beatMap": [{"atSec": 0.0, "bpm": 92, "beatsPerBar": 4}, {"atSec": 84.0, "bpm": 120, "beatsPerBar": 4}], "phrases": [{"id": "ph_intro", "label": "Intro / opening pose", "startSec": 0}, {"id": "ph_build", "label": "First build", "startSec": 12}, {"id": "ph_hit", "label": "The big hit", "startSec": 84}, {"id": "ph_lyric", "label": "Lyrical middle", "startSec": 104}, {"id": "ph_finale", "label": "Finale", "startSec": 142}]}, "events": [{"id": "e0", "kind": "pose", "label": "Opening pose", "time": {"startSec": 0, "durationSec": 4, "beat": 0, "phraseId": "ph_intro"}, "exit": {"pos": {"x": 0, "y": 0}, "foot": "both", "edge": "flat", "facing": 90}}, {"id": "t1", "kind": "theatrical", "label": "Opening suspension \u2014 held breath before the program 'opens'", "time": {"startSec": 6, "durationSec": 4, "beat": 12, "phraseId": "ph_intro"}, "entry": {"pos": {"x": 0, "y": 0}, "foot": "both", "edge": "flat", "facing": 90}, "beat": {"intent": "pause.suspend", "focus": "inward"}}, {"id": "e1", "kind": "element", "label": "Double Axel", "time": {"startSec": 22, "durationSec": 1.6, "beat": 46, "phraseId": "ph_build"}, "entry": {"pos": {"x": -12, "y": 6}, "foot": "L", "edge": "FO", "facing": 20}, "exit": {"pos": {"x": -6, "y": 5}, "foot": "R", "edge": "BO", "facing": 200}, "path": [{"x": -14, "y": 7}, {"x": -12, "y": 6}, {"x": -9, "y": 5.4}, {"x": -6, "y": 5}], "element": {"code": "1A", "type": "jump", "callSigns": [], "plannedBaseValue": 3.3}}, {"id": "e2", "kind": "transition", "label": "Crossovers into corner", "time": {"startSec": 24, "durationSec": 6}, "entry": {"pos": {"x": -6, "y": 5}, "foot": "R", "edge": "BO", "facing": 200}, "exit": {"pos": {"x": 14, "y": 8}, "foot": "L", "edge": "FI", "facing": 15}, "path": [{"x": -6, "y": 5}, {"x": 2, "y": 8}, {"x": 9, "y": 9}, {"x": 14, "y": 8}]}, {"id": "e3", "kind": "element", "label": "Triple Lutz + Triple Toe combination", "time": {"startSec": 34, "durationSec": 2.2, "beat": 66, "phraseId": "ph_build"}, "entry": {"pos": {"x": 16, "y": 9}, "foot": "L", "edge": "BO", "facing": 195}, "exit": {"pos": {"x": 22, "y": 7}, "foot": "R", "edge": "BO", "facing": 200}, "path": [{"x": 16, "y": 9}, {"x": 19, "y": 8}, {"x": 22, "y": 7}], "element": {"code": "3Lz+3T", "type": "jump_combo", "callSigns": [], "plannedBaseValue": 10.1}}, {"id": "e4", "kind": "element", "label": "Flying Sit Spin (change of foot)", "time": {"startSec": 48, "durationSec": 6, "beat": 87, "phraseId": "ph_build"}, "entry": {"pos": {"x": 8, "y": -4}, "foot": "R", "edge": "BI", "facing": 300}, "exit": {"pos": {"x": 8, "y": -4}, "foot": "L", "edge": "BO", "facing": 300}, "path": [{"x": 8, "y": -4}], "element": {"code": "FSSp4", "type": "spin", "callSigns": [], "plannedBaseValue": 3.0}}, {"id": "e5", "kind": "element", "label": "Triple Loop", "time": {"startSec": 92, "durationSec": 1.5, "beat": 15, "phraseId": "ph_hit"}, "entry": {"pos": {"x": -18, "y": -6}, "foot": "R", "edge": "BO", "facing": 20}, "exit": {"pos": {"x": -12, "y": -7}, "foot": "R", "edge": "BO", "facing": 200}, "path": [{"x": -20, "y": -5}, {"x": -18, "y": -6}, {"x": -15, "y": -6.6}, {"x": -12, "y": -7}], "element": {"code": "3Lo", "type": "jump", "callSigns": [], "plannedBaseValue": 4.9}}, {"id": "e6", "kind": "element", "label": "Step Sequence", "time": {"startSec": 104, "durationSec": 28, "beat": 39, "phraseId": "ph_lyric"}, "entry": {"pos": {"x": -24, "y": 0}, "foot": "L", "edge": "FO", "facing": 0}, "exit": {"pos": {"x": 24, "y": 0}, "foot": "R", "edge": "FI", "facing": 0}, "path": [{"x": -24, "y": 0}, {"x": -16, "y": 6}, {"x": -8, "y": -6}, {"x": 0, "y": 6}, {"x": 8, "y": -6}, {"x": 16, "y": 6}, {"x": 24, "y": 0}], "element": {"code": "StSq3", "type": "step_sequence", "callSigns": [], "plannedBaseValue": 3.3}}, {"id": "e_held", "kind": "choreo", "label": "Long held back-outside edge into the lyrical phrase \u2014 the blade is quiet, the body speaks", "time": {"startSec": 118, "durationSec": 6, "phraseId": "ph_lyric"}, "entry": {"pos": {"x": -10, "y": 4}, "foot": "L", "edge": "BO", "facing": 200}, "exit": {"pos": {"x": 2, "y": 2}, "foot": "L", "edge": "BO", "facing": 200}, "path": [{"x": -10, "y": 4}, {"x": -5, "y": 3.2}, {"x": 2, "y": 2}]}, {"id": "e7", "kind": "element", "label": "Layback Spin", "time": {"startSec": 134, "durationSec": 6, "phraseId": "ph_lyric"}, "entry": {"pos": {"x": 18, "y": 6}, "foot": "L", "edge": "BI", "facing": 120}, "exit": {"pos": {"x": 18, "y": 6}, "foot": "L", "edge": "BI", "facing": 120}, "path": [{"x": 18, "y": 6}], "element": {"code": "LSp4", "type": "spin", "callSigns": [], "plannedBaseValue": 2.7}}, {"id": "e8", "kind": "element", "label": "Change-foot Combination Spin (final)", "time": {"startSec": 148, "durationSec": 8, "beat": 56, "phraseId": "ph_finale"}, "entry": {"pos": {"x": 0, "y": 0}, "foot": "R", "edge": "BI", "facing": 270}, "exit": {"pos": {"x": 0, "y": 0}, "foot": "L", "edge": "BO", "facing": 90}, "path": [{"x": 0, "y": 0}], "element": {"code": "CCoSp4", "type": "spin", "callSigns": [], "plannedBaseValue": 3.5}}, {"id": "e9", "kind": "pose", "label": "Ending pose", "time": {"startSec": 158, "durationSec": 2, "phraseId": "ph_finale"}, "entry": {"pos": {"x": 0, "y": 0}, "foot": "both", "edge": "flat", "facing": 90}}], "annotations": [{"id": "a1", "role": "intent", "anchor": {"eventId": "e1", "phraseId": "ph_build"}, "body": "2A is placed early and deliberately understated \u2014 it should read as a breath, not a highlight. Keep the arms low on exit; the program hasn't 'opened up' yet."}, {"id": "a2", "role": "carriage", "anchor": {"eventId": "e3", "atSec": 34}, "body": "On the 3Lz entry, the long glide on the back-outside edge is the whole character of this section. Do NOT rush the setup to buy speed \u2014 the held edge is the point. Free leg turned out, chin up."}, {"id": "a3", "role": "coach_cue", "anchor": {"pos": {"x": -18, "y": -6}, "atSec": 92, "phraseId": "ph_hit"}, "body": "The 3Lo must hit ON the downbeat at 1:32 \u2014 this is the musical accent the whole first half builds toward. If she's early, she's ahead of the music and it deflates the hit. Landing checks toward the near corner.", "mediaRef": "clip://us-session-2026-07-10/t=00:41.2"}, {"id": "a4", "role": "quality", "anchor": {"eventId": "e6", "phraseId": "ph_lyric"}, "body": "Step sequence is where PCS is won here. It is choreographed edge-to-edge with the melody line, not the beat. Rotational variety already satisfies L3; the note for [German coach] is to protect the UPPER body epaulement through the twizzle cluster \u2014 that's what elevates GOE, and it's the first thing to decay when she gets tired."}, {"id": "a5", "role": "warning", "anchor": {"eventId": "e8", "atSec": 148}, "body": "Final combo spin drifts if the entry check is late \u2014 watch for travel off center. In three run-throughs it traveled toward +x. Center it on the logo."}, {"id": "a6", "role": "carriage", "anchor": {"eventId": "e_held", "channelZone": "arms", "phraseId": "ph_lyric"}, "body": "This edge is the emotional core. The blade must stay QUIET \u2014 resist the urge to scull for speed. Everything lives in the arms: wrapped-in, then the melt to reach-high on the swell, then extend back as the edge runs out. If the arms rush, the whole moment collapses."}, {"id": "a7", "role": "intent", "anchor": {"eventId": "t1", "atSec": 6}, "body": "The opening suspension is NOT a pose to hold and wait \u2014 it's a held breath with intention turned inward. She should look like she's deciding to begin. [For German coach:] this beat sets the character for the whole program; don't let it become dead time."}], "vocabularies": {"poseVocabId": "chorecode.pose.core.v1", "beatVocabId": "chorecode.theatrical.core.v1"}, "body": {"channels": [{"zone": "arms", "keyframes": [{"atSec": 118, "pose": "wrapped_in", "quality": "sustained", "eventId": "e_held"}, {"atSec": 121, "pose": "reach_high", "quality": "melting", "eventId": "e_held"}, {"atSec": 124, "pose": "extended_back", "quality": "suspended", "eventId": "e_held"}]}, {"zone": "head", "keyframes": [{"atSec": 118, "pose": "turned_away", "eventId": "e_held"}, {"atSec": 122, "pose": "lifted_to_light", "quality": "melting", "eventId": "e_held"}]}, {"zone": "free_leg", "keyframes": [{"atSec": 118, "pose": "extended_back", "quality": "sustained", "eventId": "e_held"}]}, {"zone": "torso", "keyframes": [{"atSec": 6, "pose": "cambre_deep", "quality": "suspended", "eventId": "t1"}, {"atSec": 121, "pose": "cambre_deep", "quality": "melting", "eventId": "e_held"}]}]}}
+{
+  "formatVersion": "0.2",
+  "meta": {
+    "title": "Example Junior Ladies Short Program",
+    "skater": "[skater]",
+    "choreographer": "US coach",
+    "authoredBy": "ChoreoCode hand-authored reference",
+    "createdUtc": "2026-07-17T00:00:00Z",
+    "notes": "Illustrative. Element layout is ISU-legal for a 2025-26 Junior Ladies SP (2A, one triple/triple-combo, one triple, flying spin, spin combo w/ change of foot, layback/other spin, step sequence). Positions are plausible, not measured."
+  },
+  "discipline": "singles",
+  "segment": "short",
+  "ruleset": {
+    "id": "isu.singles.2025-26.junior.ladies.sp",
+    "sovTableId": "isu.comm2701.sov.2025-26"
+  },
+  "rink": {
+    "standard": "iso_60x30",
+    "units": "meters",
+    "origin": "center",
+    "axes": "x_long_y_short_z_up"
+  },
+  "music": {
+    "audioRef": "sha256:PLACEHOLDER",
+    "durationSec": 160,
+    "beatMap": [
+      {
+        "atSec": 0.0,
+        "bpm": 92,
+        "beatsPerBar": 4
+      },
+      {
+        "atSec": 84.0,
+        "bpm": 120,
+        "beatsPerBar": 4
+      }
+    ],
+    "phrases": [
+      {
+        "id": "ph_intro",
+        "label": "Intro / opening pose",
+        "startSec": 0
+      },
+      {
+        "id": "ph_build",
+        "label": "First build",
+        "startSec": 12
+      },
+      {
+        "id": "ph_hit",
+        "label": "The big hit",
+        "startSec": 84
+      },
+      {
+        "id": "ph_lyric",
+        "label": "Lyrical middle",
+        "startSec": 104
+      },
+      {
+        "id": "ph_finale",
+        "label": "Finale",
+        "startSec": 142
+      }
+    ]
+  },
+  "events": [
+    {
+      "id": "e0",
+      "kind": "pose",
+      "label": "Opening pose",
+      "time": {
+        "startSec": 0,
+        "durationSec": 4,
+        "beat": 0,
+        "phraseId": "ph_intro"
+      },
+      "exit": {
+        "pos": {
+          "x": 0,
+          "y": 0
+        },
+        "foot": "both",
+        "edge": "flat",
+        "facing": 90
+      }
+    },
+    {
+      "id": "t1",
+      "kind": "theatrical",
+      "label": "Opening suspension \u2014 held breath before the program 'opens'",
+      "time": {
+        "startSec": 6,
+        "durationSec": 4,
+        "beat": 12,
+        "phraseId": "ph_intro"
+      },
+      "entry": {
+        "pos": {
+          "x": 0,
+          "y": 0
+        },
+        "foot": "both",
+        "edge": "flat",
+        "facing": 90
+      },
+      "beat": {
+        "intent": "pause.suspend",
+        "focus": "inward"
+      }
+    },
+    {
+      "id": "e1",
+      "kind": "element",
+      "label": "Double Axel",
+      "time": {
+        "startSec": 22,
+        "durationSec": 1.6,
+        "beat": 46,
+        "phraseId": "ph_build"
+      },
+      "entry": {
+        "pos": {
+          "x": -12,
+          "y": 6
+        },
+        "foot": "L",
+        "edge": "FO",
+        "facing": 20
+      },
+      "exit": {
+        "pos": {
+          "x": -6,
+          "y": 5
+        },
+        "foot": "R",
+        "edge": "BO",
+        "facing": 200
+      },
+      "path": [
+        {
+          "x": -14,
+          "y": 7
+        },
+        {
+          "x": -12,
+          "y": 6
+        },
+        {
+          "x": -9,
+          "y": 5.4
+        },
+        {
+          "x": -6,
+          "y": 5
+        }
+      ],
+      "element": {
+        "code": "1A",
+        "type": "jump",
+        "callSigns": [],
+        "plannedBaseValue": 3.3
+      }
+    },
+    {
+      "id": "e2",
+      "kind": "transition",
+      "label": "Crossovers into corner",
+      "time": {
+        "startSec": 24,
+        "durationSec": 6
+      },
+      "entry": {
+        "pos": {
+          "x": -6,
+          "y": 5
+        },
+        "foot": "R",
+        "edge": "BO",
+        "facing": 200
+      },
+      "exit": {
+        "pos": {
+          "x": 14,
+          "y": 8
+        },
+        "foot": "L",
+        "edge": "FI",
+        "facing": 15
+      },
+      "path": [
+        {
+          "x": -6,
+          "y": 5
+        },
+        {
+          "x": 2,
+          "y": 8
+        },
+        {
+          "x": 9,
+          "y": 9
+        },
+        {
+          "x": 14,
+          "y": 8
+        }
+      ]
+    },
+    {
+      "id": "e3",
+      "kind": "element",
+      "label": "Triple Lutz + Triple Toe combination",
+      "time": {
+        "startSec": 34,
+        "durationSec": 2.2,
+        "beat": 66,
+        "phraseId": "ph_build"
+      },
+      "entry": {
+        "pos": {
+          "x": 16,
+          "y": 9
+        },
+        "foot": "L",
+        "edge": "BO",
+        "facing": 195
+      },
+      "exit": {
+        "pos": {
+          "x": 22,
+          "y": 7
+        },
+        "foot": "R",
+        "edge": "BO",
+        "facing": 200
+      },
+      "path": [
+        {
+          "x": 16,
+          "y": 9
+        },
+        {
+          "x": 19,
+          "y": 8
+        },
+        {
+          "x": 22,
+          "y": 7
+        }
+      ],
+      "element": {
+        "code": "3Lz+3T",
+        "type": "jump_combo",
+        "callSigns": [],
+        "plannedBaseValue": 10.1
+      }
+    },
+    {
+      "id": "e4",
+      "kind": "element",
+      "label": "Flying Sit Spin (change of foot)",
+      "time": {
+        "startSec": 48,
+        "durationSec": 6,
+        "beat": 87,
+        "phraseId": "ph_build"
+      },
+      "entry": {
+        "pos": {
+          "x": 8,
+          "y": -4
+        },
+        "foot": "R",
+        "edge": "BI",
+        "facing": 300
+      },
+      "exit": {
+        "pos": {
+          "x": 8,
+          "y": -4
+        },
+        "foot": "L",
+        "edge": "BO",
+        "facing": 300
+      },
+      "path": [
+        {
+          "x": 8,
+          "y": -4
+        }
+      ],
+      "element": {
+        "code": "FSSp4",
+        "type": "spin",
+        "callSigns": [],
+        "plannedBaseValue": 3.0
+      }
+    },
+    {
+      "id": "e5",
+      "kind": "element",
+      "label": "Triple Loop",
+      "time": {
+        "startSec": 92,
+        "durationSec": 1.5,
+        "beat": 15,
+        "phraseId": "ph_hit"
+      },
+      "entry": {
+        "pos": {
+          "x": -18,
+          "y": -6
+        },
+        "foot": "R",
+        "edge": "BO",
+        "facing": 20
+      },
+      "exit": {
+        "pos": {
+          "x": -12,
+          "y": -7
+        },
+        "foot": "R",
+        "edge": "BO",
+        "facing": 200
+      },
+      "path": [
+        {
+          "x": -20,
+          "y": -5
+        },
+        {
+          "x": -18,
+          "y": -6
+        },
+        {
+          "x": -15,
+          "y": -6.6
+        },
+        {
+          "x": -12,
+          "y": -7
+        }
+      ],
+      "element": {
+        "code": "3Lo",
+        "type": "jump",
+        "callSigns": [],
+        "plannedBaseValue": 4.9
+      }
+    },
+    {
+      "id": "e6",
+      "kind": "element",
+      "label": "Step Sequence",
+      "time": {
+        "startSec": 104,
+        "durationSec": 28,
+        "beat": 39,
+        "phraseId": "ph_lyric"
+      },
+      "entry": {
+        "pos": {
+          "x": -24,
+          "y": 0
+        },
+        "foot": "L",
+        "edge": "FO",
+        "facing": 0
+      },
+      "exit": {
+        "pos": {
+          "x": 24,
+          "y": 0
+        },
+        "foot": "R",
+        "edge": "FI",
+        "facing": 0
+      },
+      "path": [
+        {
+          "x": -24,
+          "y": 0
+        },
+        {
+          "x": -16,
+          "y": 6
+        },
+        {
+          "x": -8,
+          "y": -6
+        },
+        {
+          "x": 0,
+          "y": 6
+        },
+        {
+          "x": 8,
+          "y": -6
+        },
+        {
+          "x": 16,
+          "y": 6
+        },
+        {
+          "x": 24,
+          "y": 0
+        }
+      ],
+      "element": {
+        "code": "StSq3",
+        "type": "step_sequence",
+        "callSigns": [],
+        "plannedBaseValue": 3.3
+      }
+    },
+    {
+      "id": "e_held",
+      "kind": "choreo",
+      "label": "Long held back-outside edge into the lyrical phrase \u2014 the blade is quiet, the body speaks",
+      "time": {
+        "startSec": 118,
+        "durationSec": 6,
+        "phraseId": "ph_lyric"
+      },
+      "entry": {
+        "pos": {
+          "x": -10,
+          "y": 4
+        },
+        "foot": "L",
+        "edge": "BO",
+        "facing": 200
+      },
+      "exit": {
+        "pos": {
+          "x": 2,
+          "y": 2
+        },
+        "foot": "L",
+        "edge": "BO",
+        "facing": 200
+      },
+      "path": [
+        {
+          "x": -10,
+          "y": 4
+        },
+        {
+          "x": -5,
+          "y": 3.2
+        },
+        {
+          "x": 2,
+          "y": 2
+        }
+      ]
+    },
+    {
+      "id": "e7",
+      "kind": "element",
+      "label": "Layback Spin",
+      "time": {
+        "startSec": 134,
+        "durationSec": 6,
+        "phraseId": "ph_lyric"
+      },
+      "entry": {
+        "pos": {
+          "x": 18,
+          "y": 6
+        },
+        "foot": "L",
+        "edge": "BI",
+        "facing": 120
+      },
+      "exit": {
+        "pos": {
+          "x": 18,
+          "y": 6
+        },
+        "foot": "L",
+        "edge": "BI",
+        "facing": 120
+      },
+      "path": [
+        {
+          "x": 18,
+          "y": 6
+        }
+      ],
+      "element": {
+        "code": "LSp4",
+        "type": "spin",
+        "callSigns": [],
+        "plannedBaseValue": 2.7
+      }
+    },
+    {
+      "id": "e8",
+      "kind": "element",
+      "label": "Change-foot Combination Spin (final)",
+      "time": {
+        "startSec": 148,
+        "durationSec": 8,
+        "beat": 56,
+        "phraseId": "ph_finale"
+      },
+      "entry": {
+        "pos": {
+          "x": 0,
+          "y": 0
+        },
+        "foot": "R",
+        "edge": "BI",
+        "facing": 270
+      },
+      "exit": {
+        "pos": {
+          "x": 0,
+          "y": 0
+        },
+        "foot": "L",
+        "edge": "BO",
+        "facing": 90
+      },
+      "path": [
+        {
+          "x": 0,
+          "y": 0
+        }
+      ],
+      "element": {
+        "code": "CCoSp4",
+        "type": "spin",
+        "callSigns": [],
+        "plannedBaseValue": 3.5
+      }
+    },
+    {
+      "id": "e9",
+      "kind": "pose",
+      "label": "Ending pose",
+      "time": {
+        "startSec": 158,
+        "durationSec": 2,
+        "phraseId": "ph_finale"
+      },
+      "entry": {
+        "pos": {
+          "x": 0,
+          "y": 0
+        },
+        "foot": "both",
+        "edge": "flat",
+        "facing": 90
+      }
+    }
+  ],
+  "annotations": [
+    {
+      "id": "a1",
+      "role": "intent",
+      "anchor": {
+        "eventId": "e1",
+        "phraseId": "ph_build"
+      },
+      "body": "2A is placed early and deliberately understated \u2014 it should read as a breath, not a highlight. Keep the arms low on exit; the program hasn't 'opened up' yet."
+    },
+    {
+      "id": "a2",
+      "role": "carriage",
+      "anchor": {
+        "eventId": "e3",
+        "atSec": 34
+      },
+      "body": "On the 3Lz entry, the long glide on the back-outside edge is the whole character of this section. Do NOT rush the setup to buy speed \u2014 the held edge is the point. Free leg turned out, chin up."
+    },
+    {
+      "id": "a3",
+      "role": "coach_cue",
+      "anchor": {
+        "pos": {
+          "x": -18,
+          "y": -6
+        },
+        "atSec": 92,
+        "phraseId": "ph_hit"
+      },
+      "body": "The 3Lo must hit ON the downbeat at 1:32 \u2014 this is the musical accent the whole first half builds toward. If she's early, she's ahead of the music and it deflates the hit. Landing checks toward the near corner.",
+      "mediaRef": "clip://us-session-2026-07-10/t=00:41.2"
+    },
+    {
+      "id": "a4",
+      "role": "quality",
+      "anchor": {
+        "eventId": "e6",
+        "phraseId": "ph_lyric"
+      },
+      "body": "Step sequence is where PCS is won here. It is choreographed edge-to-edge with the melody line, not the beat. Rotational variety already satisfies L3; the note for [German coach] is to protect the UPPER body epaulement through the twizzle cluster \u2014 that's what elevates GOE, and it's the first thing to decay when she gets tired."
+    },
+    {
+      "id": "a5",
+      "role": "warning",
+      "anchor": {
+        "eventId": "e8",
+        "atSec": 148
+      },
+      "body": "Final combo spin drifts if the entry check is late \u2014 watch for travel off center. In three run-throughs it traveled toward +x. Center it on the logo."
+    },
+    {
+      "id": "a6",
+      "role": "carriage",
+      "anchor": {
+        "eventId": "e_held",
+        "channelZone": "arms",
+        "phraseId": "ph_lyric"
+      },
+      "body": "This edge is the emotional core. The blade must stay QUIET \u2014 resist the urge to scull for speed. Everything lives in the arms: wrapped-in, then the melt to reach-high on the swell, then extend back as the edge runs out. If the arms rush, the whole moment collapses."
+    },
+    {
+      "id": "a7",
+      "role": "intent",
+      "anchor": {
+        "eventId": "t1",
+        "atSec": 6
+      },
+      "body": "The opening suspension is NOT a pose to hold and wait \u2014 it's a held breath with intention turned inward. She should look like she's deciding to begin. [For German coach:] this beat sets the character for the whole program; don't let it become dead time."
+    }
+  ],
+  "vocabularies": {
+    "poseVocabId": "chorecode.pose.core.v1",
+    "beatVocabId": "chorecode.theatrical.core.v1"
+  },
+  "body": {
+    "channels": [
+      {
+        "zone": "arms",
+        "keyframes": [
+          {
+            "atSec": 118,
+            "pose": "wrapped_in",
+            "quality": "sustained",
+            "eventId": "e_held"
+          },
+          {
+            "atSec": 121,
+            "pose": "reach_high",
+            "quality": "melting",
+            "eventId": "e_held"
+          },
+          {
+            "atSec": 124,
+            "pose": "extended_back",
+            "quality": "suspended",
+            "eventId": "e_held"
+          }
+        ]
+      },
+      {
+        "zone": "head",
+        "keyframes": [
+          {
+            "atSec": 118,
+            "pose": "turned_away",
+            "eventId": "e_held"
+          },
+          {
+            "atSec": 122,
+            "pose": "lifted_to_light",
+            "quality": "melting",
+            "eventId": "e_held"
+          }
+        ]
+      },
+      {
+        "zone": "free_leg",
+        "keyframes": [
+          {
+            "atSec": 118,
+            "pose": "extended_back",
+            "quality": "sustained",
+            "eventId": "e_held"
+          }
+        ]
+      },
+      {
+        "zone": "torso",
+        "keyframes": [
+          {
+            "atSec": 6,
+            "pose": "cambre_deep",
+            "quality": "suspended",
+            "eventId": "t1"
+          },
+          {
+            "atSec": 121,
+            "pose": "cambre_deep",
+            "quality": "melting",
+            "eventId": "e_held"
+          }
+        ]
+      }
+    ]
+  }
+}

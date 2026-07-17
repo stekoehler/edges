@@ -23,9 +23,23 @@
     "count": 3,
     "distinctAbbrev": true,
     "requirements": [
-      { "id": "flying", "must": "flying spin", "note": "One flying spin required." },
-      { "id": "changefoot_combo", "must": "spin combination with change of foot", "note": "One combination spin with change of foot." },
-      { "id": "single_pos", "must": "spin in one position (layback/camel/sit) ", "note": "One spin in one position; change of foot per season rules." }
+      {
+        "id": "flying",
+        "must": "flying spin",
+        "note": "One flying spin required.",
+        "match": { "op": "prefix", "value": "F" }
+      },
+      {
+        "id": "changefoot_combo",
+        "must": "spin combination with change of foot",
+        "note": "One combination spin with change of foot.",
+        "match": { "op": "contains", "value": "Co" }
+      },
+      {
+        "id": "single_pos",
+        "must": "spin in one position (layback/camel/sit)",
+        "note": "One spin in one position; change of foot per season rules."
+      }
     ]
   },
   "sequences": {

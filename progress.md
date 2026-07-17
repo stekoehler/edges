@@ -15,6 +15,12 @@
 
 ---
 
+## 2026-07-17 — Data-driven compliance + CI modularity gate
+- **Why:** Compliance checker hardcoded Junior Ladies profile; need code/data separation enforced.
+- **What shipped:** `data/manifest.json` registry, `data_loader.py`, `compliance.py` + `scoring.py` (pure engine), profile resolved from `ruleset.id`, spin rules via profile `match` fields, `ci_gate.py` + GitHub Actions, TS `registry.ts`.
+- **Guarantee / result:** `uv run python scripts/ci_gate.py` passes; adding a profile = manifest entry + JSON file, no engine edit.
+- **Next / Open Q:** Profile `extends` inheritance; more profiles (Senior, Novice).
+
 ## 2026-07-17 — Phases 1–3: package + app + planner MVP
 - **Why:** Coach-to-coach is EDGES→EDGES interchange, not flat SVG export.
 - **What shipped:**
@@ -43,7 +49,7 @@ docs/PACKAGE.md       interchange format
 
 **Verify:**
 ```bash
-uv run python scripts/roundtrip_package.py
+uv run python scripts/ci_gate.py
 uv run python scripts/score_engine.py
 cd app && npm run dev
 ```

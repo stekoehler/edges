@@ -1,0 +1,16 @@
+{
+  "manifestVersion": "1.0",
+  "description": "Registry mapping logical ids (ruleset, SOV edition) to data files. Engine code resolves through this — never hardcode filenames.",
+  "profiles": {
+    "isu.singles.2025-26.junior.ladies.sp": "profiles/profile.junior-ladies-sp.json"
+  },
+  "catalogues": {
+    "isu.comm2701.sov.2025-26": "catalogues/catalogue.elements.2025-26.json",
+    "isu.turns.2025-26": "catalogues/catalogue.turns-steps.2025-26.json",
+    "isu.pairs.2025-26": "catalogues/catalogue.pairs.2025-26.json"
+  },
+  "defaults": {
+    "sovTableId": "isu.comm2701.sov.2025-26",
+    "turnsCatalogueId": "isu.turns.2025-26"
+  }
+}

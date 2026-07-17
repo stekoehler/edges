@@ -9,6 +9,8 @@
 
   let { doc }: Props = $props()
 
+  const profileId = $derived(doc.ruleset?.id ?? '—')
+
   const scored = $derived(
     doc.events
       .filter((e) => e.kind === 'element' && e.element)
@@ -16,19 +18,19 @@
         id: e.id,
         code: e.element!.code,
         cached: e.element!.plannedBaseValue ?? 0,
-        engine: elementValue(e.element!.code),
+        engine: elementValue(e.element!.code, doc),
       })),
   )
 
   const totalCached = $derived(scored.reduce((s, r) => s + r.cached, 0))
-  const totalEngine = $derived(scored.reduce((s, r) => s + r.engine, 0))
+  const totalEngine = $derived(scored.reduce((s, r) => s + (r.engine ?? 0), 0))
   const findings = $derived(checkCompliance(doc))
   const compliant = $derived(isCompliant(findings))
 </script>
 
 <div class="score">
   <div class="seclabel">
-    <span>PROTOCOL</span>
+    <span>PROTOCOL · <span class="mono">{profileId}</span></span>
     <span class="{compliant ? 'ok' : 'bad'}">{compliant ? 'COMPLIANT' : 'ISSUES'}</span>
   </div>
   <table>
@@ -44,7 +46,7 @@
         <tr>
           <td class="mono">{row.code}</td>
           <td class="mono">{row.cached.toFixed(2)}</td>
-          <td class="mono">{row.engine.toFixed(2)}</td>
+          <td class="mono">{(row.engine ?? 0).toFixed(2)}</td>
         </tr>
       {/each}
       <tr class="total">

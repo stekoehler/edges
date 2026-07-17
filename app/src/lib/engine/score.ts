@@ -1,6 +1,20 @@
-import { JUMP, SEQ, SPIN } from './catalogue'
+import type { ElementsCatalogue } from '../data/registry'
+import { indexCatalogue, resolveElementsCatalogue } from '../data/registry'
+import type { ProgramDocument } from '../types'
 
-export function jumpValue(code: string): number {
+type Tables = ReturnType<typeof indexCatalogue>
+
+const cache = new Map<string, Tables>()
+
+function tablesForDoc(doc: ProgramDocument): Tables | null {
+  const cat = resolveElementsCatalogue(doc)
+  if (!cat) return null
+  const key = doc.ruleset?.sovTableId ?? 'default'
+  if (!cache.has(key)) cache.set(key, indexCatalogue(cat))
+  return cache.get(key)!
+}
+
+export function jumpValue(code: string, jump: Tables['JUMP']): number {
   let sign = ''
   for (const s of ['<<', '<']) {
     if (code.endsWith(s)) {
@@ -12,12 +26,12 @@ export function jumpValue(code: string): number {
   if (code.endsWith('e') || code.endsWith('!')) code = code.slice(0, -1)
   if (code.endsWith('q')) code = code.slice(0, -1)
 
-  const base = JUMP[code]?.baseValue ?? 0
+  const base = jump[code]?.baseValue ?? 0
   if (sign === '<<') {
-    const rev = JUMP[code]?.revolutions ?? 0
+    const rev = jump[code]?.revolutions ?? 0
     if (rev > 1) {
       const lower = code.replace(String(rev), String(rev - 1))
-      return JUMP[lower]?.baseValue ?? 0
+      return jump[lower]?.baseValue ?? 0
     }
     return 0
   }
@@ -25,12 +39,15 @@ export function jumpValue(code: string): number {
   return base
 }
 
-export function comboValue(code: string): number {
+export function comboValue(code: string, jump: Tables['JUMP']): number {
   const parts = code.replace('+SEQ', '').split('+')
-  return Math.round(parts.reduce((sum, p) => sum + jumpValue(p), 0) * 100) / 100
+  return Math.round(parts.reduce((sum, p) => sum + jumpValue(p, jump), 0) * 100) / 100
 }
 
-export function elementValue(code: string): number {
+export function elementValueForTables(
+  code: string,
+  { JUMP, SPIN, SEQ }: Tables,
+): number {
   for (const k of Object.keys(SPIN).sort((a, b) => b.length - a.length)) {
     if (code.startsWith(k)) {
       const lvl = code.slice(k.length) || 'B'
@@ -43,6 +60,15 @@ export function elementValue(code: string): number {
       return SEQ[k].levels[lvl] ?? 0
     }
   }
-  if (code.includes('+')) return comboValue(code)
-  return jumpValue(code)
+  if (code.includes('+')) return comboValue(code, JUMP)
+  return jumpValue(code, JUMP)
 }
+
+export function elementValue(code: string, doc: ProgramDocument): number | null {
+  const tables = tablesForDoc(doc)
+  if (!tables) return null
+  return elementValueForTables(code, tables)
+}
+
+// re-export type used by tests
+export type { ElementsCatalogue }

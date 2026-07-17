@@ -1,0 +1,139 @@
+#!/usr/bin/env python3
+"""CI gate: modularity checks + engine smoke tests."""
+
+from __future__ import annotations
+
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+SCRIPTS = ROOT / "scripts"
+APP_ENGINE = ROOT / "app" / "src" / "lib" / "engine"
+
+# Engine modules must resolve data through registry/loader — not embed edition-specific paths.
+ENGINE_FILES = [
+    SCRIPTS / "compliance.py",
+    SCRIPTS / "scoring.py",
+    SCRIPTS / "score_engine.py",
+    APP_ENGINE / "compliance.ts",
+    APP_ENGINE / "score.ts",
+]
+
+BANNED_PATTERNS = [
+    (r"profile\.junior-ladies", "hardcoded profile filename"),
+    (r"juniorLadiesSpProfile", "hardcoded TS profile export"),
+    (r"catalogue\.elements\.20\d\d-20\d\d", "hardcoded catalogue filename in engine"),
+    (r"PROFILES\s*/\s*[\"']profile\.", "hardcoded profile path in engine code"),
+]
+
+# Allowed to reference data paths directly (loaders, builders, CLIs, tests).
+ALLOWLIST = {
+    "data_loader.py",
+    "paths.py",
+    "build_catalogue.py",
+    "build_turns.py",
+    "build_pairs.py",
+    "build_physics.py",
+    "package_lib.py",
+    "pack_program.py",
+    "unpack_program.py",
+    "validate_package.py",
+    "roundtrip_package.py",
+    "optimizer.py",
+    "compliance_checker.py",
+    "level_stsq.py",
+    "scoring.py",
+    "check_modularity.py",
+    "ci_gate.py",
+}
+
+
+def scan_engine_modularity() -> list[str]:
+    errors: list[str] = []
+    for path in ENGINE_FILES:
+        if not path.is_file():
+            errors.append(f"missing engine file: {path.relative_to(ROOT)}")
+            continue
+        text = path.read_text()
+        for pattern, reason in BANNED_PATTERNS:
+            if re.search(pattern, text):
+                errors.append(f"{path.relative_to(ROOT)}: {reason} ({pattern})")
+    return errors
+
+
+def scan_script_opens() -> list[str]:
+    """Scripts outside allowlist should not open() data files directly."""
+    errors: list[str] = []
+    for path in SCRIPTS.glob("*.py"):
+        if path.name in ALLOWLIST:
+            continue
+        text = path.read_text()
+        if re.search(r'open\([^)]*(?:catalogue|profile)\.', text):
+            errors.append(
+                f"{path.name}: opens catalogue/profile directly — use data_loader.py"
+            )
+    return errors
+
+
+def run_cmd(label: str, cmd: list[str], cwd: Path | None = None) -> int:
+    print(f"\n[CI]: {label}")
+    result = subprocess.run(cmd, cwd=cwd or ROOT)
+    if result.returncode != 0:
+        print(f"[ERROR]: {label} failed (exit {result.returncode})")
+    else:
+        print(f"[OK]: {label}")
+    return result.returncode
+
+
+def main() -> int:
+    from data_loader import validate_manifest
+
+    code = 0
+
+    print("[CI]: manifest validation")
+    manifest_errors = validate_manifest()
+    if manifest_errors:
+        for err in manifest_errors:
+            print(f"[ERROR]: manifest: {err}")
+        code |= 1
+    else:
+        print("[OK]: manifest")
+
+    for label, errs in [
+        ("engine modularity", scan_engine_modularity()),
+        ("script data access", scan_script_opens()),
+    ]:
+        print(f"\n[CI]: {label}")
+        if errs:
+            for err in errs:
+                print(f"[ERROR]: {err}")
+            code |= 1
+        else:
+            print(f"[OK]: {label}")
+
+    code |= run_cmd("score engine", ["uv", "run", "python", "scripts/score_engine.py"])
+    code |= run_cmd("compliance reference", [
+        "uv", "run", "python", "scripts/compliance_checker.py",
+        "data/fixtures/example.junior-ladies-sp.json",
+    ])
+    code |= run_cmd("compliance adversarial", [
+        "uv", "run", "python", "scripts/compliance_checker.py", "--adversarial",
+    ])
+    code |= run_cmd("package round-trip", ["uv", "run", "python", "scripts/roundtrip_package.py"])
+    code |= run_cmd(
+        "app typecheck",
+        ["npm", "run", "check"],
+        cwd=ROOT / "app",
+    )
+
+    if code:
+        print("\n[ERROR]: CI gate failed")
+    else:
+        print("\n[SUCCESS]: CI gate passed")
+    return min(code, 1)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

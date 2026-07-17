@@ -1,13 +1,16 @@
 import json
 import re
 
-from paths import CATALOGUES, FIXTURES, PROFILES
-from score_engine import element_value  # reuse the proven scorer
+from data_loader import load_elements_catalogue_for_document, load_profile_for_document
+from paths import FIXTURES
+from score_engine import element_value
+from scoring import index_catalogue
 
-elcat = json.load(open(CATALOGUES / "catalogue.elements.2025-26.json"))
-JUMP = {j["code"]: j for j in elcat["jumps"]}
-athlete = json.load(open(FIXTURES / "athlete.example.json"))
-profile = json.load(open(PROFILES / "profile.junior-ladies-sp.json"))
+_ref_doc = json.loads((FIXTURES / "example.junior-ladies-sp.json").read_text())
+profile = load_profile_for_document(_ref_doc)
+_cat = load_elements_catalogue_for_document(_ref_doc)
+JUMP, _SPIN, _SEQ = index_catalogue(_cat)
+athlete = json.loads((FIXTURES / "athlete.example.json").read_text())
 
 def revs(code):
     c = re.sub(r'[<>eq!+].*','',code)
@@ -24,7 +27,7 @@ def land(pool, code):
 # Expected value of an element = base value * landing rate.
 # (A fall/underrotation loses most of the value; landRate is the simple proxy.)
 def ev(code, pool):
-    return element_value(code) * land(pool, code)
+    return element_value(code, _ref_doc) * land(pool, code)
 
 # --- Build the SP structure the profile demands, choosing best-EV element for each slot ---
 # Junior Ladies SP slots: [2A required] [1 solo non-axel jump] [1 combination] [3 distinct spins] [1 step seq]
@@ -56,18 +59,18 @@ print(f"{'element':<10}{'base':>7}{'land%':>7}{'EV':>8}")
 tot_base = tot_ev = 0
 for c in chosen:
     pool = jumps if (revs(c) or is_combo(c)) else (R['spins'] if any(x in c for x in ['Sp','Co']) else R['steps'])
-    bv = element_value(c); lr = land(pool,c); e = bv*lr
+    bv = element_value(c, _ref_doc); lr = land(pool,c); e = bv*lr
     tot_base += bv; tot_ev += e
     print(f"{c:<10}{bv:>7.2f}{lr*100:>6.0f}%{e:>8.2f}")
 print(f"{'TOTAL':<10}{tot_base:>7.2f}{'':>7}{tot_ev:>8.2f}")
 
 # --- Contrast: naive base-value-max ignoring landing (what a bad optimizer would pick) ---
-naive_combo = max(combos, key=lambda j: element_value(j["code"]))
+naive_combo = max(combos, key=lambda j: element_value(j["code"], _ref_doc))
 print(f"\nNaive base-max would pick combo {naive_combo['code']} "
-      f"(base {element_value(naive_combo['code']):.2f}, land {naive_combo['landRate']*100:.0f}%, "
+      f"(base {element_value(naive_combo['code'], _ref_doc):.2f}, land {naive_combo['landRate']*100:.0f}%, "
       f"EV {ev(naive_combo['code'],jumps):.2f})")
 print(f"EV-optimizer picks       {best_combo['code']} "
-      f"(base {element_value(best_combo['code']):.2f}, land {best_combo['landRate']*100:.0f}%, "
+      f"(base {element_value(best_combo['code'], _ref_doc):.2f}, land {best_combo['landRate']*100:.0f}%, "
       f"EV {ev(best_combo['code'],jumps):.2f})")
 diff = ev(best_combo['code'],jumps) - ev(naive_combo['code'],jumps)
 print(f"=> EV-optimizer's combo yields {diff:+.2f} MORE expected points despite lower base value.")
