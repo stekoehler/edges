@@ -24,17 +24,23 @@ import {
   appendBezierSegment,
   appendPathDrawPoint,
   checkEndpointLink,
+  clearPathForAnchor,
   collectSnapAnchorsWithOwners,
   eventLabel,
   facingAtAnchor,
   findPathOwnerEventId,
   lastSnapEventIdInDraft,
   moveEventOnRinkPreservingPaths,
+  repairPathLegs,
   resyncPathEndpointPositions,
   resyncPathSegments,
+  resolvePathLegTarget,
+  snappedLegTarget,
   snapToAnchorsWithOwners,
+  truncatePathToFirstTarget,
   updateSegmentControl,
 } from './studio/pathDraw'
+import { extractLegSegments } from './studio/skaterTrajectory'
 import {
   clampToRink,
   eventIsPlaced,
@@ -69,6 +75,7 @@ import {
 } from './studio/programHistory'
 import { canvasZoom } from './studio/canvasView'
 import { resolveGlideSpeedMps } from './studio/glideSpeed'
+import { resolveComplianceCategory } from './studio/ageGroupResolver'
 import {
   buildIceCoverageSnapshot,
   computeIceCoverage,
@@ -99,6 +106,11 @@ import {
 import { createBlankProgram, blankProgramOptionsFromAthlete } from './package/programFactory'
 import {
   applyProgramContextPatch,
+  deriveRulesetProfile,
+  normalizeProgramSegment,
+  readProgramContext,
+  rulesetModeForDocument,
+  suggestedSegmentForCategory,
   syncDocumentRuleset,
   type ProgramContextPatch,
 } from './studio/rulesetResolver'
@@ -127,7 +139,8 @@ import type {
 export { canRedo, canUndo } from './studio/programHistory'
 
 function applySequenceSync(doc: ProgramDocument): ProgramDocument {
-  return applyChoreoSequenceSync(applyStepSequenceSync(doc))
+  const synced = applyChoreoSequenceSync(applyStepSequenceSync(doc))
+  return { ...synced, events: repairPathLegs(synced.events) }
 }
 
 export function updateProgram(
@@ -1164,6 +1177,41 @@ export function applyBuilderToSelected(
   }))
 }
 
+/** Re-derive competition category + ruleset when skater level axes change (auto mode only). */
+export function syncProgramCategoryFromAthlete() {
+  const athlete = get(athleteProfile)
+  const doc = get(program)
+  if (!doc || rulesetModeForDocument(doc) !== 'auto') return
+
+  const category = resolveComplianceCategory(athlete)
+  if (!category) return
+
+  const segment = suggestedSegmentForCategory(
+    category,
+    normalizeProgramSegment(doc.segment),
+  )
+  const resolvedId = deriveRulesetProfile({
+    ...readProgramContext(doc),
+    category,
+    segment,
+  })?.id
+
+  if (
+    doc.competition?.category === category &&
+    normalizeProgramSegment(doc.segment) === segment &&
+    doc.ruleset?.id &&
+    doc.ruleset.id === resolvedId
+  ) {
+    return
+  }
+
+  updateProgram((d) =>
+    syncDocumentRuleset(
+      applyProgramContextPatch(d, { category, segment, syncDuration: false }),
+    ),
+  )
+}
+
 export function setAthleteProfile(profile: AthleteProfile) {
   const current = get(athleteProfile)
   let next = normalizeAthleteProfile(profile)
@@ -1184,6 +1232,7 @@ export function setAthleteProfile(profile: AthleteProfile) {
   } catch {
     /* ignore */
   }
+  syncProgramCategoryFromAthlete()
 }
 
 export function loadAthleteProfile(): AthleteProfile | null {
@@ -1296,6 +1345,7 @@ export async function ensureAthleteProfile() {
   if (cached) {
     const profile = normalizeAthleteProfile(cached)
     athleteProfile.set(profile)
+    syncProgramCategoryFromAthlete()
     return profile
   }
   try {
@@ -1671,7 +1721,10 @@ export function duplicateEvent(id: string): string | null {
 }
 
 export function clearEventPath(id: string) {
-  updateEvent(id, { path: undefined, pathCurve: undefined })
+  updateProgram((doc) => ({
+    ...doc,
+    events: repairPathLegs(clearPathForAnchor(doc.events, id)),
+  }))
 }
 
 export function moveEventToPlayhead(id: string) {
@@ -1700,24 +1753,42 @@ export function addBezierPathPoint(eventId: string, point: { x: number; y: numbe
   }))
 }
 
-export function beginPathDrawSession(eventId: string) {
+export function beginPathDrawSession(eventId: string, options?: { edit?: boolean }) {
   const doc = get(program)
   if (!doc) return
-  const ownerId = findPathOwnerEventId(eventId, doc.events) ?? eventId
-  const event = doc.events.find((e) => e.id === ownerId)
-  if (!event) return
-  const existing = event.pathCurve?.segments ?? []
+
+  let ownerId = eventId
+  let existing: import('./types').CubicSegment[] = []
+
+  if (options?.edit) {
+    const storageId = findPathOwnerEventId(eventId, doc.events)
+    if (storageId) {
+      ownerId = storageId
+      const ownerEv = doc.events.find((e) => e.id === storageId)
+      const raw = ownerEv?.pathCurve?.segments ?? []
+      if (storageId === eventId) {
+        existing = truncatePathToFirstTarget(eventId, raw, doc.events)
+      } else if (raw.length) {
+        existing = extractLegSegments(raw, storageId, eventId, doc.events)
+      }
+    }
+  }
+
+  const ownerEvent = doc.events.find((e) => e.id === ownerId)
+  if (!ownerEvent) return
+
   const draftSegments = existing.length
-    ? resyncPathEndpointPositions(event, [...existing], doc.events)
+    ? resyncPathEndpointPositions(ownerEvent, [...existing], doc.events)
     : []
+
   pathDrawSession.set({
     eventId: ownerId,
     startEventId: ownerId,
     lastSnapEventId: lastSnapEventIdInDraft(draftSegments, ownerId, doc.events),
-    eventLabel: eventLabel(event),
+    eventLabel: eventLabel(ownerEvent),
     draftSegments,
-    savedPathCurve: event.pathCurve,
-    savedPath: event.path,
+    savedPathCurve: ownerEvent.pathCurve,
+    savedPath: ownerEvent.path,
     warnings: [],
   })
   drawMode.set(true)
@@ -1750,23 +1821,45 @@ export function savePathDrawSession() {
     drawMode.set(false)
     return
   }
-  updateProgram((doc) => ({
-    ...doc,
-    events: doc.events.map((e) => {
-      if (e.id === session.startEventId && session.startEventId !== session.eventId) {
-        return { ...e, pathCurve: undefined, path: undefined }
-      }
-      if (e.id !== session.eventId) return e
-      if (!session.draftSegments.length) {
-        return { ...e, pathCurve: undefined, path: undefined }
-      }
-      return {
-        ...e,
-        pathCurve: { kind: 'bezier' as const, segments: session.draftSegments },
-        path: undefined,
-      }
-    }),
-  }))
+  updateProgram((doc) => {
+    let events = doc.events
+    const owner = doc.events.find((e) => e.id === session.eventId)
+    if (!session.draftSegments.length) {
+      events = events.map((e) =>
+        e.id === session.eventId ? { ...e, pathCurve: undefined, path: undefined } : e,
+      )
+    } else {
+      const synced =
+        owner != null
+          ? resyncPathEndpointPositions(owner, session.draftSegments, doc.events)
+          : session.draftSegments
+      const leg = truncatePathToFirstTarget(session.eventId, synced, doc.events)
+      const target =
+        snappedLegTarget(session.eventId, leg, doc.events) ??
+        resolvePathLegTarget(session.eventId, leg, doc.events, { allowSuccessorFallback: true })
+      const finalLeg =
+        target && owner
+          ? resyncPathEndpointPositions(owner, leg, doc.events).map((seg, i, arr) =>
+              i === arr.length - 1
+                ? {
+                    ...seg,
+                    p3: clampToRink(target.exit?.pos ?? target.entry?.pos ?? seg.p3),
+                  }
+                : seg,
+            )
+          : leg
+      events = events.map((e) => {
+        if (e.id !== session.eventId) return e
+        if (!finalLeg.length) return { ...e, pathCurve: undefined, path: undefined }
+        return {
+          ...e,
+          pathCurve: { kind: 'bezier' as const, segments: finalLeg },
+          path: undefined,
+        }
+      })
+    }
+    return { ...doc, events: repairPathLegs(events) }
+  })
   syncProgramIceCoverage()
   pathDrawSession.set(null)
   drawMode.set(false)
@@ -1794,6 +1887,9 @@ export function draftPathDrawPoint(point: Point) {
 
   const anchors = collectSnapAnchorsWithOwners(doc.events, session.eventId)
   const { point: snapped, snapped: anchor } = snapToAnchorsWithOwners(point, anchors)
+  const prevOwnerId = session.eventId
+  const prevDraft = session.draftSegments
+
   const { ownerEventId, draftSegments } = appendPathDrawPoint(
     session,
     event,
@@ -1801,6 +1897,29 @@ export function draftPathDrawPoint(point: Point) {
     anchor,
     doc.events,
   )
+
+  if (ownerEventId !== prevOwnerId && prevDraft.length) {
+    const completed = truncatePathToFirstTarget(prevOwnerId, prevDraft, doc.events)
+    if (completed.length) {
+      program.update((d) => {
+        if (!d) return d
+        return {
+          ...d,
+          events: repairPathLegs(
+            d.events.map((e) =>
+              e.id === prevOwnerId
+                ? {
+                    ...e,
+                    pathCurve: { kind: 'bezier' as const, segments: completed },
+                    path: undefined,
+                  }
+                : e,
+            ),
+          ),
+        }
+      })
+    }
+  }
 
   const link = checkEndpointLink(
     session.lastSnapEventId ?? session.startEventId,

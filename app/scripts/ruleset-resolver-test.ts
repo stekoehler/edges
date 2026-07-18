@@ -2,14 +2,19 @@
  * Ruleset resolver — auto-match + manual profile pick.
  * Run: npx vite-node scripts/ruleset-resolver-test.ts
  */
-import { createBlankProgram } from '../src/lib/package/programFactory'
 import {
   DEFAULT_COMPETITION_SEASON,
   deriveRulesetProfile,
+  listProfileIdsForDiscipline,
+  profileGenderFromProgram,
+  programGenderOptions,
   readProgramContext,
+  readStoredProgramGender,
   syncDocumentRuleset,
   applyProgramContextPatch,
 } from '../src/lib/studio/rulesetResolver'
+import { normalizeAthleteProfile } from '../src/lib/types-athlete'
+import { createBlankProgram, blankProgramOptionsFromAthlete } from '../src/lib/package/programFactory'
 
 let failed = 0
 
@@ -22,7 +27,7 @@ function assert(cond: boolean, msg: string) {
 
 const sp = createBlankProgram({
   category: 'junior',
-  gender: 'ladies',
+  gender: 'female',
   segment: 'short',
   season: DEFAULT_COMPETITION_SEASON,
   syncDuration: false,
@@ -45,7 +50,7 @@ assert(
 const fsAttempt = applyProgramContextPatch(sp, {
   segment: 'free',
   category: 'junior',
-  gender: 'ladies',
+  gender: 'female',
   syncDuration: false,
 })
 const syncedFs = syncDocumentRuleset(fsAttempt)
@@ -62,10 +67,55 @@ const manual = applyProgramContextPatch(sp, {
 assert(manual.ruleset?.mode === 'manual', 'manual mode preserved')
 
 const pairs = applyProgramContextPatch(sp, { discipline: 'pairs', syncDuration: false })
-assert(pairs.competition?.gender === 'pairs', 'discipline change sets gender')
+assert(pairs.competition?.gender === 'mixed', 'discipline pairs sets gender mixed')
+assert(readProgramContext(pairs).gender === 'pairs', 'pairs profile gender axis')
+
+assert(programGenderOptions('singles').join() === 'female,male', 'singles gender options')
+assert(programGenderOptions('pairs').join() === 'mixed', 'pairs gender locked mixed')
+
+const singlesIds = listProfileIdsForDiscipline('singles')
+const pairsIds = listProfileIdsForDiscipline('pairs')
+assert(singlesIds.every((id) => id.includes('.singles.')), 'singles profile filter')
+assert(pairsIds.every((id) => id.includes('.pairs.')), 'pairs profile filter')
+assert(!singlesIds.some((id) => pairsIds.includes(id)), 'discipline filters disjoint')
+
+assert(
+  profileGenderFromProgram('singles', 'male') === 'men',
+  'male maps to men profile axis',
+)
+assert(
+  readStoredProgramGender('singles', 'ladies') === 'female',
+  'legacy ladies migrates to female',
+)
 assert(
   pairs.ruleset?.id === `isu.pairs.${DEFAULT_COMPETITION_SEASON}.junior.pairs.sp`,
   'pairs SP profile resolves',
+)
+
+const deuJunior = blankProgramOptionsFromAthlete(
+  normalizeAthleteProfile({
+    athleteId: 'rj',
+    label: 'DEU junior',
+    discipline: 'singles',
+    jurisdiction: 'deu',
+    domesticLevel: 'juniorenklasse',
+    roster: { jumps: [], spins: [], steps: [] },
+  }),
+)
+assert(deuJunior.category === 'junior', 'blank program category from deu juniorenklasse')
+
+const intermediate = syncDocumentRuleset(
+  applyProgramContextPatch(sp, {
+    category: 'intermediate-novice',
+    segment: 'short',
+    syncDuration: false,
+  }),
+)
+assert(intermediate.segment === 'free', 'intermediate novice coerces segment to free')
+assert(
+  intermediate.ruleset?.id ===
+    `isu.singles.${DEFAULT_COMPETITION_SEASON}.intermediate-novice.ladies.fs`,
+  `intermediate novice FS profile resolves, got ${intermediate.ruleset?.id}`,
 )
 
 if (failed > 0) process.exit(1)

@@ -2,8 +2,8 @@
   "$schema": "https://chorecode.org/schema/v0.3/age-groups.schema.json",
   "catalogueId": "chorecode.age-groups.isu",
   "jurisdiction": "isu",
-  "description": "ISU international track — Advanced Novice through Senior. Novice sub-categories per Comm 2699.",
-  "source": "ISU Communication No. 2699 (2025/26 novice); junior/senior PCS are planning assumptions",
+  "description": "ISU international track — Advanced Novice through Senior. Novice sub-categories per Comm 2770 (2026/27).",
+  "source": "ISU Communication No. 2770 (International Novice Competitions 2026/27); junior/senior PCS are planning assumptions",
   "levels": [
     {
       "id": "basic-novice",

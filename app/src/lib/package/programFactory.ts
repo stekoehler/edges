@@ -1,10 +1,12 @@
 import type { ProgramDocument, RulesetMode } from '../types'
+import type { AthleteProfile } from '../types-athlete'
+import { resolveComplianceCategory } from '../studio/ageGroupResolver'
 import {
   DEFAULT_COMPETITION_SEASON,
   DEFAULT_SOV_TABLE_ID,
   applyProgramContextPatch,
   suggestCategoryFromAgeGroup,
-  suggestGenderFromDiscipline,
+  suggestProgramGender,
   syncDocumentRuleset,
   type ProgramContextPatch,
 } from '../studio/rulesetResolver'
@@ -29,7 +31,7 @@ export function createBlankProgram(options?: BlankProgramOptions): ProgramDocume
   const discipline = options?.discipline ?? 'singles'
   const segment = options?.segment ?? 'short'
   const category = options?.category ?? 'junior'
-  const gender = options?.gender ?? suggestGenderFromDiscipline(discipline)
+  const gender = options?.gender ?? suggestProgramGender(discipline)
   const season = options?.season ?? DEFAULT_COMPETITION_SEASON
 
   let doc: ProgramDocument = {
@@ -60,7 +62,7 @@ export function createBlankProgram(options?: BlankProgramOptions): ProgramDocume
     discipline,
     segment: segment as 'short' | 'free' | 'show',
     category,
-    gender: gender as import('../studio/rulesetResolver').CompetitionGender,
+    gender: gender as import('../studio/rulesetResolver').ProgramGender,
     season,
     rulesetMode: options?.rulesetMode ?? 'auto',
     rulesetId: options?.rulesetId,
@@ -76,18 +78,18 @@ export function createBlankProgram(options?: BlankProgramOptions): ProgramDocume
 
 /** Seed competition context from athlete profile when opening a new program. */
 export function blankProgramOptionsFromAthlete(
-  athlete: {
-    discipline?: string
-    ageGroup?: string
-  } | null | undefined,
+  athlete: AthleteProfile | null | undefined,
   overrides?: BlankProgramOptions,
 ): BlankProgramOptions {
   const discipline = overrides?.discipline ?? athlete?.discipline ?? 'singles'
   return {
     segment: 'short',
     discipline,
-    category: overrides?.category ?? suggestCategoryFromAgeGroup(athlete?.ageGroup),
-    gender: overrides?.gender ?? suggestGenderFromDiscipline(discipline),
+    category:
+      overrides?.category ??
+      resolveComplianceCategory(athlete ?? null) ??
+      suggestCategoryFromAgeGroup(athlete?.ageGroup),
+    gender: overrides?.gender ?? suggestProgramGender(discipline),
     season: overrides?.season ?? DEFAULT_COMPETITION_SEASON,
     rulesetMode: 'auto',
     ...overrides,

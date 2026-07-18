@@ -64,15 +64,22 @@ def check(doc: dict[str, Any], profile: dict[str, Any]) -> list[tuple[str, str]]
             err(f"{len(jump_passes)} jumping passes; profile requires {jp['passes']}.")
 
     solo_jumps = [e["element"]["code"] for e in els if e["element"]["type"] == "jump"]
-    req_axel = jp.get("requiredAxel", {}).get("code")
-    if req_axel:
-        axels = [c for c in solo_jumps if is_axel(c)]
-        if any(strip_signs(c) == req_axel for c in axels):
-            ok(f"Required {req_axel} present.")
-        elif axels:
-            err(f"Axel present ({axels}) but profile requires exactly {req_axel}.")
+    req_axel = jp.get("requiredAxel") or {}
+    if req_axel.get("axelType"):
+        all_jump_codes = [e["element"]["code"] for e in jump_passes]
+        if any(is_axel(c) for c in all_jump_codes):
+            ok("Axel type jump present.")
         else:
-            err(f"Required {req_axel} missing.")
+            err("Axel type jump required.")
+    elif req_axel.get("code"):
+        code = req_axel["code"]
+        axels = [c for c in solo_jumps if is_axel(c)]
+        if any(strip_signs(c) == code for c in axels):
+            ok(f"Required {code} present.")
+        elif axels:
+            err(f"Axel present ({axels}) but profile requires exactly {code}.")
+        else:
+            err(f"Required {code} missing.")
 
     solo_non_axel = jp.get("soloNonAxel")
     if solo_non_axel:

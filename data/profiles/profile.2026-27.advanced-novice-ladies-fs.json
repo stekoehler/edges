@@ -1,0 +1,60 @@
+{
+  "$schema": "https://chorecode.org/schema/v0.2/requirements.schema.json",
+  "profileId": "isu.singles.2026-27.advanced-novice.ladies.fs",
+  "sovTableId": "isu.comm2786.sov.2026-27",
+  "season": "2026-27",
+  "source": "ISU Communication No. 2770 (International Novice Competitions 2026/27); https://isu-d8g8b4b7ece7aphs.a03.azurefd.net/isudamcontainer/CMS/Corporate-Site/Governance/Transparency/ISU-Communications/2770-SP-Novice-Guidelines-2026-27--1773847099-7438.pdf",
+  "discipline": "singles",
+  "segment": "free",
+  "category": "advanced-novice",
+  "gender": "ladies",
+  "durationSec": {
+    "target": 180,
+    "toleranceSec": 10
+  },
+  "jumps": {
+    "passes": 5,
+    "requiredAxel": {
+      "axelType": true
+    },
+    "boxes": 5,
+    "boxBlockingRule": "A jump not satisfying requirements has no value but still blocks an empty jumping box."
+  },
+  "spins": {
+    "count": 2,
+    "distinctAbbrev": true,
+    "requirements": [
+      {
+        "id": "changefoot_combo",
+        "must": "spin combination with change of foot",
+        "match": {
+          "op": "contains",
+          "value": "Co"
+        }
+      },
+      {
+        "id": "flying_camel",
+        "must": "flying camel spin (no change of foot)",
+        "match": {
+          "op": "prefix",
+          "value": "F"
+        }
+      }
+    ]
+  },
+  "sequences": {
+    "choreoSequence": {
+      "count": 1
+    }
+  },
+  "wellBalanced": [
+    "Max 5 jump elements (Comm 2770 \u00a72.3; was 6 in 2699)",
+    "Up to 2 combos or 1 combo (no Euler) + 1 sequence (one up to 3 jumps)",
+    "Euler (half-loop) in combo/sequence: called but not counted as listed jump; once per FS; no change of foot after Euler; combo without Euler if using combo+sequence pattern",
+    "No quadruple jumps; same jump type max 2\u00d7 in program (was 3\u00d7 in 2699)",
+    "Flying camel spin (min 6 rev, no change of foot) + spin combo with change of foot (no flying entry)",
+    "Choreographic sequence (min 2 different skating movements); no step sequence",
+    "Advanced bonus: 2A + up to 2 different triples in FS; variety bonus +2.0 for 6 jump types",
+    "Levels capped at 3"
+  ]
+}

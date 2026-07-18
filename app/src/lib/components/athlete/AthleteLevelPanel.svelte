@@ -2,6 +2,7 @@
   import {
     isuCategoryOptions,
     JURISDICTION_OPTIONS,
+    jurisdictionLabel,
     levelsForAthlete,
     normalizeJurisdiction,
     type JurisdictionId,
@@ -51,7 +52,7 @@
     <select class="ui-select" {disabled} value={jurisdiction} onchange={onJurisdiction}>
       <option value="">—</option>
       {#each JURISDICTION_OPTIONS as j}
-        <option value={j}>{j}</option>
+        <option value={j}>{jurisdictionLabel(j)}</option>
       {/each}
     </select>
   </label>
@@ -83,15 +84,21 @@
       {/each}
     </select>
   </label>
-  <p class="pcs-hint wide">
-    PCS planning:
+  <div class="pcs-hint wide">
     {#if pcsPreview.source === 'unset'}
-      unset — pick a level or enter PCS in Design
+      <p>Pick a jurisdiction and level to suggest PCS targets, or set your own in Design.</p>
+    {:else if pcsPreview.source === 'manual'}
+      <p>PCS targets come from Design. Program rules still follow the level you chose here.</p>
     {:else}
-      {pcsPreview.levelLabel ?? 'preset'} · Co {pcsPreview.composition} / Pr {pcsPreview.presentation} / Sk {pcsPreview.skatingSkills}
-      <span class="assumption">(assumption)</span>
+      <p>
+        Planning at <strong>{pcsPreview.levelLabel ?? 'this level'}</strong> with estimated PCS
+        {pcsPreview.composition} / {pcsPreview.presentation} / {pcsPreview.skatingSkills}
+        (composition, presentation, skating skills){#if pcsPreview.source === 'mixed'} — partly overridden in Design{/if}.
+        These are rough planning values, not judges' marks.
+      </p>
+      <p>Adjust PCS in Design. Element requirements on the Program tab use the same level.</p>
     {/if}
-  </p>
+  </div>
 </div>
 
 <style>
@@ -114,10 +121,17 @@
   .pcs-hint {
     margin: 0;
     font-size: 9px;
-    line-height: 1.35;
+    line-height: 1.5;
     color: var(--edge);
   }
-  .assumption {
-    color: var(--accent-coral, #cc584a);
+  .pcs-hint p {
+    margin: 0;
+  }
+  .pcs-hint p + p {
+    margin-top: 4px;
+  }
+  .pcs-hint strong {
+    color: var(--blade, #1a2a33);
+    font-weight: 500;
   }
 </style>

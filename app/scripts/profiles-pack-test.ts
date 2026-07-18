@@ -6,7 +6,7 @@ import { listRequirementsProfileIds, loadRequirementsProfile } from '../src/lib/
 import {
   DEFAULT_COMPETITION_SEASON,
   deriveRulesetProfile,
-  type CompetitionGender,
+  type ProfileGender,
   type ProgramContextAxes,
 } from '../src/lib/studio/rulesetResolver'
 
@@ -22,7 +22,7 @@ function assert(cond: boolean, msg: string) {
 const expectedIds = new Set<string>()
 
 for (const category of ['junior', 'senior'] as const) {
-  for (const gender of ['ladies', 'men'] as CompetitionGender[]) {
+  for (const gender of ['ladies', 'men'] as ProfileGender[]) {
     for (const segment of ['short', 'free'] as const) {
       const seg = segment === 'short' ? 'sp' : 'fs'
       expectedIds.add(`isu.singles.${DEFAULT_COMPETITION_SEASON}.${category}.${gender}.${seg}`)
@@ -49,7 +49,7 @@ function assertDerives(axes: ProgramContextAxes, label: string) {
 }
 
 for (const category of ['junior', 'senior'] as const) {
-  for (const gender of ['ladies', 'men'] as CompetitionGender[]) {
+  for (const gender of ['ladies', 'men'] as ProfileGender[]) {
     for (const segment of ['short', 'free'] as const) {
       assertDerives(
         { discipline: 'singles', segment, category, gender, season: DEFAULT_COMPETITION_SEASON },

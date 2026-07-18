@@ -1,0 +1,60 @@
+{
+  "$schema": "https://chorecode.org/schema/v0.2/requirements.schema.json",
+  "profileId": "isu.singles.2026-27.advanced-novice.ladies.sp",
+  "sovTableId": "isu.comm2786.sov.2026-27",
+  "season": "2026-27",
+  "source": "ISU Communication No. 2770 (International Novice Competitions 2026/27); https://isu-d8g8b4b7ece7aphs.a03.azurefd.net/isudamcontainer/CMS/Corporate-Site/Governance/Transparency/ISU-Communications/2770-SP-Novice-Guidelines-2026-27--1773847099-7438.pdf",
+  "discipline": "singles",
+  "segment": "short",
+  "category": "advanced-novice",
+  "gender": "ladies",
+  "durationSec": {
+    "target": 140,
+    "toleranceSec": 10
+  },
+  "jumps": {
+    "passes": 3,
+    "requiredAxel": {
+      "axelType": true
+    },
+    "soloNonAxel": {
+      "min": 1
+    },
+    "combination": {
+      "count": 1
+    },
+    "boxes": 3,
+    "boxBlockingRule": "A jump not satisfying requirements has no value but still blocks an empty jumping box."
+  },
+  "spins": {
+    "count": 2,
+    "distinctAbbrev": true,
+    "requirements": [
+      {
+        "id": "changefoot_combo",
+        "must": "spin combination with change of foot",
+        "match": {
+          "op": "contains",
+          "value": "Co"
+        }
+      }
+    ]
+  },
+  "sequences": {
+    "stepSequence": {
+      "count": 1
+    }
+  },
+  "notPermitted": {
+    "choreoSequence": true
+  },
+  "requiredElements": [
+    "Axel (single or double)",
+    "Double or triple solo jump (distinct from axel)",
+    "Jump combination: 2 doubles or double+triple; second jump must be double/triple Toe Loop (2026/27)",
+    "Layback/sideways or sit spin, no change of foot, no flying (min 6 rev)",
+    "Spin combination, one change of foot, no flying entry (min 5+5 rev)",
+    "Step sequence; feature 4 requires forward outside counter + backward outside loop (2026/27)",
+    "No Euler in SP jump combination"
+  ]
+}

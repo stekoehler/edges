@@ -45,10 +45,13 @@
     if (rulesetModeForDocument(doc) !== 'auto') return null
     const { axes, resolvedId, matchCount, profileFound } = rulesetCtx
     if (matchCount === 0) {
-      return `No requirements profile for ${axes.discipline} · ${axes.segment} · ${axes.category} · ${axes.gender} (${axes.season}). Adjust Context → Program or switch to manual profile pick.`
+      const segHint = axes.category === 'basic-novice' || axes.category === 'intermediate-novice'
+        ? ' (FS only — switch to Free)'
+        : ''
+      return `No requirements profile for ${axes.discipline} · ${axes.segment} · ${axes.category} · ${axes.gender} (${axes.season})${segHint}. Set skater level on Athlete tab or switch to manual profile pick.`
     }
     if (!resolvedId) {
-      return 'Ruleset not resolved — compliance checks may be incomplete. Open Context → Program.'
+      return 'Ruleset not resolved — compliance checks may be incomplete. Set skater level on Athlete tab.'
     }
     if (!profileFound) {
       return `Profile ${resolvedId} is not registered in manifest — add data/profiles/ and manifest.json entry.`

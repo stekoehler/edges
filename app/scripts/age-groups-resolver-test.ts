@@ -7,6 +7,7 @@ import {
   listLevelsForJurisdiction,
   plannedPcsTotal,
   resolveAthleteLevel,
+  resolveComplianceCategory,
   resolvePcsBaseline,
 } from '../src/lib/studio/ageGroupResolver'
 import { normalizeAthleteProfile } from '../src/lib/types-athlete'
@@ -121,6 +122,70 @@ const deuIds = listLevelsForJurisdiction('deu').map((l) => l.id)
 assert(deuIds.includes('novice-u8'), 'deu novice-u8')
 assert(deuIds.includes('advanced-novice'), 'deu advanced-novice')
 assert(!deuIds.includes('grundstufe'), 'no hallucinated grundstufe')
+
+assert(
+  resolveComplianceCategory(
+    normalizeAthleteProfile({
+      athleteId: 'c1',
+      label: 'DEU junior',
+      discipline: 'singles',
+      jurisdiction: 'deu',
+      domesticLevel: 'juniorenklasse',
+      roster: baseRoster,
+    }),
+  ) === 'junior',
+  'deu juniorenklasse → junior compliance',
+)
+assert(
+  resolveComplianceCategory(
+    normalizeAthleteProfile({
+      athleteId: 'c2',
+      label: 'ISU junior',
+      discipline: 'singles',
+      isuCategory: 'junior',
+      roster: baseRoster,
+    }),
+  ) === 'junior',
+  'isu category junior',
+)
+assert(
+  resolveComplianceCategory(
+    normalizeAthleteProfile({
+      athleteId: 'c2b',
+      label: 'ISU basic novice',
+      discipline: 'singles',
+      isuCategory: 'basic-novice',
+      roster: baseRoster,
+    }),
+  ) === 'basic-novice',
+  'isu category basic-novice',
+)
+assert(
+  resolveComplianceCategory(
+    normalizeAthleteProfile({
+      athleteId: 'c3',
+      label: 'DEU u10',
+      discipline: 'singles',
+      jurisdiction: 'deu',
+      domesticLevel: 'novice-u10',
+      roster: baseRoster,
+    }),
+  ) === null,
+  'deu novice-u10 has no compliance profile yet',
+)
+assert(
+  resolveComplianceCategory(
+    normalizeAthleteProfile({
+      athleteId: 'c4',
+      label: 'USFS grassroots',
+      discipline: 'singles',
+      jurisdiction: 'usfs',
+      domesticLevel: 'grassroots',
+      roster: baseRoster,
+    }),
+  ) === 'grassroots',
+  'usfs grassroots compliance id',
+)
 
 if (failed > 0) process.exit(1)
 process.stdout.write(JSON.stringify({ ok: true }) + '\n')

@@ -295,9 +295,7 @@
 
   function doEditPath() {
     if (!target) return
-    const doc = get(program)
-    const ownerId = doc ? (findPathOwnerEventId(target.id, doc.events) ?? target.id) : target.id
-    beginPathDrawSession(ownerId)
+    beginPathDrawSession(target.id, { edit: true })
     close()
   }
 

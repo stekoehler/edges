@@ -1,6 +1,67 @@
 # EDGES — Project Status Tracker
 
-*Last updated: 2026-07-18 — DEU catalogue verified (DKB EK) + Skater level pickers.*
+*Last updated: 2026-07-18 — Path legs + playback fixes; Comm 2770 novice profiles.*
+
+## 2026-07-18 — Path legs: one pair per curve, intricate Bézier preserved
+
+**Why:** Multi-hop paths (e.g. Tw→Ch→Mo on one `pathCurve`) broke timeline clips and merged unrelated legs; the first fix then blocked multi-click curves between two elements.
+
+**What shipped:**
+- **One leg per element pair** — `splitPathIntoLegs`, `normalizePathStorage`, `repairPathLegs` on load/save; stale geometry re-homed without delete/re-add
+- **Intricate curves OK** — many Bézier clicks between two anchors; split only at **snapped** element endpoints (tight threshold), not movement-successor heuristic during draw
+- `snappedLegTarget` vs `resolvePathLegTarget` (successor fallback for timeline/repair only)
+- **Playback** — exclude compiled StSq/ChSq shells from trajectory; last-overlap wins; multi-hop glide geometry (`skaterTrajectory.ts`)
+- **Timeline** — `pathTimeConflict` skips StSq shells; bidirectional step drag; zero-gap path clips still emit
+- **PCS** — softer Skater tab inline copy (no tooltip)
+- **CI** — `path-legs-test.ts`, `path-time-conflict-test.ts`; skater-trajectory cases expanded
+
+**Guarantee:** Tw→[many clicks]→Ch stays one leg on Tw; Tw→Ch→Mo splits onto Tw and Ch; Ch→Mo timeline clip survives endpoint drift via repair.
+
+**Next:** Edit-path mode (PLAN §9); optional per-leg stroke reveal on playback.
+
+## 2026-07-18 — Comm 2770 novice profiles (replaces 2699 carry-forward)
+
+**Why:** 2026/27 novice rules are in [Comm 2770](https://isu-d8g8b4b7ece7aphs.a03.azurefd.net/isudamcontainer/CMS/Corporate-Site/Governance/Transparency/ISU-Communications/2770-SP-Novice-Guidelines-2026-27--1773847099-7438.pdf), not 2699.
+
+**Key deltas vs 2699:**
+- Intermediate Novice FS duration **2:30** (was 3:00)
+- Advanced Novice FS **max 5 jumps** (was 6); flying **camel** (was sit); same jump type max **2×** (was 3×)
+- Advanced SP combo 2nd jump **Toe Loop** (was Loop); boys SP spin **sit w/ change of foot** (was camel)
+- Euler/half-loop rules in all FS categories; **variety jump bonus +2.0** all novice FS
+
+**What shipped:** regenerated 11 profiles via `build_novice_profiles_pack.py`; `age-groups.isu.json` source → 2770.
+
+## 2026-07-18 — Comm 2699 novice compliance profiles
+
+**Why:** Daughter's age groups (basic/intermediate/advanced novice) live in ISU Comm 2699 — no requirements profiles existed until now.
+
+**What shipped:**
+- **11 profiles** from `scripts/build_novice_profiles_pack.py` (8 singles + 3 pairs)
+- Singles: basic + intermediate FS (2:30 / 3:00); advanced SP (2:20) + FS (3:00)
+- Pairs: basic FS; advanced SP + FS
+- `resolveComplianceCategory` now uses ISU sub-category ids (`basic-novice`, etc.) directly
+- Compliance: `requiredAxel.axelType` for any-axel novice rules
+- CI: `novice-profiles-pack-test.ts`
+
+**Source:** [ISU Communication No. 2699](https://isu-d8g8b4b7ece7aphs.a03.azurefd.net/isudamcontainer/CMS/Corporate-Site/Governance/Transparency/ISU-Communications/2699-SP-Novice-Competitions-2025-2026-1744291808-1629.pdf) — carried forward for 2026-27 until superseded.
+
+**Guarantee:** Set ISU category on Athlete tab → auto profile (e.g. `intermediate-novice` + ladies + FS → `isu.singles.2026-27.intermediate-novice.ladies.fs`).
+
+**Next:** Gold fixtures per novice slice; pivot-figure element type for pairs basic; bonus-point rules.
+
+## 2026-07-18 — Compliance category from skater level
+
+**Why:** Domestic/ISU level on Athlete tab only drove PCS/glide; Program tab had a duplicate category dropdown that was not linked — confusing and wrong source of truth.
+
+**What shipped:**
+- `resolveComplianceCategory()` — same precedence as PCS (ISU → domestic + `isuEquivalent` → legacy `ageGroup`)
+- `setAthleteProfile` / boot sync pushes category into program + re-derives ruleset (auto mode)
+- Program tab: category dropdown removed; read-only "from skater" display
+- Protocol warnings point to Athlete tab
+
+**Guarantee:** DEU Juniorenklasse → `junior` profile; DEU Novice U10 → no profile (fail loud); USFS grassroots → `grassroots` when profiles exist.
+
+**Next:** Comm 2699 novice requirement profiles for sub-junior ISU track.
 
 ## 2026-07-18 — Bug pass (three-axis + profiles tranche)
 

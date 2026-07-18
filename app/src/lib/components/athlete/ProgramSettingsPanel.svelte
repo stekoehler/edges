@@ -1,34 +1,51 @@
 <script lang="ts">
-  import { program, updateProgramContext } from '../../store'
-  import { listRequirementsProfileIds } from '../../data/registry'
+  import { athleteProfile, program, updateProgramContext } from '../../store'
+  import { resolveComplianceCategory } from '../../studio/ageGroupResolver'
   import {
     DEFAULT_COMPETITION_SEASON,
-    PROGRAM_CATEGORY_OPTIONS,
-    PROGRAM_GENDER_OPTIONS,
+    listProfileIdsForDiscipline,
     programContextStatus,
+    programGenderOptions,
     readProgramContext,
+    readStoredProgramGender,
     rulesetModeForDocument,
     segmentLabel,
-    type CompetitionGender,
+    shortProgramInScope,
+    type ProgramGender,
   } from '../../studio/rulesetResolver'
+  import type { AthleteProfile } from '../../types-athlete'
   import type { ProgramDocument, ProgramSegment, RulesetMode } from '../../types'
 
   let doc = $state<ProgramDocument | null>(null)
+  let athlete = $state<AthleteProfile | null>(null)
 
   program.subscribe((v) => {
     doc = v
+  })
+  athleteProfile.subscribe((v) => {
+    athlete = v
   })
 
   const ctx = $derived(doc ? readProgramContext(doc) : null)
   const status = $derived(doc ? programContextStatus(doc) : null)
   const mode = $derived(doc ? rulesetModeForDocument(doc) : 'auto')
-  const profileIds = listRequirementsProfileIds()
+  const programGender = $derived(
+    doc ? readStoredProgramGender(doc.discipline, doc.competition?.gender) : 'female',
+  )
+  const genderOptions = $derived(doc ? programGenderOptions(doc.discipline) : ['female', 'male'])
+  const genderLocked = $derived(genderOptions.length === 1)
+  const profileIds = $derived(doc ? listProfileIdsForDiscipline(doc.discipline) : [])
+  const complianceCategory = $derived(
+    resolveComplianceCategory(athlete) ?? doc?.competition?.category ?? null,
+  )
+  const shortEnabled = $derived(shortProgramInScope(complianceCategory))
 
   function patch(partial: Parameters<typeof updateProgramContext>[0]) {
     updateProgramContext(partial)
   }
 
   function onSegmentSelect(segment: ProgramSegment) {
+    if (segment === 'short' && !shortEnabled) return
     patch({ segment })
   }
 
@@ -37,12 +54,8 @@
     patch({ discipline })
   }
 
-  function onCategory(e: Event) {
-    patch({ category: (e.target as HTMLSelectElement).value })
-  }
-
   function onGender(e: Event) {
-    patch({ gender: (e.target as HTMLSelectElement).value as CompetitionGender })
+    patch({ gender: (e.target as HTMLSelectElement).value as ProgramGender })
   }
 
   function onSeason(e: Event) {
@@ -65,17 +78,21 @@
 {#if doc && ctx && status}
   <div class="program-settings">
     <p class="lead">
-      Competition context for this program. <strong>Short / Free</strong> is in the top bar; these fields
-      drive compliance and duration defaults.
+      Competition context for this program. <strong>Short / Free</strong> is in the top bar; requirements
+      category follows skater level on the Athlete tab.
     </p>
 
     <div class="segment-row" aria-label="Program segment">
       <span class="field-tag">Segment</span>
       {#each ['short', 'free'] as seg (seg)}
+        {@const segDisabled = seg === 'short' && !shortEnabled}
         <button
           type="button"
           class="seg-btn"
           class:active={ctx.segment === seg}
+          class:unavailable={segDisabled}
+          disabled={segDisabled}
+          title={segDisabled ? 'No Short Program for this age group' : undefined}
           onclick={() => onSegmentSelect(seg as ProgramSegment)}
         >
           {segmentLabel(seg as ProgramSegment)}
@@ -83,7 +100,7 @@
       {/each}
     </div>
 
-    <div class="field-grid">
+    <div class="context-row">
       <label>
         <span>Discipline</span>
         <select class="ui-select" value={doc.discipline} onchange={onDiscipline}>
@@ -94,21 +111,16 @@
       </label>
 
       <label>
-        <span>Category</span>
-        <select class="ui-select" value={ctx.category} onchange={onCategory}>
-          {#each PROGRAM_CATEGORY_OPTIONS as c}
-            <option value={c}>{c}</option>
-          {/each}
-        </select>
-      </label>
-
-      <label>
         <span>Gender</span>
-        <select class="ui-select" value={ctx.gender} onchange={onGender}>
-          {#each PROGRAM_GENDER_OPTIONS as g}
-            <option value={g}>{g}</option>
-          {/each}
-        </select>
+        {#if genderLocked}
+          <p class="readonly-value data">mixed</p>
+        {:else}
+          <select class="ui-select" value={programGender} onchange={onGender}>
+            {#each genderOptions as g}
+              <option value={g}>{g}</option>
+            {/each}
+          </select>
+        {/if}
       </label>
 
       <label>
@@ -122,14 +134,14 @@
     <label>
       <span>Resolution</span>
       <select class="ui-select" value={mode} onchange={onRulesetMode}>
-        <option value="auto">Auto (from context above)</option>
+        <option value="auto">Auto (from skater level + context above)</option>
         <option value="manual">Manual profile pick</option>
       </select>
     </label>
 
     {#if mode === 'manual'}
       <label class="wide">
-        <span>Profile</span>
+        <span>Profile ({doc.discipline})</span>
         <select class="ui-select" value={doc.ruleset?.id ?? ''} onchange={onManualRuleset}>
           <option value="">—</option>
           {#each profileIds as id}
@@ -156,8 +168,8 @@
     {/if}
 
     <p class="config-note">
-      Auto mode re-resolves when segment, category, or season changes. Manual mode pins a specific profile
-      id (advanced / preview rulesets).
+      Auto mode re-resolves when skater level, segment, gender, or season changes. Manual profile list is
+      filtered by discipline.
     </p>
   </div>
 {:else}
@@ -208,9 +220,15 @@
     border-color: var(--accent);
     background: rgba(118, 159, 205, 0.22);
   }
-  .field-grid {
+  .seg-btn.unavailable {
+    opacity: 0.35;
+    cursor: not-allowed;
+    text-decoration: line-through;
+    text-decoration-color: rgba(120, 130, 140, 0.55);
+  }
+  .context-row {
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: 1fr 1fr 1fr;
     gap: 8px;
   }
   label {
@@ -229,7 +247,16 @@
     letter-spacing: 0.5px;
     text-transform: uppercase;
   }
-  .field-grid input.data {
+  .readonly-value {
+    margin: 0;
+    padding: 5px 7px;
+    border: 1px solid rgba(185, 215, 234, 0.35);
+    background: rgba(255, 255, 255, 0.2);
+    border-radius: 3px;
+    font-size: 11px;
+    color: var(--ink);
+  }
+  .context-row input.data {
     padding: 5px 7px;
     border: 1px solid rgba(185, 215, 234, 0.55);
     background: rgba(255, 255, 255, 0.35);

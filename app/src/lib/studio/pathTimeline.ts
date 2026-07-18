@@ -1,7 +1,12 @@
 /** Timeline clips for drawn rink paths (connectors between events). */
 
 import { pathCurveLengthM, pathMetrics, type PathMetrics } from './pathMetrics'
-import { eventsByTime, findEventAtAnchorPos, SNAP_THRESHOLD_M } from './pathDraw'
+import {
+  eventsByTime,
+  resolvePathLegSource,
+  resolvePathLegTarget,
+  segmentEndsAtElement,
+} from './pathDraw'
 import type { CubicSegment, ProgramEvent } from '../types'
 
 function eventEndSec(event: ProgramEvent): number {
@@ -33,25 +38,37 @@ function pushLegClip(
 ) {
   const fromIdx = ordered.findIndex((e) => e.id === fromId)
   const toIdx = ordered.findIndex((e) => e.id === toId)
-  if (fromIdx < 0 || toIdx < 0 || toIdx <= fromIdx || !legSegments.length) return
+  if (fromIdx < 0 || toIdx < 0 || !legSegments.length) return
+  // Spatial leg may end at a same-time or slightly overlapping turn (dense step sequences).
+  if (toIdx < fromIdx) return
+
   const from = ordered[fromIdx]
   const to = ordered[toIdx]
   const metrics = pathMetrics(pathCurveLengthM(legSegments), speedMps)
   const glideSec = metrics?.durationSec ?? 0
   if (glideSec <= 0) return
 
-  const start = eventEndSec(from)
-  const gapEnd = to.time.startSec
-  const maxDur = gapEnd - start
-  if (maxDur <= 0) return
-  const dur = Math.min(glideSec, maxDur)
+  const fromEnd = eventEndSec(from)
+  const toStart = to.time.startSec
+  const gapDur = toStart - fromEnd
+
+  let clipStart: number
+  let dur: number
+  if (gapDur > 1e-6) {
+    clipStart = fromEnd
+    dur = Math.min(glideSec, gapDur)
+  } else {
+    // Back-to-back / overlapping turns — still show the drawn path using physics duration.
+    dur = glideSec
+    clipStart = Math.max(0, toStart - dur)
+  }
 
   const label = metrics
     ? `${metrics.lengthM.toFixed(0)} m · ~${metrics.durationSec.toFixed(1)} s`
     : 'path'
   clips.push({
     id: `path:${fromId}->${toId}`,
-    start,
+    start: clipStart,
     dur,
     label,
     ownerEventId: fromId,
@@ -73,16 +90,22 @@ export function pathConnectorClips(
     const segments = e.pathCurve?.segments
     if (!segments?.length) continue
 
-    let fromId = e.id
+    let fromId = resolvePathLegSource(e.id, segments, events)
     let legSegs: CubicSegment[] = []
 
     for (const seg of segments) {
       legSegs.push(seg)
-      const hit = findEventAtAnchorPos(seg.p3, events, fromId, SNAP_THRESHOLD_M * 1.25)
+      const hit = segmentEndsAtElement(seg, fromId, events)
       if (!hit) continue
       pushLegClip(clips, ordered, e.id, fromId, hit.id, legSegs, speedMps)
       fromId = hit.id
       legSegs = []
+    }
+    if (legSegs.length) {
+      const hit = resolvePathLegTarget(fromId, legSegs, events, { allowSuccessorFallback: true })
+      if (hit && hit.id !== fromId) {
+        pushLegClip(clips, ordered, e.id, fromId, hit.id, legSegs, speedMps)
+      }
     }
   }
   return clips

@@ -14,7 +14,18 @@
     "isu.pairs.2026-27.junior.pairs.sp": "profiles/profile.2026-27.junior-pairs-sp.json",
     "isu.pairs.2026-27.senior.pairs.sp": "profiles/profile.2026-27.senior-pairs-sp.json",
     "isu.pairs.2026-27.junior.pairs.fs": "profiles/profile.2026-27.junior-pairs-fs.json",
-    "isu.pairs.2026-27.senior.pairs.fs": "profiles/profile.2026-27.senior-pairs-fs.json"
+    "isu.pairs.2026-27.senior.pairs.fs": "profiles/profile.2026-27.senior-pairs-fs.json",
+    "isu.singles.2026-27.basic-novice.ladies.fs": "profiles/profile.2026-27.basic-novice-ladies-fs.json",
+    "isu.singles.2026-27.basic-novice.men.fs": "profiles/profile.2026-27.basic-novice-men-fs.json",
+    "isu.singles.2026-27.intermediate-novice.ladies.fs": "profiles/profile.2026-27.intermediate-novice-ladies-fs.json",
+    "isu.singles.2026-27.intermediate-novice.men.fs": "profiles/profile.2026-27.intermediate-novice-men-fs.json",
+    "isu.singles.2026-27.advanced-novice.ladies.sp": "profiles/profile.2026-27.advanced-novice-ladies-sp.json",
+    "isu.singles.2026-27.advanced-novice.men.sp": "profiles/profile.2026-27.advanced-novice-men-sp.json",
+    "isu.singles.2026-27.advanced-novice.ladies.fs": "profiles/profile.2026-27.advanced-novice-ladies-fs.json",
+    "isu.singles.2026-27.advanced-novice.men.fs": "profiles/profile.2026-27.advanced-novice-men-fs.json",
+    "isu.pairs.2026-27.basic-novice.pairs.fs": "profiles/profile.2026-27.basic-novice-pairs-fs.json",
+    "isu.pairs.2026-27.advanced-novice.pairs.sp": "profiles/profile.2026-27.advanced-novice-pairs-sp.json",
+    "isu.pairs.2026-27.advanced-novice.pairs.fs": "profiles/profile.2026-27.advanced-novice-pairs-fs.json"
   },
   "catalogues": {
     "isu.comm2701.sov.2025-26": "catalogues/catalogue.elements.2025-26.json",

@@ -1,0 +1,33 @@
+{
+  "$schema": "https://chorecode.org/schema/v0.2/requirements.schema.json",
+  "profileId": "isu.pairs.2026-27.basic-novice.pairs.fs",
+  "sovTableId": "isu.comm2786.sov.2026-27",
+  "season": "2026-27",
+  "source": "ISU Communication No. 2770 (International Novice Competitions 2026/27); https://isu-d8g8b4b7ece7aphs.a03.azurefd.net/isudamcontainer/CMS/Corporate-Site/Governance/Transparency/ISU-Communications/2770-SP-Novice-Guidelines-2026-27--1773847099-7438.pdf",
+  "discipline": "pairs",
+  "segment": "free",
+  "category": "basic-novice",
+  "gender": "pairs",
+  "durationSec": {
+    "target": 180,
+    "toleranceSec": 10
+  },
+  "elements": {
+    "passes": 7,
+    "typeMins": {
+      "pair_lift": 2,
+      "throw_jump": 1,
+      "jump": 1,
+      "pair_spin": 1,
+      "step_sequence": 1
+    }
+  },
+  "wellBalanced": [
+    "Max 2 lifts (Group 1 and/or 2; one-arm holds not allowed; same group \u2192 different take-off)",
+    "1 throw jump (single), 1 solo jump (single or double)",
+    "1 solo spin or pair spin (rev minimums per Comm 2770 \u00a73.1)",
+    "1 pivot figure",
+    "1 step sequence; twizzle min 2 rev for difficult turn credit",
+    "Levels capped at 2"
+  ]
+}

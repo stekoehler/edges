@@ -62,12 +62,16 @@ export function checkCompliance(
   }
 
   const soloJumps = els.filter((e) => e.element?.type === 'jump').map((e) => e.element!.code)
-  const reqAxel = jp.requiredAxel?.code
-  if (reqAxel) {
+  const reqAxel = jp.requiredAxel
+  if (reqAxel?.axelType) {
+    const allJumpCodes = jumpPasses.map((e) => e.element!.code)
+    if (allJumpCodes.some((c) => isAxel(c))) ok('Axel type jump present.')
+    else err('Axel type jump required.')
+  } else if (reqAxel?.code) {
     const axels = soloJumps.filter(isAxel)
-    if (soloJumps.some((c) => stripSigns(c) === reqAxel)) ok(`Required ${reqAxel} present.`)
-    else if (axels.length) err(`Axel present (${JSON.stringify(axels)}) but profile requires exactly ${reqAxel}.`)
-    else err(`Required ${reqAxel} missing.`)
+    if (soloJumps.some((c) => stripSigns(c) === reqAxel.code)) ok(`Required ${reqAxel.code} present.`)
+    else if (axels.length) err(`Axel present (${JSON.stringify(axels)}) but profile requires exactly ${reqAxel.code}.`)
+    else err(`Required ${reqAxel.code} missing.`)
   }
 
   if (jp.soloNonAxel) {

@@ -61,6 +61,429 @@ export function pathOwnerForLink(
   return isEarlier(fromEventId, toEventId, events) ? fromEventId : toEventId
 }
 
+/** True when segments begin at this event's rink anchor (outgoing path). */
+export function pathStartsAtOwner(owner: ProgramEvent, segments: CubicSegment[]): boolean {
+  if (!segments.length) return false
+  const startPos = owner.exit?.pos ?? owner.entry?.pos
+  if (!startPos) return false
+  const p0 = segments[0].p0
+  return Math.hypot(p0.x - startPos.x, p0.y - startPos.y) <= SNAP_THRESHOLD_M * 1.25
+}
+
+/** Next event on the movement timeline after fromId (skips StSq/ChSq shells). */
+export function movementTimeSuccessor(fromId: string, events: ProgramEvent[]): ProgramEvent | null {
+  const ordered = eventsByTime(events)
+  const idx = ordered.findIndex((e) => e.id === fromId)
+  if (idx < 0) return null
+  for (let i = idx + 1; i < ordered.length; i++) {
+    const e = ordered[i]
+    if (e.kind === 'element' && e.element?.type === 'step_sequence') continue
+    if (e.kind === 'element' && e.element?.type === 'choreo_sequence') continue
+    if (e.kind === 'element' && !e.element) continue
+    if (['transition', 'step', 'choreo', 'pose', 'element'].includes(e.kind)) return e
+  }
+  return null
+}
+
+/** Target element when the leg endpoint is snapped to an anchor (not heuristic). */
+export function snappedLegTarget(
+  fromId: string,
+  legSegments: CubicSegment[],
+  events: ProgramEvent[],
+): ProgramEvent | null {
+  if (!legSegments.length) return null
+  const from = events.find((e) => e.id === fromId)
+  if (!from) return null
+  const synced = resyncPathEndpointPositions(from, legSegments, events)
+  const end = synced[synced.length - 1].p3
+  const hit = findEventAtAnchorPos(end, events, fromId, SNAP_THRESHOLD_M * 2)
+  return hit && hit.id !== fromId ? hit : null
+}
+
+/** Resolve leg target — snap first; optional successor fallback for timeline repair only. */
+export function resolvePathLegTarget(
+  fromId: string,
+  legSegments: CubicSegment[],
+  events: ProgramEvent[],
+  options?: { allowSuccessorFallback?: boolean },
+): ProgramEvent | null {
+  const hit = snappedLegTarget(fromId, legSegments, events)
+  if (hit) return hit
+  if (!options?.allowSuccessorFallback) return null
+
+  const from = events.find((e) => e.id === fromId)
+  if (!from || !legSegments.length) return null
+  const synced = resyncPathEndpointPositions(from, legSegments, events)
+  const end = synced[synced.length - 1].p3
+  const next = movementTimeSuccessor(fromId, events)
+  if (!next || next.id === fromId) return null
+  const nextPos = next.exit?.pos ?? next.entry?.pos
+  const fromPos = from.exit?.pos ?? from.entry?.pos
+  if (!nextPos || !fromPos) return null
+  const distToNext = Math.hypot(end.x - nextPos.x, end.y - nextPos.y)
+  const span = Math.hypot(nextPos.x - fromPos.x, nextPos.y - fromPos.y)
+  if (span < 0.3) return next
+  if (distToNext <= span * 1.15) return next
+  return null
+}
+
+/** Resolve the source anchor where a leg begins (owner storage vs snapped p0). */
+export function resolvePathLegSource(
+  storageOwnerId: string,
+  legSegments: CubicSegment[],
+  events: ProgramEvent[],
+): string {
+  if (!legSegments.length) return storageOwnerId
+  const atStart = findEventAtAnchorPos(
+    legSegments[0].p0,
+    events,
+    undefined,
+    SNAP_THRESHOLD_M * 2,
+  )
+  return atStart?.id ?? storageOwnerId
+}
+
+/** Snap hit when a segment endpoint lands on another element's anchor. */
+export function segmentEndsAtElement(
+  seg: CubicSegment,
+  ownerId: string,
+  events: ProgramEvent[],
+): ProgramEvent | null {
+  const hit = findEventAtAnchorPos(seg.p3, events, ownerId, SNAP_THRESHOLD_M * 1.25)
+  return hit && hit.id !== ownerId ? hit : null
+}
+/** Keep segments until the first snap to a different element (allows multi-point curves). */
+export function truncatePathToFirstTarget(
+  ownerId: string,
+  segments: CubicSegment[],
+  events: ProgramEvent[],
+): CubicSegment[] {
+  if (!segments.length) return segments
+  const leg: CubicSegment[] = []
+  for (const seg of segments) {
+    leg.push(seg)
+    const hit = segmentEndsAtElement(seg, ownerId, events)
+    if (hit) return leg
+  }
+  return segments
+}
+
+/** Split a stored path into one segment list per anchor pair (Tw→Ch, Ch→Mo, …). */
+export function splitPathIntoLegs(
+  ownerId: string,
+  segments: CubicSegment[],
+  events: ProgramEvent[],
+): Map<string, CubicSegment[]> {
+  const legs = new Map<string, CubicSegment[]>()
+  if (!segments.length) return legs
+
+  let fromId = resolvePathLegSource(ownerId, segments, events)
+  let legSegs: CubicSegment[] = []
+
+  for (const seg of segments) {
+    legSegs.push(seg)
+    const hit = segmentEndsAtElement(seg, fromId, events)
+    if (!hit) continue
+    legs.set(fromId, legSegs)
+    fromId = hit.id
+    legSegs = []
+  }
+  if (legSegs.length) {
+    const hit = snappedLegTarget(fromId, legSegs, events)
+    if (hit && hit.id !== fromId) legs.set(fromId, legSegs)
+  }
+  return legs
+}
+
+/** Event id if this element owns an outgoing pathCurve starting at its anchor. */
+export function outgoingPathOwnerId(eventId: string, events: ProgramEvent[]): string | null {
+  const self = events.find((e) => e.id === eventId)
+  if (!self?.pathCurve?.segments?.length) return null
+  return pathStartsAtOwner(self, self.pathCurve.segments) ? eventId : null
+}
+
+/** Storage owner when another event's path ends at this anchor. */
+export function incomingPathOwnerId(eventId: string, events: ProgramEvent[]): string | null {
+  const self = events.find((e) => e.id === eventId)
+  if (!self) return null
+
+  for (const e of events) {
+    if (e.id === eventId || !e.pathCurve?.segments?.length) continue
+    if (!pathStartsAtOwner(e, e.pathCurve.segments)) continue
+    const legs = splitPathIntoLegs(e.id, e.pathCurve.segments, events)
+    for (const [fromId, segs] of legs) {
+      const last = segs[segs.length - 1]
+      const hit = snappedLegTarget(fromId, segs, events)
+      if (hit?.id === eventId) return e.id
+    }
+  }
+  return null
+}
+
+/**
+ * One pathCurve per anchor pair — split legacy multi-leg chains onto each from-event.
+ */
+export function normalizePathStorage(events: ProgramEvent[]): ProgramEvent[] {
+  const legByOwner = new Map<string, CubicSegment[]>()
+  const touched = new Set<string>()
+
+  for (const e of events) {
+    if (!e.pathCurve?.segments?.length) continue
+    touched.add(e.id)
+    const synced = resyncPathEndpointPositions(e, e.pathCurve.segments, events)
+    if (!pathStartsAtOwner(e, synced)) continue
+    const legs = splitPathIntoLegs(e.id, synced, events)
+    for (const [fromId, segs] of legs) {
+      if (segs.length) legByOwner.set(fromId, segs)
+    }
+  }
+
+  return events.map((e) => {
+    const segs = legByOwner.get(e.id)
+    if (segs?.length) {
+      return { ...e, pathCurve: { kind: 'bezier' as const, segments: segs }, path: undefined }
+    }
+    if (touched.has(e.id)) {
+      return { ...e, pathCurve: undefined, path: undefined }
+    }
+    return e
+  })
+}
+
+/** Clear outgoing path on eventId, or the incoming leg that ends here. */
+export function clearPathForAnchor(events: ProgramEvent[], eventId: string): ProgramEvent[] {
+  if (outgoingPathOwnerId(eventId, events) === eventId) {
+    return events.map((e) =>
+      e.id === eventId ? { ...e, pathCurve: undefined, path: undefined } : e,
+    )
+  }
+
+  const incomingOwner = incomingPathOwnerId(eventId, events)
+  if (!incomingOwner) return events
+
+  const owner = events.find((e) => e.id === incomingOwner)
+  const segments = owner?.pathCurve?.segments
+  if (!segments?.length) return events
+
+  const legs = splitPathIntoLegs(incomingOwner, segments, events)
+  for (const [fromId, segs] of legs) {
+    const last = segs[segs.length - 1]
+    const hit = findEventAtAnchorPos(last.p3, events, fromId, SNAP_THRESHOLD_M * 1.25)
+    if (hit?.id !== eventId) continue
+    if (legs.size === 1) {
+      return events.map((e) =>
+        e.id === incomingOwner ? { ...e, pathCurve: undefined, path: undefined } : e,
+      )
+    }
+    legs.delete(fromId)
+    const merged = [...legs.values()].flat()
+    return events.map((e) =>
+      e.id === incomingOwner
+        ? merged.length
+          ? { ...e, pathCurve: { kind: 'bezier' as const, segments: merged }, path: undefined }
+          : { ...e, pathCurve: undefined, path: undefined }
+        : e,
+    )
+  }
+  return events
+}
+
+const PATH_EVIDENCE_M = 3
+
+function anchorPoint(event: ProgramEvent): Point | null {
+  return event.exit?.pos ?? event.entry?.pos ?? null
+}
+
+function isMovementLaneEvent(event: ProgramEvent, events: ProgramEvent[]): boolean {
+  if (isCompiledStepSequence(event, events)) return false
+  if (isCompiledChoreoSequence(event, events)) return false
+  if (event.kind === 'element' && event.element?.type === 'step_sequence') return false
+  if (event.kind === 'element' && event.element?.type === 'choreo_sequence') return false
+  if (event.kind === 'element' && !event.element) return false
+  return ['transition', 'step', 'choreo', 'pose', 'element', 'theatrical'].includes(event.kind)
+}
+
+export function movementLaneEvents(events: ProgramEvent[]): ProgramEvent[] {
+  return eventsByTime(events).filter((e) => isMovementLaneEvent(e, events))
+}
+
+function hasResolvedLeg(fromId: string, toId: string, events: ProgramEvent[]): boolean {
+  const from = events.find((e) => e.id === fromId)
+  if (!from?.pathCurve?.segments?.length || !pathStartsAtOwner(from, from.pathCurve.segments)) {
+    return false
+  }
+  const synced = resyncPathEndpointPositions(from, from.pathCurve.segments, events)
+  const leg = truncatePathToFirstTarget(fromId, synced, events)
+  return snappedLegTarget(fromId, leg, events)?.id === toId
+}
+
+function findStoredLeg(
+  fromId: string,
+  toId: string,
+  events: ProgramEvent[],
+): CubicSegment[] | null {
+  for (const e of events) {
+    if (!e.pathCurve?.segments?.length) continue
+    const synced = resyncPathEndpointPositions(e, e.pathCurve.segments, events)
+    const legs = splitPathIntoLegs(e.id, synced, events)
+    for (const [fid, segs] of legs) {
+      if (fid === fromId && snappedLegTarget(fid, segs, events)?.id === toId) return segs
+    }
+  }
+  return null
+}
+
+function pathEvidenceBetween(from: ProgramEvent, to: ProgramEvent, events: ProgramEvent[]): boolean {
+  const fromPos = anchorPoint(from)
+  const toPos = anchorPoint(to)
+  if (!fromPos || !toPos) return false
+  if (Math.hypot(toPos.x - fromPos.x, toPos.y - fromPos.y) < 0.4) return false
+
+  for (const e of events) {
+    const segs = e.pathCurve?.segments
+    if (!segs?.length) continue
+    for (const seg of segs) {
+      const nearFrom = Math.hypot(seg.p0.x - fromPos.x, seg.p0.y - fromPos.y) <= PATH_EVIDENCE_M
+      const nearTo = Math.hypot(seg.p3.x - toPos.x, seg.p3.y - toPos.y) <= PATH_EVIDENCE_M
+      if (nearFrom && nearTo) return true
+    }
+  }
+  return false
+}
+
+/** Pull a drawn sub-chain from any storage owner when endpoints aim at from→to. */
+function harvestLegBetween(
+  from: ProgramEvent,
+  to: ProgramEvent,
+  events: ProgramEvent[],
+): CubicSegment[] | null {
+  const fromPos = anchorPoint(from)
+  const toPos = anchorPoint(to)
+  if (!fromPos || !toPos) return null
+
+  let best: { segs: CubicSegment[]; score: number } | null = null
+
+  for (const e of events) {
+    const all = e.pathCurve?.segments ?? []
+    for (let i = 0; i < all.length; i++) {
+      if (Math.hypot(all[i].p0.x - fromPos.x, all[i].p0.y - fromPos.y) > PATH_EVIDENCE_M) continue
+      for (let j = i; j < all.length; j++) {
+        const collected = all.slice(i, j + 1).map((s) => ({
+          p0: { ...s.p0 },
+          p1: { ...s.p1 },
+          p2: { ...s.p2 },
+          p3: { ...s.p3 },
+        }))
+        const score =
+          Math.hypot(collected[0].p0.x - fromPos.x, collected[0].p0.y - fromPos.y) +
+          Math.hypot(collected[collected.length - 1].p3.x - toPos.x, collected[collected.length - 1].p3.y - toPos.y)
+        if (score < (best?.score ?? Infinity)) best = { segs: collected, score }
+      }
+    }
+  }
+  return best?.segs ?? null
+}
+
+function buildLegBetween(from: ProgramEvent, to: ProgramEvent): CubicSegment[] {
+  const fromPos = anchorPoint(from)
+  const toPos = anchorPoint(to)
+  if (!fromPos || !toPos) return []
+  return appendBezierSegment([], fromPos, toPos, {
+    startFacing: from.exit?.facing ?? from.entry?.facing,
+    endFacing: to.entry?.facing ?? to.exit?.facing,
+  })
+}
+
+function snapLegToTarget(
+  from: ProgramEvent,
+  segments: CubicSegment[],
+  to: ProgramEvent,
+  events: ProgramEvent[],
+): CubicSegment[] {
+  const synced = resyncPathEndpointPositions(from, segments, events)
+  const leg = truncatePathToFirstTarget(from.id, synced, events)
+  if (!leg.length) return leg
+  const toPos = anchorPoint(to)
+  if (!toPos) return leg
+  const next = leg.map((seg) => ({ ...seg, p0: { ...seg.p0 }, p1: { ...seg.p1 }, p2: { ...seg.p2 }, p3: { ...seg.p3 } }))
+  const last = next[next.length - 1]
+  const dx = toPos.x - last.p3.x
+  const dy = toPos.y - last.p3.y
+  last.p3 = clampToRink(toPos)
+  last.p2 = clampToRink({ x: last.p2.x + dx, y: last.p2.y + dy })
+  return next
+}
+
+function assignLegTo(
+  fromId: string,
+  toId: string,
+  segments: CubicSegment[],
+  events: ProgramEvent[],
+): ProgramEvent[] {
+  const from = events.find((e) => e.id === fromId)
+  const to = events.find((e) => e.id === toId)
+  if (!from || !to || !segments.length) return events
+
+  const final = snapLegToTarget(from, segments, to, events)
+
+  return events.map((e) => {
+    if (e.id === fromId) {
+      return { ...e, pathCurve: { kind: 'bezier' as const, segments: final }, path: undefined }
+    }
+    if (!e.pathCurve?.segments?.length || e.id === fromId) return e
+    const synced = resyncPathEndpointPositions(e, e.pathCurve.segments, events)
+    const legs = splitPathIntoLegs(e.id, synced, events)
+    const orphan = legs.get(fromId)
+    if (!orphan) return e
+    const target = snappedLegTarget(fromId, orphan, events)
+    if (target?.id !== toId) return e
+    legs.delete(fromId)
+    const merged = [...legs.values()].flat()
+    if (!merged.length) return { ...e, pathCurve: undefined, path: undefined }
+    return { ...e, pathCurve: { kind: 'bezier' as const, segments: merged }, path: undefined }
+  })
+}
+
+/**
+ * Fix stale path storage (wrong owner, missed snap, legacy chains) — runs on load/save.
+ * Avoids delete-and-re-add when anchors drifted or legs were orphaned.
+ */
+export function repairPathLegs(events: ProgramEvent[]): ProgramEvent[] {
+  let result = normalizePathStorage(events)
+  const movement = movementLaneEvents(result)
+
+  for (let i = 0; i < movement.length - 1; i++) {
+    const from = movement[i]
+    const to = movement[i + 1]
+    if (hasResolvedLeg(from.id, to.id, result)) continue
+
+    const stored = findStoredLeg(from.id, to.id, result)
+    if (stored) {
+      result = assignLegTo(from.id, to.id, stored, result)
+      continue
+    }
+
+    const harvested = harvestLegBetween(from, to, result)
+    if (harvested) {
+      result = assignLegTo(from.id, to.id, harvested, result)
+      continue
+    }
+
+    const fromEv = result.find((e) => e.id === from.id)!
+    const hasEvidence =
+      pathEvidenceBetween(from, to, result) ||
+      Boolean(fromEv.pathCurve?.segments?.length) ||
+      movementTimeSuccessor(from.id, result)?.id === to.id
+
+    if (!hasEvidence) continue
+
+    const rebuilt = buildLegBetween(from, to)
+    if (rebuilt.length) result = assignLegTo(from.id, to.id, rebuilt, result)
+  }
+
+  return normalizePathStorage(result)
+}
+
 export function collectSnapAnchors(events: ProgramEvent[], excludeId?: string): Point[] {
   return collectSnapAnchorsWithOwners(events, excludeId).map((a) => a.point)
 }
@@ -157,7 +580,7 @@ export interface PathDrawAppendResult {
   draftSegments: CubicSegment[]
 }
 
-/** Append a path point; flips to earlier event when drawing backward along the timeline. */
+/** Append a path point; one leg per pair — new target starts a fresh path on that anchor. */
 export function appendPathDrawPoint(
   session: PathDrawAppendInput,
   drawEvent: ProgramEvent,
@@ -168,16 +591,33 @@ export function appendPathDrawPoint(
   const anchorId = anchor?.eventId
   const drawId = session.eventId
 
+  const lastSeg = session.draftSegments[session.draftSegments.length - 1]
+  const legEnd =
+    lastSeg != null
+      ? findEventAtAnchorPos(lastSeg.p3, events, drawId, SNAP_THRESHOLD_M * 1.25)
+      : null
+
+  if (legEnd && anchorId && anchorId !== legEnd.id) {
+    const fromEvent = events.find((e) => e.id === legEnd.id) ?? drawEvent
+    const startRef = fromEvent.exit?.pos ?? fromEvent.entry?.pos
+    const draftSegments = appendBezierSegment([], startRef, snappedPoint, {
+      startFacing: fromEvent.exit?.facing ?? fromEvent.entry?.facing,
+      endFacing: facingAtAnchor(events, anchor),
+    })
+    return { ownerEventId: legEnd.id, draftSegments }
+  }
+
   if (anchorId && anchorId !== drawId && isEarlier(anchorId, drawId, events)) {
     const earlier = events.find((e) => e.id === anchorId)!
     const later = drawEvent
     const startRef = earlier.exit?.pos ?? earlier.entry?.pos
     const endPoint = clampToRink(later.entry?.pos ?? later.exit?.pos ?? snappedPoint)
     const base = [...(earlier.pathCurve?.segments ?? [])]
-    const draftSegments = appendBezierSegment(base, startRef, endPoint, {
+    const merged = appendBezierSegment(base, startRef, endPoint, {
       startFacing: earlier.exit?.facing ?? earlier.entry?.facing,
       endFacing: later.entry?.facing ?? later.exit?.facing,
     })
+    const draftSegments = truncatePathToFirstTarget(anchorId, merged, events)
     return { ownerEventId: anchorId, draftSegments }
   }
 
@@ -185,17 +625,20 @@ export function appendPathDrawPoint(
   const ownerEvent = events.find((e) => e.id === ownerId) ?? drawEvent
   let baseSegments = session.draftSegments
   if (ownerId !== drawId) {
-    baseSegments = [...(ownerEvent.pathCurve?.segments ?? [])]
+    const existing = ownerEvent.pathCurve?.segments ?? []
+    baseSegments = existing.length
+      ? truncatePathToFirstTarget(ownerId, existing, events)
+      : []
   }
 
   const startRef = ownerEvent.exit?.pos ?? ownerEvent.entry?.pos
   const startFacing = ownerEvent.exit?.facing ?? ownerEvent.entry?.facing
   const endFacing = facingAtAnchor(events, anchor)
-  const draftSegments = appendBezierSegment(baseSegments, startRef, snappedPoint, {
+  const merged = appendBezierSegment(baseSegments, startRef, snappedPoint, {
     startFacing,
     endFacing,
   })
-  return { ownerEventId: ownerId, draftSegments }
+  return { ownerEventId: ownerId, draftSegments: merged }
 }
 
 /** Rink axes: 0° = +x (long), 90° = +y (short). Matches step-seq facing in fixtures. */
@@ -540,22 +983,9 @@ export function resyncPathEndpointSnaps(events: ProgramEvent[]): ProgramEvent[] 
   })
 }
 
-/** Event that stores pathCurve for a chain touching eventId (storage owner, not leg start). */
+/** Storage owner for edit/clear — outgoing path on self, else incoming leg stored on prior event. */
 export function findPathOwnerEventId(eventId: string, events: ProgramEvent[]): string | null {
-  const self = events.find((e) => e.id === eventId)
-  if (self?.pathCurve?.segments?.length) return eventId
-
-  for (const e of events) {
-    const segs = e.pathCurve?.segments
-    if (!segs?.length) continue
-    const startHit = findEventAtAnchorPos(segs[0].p0, events, e.id, SNAP_THRESHOLD_M * 1.5)
-    if (startHit?.id === eventId) return e.id
-    for (const seg of segs) {
-      const endHit = findEventAtAnchorPos(seg.p3, events, e.id, SNAP_THRESHOLD_M * 1.5)
-      if (endHit?.id === eventId) return e.id
-    }
-  }
-  return null
+  return outgoingPathOwnerId(eventId, events) ?? incomingPathOwnerId(eventId, events)
 }
 
 export function updateSegmentHandle(

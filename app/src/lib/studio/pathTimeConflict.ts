@@ -34,6 +34,13 @@ function eventLabel(event: ProgramEvent | undefined): string {
   return event.element?.code ?? event.label ?? event.id
 }
 
+/** Linked turns/moves share the StSq/ChSq container window — not a placement conflict. */
+function sharesSequenceShell(self: ProgramEvent, other: ProgramEvent): boolean {
+  if (self.stepSequenceRef && other.id === self.stepSequenceRef) return true
+  if (self.choreoSequenceRef && other.id === self.choreoSequenceRef) return true
+  return false
+}
+
 function projectEvent(
   events: ProgramEvent[],
   eventId: string,
@@ -64,6 +71,7 @@ export function analyzeEventTimelinePlacement(
 
   for (const other of projected) {
     if (other.id === eventId) continue
+    if (sharesSequenceShell(self, other)) continue
     const ow = eventWindow(other)
     if (intervalsOverlap(window, ow)) {
       issues.push({
@@ -82,14 +90,9 @@ export function analyzeEventTimelinePlacement(
     const to = projected.find((e) => e.id === clip.targetEventId)
     const leg = `${eventLabel(from)} → ${eventLabel(to)}`
 
-    if (clip.targetEventId === eventId) {
-      issues.push({
-        severity: 'block',
-        category: 'path',
-        message: `Starts during glide ${leg} (${pathWindow.start.toFixed(1)}–${pathWindow.end.toFixed(1)}s)`,
-      })
-      continue
-    }
+    // Destination anchors may be timed anywhere after the prior element — glide clips are
+    // physics hints, not a hard floor on when the target turn may start.
+    if (clip.targetEventId === eventId) continue
 
     if (clip.ownerEventId === eventId) {
       issues.push({

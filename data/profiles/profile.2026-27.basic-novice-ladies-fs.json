@@ -1,0 +1,54 @@
+{
+  "$schema": "https://chorecode.org/schema/v0.2/requirements.schema.json",
+  "profileId": "isu.singles.2026-27.basic-novice.ladies.fs",
+  "sovTableId": "isu.comm2786.sov.2026-27",
+  "season": "2026-27",
+  "source": "ISU Communication No. 2770 (International Novice Competitions 2026/27); https://isu-d8g8b4b7ece7aphs.a03.azurefd.net/isudamcontainer/CMS/Corporate-Site/Governance/Transparency/ISU-Communications/2770-SP-Novice-Guidelines-2026-27--1773847099-7438.pdf",
+  "discipline": "singles",
+  "segment": "free",
+  "category": "basic-novice",
+  "gender": "ladies",
+  "durationSec": {
+    "target": 150,
+    "toleranceSec": 10
+  },
+  "jumps": {
+    "passes": 5,
+    "requiredAxel": {
+      "axelType": true
+    },
+    "boxes": 5,
+    "boxBlockingRule": "A jump not satisfying requirements has no value but still blocks an empty jumping box."
+  },
+  "spins": {
+    "count": 2,
+    "distinctAbbrev": true,
+    "requirements": [
+      {
+        "id": "changefoot_combo",
+        "must": "spin combination with change of foot",
+        "match": {
+          "op": "contains",
+          "value": "Co"
+        }
+      }
+    ]
+  },
+  "sequences": {
+    "stepSequence": {
+      "count": 1
+    }
+  },
+  "notPermitted": {
+    "choreoSequence": true
+  },
+  "wellBalanced": [
+    "Max 5 jump elements; up to 2 combos or 1 combo (no Euler) + 1 sequence (2 jumps each)",
+    "Euler (half-loop) in combo/sequence: called but not counted as listed jump; once per FS; no change of foot after Euler; combo without Euler if using combo+sequence pattern",
+    "No triple/quadruple jumps; repeat rules per Comm 2770 \u00a72.1",
+    "2 spins: combo with change of foot + single-position basic (camel/sit/layback/upright), no flying on latter",
+    "StSq: skating movement required; twizzle min 2 rev for difficult turn credit",
+    "Levels capped at 2",
+    "Variety jump bonus (Comm 2770 \u00a72.4): +2.0 in FS when all 6 jump types present (valid elements)"
+  ]
+}

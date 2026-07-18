@@ -11,11 +11,10 @@
     updateElement,
   } from '../store'
   import {
-    AGE_GROUP_OPTIONS,
-    FEDERATION_OPTIONS,
     MAX_ATHLETE_AGE,
     MIN_ATHLETE_AGE,
     normalizeAthleteAge,
+    AGE_GROUP_OPTIONS,
     type AthleteProfile,
     type GlideSpeedPreset,
   } from '../types-athlete'
@@ -25,7 +24,6 @@
     glideSpeedLabel,
     resolveGlideSpeedMps,
   } from '../studio/glideSpeed'
-  import { federationToJurisdiction } from '../studio/ageGroupResolver'
   import { resolveDefaultSuccessRate } from '../studio/rosterSuccess'
   import {
     consentAttestation,
@@ -91,18 +89,6 @@
     patch({ age })
   }
 
-  function onSelect(field: keyof AthleteProfile, e: Event) {
-    if (
-      ['ageGroup', 'discipline', 'federation', 'jurisdiction', 'domesticLevel', 'isuCategory'].includes(
-        field,
-      ) &&
-      !identityEditable
-    ) {
-      return
-    }
-    patch({ [field]: (e.target as HTMLSelectElement).value } as Partial<AthleteProfile>)
-  }
-
   function onGlidePreset(e: Event) {
     if (!profile) return
     const preset = (e.target as HTMLSelectElement).value as GlideSpeedPreset
@@ -149,16 +135,6 @@
     if (!profile) return
     setAthleteProfile(revokeConsent(profile))
     statusMsg = 'Personalization consent revoked'
-  }
-  function onFederation(e: Event) {
-    if (!identityEditable) return
-    const federation = (e.target as HTMLSelectElement).value
-    const mapped = federationToJurisdiction(federation || undefined)
-    patch({
-      federation: federation || undefined,
-      domesticLevel: undefined,
-      ...(mapped ? { jurisdiction: mapped } : { jurisdiction: undefined }),
-    })
   }
 
   function onDefaultSuccessRate(e: Event) {
@@ -240,13 +216,8 @@
           />
         </label>
         <label>
-          <span>Age group (legacy)</span>
-          <select class="ui-select" disabled={!identityEditable} value={profile.ageGroup ?? ''} onchange={(e) => onSelect('ageGroup', e)}>
-            <option value="">—</option>
-            {#each AGE_GROUP_OPTIONS as g}
-              <option value={g}>{g}</option>
-            {/each}
-          </select>
+          <span>Club</span>
+          <input value={profile.club ?? ''} disabled={!identityEditable} oninput={(e) => onText('club', e)} />
         </label>
         <AthleteLevelPanel
           {profile}
@@ -254,32 +225,6 @@
           disabled={!identityEditable}
           onpatch={(partial) => patch(partial)}
         />
-        <label>
-          <span>Discipline</span>
-          <select class="ui-select" disabled={!identityEditable} value={profile.discipline} onchange={(e) => onSelect('discipline', e)}>
-            <option value="singles">Singles</option>
-            <option value="pairs">Pairs</option>
-            <option value="ice_dance">Ice dance</option>
-          </select>
-        </label>
-        <label class="wide">
-          <span>Club</span>
-          <input value={profile.club ?? ''} disabled={!identityEditable} oninput={(e) => onText('club', e)} />
-        </label>
-        <label>
-          <span>Federation</span>
-          <select
-            class="ui-select"
-            disabled={!identityEditable}
-            value={profile.federation ?? ''}
-            onchange={onFederation}
-          >
-            <option value="">—</option>
-            {#each FEDERATION_OPTIONS as f}
-              <option value={f}>{f}</option>
-            {/each}
-          </select>
-        </label>
       </div>
 
       <div class="roster">
@@ -530,7 +475,7 @@
   }
   .profile {
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: 1fr 1fr 1fr;
     gap: 8px;
     padding: 10px 12px;
     flex: 0 0 auto;

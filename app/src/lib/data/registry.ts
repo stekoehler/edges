@@ -14,7 +14,7 @@ export interface RequirementsProfile {
   durationSec: { target: number; toleranceSec: number }
   jumps?: {
     passes?: number
-    requiredAxel?: { code: string }
+    requiredAxel?: { code?: string; axelType?: boolean }
     soloNonAxel?: { min?: number }
     combination?: { count: number }
   }

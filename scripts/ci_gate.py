@@ -133,6 +133,11 @@ def main() -> int:
     code |= run_cmd("choreo sequence", ["uv", "run", "python", "scripts/choreo_sequence_test.py"])
     code |= run_cmd("staging position", ["uv", "run", "python", "scripts/staging_position_test.py"])
     code |= run_cmd("path preserve", ["uv", "run", "python", "scripts/path_preserve_test.py"])
+    code |= run_cmd(
+        "path legs ts",
+        ["npx", "vite-node", "scripts/path-legs-test.ts"],
+        cwd=ROOT / "app",
+    )
     code |= run_cmd("roster inference", ["uv", "run", "python", "scripts/roster_inference_test.py"])
     code |= run_cmd("governance gate", ["uv", "run", "python", "scripts/governance_gate_test.py"])
     code |= run_cmd("optimizer parity", ["uv", "run", "python", "scripts/optimizer_parity_test.py"])
@@ -204,6 +209,11 @@ def main() -> int:
         cwd=ROOT / "app",
     )
     code |= run_cmd(
+        "novice profiles pack ts",
+        ["npx", "vite-node", "scripts/novice-profiles-pack-test.ts"],
+        cwd=ROOT / "app",
+    )
+    code |= run_cmd(
         "music pack ts",
         ["npx", "vite-node", "scripts/music-pack-test.ts"],
         cwd=ROOT / "app",
@@ -216,6 +226,11 @@ def main() -> int:
     code |= run_cmd(
         "skater trajectory ts",
         ["npx", "vite-node", "scripts/skater-trajectory-test.ts"],
+        cwd=ROOT / "app",
+    )
+    code |= run_cmd(
+        "path time conflict ts",
+        ["npx", "vite-node", "scripts/path-time-conflict-test.ts"],
         cwd=ROOT / "app",
     )
     code |= run_cmd(

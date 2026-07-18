@@ -1,6 +1,8 @@
 /** Live playback position on ice from element anchors + drawn glide paths. */
 
 import { eventsByTime, findEventAtAnchorPos, SNAP_THRESHOLD_M } from './pathDraw'
+import { isCompiledChoreoSequence } from '../engine/choreoSequence'
+import { isCompiledStepSequence } from '../engine/stepSequence'
 import { cubicBezierLengthM, cubicPoint, DEFAULT_GLIDE_SPEED_MPS, pathCurveLengthM } from './pathMetrics'
 import { pathConnectorClips, type PathTimelineClip } from './pathTimeline'
 import { eventMarkerPos } from './placement'
@@ -14,6 +16,15 @@ function elementDurationSec(event: ProgramEvent): number {
 
 export function eventEndSec(event: ProgramEvent): number {
   return event.time.startSec + elementDurationSec(event)
+}
+
+/** StSq/ChSq protocol shells — linked turns/moves are the spatial truth during playback. */
+export function isPlaybackShell(event: ProgramEvent, events: ProgramEvent[]): boolean {
+  return isCompiledStepSequence(event, events) || isCompiledChoreoSequence(event, events)
+}
+
+export function eventsForPlayback(events: ProgramEvent[]): ProgramEvent[] {
+  return eventsByTime(events).filter((e) => !isPlaybackShell(e, events))
 }
 
 export function extractLegSegments(
@@ -70,6 +81,30 @@ function pointAlongCurveChain(segments: CubicSegment[], u: number): Point {
   return cubicPoint(segments[segments.length - 1], 1)
 }
 
+function resolveGlideCurve(
+  events: ProgramEvent[],
+  clips: PathTimelineClip[],
+  fromId: string,
+  toId: string,
+): CubicSegment[] | undefined {
+  const clip = clips.find((c) => c.ownerEventId === fromId && c.targetEventId === toId)
+  if (clip) {
+    const owner = events.find((e) => e.id === clip.pathOwnerEventId)
+    const leg = owner?.pathCurve?.segments
+      ? extractLegSegments(owner.pathCurve.segments, clip.ownerEventId, clip.targetEventId, events)
+      : []
+    if (leg.length) return leg
+  }
+  // Multi-hop path: Mo→2S may have no direct clip when intermediate anchors sit on the curve.
+  for (const e of events) {
+    const segments = e.pathCurve?.segments
+    if (!segments?.length) continue
+    const leg = extractLegSegments(segments, fromId, toId, events)
+    if (leg.length) return leg
+  }
+  return undefined
+}
+
 function positionOnSegment(seg: PlaybackSegment, t: number): Point {
   const span = seg.endSec - seg.startSec
   const u = span > 0 ? (t - seg.startSec) / span : 0
@@ -82,7 +117,7 @@ export function buildPlaybackSegments(
   events: ProgramEvent[],
   speedMps = DEFAULT_GLIDE_SPEED_MPS,
 ): PlaybackSegment[] {
-  const ordered = eventsByTime(events)
+  const ordered = eventsForPlayback(events)
   if (!ordered.length) return []
 
   const clips = pathConnectorClips(events, speedMps)
@@ -103,17 +138,7 @@ export function buildPlaybackSegments(
         const from = lastPos ?? eventMarkerPos(prev)
         const to = pos
         if (from && to) {
-          const clip = clips.find(
-            (c) => c.ownerEventId === prev.id && c.targetEventId === event.id,
-          )
-          let curve: CubicSegment[] | undefined
-          if (clip) {
-            const owner = events.find((e) => e.id === clip.pathOwnerEventId)
-            const leg = owner?.pathCurve?.segments
-              ? extractLegSegments(owner.pathCurve.segments, clip.ownerEventId, clip.targetEventId, events)
-              : []
-            if (leg.length) curve = leg
-          }
+          const curve = resolveGlideCurve(events, clips, prev.id, event.id)
           segments.push({
             kind: 'glide',
             startSec: gapStart,
@@ -152,11 +177,11 @@ export function skaterPositionAtSec(
     return segments[0].kind === 'hold' ? segments[0].pos : segments[0].from
   }
 
+  let active: PlaybackSegment | null = null
   for (const seg of segments) {
-    if (t >= seg.startSec && t <= seg.endSec) {
-      return positionOnSegment(seg, t)
-    }
+    if (t >= seg.startSec && t <= seg.endSec) active = seg
   }
+  if (active) return positionOnSegment(active, t)
 
   const last = segments[segments.length - 1]
   return last.kind === 'hold' ? last.pos : last.to
@@ -234,6 +259,9 @@ export function pathMapRevealProgress(
     if (playheadSec > startSec && gapSpan > 0) {
       const u = Math.max(0, Math.min(1, (playheadSec - startSec) / gapSpan))
       revealedLen += legLen * u
+    } else if (playheadSec <= startSec) {
+      // Playhead has not reached this leg yet — earlier legs are done; stop here.
+      break
     }
     break
   }

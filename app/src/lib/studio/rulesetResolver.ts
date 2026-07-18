@@ -24,30 +24,32 @@ export const PROGRAM_CATEGORY_OPTIONS = [
   'junior',
   'senior',
 ] as const
-export const PROGRAM_GENDER_OPTIONS = ['ladies', 'men', 'pairs', 'ice_dance'] as const
 
-export type CompetitionGender = (typeof PROGRAM_GENDER_OPTIONS)[number]
+/** Stored on program.competition.gender — coach-facing picker values. */
+export const PROGRAM_GENDER_OPTIONS = ['female', 'male', 'mixed'] as const
+export type ProgramGender = (typeof PROGRAM_GENDER_OPTIONS)[number]
+
+/** Profile axis for requirements matching (data/profiles/*.json). */
+export type ProfileGender = 'ladies' | 'men' | 'pairs' | 'ice_dance'
+
+/** @deprecated Use ProgramGender (stored) or ProfileGender (profile axis). */
+export type CompetitionGender = ProfileGender
 
 export interface ProgramContextAxes {
   discipline: string
   segment: ProgramSegment
   category: string
-  gender: CompetitionGender
+  /** Profile-matching gender axis (ladies/men/pairs/ice_dance). */
+  gender: ProfileGender
   season: string
-}
-
-export interface DerivedRuleset {
-  id: string
-  sovTableId: string
-  profile: RequirementsProfile
-  matchScore: number
 }
 
 export interface ProgramContextPatch {
   segment?: ProgramSegment
   discipline?: string
   category?: string
-  gender?: CompetitionGender
+  /** Coach-facing gender (female/male/mixed). */
+  gender?: ProgramGender
   season?: string
   rulesetMode?: RulesetMode
   rulesetId?: string
@@ -66,24 +68,86 @@ export function segmentLabel(segment: ProgramSegment): string {
   return 'Short'
 }
 
+/** ISU novice sub-categories that only skate Free (no Short Program). */
+export const FS_ONLY_COMPLIANCE_CATEGORIES = new Set([
+  'basic-novice',
+  'intermediate-novice',
+])
+
+export function shortProgramInScope(category?: string | null): boolean {
+  if (!category) return true
+  return !FS_ONLY_COMPLIANCE_CATEGORIES.has(category)
+}
+
+/** Segment required for compliance profile matching (basic/intermediate novice → FS only). */
+export function suggestedSegmentForCategory(
+  category: string,
+  current: ProgramSegment = 'short',
+): ProgramSegment {
+  if (FS_ONLY_COMPLIANCE_CATEGORIES.has(category)) return 'free'
+  return current
+}
+
 export function rulesetModeForDocument(doc: ProgramDocument): RulesetMode {
   return doc.ruleset?.mode === 'manual' ? 'manual' : 'auto'
 }
 
+export function programGenderOptions(discipline?: string | null): ProgramGender[] {
+  if (discipline === 'pairs' || discipline === 'ice_dance') return ['mixed']
+  return ['female', 'male']
+}
+
+export function suggestProgramGender(discipline?: string | null): ProgramGender {
+  if (discipline === 'pairs' || discipline === 'ice_dance') return 'mixed'
+  return 'female'
+}
+
+/** Normalize stored competition.gender (incl. legacy ladies/men/pairs). */
+export function readStoredProgramGender(
+  discipline: string,
+  raw?: string | null,
+): ProgramGender {
+  if (discipline === 'pairs' || discipline === 'ice_dance') return 'mixed'
+  if (raw === 'male' || raw === 'men') return 'male'
+  if (raw === 'female' || raw === 'ladies') return 'female'
+  if (raw === 'mixed') return 'female'
+  return suggestProgramGender(discipline)
+}
+
+export function profileGenderFromProgram(
+  discipline: string,
+  gender: ProgramGender,
+): ProfileGender {
+  if (discipline === 'pairs') return 'pairs'
+  if (discipline === 'ice_dance') return 'ice_dance'
+  return gender === 'male' ? 'men' : 'ladies'
+}
+
+/** @deprecated Use suggestProgramGender */
+export function suggestGenderFromDiscipline(discipline?: string | null): ProfileGender {
+  return profileGenderFromProgram(discipline ?? 'singles', suggestProgramGender(discipline))
+}
+
 export function readProgramContext(doc: ProgramDocument): ProgramContextAxes {
   const discipline = doc.discipline ?? 'singles'
-  const genderDefault: CompetitionGender =
-    discipline === 'pairs' ? 'pairs' : discipline === 'ice_dance' ? 'ice_dance' : 'ladies'
+  const programGender = readStoredProgramGender(discipline, doc.competition?.gender)
   return {
     discipline,
     segment: normalizeProgramSegment(doc.segment),
     category: doc.competition?.category ?? 'junior',
-    gender: (doc.competition?.gender as CompetitionGender | undefined) ?? genderDefault,
+    gender: profileGenderFromProgram(discipline, programGender),
     season: doc.competition?.season ?? DEFAULT_COMPETITION_SEASON,
   }
 }
 
-/** Suggest ISU-ish category from athlete age group — coach confirms in Program settings. */
+export function listProfileIdsForDiscipline(discipline: string): string[] {
+  return listRequirementsProfileIds().filter((id) => {
+    const profile = loadRequirementsProfile(id)
+    if (!profile) return false
+    return (profile.discipline ?? 'singles') === discipline
+  })
+}
+
 export function suggestCategoryFromAgeGroup(ageGroup?: string | null): string {
   if (!ageGroup) return 'junior'
   const map: Partial<Record<AgeGroup, string>> = {
@@ -98,10 +162,11 @@ export function suggestCategoryFromAgeGroup(ageGroup?: string | null): string {
   return map[ageGroup as AgeGroup] ?? 'junior'
 }
 
-export function suggestGenderFromDiscipline(discipline?: string | null): CompetitionGender {
-  if (discipline === 'pairs') return 'pairs'
-  if (discipline === 'ice_dance') return 'ice_dance'
-  return 'ladies'
+export interface DerivedRuleset {
+  id: string
+  sovTableId: string
+  profile: RequirementsProfile
+  matchScore: number
 }
 
 function profileMatchesAxes(profile: RequirementsProfile, axes: ProgramContextAxes): boolean {
@@ -152,22 +217,35 @@ export function applyProgramContextPatch(
 ): ProgramDocument {
   const competition: ProgramCompetition = { ...doc.competition }
   if (patch.category !== undefined) competition.category = patch.category
-  if (patch.gender !== undefined) competition.gender = patch.gender
   if (patch.season !== undefined) competition.season = patch.season
-
   const discipline = patch.discipline ?? doc.discipline
   if (patch.discipline !== undefined && patch.gender === undefined) {
-    competition.gender = suggestGenderFromDiscipline(discipline)
+    competition.gender = suggestProgramGender(discipline)
+  } else if (patch.gender !== undefined) {
+    competition.gender = patch.gender
   }
 
   const ruleset = { ...doc.ruleset }
   if (patch.rulesetMode !== undefined) ruleset.mode = patch.rulesetMode
   if (patch.rulesetId !== undefined) ruleset.id = patch.rulesetId
+  if (patch.discipline !== undefined && ruleset.id) {
+    const pinned = loadRequirementsProfile(ruleset.id)
+    if (pinned?.discipline && pinned.discipline !== discipline) {
+      ruleset.id = undefined
+    }
+  }
 
   let next: ProgramDocument = {
     ...doc,
     discipline,
-    segment: patch.segment ?? doc.segment,
+    segment:
+      patch.segment ??
+      (patch.category !== undefined
+        ? suggestedSegmentForCategory(
+            patch.category,
+            normalizeProgramSegment(doc.segment),
+          )
+        : doc.segment),
     competition,
     ruleset,
   }
@@ -206,10 +284,16 @@ export function syncDocumentRuleset(doc: ProgramDocument): ProgramDocument {
   }
 
   const axes = readProgramContext(doc)
-  const derived = deriveRulesetProfile(axes)
+  const segment = suggestedSegmentForCategory(axes.category, axes.segment)
+  let docForResolve = doc
+  if (segment !== axes.segment) {
+    docForResolve = { ...doc, segment }
+  }
+  const resolveAxes = readProgramContext(docForResolve)
+  const derived = deriveRulesetProfile(resolveAxes)
   if (!derived) {
     return {
-      ...doc,
+      ...docForResolve,
       ruleset: {
         mode: 'auto',
         sovTableId: doc.ruleset?.sovTableId ?? DEFAULT_SOV_TABLE_ID,
@@ -218,7 +302,7 @@ export function syncDocumentRuleset(doc: ProgramDocument): ProgramDocument {
   }
 
   return {
-    ...doc,
+    ...docForResolve,
     ruleset: {
       mode: 'auto',
       id: derived.id,

@@ -21,6 +21,21 @@ export const JURISDICTION_OPTIONS = [
 
 export type JurisdictionId = (typeof JURISDICTION_OPTIONS)[number]
 
+const JURISDICTION_LABELS: Record<JurisdictionId, string> = {
+  deu: 'DEU',
+  usfs: 'USFS',
+  'skate-canada': 'Skate Canada',
+  isu: 'ISU',
+  aut: 'AUT',
+  sui: 'SUI',
+  gbr: 'GBR',
+  fra: 'FRA',
+}
+
+export function jurisdictionLabel(id: JurisdictionId): string {
+  return JURISDICTION_LABELS[id] ?? id.toUpperCase()
+}
+
 export type DisciplineTrack = 'singles' | 'pairs' | 'ice_dance'
 
 export interface AgeGroupLevelEntry {
@@ -356,4 +371,57 @@ export function levelsForAthlete(profile: AthleteProfile | null): AgeGroupLevelE
 
 export function isuCategoryOptions(): AgeGroupLevelEntry[] {
   return listLevelsForJurisdiction('isu')
+}
+
+/** Profile `competition.category` axis values (requirements profile matching). */
+const COMPLIANCE_CATEGORY_IDS = new Set([
+  'grassroots',
+  'juvenile',
+  'pre-novice',
+  'novice',
+  'intermediate',
+  'basic-novice',
+  'intermediate-novice',
+  'advanced-novice',
+  'junior',
+  'senior',
+])
+
+function mapLevelIdToComplianceCategory(levelId: string): string | null {
+  if (COMPLIANCE_CATEGORY_IDS.has(levelId)) return levelId
+  return null
+}
+
+/**
+ * Derive requirements-profile category from athlete level axes.
+ * Same precedence as PCS: ISU category → domestic (+ isuEquivalent) → legacy ageGroup.
+ */
+export function resolveComplianceCategory(profile: AthleteProfile | null): string | null {
+  if (!profile) return null
+
+  const discipline = disciplineTrack(profile)
+
+  if (profile.isuCategory) {
+    return mapLevelIdToComplianceCategory(profile.isuCategory)
+  }
+
+  const jurisdiction = normalizeJurisdiction(profile.jurisdiction, profile.federation)
+  if (profile.domesticLevel && jurisdiction) {
+    const entry = findLevel(CATALOGUE_BY_JURISDICTION.get(jurisdiction), profile.domesticLevel, discipline)
+    if (entry) {
+      if (entry.isuEquivalent) {
+        return mapLevelIdToComplianceCategory(entry.isuEquivalent)
+      }
+      return mapLevelIdToComplianceCategory(entry.id)
+    }
+  }
+
+  if (isAgeGroup(profile.ageGroup)) {
+    const legacy = LEGACY_AGE_GROUP_MAP[profile.ageGroup]
+    if (legacy) {
+      return mapLevelIdToComplianceCategory(legacy.levelId)
+    }
+  }
+
+  return null
 }
