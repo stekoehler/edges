@@ -46,8 +46,8 @@ New elements from Design bar **Stage** land in a top-left padded slot (`resolveS
 | Issue | Status |
 |-------|--------|
 | Dragging StSq clip on Elements lane | Span overwritten by child turns on next sync — timeline position not independently editable |
-| Optimizer | Treats `step_sequence` as opaque code; does not re-derive from linked turns |
-| Legacy annotations | Flat `atSec`/`text` read at display time; not migrated on load |
+| Optimizer | Treats `step_sequence` as opaque code; does not re-derive from linked turns | **Shipped (v1+v2)** — turn swaps with derived level/BV; see `docs/OPTIMIZER_UI_PLAN.md` v3 for multi-turn |
+| Legacy annotations | Flat `atSec`/`text` read at display time; not migrated on load | **Dropped** — no legacy files in the wild |
 | Mixed-sequence selection | Compiling turns from different sequences without explicit container still creates a new container |
 
 ## CI

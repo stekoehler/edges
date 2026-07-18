@@ -6,6 +6,7 @@ import { AGE_GROUP_OPTIONS } from '../types-athlete'
 
 /** Typical sustained glide speed by competitive age group (m/s). */
 export const GLIDE_SPEED_BY_AGE_GROUP: Record<(typeof AGE_GROUP_OPTIONS)[number], number> = {
+  grassroots: 3.0,
   juvenile: 3.5,
   'pre-novice': 4.0,
   novice: 4.3,

@@ -29,10 +29,18 @@
     loadWorkspaceSnapshot,
   } from './lib/studio/documentAutosave'
   import {
+    DEFAULT_PANE_STACK,
+    focusPaneStack,
     loadPaneLayout,
+    paneZIndex,
     savePaneLayout,
+    snapGuidesForPane,
+    snapGuidesForPaneResize,
+    snapPaneRect,
+    snapPaneResize,
     type PaneId,
     type PaneLayout,
+    type SnapGuide,
   } from './lib/studio/layout'
   import {
     audioUrl,
@@ -85,6 +93,10 @@
   let audioEl: HTMLAudioElement | undefined = $state()
   let studioEl: HTMLDivElement | undefined = $state()
   let panes = $state<PaneLayout>(loadPaneLayout(1200, 800))
+  let studioSize = $state({ w: 0, h: 0 })
+  let studioLayoutReady = false
+  let paneStack = $state<PaneId[]>([...DEFAULT_PANE_STACK])
+  let snapGuides = $state<SnapGuide[]>([])
   let undoOk = $state(false)
   let redoOk = $state(false)
   let chapterView = $state<import('./lib/types').ProgramChapter | null>(null)
@@ -251,26 +263,68 @@
     if (sel) beginPathDrawSession(sel)
   }
 
-  function refreshLayout() {
-    if (!studioEl) return
-    panes = loadPaneLayout(studioEl.clientWidth, studioEl.clientHeight)
+  function syncStudioSize() {
+    if (!studioEl) return false
+    const w = studioEl.clientWidth
+    const h = studioEl.clientHeight
+    if (w < 1 || h < 1) return false
+    studioSize = { w, h }
+    return true
   }
 
-  function movePane(id: PaneId, x: number, y: number) {
-    panes = { ...panes, [id]: { ...panes[id], x, y } }
+  /** Studio mounts inside `{#if doc}` — measure when it appears, not only onMount. */
+  $effect(() => {
+    if (!studioEl || !doc) return
+    const measure = () => {
+      if (!syncStudioSize()) return
+      if (!studioLayoutReady) {
+        panes = loadPaneLayout(studioSize.w, studioSize.h)
+        studioLayoutReady = true
+      }
+      snapGuides = []
+    }
+    measure()
+    const ro = new ResizeObserver(measure)
+    ro.observe(studioEl)
+    return () => ro.disconnect()
+  })
+
+  function focusPane(id: PaneId) {
+    paneStack = focusPaneStack(paneStack, id)
+  }
+
+  function paneZ(id: PaneId) {
+    return paneZIndex(paneStack, id)
+  }
+
+  function dragPane(id: PaneId, x: number, y: number) {
+    if (studioSize.w < 1) return
+    const rect = { ...panes[id], x, y }
+    panes = { ...panes, [id]: rect }
+    snapGuides = snapGuidesForPane(rect, panes, id, studioSize.w, studioSize.h)
+  }
+
+  function releasePane(id: PaneId, x: number, y: number) {
+    snapGuides = []
+    const snapped = snapPaneRect({ ...panes[id], x, y }, panes, id, studioSize.w, studioSize.h)
+    panes = { ...panes, [id]: snapped }
     savePaneLayout(panes)
   }
 
-  function resizePane(id: PaneId, w: number, h: number) {
-    panes = { ...panes, [id]: { ...panes[id], w, h } }
+  function dragResizePane(id: PaneId, w: number, h: number) {
+    const rect = { ...panes[id], w, h }
+    panes = { ...panes, [id]: rect }
+    snapGuides = snapGuidesForPaneResize(rect, panes, id, studioSize.w, studioSize.h)
+  }
+
+  function releaseResizePane(id: PaneId, w: number, h: number) {
+    snapGuides = []
+    const snapped = snapPaneResize({ ...panes[id], w, h }, panes, id, studioSize.w, studioSize.h)
+    panes = { ...panes, [id]: snapped }
     savePaneLayout(panes)
   }
 
   onMount(() => {
-    refreshLayout()
-    const ro = new ResizeObserver(refreshLayout)
-    if (studioEl) ro.observe(studioEl)
-
     const stopAutosave = initDocumentAutosave(
       program,
       () => get(loaded)?.audioBlob ?? null,
@@ -317,7 +371,6 @@
     })()
 
     return () => {
-      ro.disconnect()
       stopAutosave()
     }
   })
@@ -544,15 +597,30 @@
 
       <PathDrawHud />
 
+      {#if snapGuides.length}
+        <div class="snap-guides" aria-hidden="true">
+          {#each snapGuides as guide (guide.axis + guide.value)}
+            {#if guide.axis === 'x'}
+              <div class="snap-guide v" style="left:{guide.value}px"></div>
+            {:else}
+              <div class="snap-guide h" style="top:{guide.value}px"></div>
+            {/if}
+          {/each}
+        </div>
+      {/if}
+
       <FloatingPane
         title="Timeline"
         x={panes.timeline.x}
         y={panes.timeline.y}
         w={panes.timeline.w}
         h={panes.timeline.h}
-        zIndex={20}
-        onMove={(x, y) => movePane('timeline', x, y)}
-        onResize={(w, h) => resizePane('timeline', w, h)}
+        zIndex={paneZ('timeline')}
+        onFocus={() => focusPane('timeline')}
+        onMove={(x, y) => dragPane('timeline', x, y)}
+        onMoveEnd={(x, y) => releasePane('timeline', x, y)}
+        onResize={(w, h) => dragResizePane('timeline', w, h)}
+        onResizeEnd={(w, h) => releaseResizePane('timeline', w, h)}
       >
         <TrackTimeline
           doc={programDoc}
@@ -571,9 +639,12 @@
         y={panes.protocol.y}
         w={panes.protocol.w}
         h={panes.protocol.h}
-        zIndex={21}
-        onMove={(x, y) => movePane('protocol', x, y)}
-        onResize={(w, h) => resizePane('protocol', w, h)}
+        zIndex={paneZ('protocol')}
+        onFocus={() => focusPane('protocol')}
+        onMove={(x, y) => dragPane('protocol', x, y)}
+        onMoveEnd={(x, y) => releasePane('protocol', x, y)}
+        onResize={(w, h) => dragResizePane('protocol', w, h)}
+        onResizeEnd={(w, h) => releaseResizePane('protocol', w, h)}
       >
         <ProtocolPanel doc={programDoc} selected={sel} onSelect={select} />
       </FloatingPane>
@@ -584,9 +655,12 @@
         y={panes.athlete.y}
         w={panes.athlete.w}
         h={panes.athlete.h}
-        zIndex={19}
-        onMove={(x, y) => movePane('athlete', x, y)}
-        onResize={(w, h) => resizePane('athlete', w, h)}
+        zIndex={paneZ('athlete')}
+        onFocus={() => focusPane('athlete')}
+        onMove={(x, y) => dragPane('athlete', x, y)}
+        onMoveEnd={(x, y) => releasePane('athlete', x, y)}
+        onResize={(w, h) => dragResizePane('athlete', w, h)}
+        onResizeEnd={(w, h) => releaseResizePane('athlete', w, h)}
       >
         <AthletePane selected={sel} />
       </FloatingPane>
@@ -597,9 +671,12 @@
         y={panes.builder.y}
         w={panes.builder.w}
         h={panes.builder.h}
-        zIndex={18}
-        onMove={(x, y) => movePane('builder', x, y)}
-        onResize={(w, h) => resizePane('builder', w, h)}
+        zIndex={paneZ('builder')}
+        onFocus={() => focusPane('builder')}
+        onMove={(x, y) => dragPane('builder', x, y)}
+        onMoveEnd={(x, y) => releasePane('builder', x, y)}
+        onResize={(w, h) => dragResizePane('builder', w, h)}
+        onResizeEnd={(w, h) => releaseResizePane('builder', w, h)}
       >
         <BuilderPane selected={sel} />
       </FloatingPane>
@@ -761,6 +838,26 @@
     flex: 1;
     min-height: 0;
     overflow: hidden;
+  }
+  .snap-guides {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 50;
+  }
+  .snap-guide {
+    position: absolute;
+    background: rgba(118, 159, 205, 0.55);
+  }
+  .snap-guide.v {
+    top: 0;
+    bottom: 0;
+    width: 1px;
+  }
+  .snap-guide.h {
+    left: 0;
+    right: 0;
+    height: 1px;
   }
   .studio :global(.rink-stack) {
     position: relative;

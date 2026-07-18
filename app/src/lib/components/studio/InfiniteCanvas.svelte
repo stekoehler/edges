@@ -2,7 +2,7 @@
   import type { Snippet } from 'svelte'
   import { setContext } from 'svelte'
   import type { CanvasNav } from '../../studio/canvasNav'
-  import { canvasZoom, clampZoom, RINK_PX_PER_M } from '../../studio/canvasView'
+  import { canvasZoom, canvasView, clampZoom, RINK_PX_PER_M } from '../../studio/canvasView'
 
   interface Props {
     children: Snippet
@@ -21,7 +21,21 @@
 
   let containerEl: HTMLDivElement | undefined = $state()
 
+  function syncViewSize() {
+    if (!containerEl) return
+    canvasView.update((v) => ({
+      ...v,
+      w: containerEl!.clientWidth,
+      h: containerEl!.clientHeight,
+    }))
+  }
+
+  function syncPan() {
+    canvasView.update((v) => ({ ...v, panX, panY }))
+  }
+
   canvasZoom.set(1)
+  canvasView.set({ w: 800, h: 600, panX: 0, panY: 0 })
 
   function beginPan(e: { clientX: number; clientY: number }) {
     panning = true
@@ -66,6 +80,7 @@
     if (!panning) return
     panX = e.clientX - panOx
     panY = e.clientY - panOy
+    syncPan()
   }
 
   function onUp() {
@@ -96,7 +111,16 @@
     panY = panY + (my - originY - panY) * (1 - ratio)
     zoom = newZoom
     canvasZoom.set(newZoom)
+    syncPan()
   }
+
+  $effect(() => {
+    if (!containerEl) return
+    syncViewSize()
+    const ro = new ResizeObserver(syncViewSize)
+    ro.observe(containerEl)
+    return () => ro.disconnect()
+  })
 </script>
 
 <svelte:window

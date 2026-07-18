@@ -1,0 +1,127 @@
+<script lang="ts">
+  import { scoreProgram } from '../../engine/programScore'
+  import type { AthleteProfile } from '../../types-athlete'
+  import type { ProgramDocument } from '../../types'
+
+  interface Props {
+    doc: ProgramDocument
+    profile: AthleteProfile | null
+  }
+
+  let { doc, profile }: Props = $props()
+
+  const forecast = $derived(scoreProgram(doc, profile))
+
+  function fmt(n: number): string {
+    return n.toFixed(2)
+  }
+
+  const pcsLabel = $derived.by(() => {
+    if (forecast.pcsSource === 'manual') return 'coach baseline'
+    if (forecast.pcsSource === 'mixed') return 'age group + edits'
+    return profile?.ageGroup ? `${profile.ageGroup} preset` : 'age preset'
+  })
+</script>
+
+<div class="score-forecast">
+  <div class="tss-hero">
+    <span class="tss-label">TSS</span>
+    <span class="tss-value data">{fmt(forecast.tss)}</span>
+  </div>
+  <div class="equation data">
+    <span class="part">
+      <span class="part-label">TES</span>
+      <span class="part-value">{fmt(forecast.tes)}</span>
+    </span>
+    <span class="op">+</span>
+    <span class="part">
+      <span class="part-label">PCS</span>
+      <span class="part-value">{fmt(forecast.pcs)}</span>
+    </span>
+    <span class="op">=</span>
+    <span class="part total">
+      <span class="part-label">TSS</span>
+      <span class="part-value">{fmt(forecast.tss)}</span>
+    </span>
+  </div>
+  <p class="pcs-meta">
+    PCS ({pcsLabel}): Co {forecast.pcsComponents.composition.toFixed(2)} · Pr
+    {forecast.pcsComponents.presentation.toFixed(2)} · Sk
+    {forecast.pcsComponents.skatingSkills.toFixed(2)} × factor
+    {forecast.pcsComponents.segmentFactor.toFixed(2)}
+  </p>
+  <p class="hint">Planned scores — BV + GOE per element; PCS from athlete baseline. No deductions.</p>
+</div>
+
+<style>
+  .score-forecast {
+    padding: 4px 0 2px;
+  }
+  .tss-hero {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    margin-bottom: 8px;
+  }
+  .tss-label {
+    font-size: 9px;
+    letter-spacing: 1.2px;
+    text-transform: uppercase;
+    color: var(--edge);
+    font-weight: 600;
+  }
+  .tss-value {
+    font-size: 28px;
+    font-weight: 600;
+    color: var(--ink);
+    line-height: 1;
+    letter-spacing: -0.02em;
+  }
+  .equation {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 6px 10px;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--ink);
+    margin-bottom: 6px;
+  }
+  .part {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 4px;
+  }
+  .part-label {
+    font-size: 8px;
+    letter-spacing: 0.8px;
+    text-transform: uppercase;
+    color: var(--edge);
+    font-weight: 500;
+  }
+  .part-value {
+    font-size: 14px;
+    font-weight: 600;
+  }
+  .part.total .part-value {
+    color: var(--accent-teal, #2a7a6e);
+  }
+  .op {
+    font-size: 12px;
+    color: var(--edge);
+    font-weight: 400;
+  }
+  .pcs-meta {
+    margin: 0 0 4px;
+    font-size: 9px;
+    color: var(--edge);
+    line-height: 1.35;
+  }
+  .hint {
+    margin: 0;
+    font-size: 8px;
+    color: var(--edge);
+    opacity: 0.85;
+    line-height: 1.3;
+  }
+</style>

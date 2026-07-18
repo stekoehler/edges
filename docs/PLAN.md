@@ -181,7 +181,8 @@ checker (whether it's legal). All over the one document.
   data. **PCS now understood as the missing half of scoring headroom** (`DATA_IMPORT_AND_PCS.md`): 3
   components (Skating Skills/Composition/Presentation), each 0.25–10, near-fixed per skater, sets the
   optimizer's RISK BUDGET (high PCS → afford safe jumps; low PCS → must take risk). Add PCS model to
-  scorer first — small, high-value, needed regardless.
+  scorer first — small, high-value, needed regardless. **Age-group PCS presets:** dedicated pass for
+  domestic/regional ladders before ISU junior (`docs/AGE_GROUPS_AND_PCS.md`); v1 can use manual PCS.
 - **O17 — Competition-data import → athlete-specific optimizer** (`DATA_IMPORT_AND_PCS.md`).
   **Primary source `deu-s.de`** — third-party site that ALREADY structured 15+ seasons of German
   comps with athlete search/comparison, Bundeskader, and per-**element**/database stats pages. Softens

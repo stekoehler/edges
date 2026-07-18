@@ -2,6 +2,8 @@
 
 import { comboInternalLegsValid } from './placementPhysics'
 import { explicitSingleJumps, isComboJumpCode } from './jumpRoster'
+import { turnCodesFromCatalogue } from './turnCandidates'
+import { isCompileableTurnEvent } from '../engine/stepSequence'
 import type { AthleteProfile, RosterEntry } from '../types-athlete'
 import type { ProgramEvent } from '../types'
 
@@ -49,6 +51,12 @@ export function candidatesForSlot(profile: AthleteProfile, event: ProgramEvent):
   }
   if (t === 'spin') {
     return uniqueOrdered(enabledCodes(profile.roster.spins), current)
+  }
+  if (t === 'step_sequence') {
+    return uniqueOrdered(enabledCodes(profile.roster.steps), current)
+  }
+  if (isCompileableTurnEvent(event)) {
+    return uniqueOrdered(turnCodesFromCatalogue(), current)
   }
   if (t.includes('step')) {
     return uniqueOrdered(enabledCodes(profile.roster.steps), current)

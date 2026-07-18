@@ -1,6 +1,6 @@
 import { derived, get, writable } from 'svelte/store'
 
-import { elementValue } from './engine/score'
+import { elementValue, DEFAULT_PLANNED_GOE } from './engine/score'
 import {
   applyStepSequenceSync,
   assessStSqFromEvents,
@@ -363,6 +363,7 @@ export function compileStepSequence(
             code,
             type: 'step_sequence',
             plannedBaseValue: bv,
+            plannedGOE: e.element.plannedGOE ?? DEFAULT_PLANNED_GOE,
           },
         }
       })
@@ -379,6 +380,7 @@ export function compileStepSequence(
           code,
           type: 'step_sequence',
           plannedBaseValue: bv,
+          plannedGOE: DEFAULT_PLANNED_GOE,
         },
       }
       events.push(container)
@@ -508,7 +510,7 @@ export function restorePlanItem(itemId: string): string | null {
       element: {
         code: item.code,
         type: item.elementType ?? inferred.element?.type,
-        plannedGOE: item.plannedGOE,
+        plannedGOE: item.plannedGOE ?? DEFAULT_PLANNED_GOE,
         plannedBaseValue: item.plannedBaseValue,
       },
     }
@@ -805,6 +807,23 @@ export function updateElement(id: string, patch: Partial<NonNullable<ProgramEven
   }))
 }
 
+/** Movement-lane turn code edit — triggers step-sequence auto-sync when linked. */
+export function updateTurnCode(id: string, code: string) {
+  updateProgram((doc) => ({
+    ...doc,
+    events: doc.events.map((e) => {
+      if (e.id !== id) return e
+      return {
+        ...e,
+        label: code,
+        element: e.element
+          ? { ...e.element, code }
+          : { code, type: 'step_turn' as const },
+      }
+    }),
+  }))
+}
+
 /** Replace the selected event's code/type from the design builder (explicit edit, not add). */
 export function applyBuilderToSelected(
   id: string,
@@ -831,7 +850,7 @@ export function applyBuilderToSelected(
             },
           }
         }
-        const goe = e.element?.plannedGOE
+        const goe = e.element?.plannedGOE ?? DEFAULT_PLANNED_GOE
         const bv = e.element?.plannedBaseValue
         return {
           ...e,
@@ -1093,7 +1112,17 @@ export function placeElementAt(
     let id: string | null = existing.id
     updateProgram((d) => ({
       ...d,
-      events: d.events.map((e) => (e.id === existing.id ? placePayloadOnEvent(e, pos) : e)),
+      events: d.events.map((e) => {
+        if (e.id !== existing.id) return e
+        const placed = placePayloadOnEvent(e, pos)
+        if (placed.element && placed.element.plannedGOE == null) {
+          return {
+            ...placed,
+            element: { ...placed.element, plannedGOE: DEFAULT_PLANNED_GOE },
+          }
+        }
+        return placed
+      }),
     }))
     selectedId.set(existing.id)
     pendingPlacement.set(null)
@@ -1141,6 +1170,7 @@ export function placeElementAt(
             element: {
               ...inferred.element,
               plannedBaseValue: bv ?? undefined,
+              plannedGOE: DEFAULT_PLANNED_GOE,
             },
           }
         : {}),

@@ -1,5 +1,6 @@
 <script lang="ts">
   import CanvasCrossGrid from './CanvasCrossGrid.svelte'
+  import RinkIceGrid from './RinkIceGrid.svelte'
   import IceCoverageHeatmap from './IceCoverageHeatmap.svelte'
   import ProgramMap from './ProgramMap.svelte'
   import RinkSheet from './RinkSheet.svelte'
@@ -50,8 +51,9 @@
 
 <div class="rink-stack">
   <div class="rink-origin" style="width:{widthPx}px;height:{heightPx}px">
-    <CanvasCrossGrid scale={rinkScale} />
+    <CanvasCrossGrid />
     <RinkSheet scale={rinkScale} />
+    <RinkIceGrid />
     {#if coverage?.heatmap}
       <IceCoverageHeatmap heatmap={coverage.heatmap} scale={rinkScale} />
     {/if}

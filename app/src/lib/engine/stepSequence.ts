@@ -2,7 +2,7 @@
 
 import type { TurnsCatalogue } from '../data/registry'
 import { resolveTurnsCatalogue } from '../data/registry'
-import { elementValue } from './score'
+import { elementValue, DEFAULT_PLANNED_GOE } from './score'
 import type { ProgramDocument, ProgramEvent, SkaterState } from '../types'
 
 export type SkateDirection = 'CCW' | 'CW'
@@ -257,6 +257,7 @@ export function applyStepSequenceSync(doc: ProgramDocument): ProgramDocument {
           code: patch.code,
           type: 'step_sequence',
           plannedBaseValue: patch.plannedBaseValue,
+          plannedGOE: e.element.plannedGOE ?? DEFAULT_PLANNED_GOE,
         },
       }
     })

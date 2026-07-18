@@ -148,6 +148,30 @@ required spin types still unassigned, etc.). Separate from defer/delta; would li
 `candidatesForSlot` or a dedicated filter before EV ranking. File when coaches ask for “don’t even
 show me illegal-by-construction options.”
 
+### Turn-aware step sequences (shipped v1 + v2)
+
+Compiled `step_sequence` containers are **derived** from linked movement turns — swapping opaque
+`StSq3`→`StSq4` on the container is misleading (auto-sync overwrites it; turns are choreography truth).
+
+| Tier | Behaviour | Status |
+|------|-----------|--------|
+| **v1** | Suppress opaque swaps on compiled containers; advisor on nested turn rows | Shipped |
+| **v2** | Propose catalogue turn substitutions; re-derive level/BV; apply via `turnSwap` | Shipped |
+| **v3** | Multi-turn / cluster proposals (e.g. twizzle block variants) | Backlog |
+
+**v1:** Selecting a compiled StSq shows turn-swap proposals only (or “select a linked turn”). Roster
+chips for opaque StSq codes hidden when derived.
+
+**v2:** Each proposal row = one turn substitution (`turn 2: Ro→Br`) with derived container code and
+ΔEV. Apply path: `updateTurnCode` → `applyStepSequenceSync` (same as manual turn edit).
+
+**v3 (not built):** Combinatorial search across multiple simultaneous turn changes, or named
+“clusters” from a pattern library. Expensive (O(candidates^turns)); needs pruning/heuristics and
+coach-facing labels beyond pairwise swaps. Consider only after v2 proves useful in practice.
+
+Code: `optimizerPropose.ts` (`proposeTurnAlternatives`, `proposeCompiledStepSequenceAlternatives`),
+`scripts/optimizer.py` parity, `scripts/optimizer_turn_aware_test.py`.
+
 ## Data flow
 ```
 roster + PCS baseline + ruleset profile + current program

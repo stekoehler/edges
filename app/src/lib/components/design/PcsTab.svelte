@@ -12,6 +12,7 @@
     ICE_ZONE_LABELS,
     meetsStretchConstraints,
   } from '../../studio/iceCoverage'
+  import { displayPcsBaseline } from '../../studio/pcsDefaults'
   import { personalizationAllowed } from '../../governance/featureGate'
   import type { AthleteProfile, PcsBaseline } from '../../types-athlete'
   import type { ProgramDocument } from '../../types'
@@ -36,7 +37,8 @@
     speedMps = v
   })
 
-  const pcs = $derived(profile?.pcsBaseline ?? {})
+  const pcs = $derived(displayPcsBaseline(profile, doc?.segment))
+  const pcsSource = $derived(pcs.source)
   const stretchFloorsActive = $derived(personalizationAllowed('STRETCH_FLOORS', profile))
   const coverage = $derived(
     doc?.events?.length ? computeIceCoverage(doc.events, { speedMps }) : null,
@@ -72,6 +74,9 @@
   {#if profile}
     {#if !compact}
       <h3>Program component score</h3>
+      {#if pcsSource !== 'manual'}
+        <p class="pcs-source">Defaults from {profile.ageGroup ?? 'junior'} age preset — edit to override.</p>
+      {/if}
     {/if}
     <div class="grid">
       <label class="field">
@@ -176,6 +181,12 @@
     font-weight: 500;
     color: var(--ink);
     margin: 0 0 4px;
+  }
+  .pcs-source {
+    margin: 0 0 6px;
+    font-size: 9px;
+    color: var(--edge);
+    line-height: 1.35;
   }
   .grid {
     display: grid;

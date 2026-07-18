@@ -1,6 +1,6 @@
 # EDGES — Project Status Tracker
 
-*Last updated: 2026-07-18 — Bug scan + step sequence hardening.*
+*Last updated: 2026-07-18 — Studio grid LOD, pane snap, scoring forecast.*
 
 ## Current Goal
 **Highest-leverage Studio sequence (user-locked):**
@@ -30,6 +30,8 @@ Choreography is time-first; today export ships a **silent placeholder** (`prepar
 ## Ideas / Backlog
 - **UI font scale** — global density control (timeline, protocol, design bar); today fixed ~9–13px
 - Docked pane defaults (incremental on floating panes — no grid rewrite)
+- **Pane fit-to-content** — explicit Fit action (double-click header or control): shrink/grow to `scrollHeight`, clamp to viewport, nudge if overlap. Skip continuous auto-resize (fights manual layout + dynamic collapsibles). See `layout.ts` snap helpers as foundation.
+- **Grid LOD crossfade** — overlapping multi-tier LOD tried 2026-07-18; rejected (2–3× DOM). Current: single interval + `{#key}` Svelte fade (~130ms) on tier change; drop if still not worth it.
 - PWA service worker (offline rinkside)
 - Body-channel timeline lane
 - Profile `extends` inheritance
@@ -37,6 +39,7 @@ Choreography is time-first; today export ships a **silent placeholder** (`prepar
 - Program `meta.notes` field in Athlete or header UI
 - Annotation authoring (roles + anchor + body + mediaRef)
 - **Ice coverage / stretch** — v1 heatmap + v3a constraints shipped (`docs/ICE_COVERAGE.md`); v2 lasso + v3b optimizer placement filed
+- **Age groups & PCS presets** — dedicated pass needed: domestic/regional ladders (DEU Grundstufe, US Aspire, …) before ISU junior; grassroots PCS ~2–3 (8yo anchor). See `docs/AGE_GROUPS_AND_PCS.md`. Not a blocker for scoring v1 (manual PCS override).
 
 ### Design tab — steps builder (individual units)
 - [x] **Step builder scaffold** — Seq (StSq/ChSq/Cho + level) and Turn (Br/Ro/Ch/…) inline in design bar
@@ -64,6 +67,37 @@ Choreography is time-first; today export ships a **silent placeholder** (`prepar
 ---
 
 ---
+
+---
+
+---
+
+---
+
+## 2026-07-18 — Canvas grid LOD + pane snap (shipped)
+- **Why:** Zooming in left + marks hundreds of px apart; floating panes hard to align; protocol element names generic.
+- **Grid:** `crossIntervalM()` (~56px spacing, min **1.25 m**); viewport culling via `canvasView`; off-ice `CanvasCrossGrid` + on-ice `RinkIceGrid` (removed duplicate `RinkSheet` crosses); opacity ramps with zoom; **LOD tier change** uses `{#key intervalM}` + 130ms fade (multi-tier overlap rejected — perf).
+- **Panes:** Snap on release (edge-distance, viewport priority); resize snap + guides; active pane to front; studio size measured when `{#if doc}` mounts (was stuck at 1200×800).
+- **Protocol:** `elementDisplayName()` from ISU catalogue; turn names via `turnDisplay.ts`.
+- **Deferred:** Pane auto-fit (manual Fit only — backlog).
+- **Guarantee:** `app/scripts/canvas-grid-test.ts`.
+
+## 2026-07-18 — Scoring engine + Protocol forecast UI (shipped)
+- **Why:** Coaches need planned TES + PCS → TSS on the protocol sheet, not BV-only totals buried in unused `ScorePanel`.
+- **What shipped:** `programScore.ts` / `program_score.py` — per-element BV + GOE (50% jumps, 35% spin/seq), PCS from age-group presets (`pcsDefaults.ts`, incl. **grassroots** ~2–3 components), segment factor from `doc.segment`. Protocol panel: **Score forecast** (expanded, prominent TSS), **Optimizer** + **Compliance** collapsible (compliance badge when collapsed).
+- **Guarantee:** `program_score_test.py` parity — example junior SP TSS **50.80** (TES 30.80 + PCS 20.00).
+- **Next:** Deductions; per-element TES lines in score section; jurisdiction catalogues (`AGE_GROUPS_AND_PCS.md`).
+
+## 2026-07-18 — Age groups & PCS presets (filed)
+- **Why:** Scoring engine v1 needs PCS defaults by age; current `AGE_GROUP_OPTIONS` start too high and mix ISU/domestic labels.
+- **Captured:** ISU categories begin at junior; domestic age groups vary by jurisdiction. Coach case: 8-year-old program → PCS components typically **2–3**, not `juvenile` (~4+). Dedicated pass for regional catalogues (DEU, US, …) before ISU track — see `docs/AGE_GROUPS_AND_PCS.md`.
+- **Not a blocker:** Manual PCS in Design tab + scoring v1 can ship; presets are convenience layer.
+
+## 2026-07-18 — Turn-aware optimizer (step sequences v1 + v2)
+- **Why:** Compiled StSq level is derived from turns — opaque `StSq3→StSq4` swaps were misleading.
+- **What shipped:** v1 suppresses opaque swaps on compiled containers; advisor works on nested turn rows. v2 proposes catalogue turn substitutions, re-derives level/BV/compliance, applies via `turnSwap` → `updateTurnCode`. Deliberate shells (no linked turns) still use roster StSq codes.
+- **Documented:** v3 multi-turn/cluster proposals filed in `docs/OPTIMIZER_UI_PLAN.md`.
+- **Dropped:** Annotation schema migration — no legacy files.
 
 ## 2026-07-18 — Deep bug scan (step sequences + Studio)
 - **Why:** Session shipped compile, staging, timeline, and annotations — needed regression pass before commit.

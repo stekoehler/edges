@@ -2,6 +2,9 @@ import type { ElementsCatalogue } from '../data/registry'
 import { indexCatalogue, resolveElementsCatalogue } from '../data/registry'
 import type { ProgramDocument } from '../types'
 
+/** Neutral planning GOE (−5…+5 scale) — set on draw; coaches edit in Protocol. */
+export const DEFAULT_PLANNED_GOE = 0
+
 type Tables = ReturnType<typeof indexCatalogue>
 
 const cache = new Map<string, Tables>()
@@ -68,6 +71,49 @@ export function elementValue(code: string, doc: ProgramDocument): number | null 
   const tables = tablesForDoc(doc)
   if (!tables) return null
   return elementValueForTables(code, tables)
+}
+
+/** ISU catalogue display name for a protocol element code (jumps, spins, sequences, combos). */
+export function elementDisplayName(code: string, doc: ProgramDocument): string {
+  const cat = resolveElementsCatalogue(doc)
+  if (!cat) return code
+
+  if (code.includes('+')) {
+    return code
+      .replace('+SEQ', '')
+      .split('+')
+      .map((part) => elementDisplayName(part.trim(), doc))
+      .join(' + ')
+  }
+
+  let jumpLookup = code
+  for (const s of ['<<', '<']) {
+    if (jumpLookup.endsWith(s)) {
+      jumpLookup = jumpLookup.slice(0, -s.length)
+      break
+    }
+  }
+  if (jumpLookup.endsWith('e') || jumpLookup.endsWith('!')) jumpLookup = jumpLookup.slice(0, -1)
+  if (jumpLookup.endsWith('q')) jumpLookup = jumpLookup.slice(0, -1)
+
+  const jump = cat.jumps.find((j) => j.code === jumpLookup)
+  if (jump?.name) return jump.name
+
+  for (const spin of [...cat.spins].sort((a, b) => b.code.length - a.code.length)) {
+    if (!code.startsWith(spin.code)) continue
+    const level = code.slice(spin.code.length)
+    const base = spin.name ?? spin.code
+    return level ? `${base} (level ${level})` : base
+  }
+
+  for (const seq of [...cat.sequences].sort((a, b) => b.code.length - a.code.length)) {
+    if (!code.startsWith(seq.code)) continue
+    const level = code.slice(seq.code.length)
+    const base = seq.name ?? seq.code
+    return level ? `${base} (level ${level})` : base
+  }
+
+  return code
 }
 
 // re-export type used by tests

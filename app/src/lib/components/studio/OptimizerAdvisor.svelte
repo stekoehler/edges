@@ -1,13 +1,18 @@
 <script lang="ts">
   import { CONSENT_UNLOCK_HINT } from '../../governance/consent'
   import { personalizationAllowed } from '../../governance/featureGate'
+  import {
+    isCompileableTurnEvent,
+    isCompiledStepSequence,
+    turnCodeFromEvent,
+  } from '../../engine/stepSequence'
   import { physicsHintClass } from '../../studio/placementPhysics'
   import { programElementsPlacementComplete } from '../../studio/placement'
+  import { candidatesForSlot } from '../../studio/rosterCandidates'
   import {
     proposeSlotAlternatives,
     type SlotProposal,
   } from '../../engine/optimizerPropose'
-  import { candidatesForSlot } from '../../studio/rosterCandidates'
   import type { AthleteProfile } from '../../types-athlete'
   import type { ProgramDocument, ProgramEvent } from '../../types'
 
@@ -15,10 +20,12 @@
     doc: ProgramDocument
     profile: AthleteProfile | null
     selectedEvent: ProgramEvent | null
-    onApply: (code: string) => void
+    onApply: (proposal: SlotProposal) => void
+    /** Hide section title when wrapped in CollapsibleSection. */
+    embedded?: boolean
   }
 
-  let { doc, profile, selectedEvent, onApply }: Props = $props()
+  let { doc, profile, selectedEvent, onApply, embedded = false }: Props = $props()
 
   type SortKey = 'delta' | 'absolute' | 'confidence'
 
@@ -28,14 +35,27 @@
     profile != null && personalizationAllowed('OPTIMIZER', profile),
   )
 
+  const isTurnSlot = $derived(!!selectedEvent && isCompileableTurnEvent(selectedEvent))
+  const isCompiledContainer = $derived(
+    !!selectedEvent?.element &&
+      selectedEvent.element.type === 'step_sequence' &&
+      isCompiledStepSequence(selectedEvent, doc.events),
+  )
+  const turnAware = $derived(isTurnSlot || isCompiledContainer)
+
   const candidateCount = $derived.by(() => {
-    if (!profile || !selectedEvent?.element) return 0
+    if (!profile || !selectedEvent) return 0
+    if (turnAware) return 1
+    if (!selectedEvent.element) return 0
     return candidatesForSlot(profile, selectedEvent).length
   })
 
   const proposalResult = $derived.by(() => {
-    if (!optimizerAllowed || !profile || !selectedEvent?.element) {
+    if (!optimizerAllowed || !profile || !selectedEvent) {
       return { proposals: [] as SlotProposal[], error: null as string | null }
+    }
+    if (!selectedEvent.element && !isTurnSlot) {
+      return { proposals: [] as SlotProposal[], error: null }
     }
     try {
       return {
@@ -96,9 +116,25 @@
     const sign = v > 0 ? '+' : ''
     return `${sign}${v.toFixed(2)}`
   }
+
+  function proposalLabel(row: SlotProposal): string {
+    return row.detail ?? row.code
+  }
+
+  function isCurrentProposal(row: SlotProposal): boolean {
+    if (!selectedEvent) return false
+    if (row.turnSwap && isTurnSlot) {
+      return (
+        row.turnSwap.turnEventId === selectedEvent.id &&
+        row.turnSwap.toCode === turnCodeFromEvent(selectedEvent)
+      )
+    }
+    return row.code === selectedEvent.element?.code
+  }
 </script>
 
-<section class="optimizer-advisor">
+<section class="optimizer-advisor" class:embedded>
+  {#if !embedded}
   <div class="advisor-head">
     <span class="pick-label">Optimizer advisor</span>
     {#if optimizerAllowed && sorted.length}
@@ -121,6 +157,15 @@
       </div>
     {/if}
   </div>
+  {/if}
+
+  {#if embedded && optimizerAllowed && sorted.length}
+    <div class="sorts embedded-sorts">
+      <button type="button" class:active={sortKey === 'delta'} onclick={() => (sortKey = 'delta')}>Δ</button>
+      <button type="button" class:active={sortKey === 'absolute'} onclick={() => (sortKey = 'absolute')}>EV</button>
+      <button type="button" class:active={sortKey === 'confidence'} onclick={() => (sortKey = 'confidence')}>conf</button>
+    </div>
+  {/if}
 
   {#if !profile}
     <p class="locked">Load an athlete profile to see personalized suggestions.</p>
@@ -128,38 +173,55 @@
     <p class="locked">
       Consent required for {profile.label}. {CONSENT_UNLOCK_HINT}
     </p>
-  {:else if !selectedEvent?.element}
+  {:else if !selectedEvent || (!selectedEvent.element && !isTurnSlot)}
     <p class="locked">Click a protocol row above to see ranked alternatives for that slot.</p>
+  {:else if isTurnSlot && !selectedEvent.stepSequenceRef}
+    <p class="locked">
+      This turn is not linked to a step sequence — compile turns first to see level-aware
+      suggestions.
+    </p>
   {:else if computeError}
     <p class="locked">{computeError}</p>
   {:else if candidateCount === 0}
     <p class="locked">
-      No roster entries for this slot — add {selectedEvent.element?.type?.includes('jump')
+      No roster entries for this slot — add {selectedEvent?.element?.type?.includes('jump')
         ? 'jumps'
-        : selectedEvent.element?.type === 'spin'
+        : selectedEvent?.element?.type === 'spin'
           ? 'spins'
           : 'steps'} in the Athlete pane.
     </p>
   {:else if !sorted.length}
     <p class="locked">No proposals computed.</p>
   {:else}
+    {#if turnAware}
+      <p class="defer-note">
+        {#if isCompiledContainer}
+          Level and BV derive from linked turns — each row swaps one turn.
+        {:else}
+          Swaps this turn and re-derives the parent step sequence level.
+        {/if}
+      </p>
+    {/if}
     {#if complianceDeferred}
       <p class="defer-note">Place all elements on ice before compliance checks run.</p>
     {/if}
     <ul class="proposal-list">
-      {#each sorted as row (row.code)}
+      {#each sorted as row, i (row.turnSwap ? `${row.turnSwap.turnEventId}:${row.turnSwap.toCode}` : row.code + i)}
         <li>
           <button
             type="button"
             class="proposal {confidenceClass(row.confidence, row.evTier)}"
-            class:current={row.code === selectedEvent.element?.code}
+            class:current={isCurrentProposal(row)}
             class:illegal={!row.compliant}
-            onclick={() => onApply(row.code)}
+            onclick={() => onApply(row)}
           >
-            <span class="code data">{row.code}</span>
+            <span class="code data">{proposalLabel(row)}</span>
             <span class="delta data {deltaClass(row.deltaEv)}">{formatDelta(row.deltaEv)}</span>
             <span class="abs data">{row.absoluteEv.toFixed(2)}</span>
             <span class="meta-line">
+              {#if row.derivedCode && row.detail}
+                <span class="tier">{row.derivedCode}</span>
+              {/if}
               <span class="tier">{tierLabel(row.evTier)}</span>
               {#if !row.compliant}
                 <span class="flag illegal-flag">illegal</span>
@@ -184,8 +246,17 @@
 <style>
   .optimizer-advisor {
     margin-top: 0;
-    padding-top: 8px;
+    padding-top: 0;
     border-top: none;
+  }
+  .optimizer-advisor.embedded {
+    padding-top: 4px;
+  }
+  .embedded-sorts {
+    display: flex;
+    justify-content: flex-end;
+    gap: 2px;
+    margin-bottom: 6px;
   }
   .advisor-head {
     display: flex;

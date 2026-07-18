@@ -62,6 +62,7 @@ export const RULESET_OPTIONS = [
 ] as const
 
 export const AGE_GROUP_OPTIONS = [
+  'grassroots',
   'juvenile',
   'pre-novice',
   'novice',
@@ -159,12 +160,7 @@ export function normalizeAthleteProfile(
       spins: (raw.roster.spins ?? []).map(normalizeRosterEntry).filter((e) => e.enabled !== false),
       steps: (raw.roster.steps ?? []).map(normalizeRosterEntry).filter((e) => e.enabled !== false),
     },
-    pcsBaseline: raw.pcsBaseline ?? {
-      skatingSkills: 0,
-      composition: 0,
-      presentation: 0,
-      segmentFactor: 1.67,
-    },
+    pcsBaseline: raw.pcsBaseline ?? {},
     provenance: normalizeProvenance(raw.provenance, { preserveConsent: true }),
   }
 }

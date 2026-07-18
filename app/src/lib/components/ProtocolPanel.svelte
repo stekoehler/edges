@@ -1,7 +1,8 @@
 <script lang="ts">
   import { checkCompliance, isCompliant } from '../engine/compliance'
-  import { elementValue } from '../engine/score'
+  import { elementValue, elementDisplayName } from '../engine/score'
   import { childTurnsForSequence, turnCodeFromEvent } from '../engine/stepSequence'
+  import { turnDisplayName } from '../studio/turnDisplay'
   import {
     activeChapter,
     athleteProfile,
@@ -10,11 +11,15 @@
     selectedId,
     updateElement,
     updateEvent,
+    updateTurnCode,
   } from '../store'
   import { eventIsPlaced } from '../studio/placement'
   import { filterEventsByChapter } from '../studio/chapters'
   import { candidatesForSlot } from '../studio/rosterCandidates'
   import OptimizerAdvisor from './studio/OptimizerAdvisor.svelte'
+  import CollapsibleSection from './studio/CollapsibleSection.svelte'
+  import ScoreForecast from './studio/ScoreForecast.svelte'
+  import type { SlotProposal } from '../engine/optimizerPropose'
   import type { ProgramDocument, ProgramEvent } from '../types'
 
   interface Props {
@@ -33,6 +38,7 @@
   const profileId = $derived(doc.ruleset?.id ?? '—')
   const findings = $derived(checkCompliance(doc))
   const compliant = $derived(isCompliant(findings))
+  const failCount = $derived(findings.filter((f) => f.status === 'FAIL').length)
 
   const elementEvents = $derived(
     filterEventsByChapter(
@@ -77,11 +83,12 @@
       const pass = isJump ? ++jp : null
       const bv = e.element!.plannedBaseValue ?? elementValue(e.element!.code, doc) ?? 0
       const goe = e.element!.plannedGOE
-      const kind = formatElementKind(e)
-      const elementLabel =
-        pass != null ? `${kind} · pass ${pass}` : kind
       const children =
         e.element?.type === 'step_sequence' ? childTurnsForSequence(doc.events, e.id) : []
+      let elementLabel = elementDisplayName(e.element!.code, doc)
+      if (children.length > 0) {
+        elementLabel = `${elementLabel} · ${children.length} turns`
+      }
       out.push({
         kind: 'element',
         id: e.id,
@@ -102,7 +109,7 @@
           id: child.id,
           parentId: e.id,
           code,
-          label: code,
+          label: turnDisplayName(code),
           status: eventIsPlaced(child) ? 'placed' : 'unplaced',
           placed: eventIsPlaced(child),
         })
@@ -149,13 +156,18 @@
     updateElement(selectedElement.id, { code })
   }
 
+  function applyProposal(proposal: SlotProposal) {
+    if (proposal.turnSwap) {
+      updateTurnCode(proposal.turnSwap.turnEventId, proposal.turnSwap.toCode)
+      return
+    }
+    if (!selectedElement?.element) return
+    updateElement(selectedElement.id, { code: proposal.code })
+  }
+
   function formatElementKind(e: ProgramEvent): string {
-    const t = e.element?.type ?? ''
-    if (t.includes('jump')) return 'Jump'
-    if (t === 'spin') return 'Spin'
-    if (t.includes('step')) return 'Step seq'
-    if (t.includes('choreo')) return 'Choreo'
-    return e.element?.type ?? e.kind
+    if (e.element?.code) return elementDisplayName(e.element.code, doc)
+    return e.label ?? e.kind
   }
 
   function onCodeInput(e: Event) {
@@ -214,7 +226,6 @@
     {#if chapterFilter}
       <span class="chapter-view">Chapter · {chapterFilter.label}</span>
     {/if}
-    <span class="{compliant ? 'ok' : 'bad'}">{compliant ? 'COMPLIANT' : 'ISSUES'}</span>
   </div>
 
   <div class="table-wrap">
@@ -366,7 +377,7 @@
             <input value={selectedEvent.label ?? ''} oninput={onLabelInput} />
           </label>
         </div>
-        {#if rosterPicks.length}
+        {#if rosterPicks.length && !derivedStepSequence}
           <div class="roster-picks">
             <span class="pick-label">From roster</span>
             <div class="pick-chips">
@@ -406,22 +417,38 @@
     {/if}
   </div>
 
-  <div class="advisor-section">
-    <OptimizerAdvisor
-      doc={doc}
-      profile={roster}
-      selectedEvent={selectedElement}
-      onApply={pickRosterCode}
-    />
-  </div>
+  <div class="lower-sections">
+    <CollapsibleSection title="Score forecast" expanded={true}>
+      <ScoreForecast doc={doc} profile={roster} />
+    </CollapsibleSection>
 
-  {#if findings.length}
-    <div class="findings">
-      {#each findings as f, i (i)}
-        <div class="finding {f.status.toLowerCase()}">{f.message}</div>
-      {/each}
-    </div>
-  {/if}
+    <CollapsibleSection title="Optimizer advisor" expanded={false}>
+      <OptimizerAdvisor
+        embedded
+        doc={doc}
+        profile={roster}
+        selectedEvent={selectedEvent}
+        onApply={applyProposal}
+      />
+    </CollapsibleSection>
+
+    <CollapsibleSection
+      title="Compliance"
+      expanded={false}
+      badge={compliant ? 'Compliant' : `${failCount} issue${failCount === 1 ? '' : 's'}`}
+      badgeTone={compliant ? 'ok' : 'warn'}
+    >
+      {#if findings.length}
+        <ul class="compliance-list">
+          {#each findings as f, i (i)}
+            <li class="finding {f.status.toLowerCase()}">{f.message}</li>
+          {/each}
+        </ul>
+      {:else}
+        <p class="compliance-empty">No compliance checks for this program.</p>
+      {/if}
+    </CollapsibleSection>
+  </div>
 </div>
 
 <style>
@@ -452,14 +479,6 @@
     letter-spacing: 0.6px;
     text-transform: none;
     font-size: 9px;
-  }
-  .ok {
-    color: var(--success);
-    font-weight: 500;
-  }
-  .bad {
-    color: var(--fail);
-    font-weight: 500;
   }
   .table-wrap {
     flex: 0 1 auto;
@@ -655,13 +674,39 @@
     border-top: 1px solid rgba(185, 215, 234, 0.45);
     overflow: auto;
   }
-  .advisor-section {
-    flex: 1 1 28%;
-    min-height: 110px;
-    overflow: auto;
-    padding: 0 12px 8px;
-    border-top: 1px solid rgba(185, 215, 234, 0.45);
-    background: rgba(255, 255, 255, 0.12);
+  .lower-sections {
+    flex: 0 0 auto;
+    max-height: 42%;
+    overflow-y: auto;
+    background: rgba(255, 255, 255, 0.08);
+  }
+  .compliance-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    font-size: 10px;
+    color: var(--edge);
+  }
+  .compliance-list .finding {
+    padding: 4px 0;
+    line-height: 1.35;
+    border-bottom: 0.5px solid rgba(185, 215, 234, 0.25);
+  }
+  .compliance-list .finding:last-child {
+    border-bottom: none;
+  }
+  .compliance-list .finding.pass::before {
+    content: '✓ ';
+    color: var(--success);
+  }
+  .compliance-list .finding.fail::before {
+    content: '✗ ';
+    color: var(--fail);
+  }
+  .compliance-empty {
+    margin: 0;
+    font-size: 10px;
+    color: var(--edge);
   }
   .detail-head {
     padding: 6px 12px;
@@ -744,22 +789,5 @@
     padding: 12px;
     font-size: 11px;
     color: var(--edge);
-  }
-  .findings {
-    flex: 0 0 auto;
-    max-height: 18%;
-    overflow: auto;
-    padding: 8px 12px 10px;
-    font-size: 9px;
-    color: var(--edge);
-    border-top: 1px solid rgba(185, 215, 234, 0.35);
-  }
-  .finding.pass::before {
-    content: '✓ ';
-    color: var(--success);
-  }
-  .finding.fail::before {
-    content: '✗ ';
-    color: var(--fail);
   }
 </style>

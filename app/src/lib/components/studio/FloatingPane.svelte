@@ -10,7 +10,10 @@
     zIndex?: number
     dock?: 'bottom' | null
     onMove?: (x: number, y: number) => void
+    onMoveEnd?: (x: number, y: number) => void
     onResize?: (w: number, h: number) => void
+    onResizeEnd?: (w: number, h: number) => void
+    onFocus?: () => void
     children: Snippet
   }
 
@@ -23,7 +26,10 @@
     zIndex = 10,
     dock = null,
     onMove,
+    onMoveEnd,
     onResize,
+    onResizeEnd,
+    onFocus,
     children,
   }: Props = $props()
 
@@ -31,44 +37,68 @@
   let resizing = $state(false)
   let dragOx = 0
   let dragOy = 0
+  let lastDragX = 0
+  let lastDragY = 0
   let startW = 0
   let startH = 0
+  let lastResizeW = 0
+  let lastResizeH = 0
+
+  function focusPane() {
+    onFocus?.()
+  }
 
   function onHeaderDown(e: MouseEvent) {
+    focusPane()
     dragging = true
     dragOx = e.clientX - x
     dragOy = e.clientY - y
+    lastDragX = x
+    lastDragY = y
     e.preventDefault()
   }
 
   function onResizeDown(e: MouseEvent) {
+    focusPane()
     resizing = true
     dragOx = e.clientX
     dragOy = e.clientY
     startW = w
     startH = h
+    lastResizeW = w
+    lastResizeH = h
     e.preventDefault()
     e.stopPropagation()
   }
 
   function onWindowMove(e: MouseEvent) {
-    if (dragging && onMove) onMove(e.clientX - dragOx, e.clientY - dragOy)
+    if (dragging && onMove) {
+      lastDragX = e.clientX - dragOx
+      lastDragY = e.clientY - dragOy
+      onMove(lastDragX, lastDragY)
+    }
     if (resizing && onResize) {
-      onResize(
-        Math.max(200, startW + (e.clientX - dragOx)),
-        Math.max(120, startH + (e.clientY - dragOy)),
-      )
+      lastResizeW = Math.max(200, startW + (e.clientX - dragOx))
+      lastResizeH = Math.max(120, startH + (e.clientY - dragOy))
+      onResize(lastResizeW, lastResizeH)
     }
   }
 
   function onWindowUp() {
+    if (dragging && onMoveEnd) onMoveEnd(lastDragX, lastDragY)
+    if (resizing && onResizeEnd) onResizeEnd(lastResizeW, lastResizeH)
     dragging = false
     resizing = false
+  }
+  function onPaneDown(e: MouseEvent) {
+    if ((e.target as HTMLElement).closest('.resize')) return
+    focusPane()
   }
 </script>
 
 <svelte:window onmousemove={onWindowMove} onmouseup={onWindowUp} />
 
+<!-- svelte-ignore a11y_no_static_element_interactions -->
 <div
   class="pane"
   class:dragging
@@ -77,6 +107,7 @@
   style="left:{x}px;top:{y}px;width:{w}px;height:{h}px;z-index:{zIndex}"
   role="region"
   aria-label={title}
+  onmousedown={onPaneDown}
 >
   <!-- svelte-ignore a11y_no_static_element_interactions -->
   <div class="header" onmousedown={onHeaderDown}>

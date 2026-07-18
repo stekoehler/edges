@@ -26,9 +26,9 @@ export interface RequirementsProfile {
 }
 
 export interface ElementsCatalogue {
-  jumps: { code: string; baseValue: number; revolutions: number }[]
-  spins: { code: string; levels: Record<string, number> }[]
-  sequences: { code: string; levels: Record<string, number> }[]
+  jumps: { code: string; name?: string; baseValue: number; revolutions: number }[]
+  spins: { code: string; name?: string; levels: Record<string, number> }[]
+  sequences: { code: string; name?: string; levels: Record<string, number> }[]
 }
 
 export interface TurnStepEntry {

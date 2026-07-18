@@ -134,6 +134,29 @@ def main() -> int:
     code |= run_cmd("roster inference", ["uv", "run", "python", "scripts/roster_inference_test.py"])
     code |= run_cmd("governance gate", ["uv", "run", "python", "scripts/governance_gate_test.py"])
     code |= run_cmd("optimizer parity", ["uv", "run", "python", "scripts/optimizer_parity_test.py"])
+    code |= run_cmd(
+        "optimizer turn-aware",
+        ["uv", "run", "python", "scripts/optimizer_turn_aware_test.py"],
+    )
+    code |= run_cmd(
+        "program score",
+        ["uv", "run", "python", "scripts/program_score_test.py"],
+    )
+    code |= run_cmd(
+        "program score ts",
+        ["npx", "vite-node", "scripts/program-score-test.ts"],
+        cwd=ROOT / "app",
+    )
+    code |= run_cmd(
+        "canvas grid + pane snap ts",
+        ["npx", "vite-node", "scripts/canvas-grid-test.ts"],
+        cwd=ROOT / "app",
+    )
+    code |= run_cmd(
+        "optimizer turn-aware ts",
+        ["npx", "vite-node", "scripts/optimizer-turn-aware-test.ts"],
+        cwd=ROOT / "app",
+    )
     code |= run_cmd("python ↔ typescript parity", ["uv", "run", "python", "scripts/parity_check.py"])
     code |= run_cmd(
         "app typecheck",
