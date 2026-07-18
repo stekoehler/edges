@@ -9,6 +9,22 @@
     "athleteId": { "type": "string" },
     "label": { "type": "string" },
     "discipline": { "type": "string", "enum": ["singles", "pairs", "ice_dance"] },
+    "ageGroup": {
+      "type": "string",
+      "description": "DEPRECATED — legacy display ladder. Prefer jurisdiction + domesticLevel + isuCategory."
+    },
+    "jurisdiction": {
+      "type": "string",
+      "description": "Ruleset family (deu, usfs, skate-canada, isu, …). Drives domestic level catalogue."
+    },
+    "domesticLevel": {
+      "type": "string",
+      "description": "Catalogue id within jurisdiction (e.g. novice-u10, grassroots)."
+    },
+    "isuCategory": {
+      "type": "string",
+      "description": "ISU track category (basic-novice, intermediate-novice, advanced-novice, junior, senior). Wins for PCS when set."
+    },
     "pcsBaseline": {
       "type": "object",
       "description": "The skater's established PCS floor — near-fixed, sets the optimizer's RISK BUDGET (high PCS => afford safe jumps; low PCS => must take technical risk). Same tiered-source model as elements.",

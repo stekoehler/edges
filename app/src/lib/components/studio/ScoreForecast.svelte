@@ -17,7 +17,10 @@
 
   const pcsLabel = $derived.by(() => {
     if (forecast.pcsSource === 'manual') return 'coach baseline'
-    if (forecast.pcsSource === 'mixed') return 'age group + edits'
+    if (forecast.pcsSource === 'mixed') return 'preset + edits'
+    if (forecast.pcsSource === 'unset') return 'PCS unset — set baseline'
+    if (profile?.isuCategory) return `${profile.isuCategory} preset`
+    if (profile?.domesticLevel) return `${profile.domesticLevel} preset`
     return profile?.ageGroup ? `${profile.ageGroup} preset` : 'age preset'
   })
 </script>

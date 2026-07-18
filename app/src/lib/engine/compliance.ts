@@ -115,10 +115,28 @@ export function checkCompliance(
     else err(`Step sequence missing (need ${stepNeed}).`)
   }
 
+  const choreoNeed = resolved.sequences?.choreoSequence?.count ?? 0
+  if (choreoNeed > 0) {
+    const choreo = els.filter((e) => e.element?.type === 'choreo_sequence').map((e) => e.element!.code)
+    if (choreo.length >= choreoNeed) ok(`Choreographic sequence present (${JSON.stringify(choreo)}).`)
+    else err(`Choreographic sequence missing (need ${choreoNeed}).`)
+  }
+
   if (resolved.notPermitted?.choreoSequence) {
     const cq = els.filter((e) => e.element?.type === 'choreo_sequence')
     if (cq.length) err('Choreographic sequence present — NOT permitted in SP.')
     else ok('No choreographic sequence (correct for SP).')
+  }
+
+  const elSpec = resolved.elements ?? {}
+  if (elSpec.passes !== undefined) {
+    if (els.length === elSpec.passes) ok(`${els.length} scored elements (need ${elSpec.passes}).`)
+    else err(`${els.length} scored elements; profile requires ${elSpec.passes}.`)
+  }
+  for (const [type, minN] of Object.entries(elSpec.typeMins ?? {})) {
+    const count = els.filter((e) => e.element?.type === type).length
+    if (count >= minN) ok(`At least ${minN} ${type} (${count}).`)
+    else err(`Need at least ${minN} ${type}; found ${count}.`)
   }
 
   return findings

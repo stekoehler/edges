@@ -76,7 +76,13 @@
     {#if !compact}
       <h3>Program component score</h3>
       {#if pcsSource !== 'manual'}
-        <p class="pcs-source">Defaults from {profile.ageGroup ?? 'junior'} age preset — edit to override.</p>
+        <p class="pcs-source">
+          {#if pcsSource === 'unset'}
+            No level preset resolved — set PCS manually or add jurisdiction / level on Skater tab.
+          {:else}
+            Defaults from {pcs.levelLabel ?? profile.ageGroup ?? 'level'} preset (assumption) — edit to override.
+          {/if}
+        </p>
       {/if}
     {/if}
     <div class="grid">

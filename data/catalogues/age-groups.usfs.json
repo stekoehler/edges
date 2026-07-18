@@ -1,0 +1,50 @@
+{
+  "$schema": "https://chorecode.org/schema/v0.3/age-groups.schema.json",
+  "catalogueId": "chorecode.age-groups.usfs",
+  "jurisdiction": "usfs",
+  "description": "US domestic ladder seed — planning assumptions only; coach must override.",
+  "levels": [
+    {
+      "id": "grassroots",
+      "label": "Grassroots / Basic Skills",
+      "discipline": "singles",
+      "typicalAge": "~6–9",
+      "pcs": { "composition": 2.5, "presentation": 2.25, "skatingSkills": 2.5 },
+      "glideSpeedMps": 3.0,
+      "isuEquivalent": null
+    },
+    {
+      "id": "juvenile",
+      "label": "Juvenile",
+      "discipline": "singles",
+      "typicalAge": "~11–13",
+      "pcs": { "composition": 4.25, "presentation": 4.0, "skatingSkills": 4.25 },
+      "glideSpeedMps": 3.5,
+      "isuEquivalent": null
+    },
+    {
+      "id": "pre-novice",
+      "label": "Pre-Novice",
+      "discipline": "singles",
+      "pcs": { "composition": 4.5, "presentation": 4.25, "skatingSkills": 4.5 },
+      "glideSpeedMps": 4.0,
+      "isuEquivalent": null
+    },
+    {
+      "id": "novice",
+      "label": "Novice (domestic)",
+      "discipline": "singles",
+      "pcs": { "composition": 5.25, "presentation": 5.0, "skatingSkills": 5.25 },
+      "glideSpeedMps": 4.3,
+      "isuEquivalent": null
+    },
+    {
+      "id": "intermediate",
+      "label": "Intermediate",
+      "discipline": "singles",
+      "pcs": { "composition": 5.75, "presentation": 5.5, "skatingSkills": 5.75 },
+      "glideSpeedMps": 4.7,
+      "isuEquivalent": null
+    }
+  ]
+}

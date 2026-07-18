@@ -141,6 +141,15 @@ def main() -> int:
         ["uv", "run", "python", "scripts/optimizer_turn_aware_test.py"],
     )
     code |= run_cmd(
+        "age groups resolver",
+        ["uv", "run", "python", "scripts/age_groups_resolver_test.py"],
+    )
+    code |= run_cmd(
+        "age groups resolver ts",
+        ["npx", "vite-node", "scripts/age-groups-resolver-test.ts"],
+        cwd=ROOT / "app",
+    )
+    code |= run_cmd(
         "program score",
         ["uv", "run", "python", "scripts/program_score_test.py"],
     )
@@ -187,6 +196,11 @@ def main() -> int:
     code |= run_cmd(
         "ruleset resolver ts",
         ["npx", "vite-node", "scripts/ruleset-resolver-test.ts"],
+        cwd=ROOT / "app",
+    )
+    code |= run_cmd(
+        "profiles pack ts",
+        ["npx", "vite-node", "scripts/profiles-pack-test.ts"],
         cwd=ROOT / "app",
     )
     code |= run_cmd(

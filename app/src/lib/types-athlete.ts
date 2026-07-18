@@ -89,6 +89,23 @@ export interface AthletePlanning {
 
 export const FEDERATION_OPTIONS = ['ISU', 'DEU', 'AUT', 'SUI', 'USA', 'CAN', 'GBR', 'FRA'] as const
 
+export type JurisdictionId =
+  | 'deu'
+  | 'usfs'
+  | 'skate-canada'
+  | 'isu'
+  | 'aut'
+  | 'sui'
+  | 'gbr'
+  | 'fra'
+
+export type IsuCategoryId =
+  | 'basic-novice'
+  | 'intermediate-novice'
+  | 'advanced-novice'
+  | 'junior'
+  | 'senior'
+
 /** Minimum skater age (years) accepted in profile identity fields. */
 export const MIN_ATHLETE_AGE = 5
 export const MAX_ATHLETE_AGE = 99
@@ -106,7 +123,14 @@ export interface AthleteProfile {
   label: string
   discipline: string
   age?: number
+  /** @deprecated Display / legacy — use jurisdiction + domesticLevel + isuCategory. */
   ageGroup?: string
+  /** Ruleset family — drives domestic level catalogue. */
+  jurisdiction?: JurisdictionId
+  /** Id within jurisdiction catalogue (e.g. novice-u10, grassroots). */
+  domesticLevel?: string
+  /** ISU track category — wins for PCS when set alongside domesticLevel. */
+  isuCategory?: IsuCategoryId | string
   club?: string
   federation?: string
   rulesetId?: string
@@ -163,6 +187,9 @@ export function normalizeAthleteProfile(
     discipline: raw.discipline ?? 'singles',
     age,
     ageGroup: raw.ageGroup,
+    jurisdiction: raw.jurisdiction,
+    domesticLevel: raw.domesticLevel,
+    isuCategory: raw.isuCategory,
     club: raw.club,
     federation: raw.federation,
     rulesetId: raw.rulesetId,

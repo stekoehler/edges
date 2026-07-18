@@ -16,6 +16,7 @@ assert(blank.segment === 'short', 'default segment short')
 assert(blank.competition?.category === 'junior', 'default category')
 assert(blank.ruleset?.mode === 'auto', 'auto ruleset mode')
 assert(Boolean(blank.ruleset?.id), 'ruleset id set')
+assert(blank.competition?.season === '2026-27', 'default season 2026-27')
 
 const custom = createBlankProgram({
   title: 'Test SP',

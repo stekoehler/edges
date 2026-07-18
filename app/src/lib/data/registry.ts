@@ -29,8 +29,18 @@ export interface RequirementsProfile {
   }
   sequences?: {
     stepSequence?: { count?: number }
+    choreoSequence?: { count?: number }
   }
   notPermitted?: { choreoSequence?: boolean }
+  /** Pairs / generic scored-element slots (type → minimum count). */
+  elements?: {
+    passes?: number
+    typeMins?: Record<string, number>
+  }
+  /** Human-readable SP prescriptions (ISU Rule 620). */
+  requiredElements?: string[]
+  /** Human-readable FS well-balanced caps (ISU Rule 621). */
+  wellBalanced?: string[]
 }
 
 export interface ElementsCatalogue {
@@ -143,7 +153,7 @@ export function resolveElementsCatalogue(doc: ProgramDocument): ElementsCatalogu
 }
 
 export function resolveTurnsCatalogue(catalogueId?: string): TurnsCatalogue | null {
-  const id = catalogueId ?? m.defaults.turnsCatalogueId ?? 'isu.turns.2025-26'
+  const id = catalogueId ?? m.defaults.turnsCatalogueId ?? 'isu.turns.2026-27'
   const rel = m.catalogues[id]
   if (!rel) return null
   return (moduleByRelativePath(rel) as TurnsCatalogue) ?? null

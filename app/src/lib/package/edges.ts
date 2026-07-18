@@ -49,10 +49,10 @@ function makeSilentWav(durationSec = 2, sampleRate = 22050): Uint8Array {
 function inferRulesetMeta(program: ProgramDocument) {
   const ruleset = program.ruleset ?? {}
   const catalogues: Record<string, string> = {
-    elements: 'catalogue.elements.2025-26.json',
-    turns: 'catalogue.turns-steps.2025-26.json',
+    elements: 'catalogue.elements.2026-27.json',
+    turns: 'catalogue.turns-steps.2026-27.json',
   }
-  if (program.discipline === 'pairs') catalogues.pairs = 'catalogue.pairs.2025-26.json'
+  if (program.discipline === 'pairs') catalogues.pairs = 'catalogue.pairs.2026-27.json'
   return {
     id: ruleset.id,
     profileId: ruleset.id,

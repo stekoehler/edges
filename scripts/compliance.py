@@ -130,6 +130,15 @@ def check(doc: dict[str, Any], profile: dict[str, Any]) -> list[tuple[str, str]]
         else:
             err(f"Step sequence missing (need {need}).")
 
+    choreo_spec = profile.get("sequences", {}).get("choreoSequence", {})
+    if choreo_spec and choreo_spec.get("count", 0) > 0:
+        need = choreo_spec["count"]
+        cq = [e["element"]["code"] for e in els if e["element"]["type"] == "choreo_sequence"]
+        if len(cq) >= need:
+            ok(f"Choreographic sequence present ({cq}).")
+        else:
+            err(f"Choreographic sequence missing (need {need}).")
+
     if profile.get("notPermitted", {}).get("choreoSequence"):
         cq = [e for e in els if e["element"]["type"] == "choreo_sequence"]
         if cq:
@@ -139,6 +148,20 @@ def check(doc: dict[str, Any], profile: dict[str, Any]) -> list[tuple[str, str]]
             )
         else:
             ok("No choreographic sequence (correct for SP).")
+
+    el_spec = profile.get("elements", {})
+    if "passes" in el_spec:
+        need = el_spec["passes"]
+        if len(els) == need:
+            ok(f"{len(els)} scored elements (need {need}).")
+        else:
+            err(f"{len(els)} scored elements; profile requires {need}.")
+    for el_type, min_n in (el_spec.get("typeMins") or {}).items():
+        count = sum(1 for e in els if e["element"].get("type") == el_type)
+        if count >= min_n:
+            ok(f"At least {min_n} {el_type} ({count}).")
+        else:
+            err(f"Need at least {min_n} {el_type}; found {count}.")
 
     return findings
 

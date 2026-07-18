@@ -60,11 +60,11 @@ def infer_ruleset_meta(program: dict[str, Any]) -> dict[str, Any]:
     ruleset = program.get("ruleset") or {}
     rid = ruleset.get("id", "")
     catalogues: dict[str, str] = {
-        "elements": "catalogue.elements.2025-26.json",
-        "turns": "catalogue.turns-steps.2025-26.json",
+        "elements": "catalogue.elements.2026-27.json",
+        "turns": "catalogue.turns-steps.2026-27.json",
     }
     if program.get("discipline") == "pairs":
-        catalogues["pairs"] = "catalogue.pairs.2025-26.json"
+        catalogues["pairs"] = "catalogue.pairs.2026-27.json"
     profile_id = rid
     return {
         "id": rid,

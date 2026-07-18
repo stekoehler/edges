@@ -93,8 +93,9 @@ Future: jurisdiction catalogues (`deu`, `usfs`) as extra axis — see `docs/AGE_
 
 ### Coverage order (suggested)
 
-1. ISU singles: junior/senior × ladies/men × SP/FS (8 profiles) for current season.
-2. Pairs + ice dance handbooks (separate profile shapes).
+1. ISU singles: junior/senior × ladies/men × SP/FS (8 profiles) for **2026-27** season — **shipped** (`scripts/build_profiles_pack.py`).
+2. ISU pairs: junior/senior × SP/FS (4 profiles) for **2026-27** — **shipped**; SP checks 7 element types via `elements.typeMins`.
+3. Ice dance handbooks (separate profile shapes).
 3. Domestic overlays when `jurisdiction` axis ships (`docs/AGE_GROUPS_AND_PCS.md`).
 
 A future `scripts/build_profiles.py` (parallel to `build_catalogue.py`) could emit draft JSON from a structured intermediate — but **shipped profiles stay hand-verified** until we trust the extractor on a gold set.

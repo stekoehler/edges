@@ -1,0 +1,153 @@
+{
+  "$schema": "https://chorecode.org/schema/v0.2/turns.schema.json",
+  "catalogueVersion": "0.2",
+  "source": {
+    "handbook": "ISU Technical Panel Handbook Single Skating 2025-26",
+    "validSeason": "2026-27",
+    "note": "Turns/steps are the glossary building blocks of step sequences; individually unscored. 'difficult' drives StSq level. Edge model: O=outside, I=inside, F=forward, B=back. A turn's exit edge is the entry edge of the next turn.",
+    "sovEdition": "2026-27"
+  },
+  "turns": [
+    {
+      "code": "3T",
+      "name": "Three turn",
+      "family": "turn",
+      "difficult": false,
+      "changesFoot": false,
+      "changesDirection": true,
+      "changesEdge": true,
+      "notes": "One foot, one lobe. Entry & exit edges are OPPOSITE (O->I or I->O). Not difficult."
+    },
+    {
+      "code": "Br",
+      "name": "Bracket",
+      "family": "turn",
+      "difficult": true,
+      "changesFoot": false,
+      "changesDirection": true,
+      "changesEdge": true,
+      "notes": "One foot, one lobe, turned against the curve. Entry & exit edges OPPOSITE. Difficult."
+    },
+    {
+      "code": "Ro",
+      "name": "Rocker",
+      "family": "turn",
+      "difficult": true,
+      "changesFoot": false,
+      "changesDirection": true,
+      "changesEdge": false,
+      "notes": "One foot, TWO lobes. Entry & exit edge SAME (O->O or I->I). Difficult; easily confused with counter."
+    },
+    {
+      "code": "Co",
+      "name": "Counter",
+      "family": "turn",
+      "difficult": true,
+      "changesFoot": false,
+      "changesDirection": true,
+      "changesEdge": false,
+      "notes": "One foot, two lobes, turned against new curve. Entry & exit edge SAME. Difficult."
+    },
+    {
+      "code": "Lo",
+      "name": "Loop",
+      "family": "turn",
+      "difficult": true,
+      "changesFoot": false,
+      "changesDirection": false,
+      "changesEdge": false,
+      "notes": "Small one-foot loop on a single edge, no change of edge or direction of travel around the loop. Difficult."
+    },
+    {
+      "code": "Tw",
+      "name": "Twizzle",
+      "family": "turn",
+      "difficult": true,
+      "changesFoot": false,
+      "changesDirection": true,
+      "changesEdge": false,
+      "notes": "Traveling multi-rotational turn on one foot. Difficult; counted with rotation count."
+    }
+  ],
+  "steps": [
+    {
+      "code": "ChO",
+      "name": "Choctaw (outside)",
+      "family": "step",
+      "difficult": true,
+      "changesFoot": true,
+      "changesDirection": true,
+      "changesEdge": true,
+      "notes": "Two-foot: changes foot AND edge AND lobe. Difficult step. Two-foot equivalent of rocker/counter."
+    },
+    {
+      "code": "Mo",
+      "name": "Mohawk",
+      "family": "step",
+      "difficult": false,
+      "changesFoot": true,
+      "changesDirection": true,
+      "changesEdge": false,
+      "notes": "Two-foot, change of foot & direction, edge character maintained. NOT difficult (open/inside mohawk). Two-foot equivalent of three/bracket."
+    },
+    {
+      "code": "Ch",
+      "name": "Chasse",
+      "family": "step",
+      "difficult": false,
+      "changesFoot": true,
+      "changesDirection": false,
+      "changesEdge": false,
+      "notes": "Simple two-foot connecting step. Not difficult."
+    },
+    {
+      "code": "Toe",
+      "name": "Toe step",
+      "family": "step",
+      "difficult": false,
+      "changesFoot": false,
+      "changesDirection": false,
+      "changesEdge": false,
+      "notes": "Toe-pick step. Not difficult; connective."
+    },
+    {
+      "code": "CoE",
+      "name": "Change of edge",
+      "family": "step",
+      "difficult": false,
+      "changesFoot": false,
+      "changesDirection": false,
+      "changesEdge": true,
+      "notes": "Edge change on one foot without a turn. Not difficult by itself."
+    },
+    {
+      "code": "CrR",
+      "name": "Cross roll",
+      "family": "step",
+      "difficult": false,
+      "changesFoot": false,
+      "changesDirection": true,
+      "changesEdge": false,
+      "notes": "Rolling step crossing the tracing. Not difficult."
+    }
+  ],
+  "stepSequenceRules": {
+    "difficultTurns": [
+      "Ro",
+      "Co",
+      "Br",
+      "Tw",
+      "Lo"
+    ],
+    "difficultSteps": [
+      "ChO"
+    ],
+    "minDifficultForFullLevel": 11,
+    "distributionRule": "Turns/steps distributed throughout; long empty sections cap level at Basic.",
+    "cleanEdgeRule": "Jumped/scraped turns are not counted.",
+    "level4DirectionRule": "Level 4 requires the difficult turns in BOTH rotational directions (>=5 types both ways, per common calling).",
+    "note": "These are the inputs a compliance checker uses to assign StSqB..StSq4; base values live in the element catalogue."
+  },
+  "handbook": "",
+  "validSeason": "2026-27"
+}

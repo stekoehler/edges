@@ -5,6 +5,7 @@
   import { childTurnsForSequence, turnCodeFromEvent } from '../engine/stepSequence'
   import { eventDisplayLabel } from '../data/expressions'
   import { formatDecimal } from '../studio/formatNumber'
+  import { programContextStatus, rulesetModeForDocument } from '../studio/rulesetResolver'
   import { turnDisplayName } from '../studio/turnDisplay'
   import {
     activeChapter,
@@ -39,6 +40,21 @@
   })
 
   const profileId = $derived(doc.ruleset?.id ?? '—')
+  const rulesetCtx = $derived(programContextStatus(doc))
+  const rulesetWarning = $derived.by(() => {
+    if (rulesetModeForDocument(doc) !== 'auto') return null
+    const { axes, resolvedId, matchCount, profileFound } = rulesetCtx
+    if (matchCount === 0) {
+      return `No requirements profile for ${axes.discipline} · ${axes.segment} · ${axes.category} · ${axes.gender} (${axes.season}). Adjust Context → Program or switch to manual profile pick.`
+    }
+    if (!resolvedId) {
+      return 'Ruleset not resolved — compliance checks may be incomplete. Open Context → Program.'
+    }
+    if (!profileFound) {
+      return `Profile ${resolvedId} is not registered in manifest — add data/profiles/ and manifest.json entry.`
+    }
+    return null
+  })
   const findings = $derived(checkCompliance(doc))
   const compliant = $derived(isCompliant(findings))
   const failCount = $derived(findings.filter((f) => f.status === 'FAIL').length)
@@ -263,6 +279,10 @@
       <span class="chapter-view">Chapter · {chapterFilter.label}</span>
     {/if}
   </div>
+
+  {#if rulesetWarning}
+    <p class="ruleset-warn" role="status">{rulesetWarning}</p>
+  {/if}
 
   <div class="table-wrap">
     <table>
@@ -517,6 +537,16 @@
     letter-spacing: 0.6px;
     text-transform: none;
     font-size: 9px;
+  }
+  .ruleset-warn {
+    margin: 0;
+    padding: 8px 12px;
+    font-size: 10px;
+    line-height: 1.35;
+    color: var(--accent-coral, #cc584a);
+    background: rgba(204, 88, 74, 0.06);
+    border-bottom: 1px solid rgba(204, 88, 74, 0.25);
+    flex: 0 0 auto;
   }
   .table-wrap {
     flex: 0 1 auto;

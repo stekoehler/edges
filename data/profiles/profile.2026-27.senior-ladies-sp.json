@@ -1,0 +1,63 @@
+{
+  "$schema": "https://chorecode.org/schema/v0.2/requirements.schema.json",
+  "profileId": "isu.singles.2026-27.senior.ladies.sp",
+  "sovTableId": "isu.comm2786.sov.2026-27",
+  "season": "2026-27",
+  "source": "ISU Technical Panel Handbook Single Skating 2026-27; ISU Communication No. 2786 (2026-27 SOV)",
+  "discipline": "singles",
+  "segment": "short",
+  "category": "senior",
+  "gender": "ladies",
+  "durationSec": {
+    "target": 160,
+    "toleranceSec": 10
+  },
+  "jumps": {
+    "passes": 3,
+    "requiredAxel": {
+      "code": "2A"
+    },
+    "soloNonAxel": {
+      "min": 1
+    },
+    "combination": {
+      "count": 1
+    },
+    "boxes": 3,
+    "boxBlockingRule": "A jump not satisfying requirements has no value but still blocks an empty jumping box."
+  },
+  "spins": {
+    "count": 3,
+    "distinctAbbrev": true,
+    "requirements": [
+      {
+        "id": "flying",
+        "must": "flying spin",
+        "match": {
+          "op": "prefix",
+          "value": "F"
+        }
+      },
+      {
+        "id": "changefoot_combo",
+        "must": "spin combination with change of foot",
+        "match": {
+          "op": "contains",
+          "value": "Co"
+        }
+      },
+      {
+        "id": "single_pos",
+        "must": "spin in one position (layback/camel/sit)"
+      }
+    ]
+  },
+  "sequences": {
+    "stepSequence": {
+      "count": 1
+    }
+  },
+  "notPermitted": {
+    "choreoSequence": true
+  }
+}

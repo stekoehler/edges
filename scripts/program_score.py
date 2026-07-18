@@ -2,28 +2,14 @@
 
 from __future__ import annotations
 
-import copy
-from typing import Any, Literal, TypedDict
+from typing import Any, TypedDict
 
-from data_loader import load_elements_catalogue_for_document
+from age_groups import PcsSource, resolve_pcs_baseline
 from score_engine import element_value
-from scoring import index_catalogue
 
 DEFAULT_PLANNED_GOE = 0.0
 GOE_FACTOR_JUMP = 0.5
 GOE_FACTOR_SPIN_SEQ = 0.35
-
-PCS_BY_AGE_GROUP: dict[str, dict[str, float]] = {
-    "grassroots": {"composition": 2.5, "presentation": 2.25, "skatingSkills": 2.5},
-    "juvenile": {"composition": 4.25, "presentation": 4.0, "skatingSkills": 4.25},
-    "pre-novice": {"composition": 4.5, "presentation": 4.25, "skatingSkills": 4.5},
-    "novice": {"composition": 5.25, "presentation": 5.0, "skatingSkills": 5.25},
-    "intermediate": {"composition": 5.75, "presentation": 5.5, "skatingSkills": 5.75},
-    "junior": {"composition": 6.75, "presentation": 6.5, "skatingSkills": 6.75},
-    "senior": {"composition": 7.5, "presentation": 7.25, "skatingSkills": 7.5},
-}
-
-SEGMENT_FACTOR = {"short": 1.0, "free": 1.67, "show": 1.0}
 
 
 class ElementScoreLine(TypedDict):
@@ -34,9 +20,6 @@ class ElementScoreLine(TypedDict):
     plannedGoe: float
     goePoints: float
     total: float
-
-
-PcsSource = Literal["age-group", "manual", "mixed"]
 
 
 class ProgramScoreForecast(TypedDict):
@@ -54,46 +37,6 @@ def goe_factor_for_element_type(element_type: str | None) -> float:
     if "jump" in element_type:
         return GOE_FACTOR_JUMP
     return GOE_FACTOR_SPIN_SEQ
-
-
-def segment_factor_for_segment(segment: str | None) -> float:
-    if not segment:
-        return SEGMENT_FACTOR["short"]
-    return SEGMENT_FACTOR.get(segment, SEGMENT_FACTOR["short"])
-
-
-def resolve_pcs_baseline(
-    athlete: dict[str, Any] | None,
-    segment: str | None,
-) -> tuple[dict[str, float], PcsSource]:
-    age = (athlete or {}).get("ageGroup") or "junior"
-    age_defaults = PCS_BY_AGE_GROUP.get(age, PCS_BY_AGE_GROUP["junior"])
-    manual = (athlete or {}).get("pcsBaseline") or {}
-
-    fields = ("composition", "presentation", "skatingSkills")
-    manual_count = 0
-    components: dict[str, float] = {}
-    for key in fields:
-        val = manual.get(key)
-        if val is not None:
-            components[key] = float(val)
-            manual_count += 1
-        else:
-            components[key] = age_defaults[key]
-
-    source: PcsSource = "age-group"
-    if manual_count == len(fields):
-        source = "manual"
-    elif manual_count > 0:
-        source = "mixed"
-
-    factor = manual.get("segmentFactor")
-    if factor is None:
-        factor = segment_factor_for_segment(segment)
-    else:
-        source = "mixed" if source == "age-group" else source
-    components["segmentFactor"] = float(factor)
-    return components, source
 
 
 def element_score_line(event: dict[str, Any], doc: dict[str, Any]) -> ElementScoreLine | None:

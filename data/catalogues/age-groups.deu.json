@@ -1,0 +1,75 @@
+{
+  "$schema": "https://chorecode.org/schema/v0.3/age-groups.schema.json",
+  "catalogueId": "chorecode.age-groups.deu",
+  "jurisdiction": "deu",
+  "description": "DEU Leistungsklassen (national competition ladder) — Einzellaufen. PCS/glide are planning assumptions only.",
+  "source": "DEU DKB EK Stand 04.06.2024, Art. 1 Leistungsklassen",
+  "sourceUrl": "https://eislauf-union.de/files/users/1003/DKB_EKStand04062024.pdf",
+  "levels": [
+    {
+      "id": "novice-u8",
+      "label": "Novice U8 (Nachwuchsklasse)",
+      "discipline": "singles",
+      "typicalAge": "see DFBest. DKBEK Nr. 3–4",
+      "pcs": { "composition": 2.5, "presentation": 2.25, "skatingSkills": 2.5 },
+      "glideSpeedMps": 3.0,
+      "isuEquivalent": null
+    },
+    {
+      "id": "novice-u10",
+      "label": "Novice U10 (Nachwuchsklasse)",
+      "discipline": "singles",
+      "pcs": { "composition": 3.0, "presentation": 2.75, "skatingSkills": 3.0 },
+      "glideSpeedMps": 3.2,
+      "isuEquivalent": null
+    },
+    {
+      "id": "pre-advanced-novice",
+      "label": "Pre-Advanced Novice (Nachwuchsklasse)",
+      "discipline": "singles",
+      "pcs": { "composition": 4.5, "presentation": 4.25, "skatingSkills": 4.5 },
+      "glideSpeedMps": 3.8,
+      "isuEquivalent": null
+    },
+    {
+      "id": "advanced-novice",
+      "label": "Advanced Novice (Nachwuchsklasse)",
+      "discipline": "singles",
+      "pcs": { "composition": 5.75, "presentation": 5.5, "skatingSkills": 5.75 },
+      "glideSpeedMps": 4.5,
+      "isuEquivalent": "advanced-novice"
+    },
+    {
+      "id": "jugendklasse",
+      "label": "Jugendklasse",
+      "discipline": "singles",
+      "pcs": { "composition": 5.5, "presentation": 5.25, "skatingSkills": 5.5 },
+      "glideSpeedMps": 4.6,
+      "isuEquivalent": null
+    },
+    {
+      "id": "juniorenklasse",
+      "label": "Juniorenklasse",
+      "discipline": "singles",
+      "pcs": { "composition": 6.75, "presentation": 6.5, "skatingSkills": 6.75 },
+      "glideSpeedMps": 5.0,
+      "isuEquivalent": "junior"
+    },
+    {
+      "id": "meisterklasse",
+      "label": "Meisterklasse",
+      "discipline": "singles",
+      "pcs": { "composition": 7.5, "presentation": 7.25, "skatingSkills": 7.5 },
+      "glideSpeedMps": 5.5,
+      "isuEquivalent": "senior"
+    },
+    {
+      "id": "young-adult",
+      "label": "Young Adult Klasse (Erwachsenenklasse)",
+      "discipline": "singles",
+      "pcs": { "composition": 6.0, "presentation": 5.75, "skatingSkills": 6.0 },
+      "glideSpeedMps": 4.8,
+      "isuEquivalent": null
+    }
+  ]
+}

@@ -1,0 +1,39 @@
+{
+  "$schema": "https://chorecode.org/schema/v0.2/requirements.schema.json",
+  "profileId": "isu.pairs.2026-27.junior.pairs.sp",
+  "sovTableId": "isu.comm2786.sov.2026-27",
+  "season": "2026-27",
+  "source": "ISU Sports Rules Single & Pair Skating 2026-27 (Rule 620/621); ISU Communication No. 2786 (pair elements; carry-forward from 2707 pending re-verify)",
+  "discipline": "pairs",
+  "segment": "short",
+  "category": "junior",
+  "gender": "pairs",
+  "durationSec": {
+    "target": 160,
+    "toleranceSec": 10
+  },
+  "elements": {
+    "passes": 7,
+    "typeMins": {
+      "pair_lift": 1,
+      "pair_twist": 1,
+      "throw_jump": 1,
+      "jump": 1,
+      "pair_spin": 1,
+      "death_spiral": 1,
+      "step_sequence": 1
+    }
+  },
+  "requiredElements": [
+    "Any hip lift take-off (Group Three)",
+    "Twist lift (double or triple)",
+    "Double or triple loop throw jump",
+    "Double Lutz or double Axel solo jump",
+    "Pair spin combination",
+    "Death spiral forward inside",
+    "Step sequence fully utilizing the ice surface"
+  ],
+  "notPermitted": {
+    "choreoSequence": true
+  }
+}

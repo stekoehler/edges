@@ -1,6 +1,73 @@
 # EDGES — Project Status Tracker
 
-*Last updated: 2026-07-18 — Studio session: context pane, expressions, ChSq, chrome polish.*
+*Last updated: 2026-07-18 — DEU catalogue verified (DKB EK) + Skater level pickers.*
+
+## 2026-07-18 — Bug pass (three-axis + profiles tranche)
+
+**Scanned:** full `ci_gate.py`; resolver/UI edge cases; DEU catalogue vs DKB EK.
+
+**Fixed:**
+- Domestic level dropdown no longer defaults to ISU catalogue when jurisdiction unset (`levelsForAthlete`)
+- Federation change clears `domesticLevel` + resets `jurisdiction` when unmapped
+- Schema/type comments: removed hallucinated `grundstufe` example
+
+**Reviewed, no change:** legacy `ageGroup` still resolves PCS; invalid `isuCategory` → unset (fail loud in UI); pairs FS profiles duration-only by design.
+
+## 2026-07-18 — DEU age catalogue fix + Skater level UI
+
+**Why:** Draft DEU entries (Grundstufe, Eingangsgruppe) were not in DEU DKB EK; user flagged hallucination.
+
+**What shipped:**
+- `age-groups.deu.json` rewritten from [DKB EK 04.06.2024 Art. 1](https://eislauf-union.de/files/users/1003/DKB_EKStand04062024.pdf): Novice U8/U10, Pre-Advanced Novice, Advanced Novice, Jugend-/Junioren-/Meisterklasse, Young Adult
+- `AthleteLevelPanel` on Skater tab — jurisdiction, domestic level, ISU category + PCS preview
+- Federation → jurisdiction auto-map (DEU → deu); CI asserts no `grundstufe` id
+
+**Next:** Klassenlauf (Klasse 8–1) track; Comm 2699 novice requirements profiles.
+
+## 2026-07-18 — Three-axis age group engine
+
+**Why:** Single `ageGroup` dropdown conflates jurisdiction, domestic ladder, and ISU track (`docs/AGE_GROUPS_THREE_AXIS_PLAN.md`).
+
+**What shipped:**
+- Athlete fields: `jurisdiction`, `domesticLevel`, `isuCategory` (+ legacy `ageGroup`)
+- Catalogues: `age-groups.isu.json`, `age-groups.usfs.json`, `age-groups.deu.json`
+- `ageGroupResolver.ts` — PCS + glide with precedence (manual → ISU → domestic → legacy)
+- Python `scripts/age_groups.py`; `pcsSource`: `age-preset | manual | mixed | unset`
+- CI resolver tests (TS + Python)
+
+**Guarantee:** Legacy `ageGroup: junior` unchanged; ISU category wins when both axes set; no axes → PCS unset (zeros).
+
+**Next:** Skater tab UI for three axes; Comm 2699 novice requirements profiles.
+
+## 2026-07-18 — 2026-27 pairs profile pack
+
+**Why:** Next coverage tranche after singles; pairs discipline already scores via v0.3 catalogue.
+
+**What shipped:**
+- **4 profiles** `isu.pairs.2026-27.{junior|senior}.pairs.{sp|fs}` (Rule 620/621 durations + SP element slots)
+- SP compliance: `elements.passes` + `typeMins` for lift/twist/throw/solo/pair spin/death spiral/StSq
+- `catalogue.pairs.2026-27.json` (carry-forward from 2707; manifest registered)
+- Package export defaults → 2026-27 catalogues (`edges.ts`, `package_lib.py`)
+- Singles element BV: verified **0 diffs** vs 2025-26 clone
+
+**Guarantee:** Context → Program with discipline Pairs auto-resolves e.g. `isu.pairs.2026-27.junior.pairs.sp`. CI: 12 profiles in pack test.
+
+**Next:** Ice dance profiles; pairs FS well-balanced max checks; Comm 2786 pair BV re-verify.
+
+## 2026-07-18 — Protocol ruleset warning + 2026-27 singles profile pack
+
+**Why:** Auto-resolve failures were silent in Protocol; competition season is **2026-27**.
+
+**What shipped:**
+- Protocol banner when auto mode has no match, missing id, or unregistered profile (`ProtocolPanel.svelte`)
+- **8 profiles** `isu.singles.2026-27.*` (junior/senior × ladies/men × SP/FS) via `scripts/build_profiles_pack.py`
+- `catalogue.elements.2026-27.json` + turns catalogue (Comm 2786 id; BV values cloned from 2025-26 pending full transcribe)
+- Manifest defaults → `2026-27`; FS profiles require ChSq in compliance (TS + Python)
+- `profiles-pack-test.ts` + updated `ruleset-resolver-test.ts` in CI
+
+**Guarantee:** New programs default to season `2026-27` and resolve e.g. junior ladies SP/FS; legacy `2025-26` profile kept for fixtures. CI green.
+
+**Next:** Ice dance profiles; pairs FS well-balanced max checks.
 
 ## 2026-07-18 — Studio session (context, expressions, ChSq, chrome)
 
@@ -15,7 +82,7 @@
 
 **Bug pass (pre-commit):** discipline change now resets gender; season edit no longer clobbers duration; stale Config copy fixed; CI green (`uv run python scripts/ci_gate.py`).
 
-**Next:** Junior ladies FS profile JSON; Protocol warning when auto-resolve misses.
+**Next:** Comm 2786 SOV transcribe on 2026-27 catalogue; pairs/dance profiles.
 
 ## 2026-07-18 — Program context & ruleset resolver (detail)
 
@@ -28,9 +95,7 @@
 - `program.competition` + `ruleset.mode` on `ProgramDocument`; blank programs seed from athlete `ageGroup`
 - `docs/PROGRAM_CONTEXT.md`; `ruleset-resolver-test.ts` in CI
 
-**Guarantee:** Auto mode picks `isu.singles.2025-26.junior.ladies.sp` for junior ladies short; switching to Free with no FS profile clears id (compliance fails loud). Manual mode pins profile id.
-
-**Next:** Seed junior ladies FS profile JSON; Protocol warning when auto resolve misses.
+**Guarantee:** Auto mode picks `isu.singles.2026-27.junior.ladies.sp` for junior ladies short; FS profiles now resolve for all singles axes in the 2026-27 pack.
 
 ## 2026-07-18 — Expression tab polish + US numbers
 

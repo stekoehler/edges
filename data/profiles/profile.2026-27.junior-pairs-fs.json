@@ -1,0 +1,19 @@
+{
+  "$schema": "https://chorecode.org/schema/v0.2/requirements.schema.json",
+  "profileId": "isu.pairs.2026-27.junior.pairs.fs",
+  "sovTableId": "isu.comm2786.sov.2026-27",
+  "season": "2026-27",
+  "source": "ISU Sports Rules Single & Pair Skating 2026-27 (Rule 620/621); ISU Communication No. 2786 (pair elements; carry-forward from 2707 pending re-verify)",
+  "discipline": "pairs",
+  "segment": "free",
+  "category": "junior",
+  "gender": "pairs",
+  "durationSec": {
+    "target": 210,
+    "toleranceSec": 10
+  },
+  "wellBalanced": [
+    "Max 2 lifts (not same group), 1 twist, 2 different throw jumps",
+    "Max 1 solo jump, 1 jump combo/sequence, 1 choreographic pair spin, 1 death spiral"
+  ]
+}

@@ -1,0 +1,35 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://chorecode.org/schema/v0.3/age-groups.schema.json",
+  "title": "Age group / domestic level catalogue",
+  "type": "object",
+  "required": ["catalogueId", "jurisdiction", "levels"],
+  "properties": {
+    "catalogueId": { "type": "string" },
+    "jurisdiction": { "type": "string" },
+    "description": { "type": "string" },
+    "levels": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "label", "discipline"],
+        "properties": {
+          "id": { "type": "string" },
+          "label": { "type": "string" },
+          "discipline": { "enum": ["singles", "pairs", "ice_dance"] },
+          "typicalAge": { "type": "string" },
+          "pcs": {
+            "type": "object",
+            "properties": {
+              "composition": { "type": "number" },
+              "presentation": { "type": "number" },
+              "skatingSkills": { "type": "number" }
+            }
+          },
+          "glideSpeedMps": { "type": "number" },
+          "isuEquivalent": { "type": ["string", "null"] }
+        }
+      }
+    }
+  }
+}

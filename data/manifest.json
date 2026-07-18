@@ -2,18 +2,37 @@
   "manifestVersion": "1.0",
   "description": "Registry mapping logical ids (ruleset, SOV edition) to data files. Engine code resolves through this — never hardcode filenames.",
   "profiles": {
-    "isu.singles.2025-26.junior.ladies.sp": "profiles/profile.junior-ladies-sp.json"
+    "isu.singles.2025-26.junior.ladies.sp": "profiles/profile.junior-ladies-sp.json",
+    "isu.singles.2026-27.junior.ladies.sp": "profiles/profile.2026-27.junior-ladies-sp.json",
+    "isu.singles.2026-27.junior.men.sp": "profiles/profile.2026-27.junior-men-sp.json",
+    "isu.singles.2026-27.senior.ladies.sp": "profiles/profile.2026-27.senior-ladies-sp.json",
+    "isu.singles.2026-27.senior.men.sp": "profiles/profile.2026-27.senior-men-sp.json",
+    "isu.singles.2026-27.junior.ladies.fs": "profiles/profile.2026-27.junior-ladies-fs.json",
+    "isu.singles.2026-27.junior.men.fs": "profiles/profile.2026-27.junior-men-fs.json",
+    "isu.singles.2026-27.senior.ladies.fs": "profiles/profile.2026-27.senior-ladies-fs.json",
+    "isu.singles.2026-27.senior.men.fs": "profiles/profile.2026-27.senior-men-fs.json",
+    "isu.pairs.2026-27.junior.pairs.sp": "profiles/profile.2026-27.junior-pairs-sp.json",
+    "isu.pairs.2026-27.senior.pairs.sp": "profiles/profile.2026-27.senior-pairs-sp.json",
+    "isu.pairs.2026-27.junior.pairs.fs": "profiles/profile.2026-27.junior-pairs-fs.json",
+    "isu.pairs.2026-27.senior.pairs.fs": "profiles/profile.2026-27.senior-pairs-fs.json"
   },
   "catalogues": {
     "isu.comm2701.sov.2025-26": "catalogues/catalogue.elements.2025-26.json",
+    "isu.comm2786.sov.2026-27": "catalogues/catalogue.elements.2026-27.json",
     "isu.turns.2025-26": "catalogues/catalogue.turns-steps.2025-26.json",
+    "isu.turns.2026-27": "catalogues/catalogue.turns-steps.2026-27.json",
     "isu.pairs.2025-26": "catalogues/catalogue.pairs.2025-26.json",
+    "isu.pairs.2026-27": "catalogues/catalogue.pairs.2026-27.json",
     "chorecode.physics.tier1": "catalogues/metadata.physics.tier1.json",
-    "chorecode.expressions.core.v1": "catalogues/catalogue.expressions.core.v1.json"
+    "chorecode.expressions.core.v1": "catalogues/catalogue.expressions.core.v1.json",
+    "chorecode.age-groups.isu": "catalogues/age-groups.isu.json",
+    "chorecode.age-groups.deu": "catalogues/age-groups.deu.json",
+    "chorecode.age-groups.usfs": "catalogues/age-groups.usfs.json"
   },
   "defaults": {
-    "sovTableId": "isu.comm2701.sov.2025-26",
-    "turnsCatalogueId": "isu.turns.2025-26",
-    "expressionsCatalogueId": "chorecode.expressions.core.v1"
+    "sovTableId": "isu.comm2786.sov.2026-27",
+    "turnsCatalogueId": "isu.turns.2026-27",
+    "expressionsCatalogueId": "chorecode.expressions.core.v1",
+    "defaultJurisdiction": "isu"
   }
 }

@@ -3,6 +3,7 @@
     athleteProfile,
     ensureAthleteProfile,
     importAthleteProfile,
+    program,
     setAthleteProfile,
     setStudioConfig,
     studioConfig,
@@ -24,6 +25,7 @@
     glideSpeedLabel,
     resolveGlideSpeedMps,
   } from '../studio/glideSpeed'
+  import { federationToJurisdiction } from '../studio/ageGroupResolver'
   import { resolveDefaultSuccessRate } from '../studio/rosterSuccess'
   import {
     consentAttestation,
@@ -35,6 +37,7 @@
   import { personalizationAllowed } from '../governance/featureGate'
   import RosterEditor from './athlete/RosterEditor.svelte'
   import ProgramSettingsPanel from './athlete/ProgramSettingsPanel.svelte'
+  import AthleteLevelPanel from './athlete/AthleteLevelPanel.svelte'
 
   interface Props {
     selected?: string | null
@@ -45,6 +48,7 @@
   type Tab = 'athlete' | 'program' | 'config'
   let tab = $state<Tab>('athlete')
   let profile = $state<AthleteProfile | null>(null)
+  let doc = $state<import('../types').ProgramDocument | null>(null)
   let studioPrefs = $state<StudioConfig>({
     blockPathTimeOverlap: false,
     showIceCoverageHeatmap: false,
@@ -58,6 +62,9 @@
 
   athleteProfile.subscribe((v) => {
     profile = v
+  })
+  program.subscribe((v) => {
+    doc = v
   })
   studioConfig.subscribe((v) => {
     studioPrefs = v
@@ -86,7 +93,9 @@
 
   function onSelect(field: keyof AthleteProfile, e: Event) {
     if (
-      ['ageGroup', 'discipline', 'federation'].includes(field) &&
+      ['ageGroup', 'discipline', 'federation', 'jurisdiction', 'domesticLevel', 'isuCategory'].includes(
+        field,
+      ) &&
       !identityEditable
     ) {
       return
@@ -141,6 +150,17 @@
     setAthleteProfile(revokeConsent(profile))
     statusMsg = 'Personalization consent revoked'
   }
+  function onFederation(e: Event) {
+    if (!identityEditable) return
+    const federation = (e.target as HTMLSelectElement).value
+    const mapped = federationToJurisdiction(federation || undefined)
+    patch({
+      federation: federation || undefined,
+      domesticLevel: undefined,
+      ...(mapped ? { jurisdiction: mapped } : { jurisdiction: undefined }),
+    })
+  }
+
   function onDefaultSuccessRate(e: Event) {
     if (!profile || !rosterPersonalized) return
     const raw = (e.target as HTMLInputElement).value
@@ -220,7 +240,7 @@
           />
         </label>
         <label>
-          <span>Age group</span>
+          <span>Age group (legacy)</span>
           <select class="ui-select" disabled={!identityEditable} value={profile.ageGroup ?? ''} onchange={(e) => onSelect('ageGroup', e)}>
             <option value="">—</option>
             {#each AGE_GROUP_OPTIONS as g}
@@ -228,6 +248,12 @@
             {/each}
           </select>
         </label>
+        <AthleteLevelPanel
+          {profile}
+          programSegment={doc?.segment}
+          disabled={!identityEditable}
+          onpatch={(partial) => patch(partial)}
+        />
         <label>
           <span>Discipline</span>
           <select class="ui-select" disabled={!identityEditable} value={profile.discipline} onchange={(e) => onSelect('discipline', e)}>
@@ -242,7 +268,12 @@
         </label>
         <label>
           <span>Federation</span>
-          <select class="ui-select" disabled={!identityEditable} value={profile.federation ?? ''} onchange={(e) => onSelect('federation', e)}>
+          <select
+            class="ui-select"
+            disabled={!identityEditable}
+            value={profile.federation ?? ''}
+            onchange={onFederation}
+          >
             <option value="">—</option>
             {#each FEDERATION_OPTIONS as f}
               <option value={f}>{f}</option>

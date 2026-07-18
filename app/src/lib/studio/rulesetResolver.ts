@@ -11,8 +11,8 @@ import {
 import type { ProgramCompetition, ProgramDocument, ProgramSegment, RulesetMode } from '../types'
 import type { AgeGroup } from '../types-athlete'
 
-export const DEFAULT_COMPETITION_SEASON = '2025-26'
-export const DEFAULT_SOV_TABLE_ID = 'isu.comm2701.sov.2025-26'
+export const DEFAULT_COMPETITION_SEASON = '2026-27'
+export const DEFAULT_SOV_TABLE_ID = 'isu.comm2786.sov.2026-27'
 
 export const PROGRAM_SEGMENT_OPTIONS = ['short', 'free', 'show'] as const
 export const PROGRAM_CATEGORY_OPTIONS = [
