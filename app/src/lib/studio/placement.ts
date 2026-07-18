@@ -130,6 +130,31 @@ export function placePayloadOnEvent(event: ProgramEvent, pos: Point): ProgramEve
   }
 }
 
+/** Move entry/exit only — path curves are updated separately on rink drag. */
+export function translateEventAnchors(
+  event: ProgramEvent,
+  newAnchor: Point,
+): Pick<ProgramEvent, 'entry' | 'exit'> {
+  const anchor = eventMarkerPos(event)
+  const target = clampToRink(newAnchor)
+  if (!anchor) {
+    const pos = target
+    return {
+      entry: event.entry ? { ...event.entry, pos } : { pos },
+      exit: event.exit ? { ...event.exit, pos } : { pos },
+    }
+  }
+
+  const dx = target.x - anchor.x
+  const dy = target.y - anchor.y
+  const shift = (p: Point): Point => clampToRink({ x: p.x + dx, y: p.y + dy })
+
+  const patch: Pick<ProgramEvent, 'entry' | 'exit'> = {}
+  if (event.entry?.pos) patch.entry = { ...event.entry, pos: shift(event.entry.pos) }
+  if (event.exit?.pos) patch.exit = { ...event.exit, pos: shift(event.exit.pos) }
+  return patch
+}
+
 /** Move entry, exit, and any path geometry by delta; preserves entry↔exit offset. */
 export function translateEventGeometry(
   event: ProgramEvent,

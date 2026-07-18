@@ -5,7 +5,7 @@ import type { CubicSegment, Point, ProgramEvent } from '../types'
 /** Typical singles glide between elements — approximate, not element-specific. */
 export const DEFAULT_GLIDE_SPEED_MPS = 5.5
 
-function cubicPoint(seg: CubicSegment, t: number): Point {
+export function cubicPoint(seg: CubicSegment, t: number): Point {
   const u = 1 - t
   const tt = t * t
   const uu = u * u

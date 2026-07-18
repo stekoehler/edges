@@ -1,0 +1,182 @@
+/** Timeline placement vs path-glide windows and element overlap. */
+
+import { eventEndSec } from './chapters'
+import { eventsByTime } from './pathDraw'
+import { pathConnectorClips } from './pathTimeline'
+import type { ProgramEvent } from '../types'
+
+export const MIN_ELEMENT_GAP_SEC = 0.2
+const OVERLAP_EPS = 0.02
+
+export type TimelineIssueCategory = 'overlap' | 'path' | 'gap'
+
+export interface TimelinePlacementIssue {
+  severity: 'warning' | 'block'
+  category: TimelineIssueCategory
+  message: string
+}
+
+function eventWindow(event: ProgramEvent): { start: number; end: number } {
+  const start = event.time.startSec
+  const dur = event.time.durationSec ?? (event.kind === 'element' ? 1.6 : 2)
+  return { start, end: start + dur }
+}
+
+function intervalsOverlap(
+  a: { start: number; end: number },
+  b: { start: number; end: number },
+): boolean {
+  return a.start < b.end - OVERLAP_EPS && a.end > b.start + OVERLAP_EPS
+}
+
+function eventLabel(event: ProgramEvent | undefined): string {
+  if (!event) return 'element'
+  return event.element?.code ?? event.label ?? event.id
+}
+
+function projectEvent(
+  events: ProgramEvent[],
+  eventId: string,
+  startSec: number,
+  durationSec: number,
+): ProgramEvent[] {
+  return events.map((e) =>
+    e.id === eventId ? { ...e, time: { ...e.time, startSec, durationSec } } : e,
+  )
+}
+
+/** Check a proposed start time for overlap, path-time cuts, and tight glide gaps. */
+export function analyzeEventTimelinePlacement(
+  events: ProgramEvent[],
+  eventId: string,
+  proposedStartSec: number,
+  durationSec: number,
+  speedMps: number,
+): TimelinePlacementIssue[] {
+  const issues: TimelinePlacementIssue[] = []
+  const window = { start: proposedStartSec, end: proposedStartSec + durationSec }
+  const projected = projectEvent(events, eventId, proposedStartSec, durationSec)
+  const clips = pathConnectorClips(projected, speedMps)
+  const ordered = eventsByTime(projected)
+  const idx = ordered.findIndex((e) => e.id === eventId)
+  const self = projected.find((e) => e.id === eventId)
+  if (!self) return issues
+
+  for (const other of projected) {
+    if (other.id === eventId) continue
+    const ow = eventWindow(other)
+    if (intervalsOverlap(window, ow)) {
+      issues.push({
+        severity: 'block',
+        category: 'overlap',
+        message: `Overlaps ${eventLabel(other)} (${ow.start.toFixed(1)}–${ow.end.toFixed(1)}s)`,
+      })
+    }
+  }
+
+  for (const clip of clips) {
+    const pathWindow = { start: clip.start, end: clip.start + clip.dur }
+    if (!intervalsOverlap(window, pathWindow)) continue
+
+    const from = projected.find((e) => e.id === clip.ownerEventId)
+    const to = projected.find((e) => e.id === clip.targetEventId)
+    const leg = `${eventLabel(from)} → ${eventLabel(to)}`
+
+    if (clip.targetEventId === eventId) {
+      issues.push({
+        severity: 'block',
+        category: 'path',
+        message: `Starts during glide ${leg} (${pathWindow.start.toFixed(1)}–${pathWindow.end.toFixed(1)}s)`,
+      })
+      continue
+    }
+
+    if (clip.ownerEventId === eventId) {
+      issues.push({
+        severity: 'warning',
+        category: 'path',
+        message: `Tight against glide after ${eventLabel(from)} (${pathWindow.start.toFixed(1)}–${pathWindow.end.toFixed(1)}s)`,
+      })
+      continue
+    }
+
+    issues.push({
+      severity: 'block',
+      category: 'path',
+      message: `Cuts into glide ${leg} (${pathWindow.start.toFixed(1)}–${pathWindow.end.toFixed(1)}s)`,
+    })
+  }
+
+  if (idx > 0) {
+    const prev = ordered[idx - 1]
+    const gap = window.start - eventEndSec(prev)
+    if (gap < MIN_ELEMENT_GAP_SEC) {
+      issues.push({
+        severity: 'warning',
+        category: 'gap',
+        message: `Only ${Math.max(0, gap).toFixed(1)}s after ${eventLabel(prev)}`,
+      })
+    }
+    const leg = clips.find((c) => c.ownerEventId === prev.id && c.targetEventId === eventId)
+    if (leg?.metrics && gap + OVERLAP_EPS < leg.metrics.durationSec) {
+      issues.push({
+        severity: 'warning',
+        category: 'gap',
+        message: `Glide needs ~${leg.metrics.durationSec.toFixed(1)}s; gap is ${Math.max(0, gap).toFixed(1)}s`,
+      })
+    }
+  }
+
+  if (idx >= 0 && idx < ordered.length - 1) {
+    const next = ordered[idx + 1]
+    const gap = next.time.startSec - window.end
+    if (gap < MIN_ELEMENT_GAP_SEC) {
+      issues.push({
+        severity: 'warning',
+        category: 'gap',
+        message: `Only ${Math.max(0, gap).toFixed(1)}s before ${eventLabel(next)}`,
+      })
+    }
+    const leg = clips.find((c) => c.ownerEventId === eventId && c.targetEventId === next.id)
+    if (leg?.metrics && gap + OVERLAP_EPS < leg.metrics.durationSec) {
+      issues.push({
+        severity: 'warning',
+        category: 'gap',
+        message: `Glide to ${eventLabel(next)} needs ~${leg.metrics.durationSec.toFixed(1)}s; gap is ${Math.max(0, gap).toFixed(1)}s`,
+      })
+    }
+  }
+
+  return issues
+}
+
+export function partitionPlacementIssues(
+  issues: TimelinePlacementIssue[],
+  blockPathTimeOverlap: boolean,
+): { warnings: string[]; blocked: string[] } {
+  const warnings: string[] = []
+  const blocked: string[] = []
+  for (const issue of issues) {
+    if (issue.severity === 'warning') {
+      warnings.push(issue.message)
+      continue
+    }
+    if (issue.category === 'overlap') {
+      blocked.push(issue.message)
+      continue
+    }
+    if (issue.category === 'path') {
+      if (blockPathTimeOverlap) blocked.push(issue.message)
+      else warnings.push(issue.message)
+      continue
+    }
+    warnings.push(issue.message)
+  }
+  return { warnings, blocked }
+}
+
+export function formatTimelineIssues(messages: string[]): string {
+  if (!messages.length) return ''
+  if (messages.length === 1) return messages[0]
+  return `${messages[0]} (+${messages.length - 1} more)`
+}

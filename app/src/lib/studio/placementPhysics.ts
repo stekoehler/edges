@@ -1,0 +1,189 @@
+/**
+ * Tier-1 physics → real-time placement hints. Data: metadata.physics.tier1.json
+ * See docs/PHYSICS_METADATA.md
+ */
+
+import type { JumpType } from '../elementCode'
+import { parseSingleJump } from '../rosterIntel'
+import type { PlacementPayload } from './placement'
+import type { ProgramEvent } from '../types'
+import physicsJson from '@data/catalogues/metadata.physics.tier1.json'
+
+export type FootCode = 'L' | 'R'
+export type EdgeCode = 'FI' | 'FO' | 'BI' | 'BO'
+
+export interface FootEdge {
+  foot: FootCode
+  edge: EdgeCode
+}
+
+export interface PhysicsJump {
+  abbr: string
+  takeoffFoot: FootCode
+  takeoffEdge: EdgeCode
+  toeAssist?: boolean
+  approach?: string
+}
+
+export interface PhysicsTier1 {
+  jumps: Record<string, PhysicsJump>
+  universalLanding: FootEdge
+  combinationRule: { rule: string; consequence: string; example: string }
+}
+
+export type PhysicsHintSeverity = 'info' | 'warn' | 'block'
+
+export interface PlacementPhysicsHint {
+  severity: PhysicsHintSeverity
+  message: string
+}
+
+const physics = physicsJson as PhysicsTier1
+
+const JUMP_TYPE_TO_NAME: Record<JumpType, string> = {
+  A: 'Axel',
+  T: 'Toe Loop',
+  S: 'Salchow',
+  Lo: 'Loop',
+  F: 'Flip',
+  Lz: 'Lutz',
+  Eu: 'Euler',
+}
+
+const VALID_EDGES = new Set<EdgeCode>(['FI', 'FO', 'BI', 'BO'])
+
+export function formatFootEdge(fe: FootEdge): string {
+  return `${fe.foot}${fe.edge}`
+}
+
+function normalizeFootEdge(foot?: string, edge?: string): FootEdge | null {
+  if (!foot || !edge) return null
+  const f = foot.toUpperCase()
+  const e = edge.toUpperCase()
+  if (f !== 'L' && f !== 'R') return null
+  if (!VALID_EDGES.has(e as EdgeCode)) return null
+  return { foot: f as FootCode, edge: e as EdgeCode }
+}
+
+export function footEdgesMatch(a: FootEdge, b: FootEdge): boolean {
+  return a.foot === b.foot && a.edge === b.edge
+}
+
+export function takeoffForJumpType(type: JumpType): FootEdge | null {
+  if (type === 'Eu') {
+    return { foot: 'L', edge: 'BI' }
+  }
+  const name = JUMP_TYPE_TO_NAME[type]
+  const jump = name ? physics.jumps[name] : undefined
+  if (!jump) return null
+  return { foot: jump.takeoffFoot, edge: jump.takeoffEdge }
+}
+
+/** Exit foot/edge after an element — explicit state or jump landing default. */
+export function inferExitFootEdge(event: ProgramEvent): FootEdge | null {
+  const explicit = normalizeFootEdge(event.exit?.foot, event.exit?.edge)
+  if (explicit) return explicit
+
+  const code = event.element?.code
+  if (!code) return null
+  const head = parseSingleJump(code.split('+')[0]?.trim() ?? '')
+  if (!head && !event.element?.type?.includes('jump')) return null
+  if (head || event.element?.type?.includes('jump')) {
+    return { ...physics.universalLanding }
+  }
+  return null
+}
+
+function jumpApproachNote(type: JumpType): string | undefined {
+  const name = JUMP_TYPE_TO_NAME[type]
+  return name ? physics.jumps[name]?.approach : undefined
+}
+
+function comboSegmentLabel(type: JumpType, rotations: number): string {
+  return `${rotations}${type}`
+}
+
+/** Analyze a jump placement against the prior timeline element and internal combo legs. */
+export function analyzePlacementPhysics(
+  priorEvent: ProgramEvent | null,
+  payload: Pick<PlacementPayload, 'code' | 'mode'>,
+): PlacementPhysicsHint | null {
+  if (payload.mode !== 'jump') return null
+
+  const legs = payload.code
+    .split('+')
+    .map((s) => parseSingleJump(s.trim()))
+    .filter((p): p is { rotations: number; type: JumpType } => p != null)
+  if (!legs.length) return null
+
+  const landing = { ...physics.universalLanding }
+
+  for (let i = 1; i < legs.length; i++) {
+    const takeoff = takeoffForJumpType(legs[i].type)
+    if (!takeoff) continue
+    if (!footEdgesMatch(landing, takeoff)) {
+      const prev = comboSegmentLabel(legs[i - 1].type, legs[i - 1].rotations)
+      const next = comboSegmentLabel(legs[i].type, legs[i].rotations)
+      return {
+        severity: 'block',
+        message: `${next} can't follow ${prev} directly — needs a connector (e.g. 1Eu)`,
+      }
+    }
+  }
+
+  const first = legs[0]
+  const firstTakeoff = takeoffForJumpType(first.type)
+  if (!firstTakeoff) return null
+
+  if (!priorEvent) {
+    if (first.type === 'Lz') {
+      return {
+        severity: 'info',
+        message: 'Lutz needs a long LBO backward approach — plan corner-to-corner glide',
+      }
+    }
+    if (first.type === 'A') {
+      return {
+        severity: 'info',
+        message: 'Axel is the only forward takeoff (LFO) — plan crossovers and a step forward',
+      }
+    }
+    return null
+  }
+
+  const priorExit = inferExitFootEdge(priorEvent)
+  if (!priorExit) return null
+
+  if (!footEdgesMatch(priorExit, firstTakeoff)) {
+    const need = formatFootEdge(firstTakeoff)
+    const from = formatFootEdge(priorExit)
+    const approach = jumpApproachNote(first.type)
+    const tail = approach ? ` Typical: ${approach}.` : ' Insert steps or crossovers to set up.'
+    return {
+      severity: 'warn',
+      message: `${comboSegmentLabel(first.type, first.rotations)} needs ${need} — prior exits ${from}.${tail}`,
+    }
+  }
+
+  if (first.type === 'Lz') {
+    return {
+      severity: 'info',
+      message: 'Prior exits RBO — room for crossovers into a long LBO Lutz approach',
+    }
+  }
+
+  if (first.type === 'T' || first.type === 'Lo') {
+    return {
+      severity: 'info',
+      message: 'Takeoff matches prior RBO landing — valid combination entry',
+    }
+  }
+
+  return null
+}
+
+export function physicsHintClass(severity: PhysicsHintSeverity): string {
+  if (severity === 'block') return 'physics-block'
+  if (severity === 'warn') return 'physics-warn'
+  return 'physics-info'
+}

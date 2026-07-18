@@ -9,15 +9,24 @@
     cancelPathDrawSession,
     glideSpeedMps,
     pathDrawSession,
+    program,
     savePathDrawSession,
     undoPathDrawPoint,
   } from '../../store'
+  import {
+    pathDrawAnchorLabel,
+    pathDrawStartLabel,
+  } from '../../studio/pathDrawAnchor'
 
   let session = $state<import('../../store').PathDrawSession | null>(null)
   let speedMps = $state(5.5)
+  let events = $state<import('../../types').ProgramEvent[]>([])
 
   pathDrawSession.subscribe((v) => {
     session = v
+  })
+  program.subscribe((doc) => {
+    events = doc?.events ?? []
   })
   glideSpeedMps.subscribe((v) => {
     speedMps = v
@@ -36,6 +45,13 @@
         session.savedPathCurve?.segments?.length ||
         session.savedPath?.length),
   )
+  const startLabel = $derived(
+    session ? pathDrawStartLabel(events, session.startEventId) : '—',
+  )
+  const anchorLabel = $derived(
+    session ? pathDrawAnchorLabel(events, session.lastSnapEventId) : '—',
+  )
+  const sameAnchor = $derived(session != null && session.lastSnapEventId === session.startEventId)
 </script>
 
 {#if session}
@@ -51,6 +67,15 @@
     <div class="head">
       <span class="title">Drawing path</span>
       <span class="event data">{session.eventLabel}</span>
+    </div>
+    <div class="anchor-chain" role="status">
+      <span class="anchor-pill start">Start · {startLabel}</span>
+      {#if !sameAnchor}
+        <span class="anchor-arrow">→</span>
+        <span class="anchor-pill active">Anchored · {anchorLabel}</span>
+      {:else}
+        <span class="anchor-pill active solo">Anchored here</span>
+      {/if}
     </div>
     <p class="hint">Click to add points · drag square handles to bend · snaps to anchors</p>
     {#if session.warnings.length}
@@ -112,6 +137,41 @@
     font-size: 13px;
     font-weight: 500;
     color: var(--ink);
+  }
+  .anchor-chain {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 6px;
+  }
+  .anchor-pill {
+    font-size: 9px;
+    font-weight: 600;
+    letter-spacing: 0.35px;
+    padding: 3px 8px;
+    border-radius: 999px;
+    border: 1px solid rgba(185, 215, 234, 0.65);
+    background: rgba(255, 255, 255, 0.55);
+    color: var(--edge);
+  }
+  .anchor-pill.start {
+    border-color: rgba(1, 64, 58, 0.45);
+    color: var(--accent-forest);
+    background: rgba(1, 64, 58, 0.08);
+  }
+  .anchor-pill.active {
+    border-color: rgba(4, 191, 173, 0.55);
+    color: var(--accent-teal);
+    background: rgba(4, 191, 173, 0.12);
+  }
+  .anchor-pill.solo {
+    margin-left: 0;
+  }
+  .anchor-arrow {
+    font-size: 10px;
+    color: var(--edge);
+    opacity: 0.7;
   }
   .hint {
     margin: 0 0 8px;

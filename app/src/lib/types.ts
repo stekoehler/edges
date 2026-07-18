@@ -75,12 +75,27 @@ export interface ProgramChapter {
   endSec: number
 }
 
+export interface IceCoverageAnalytics {
+  computedAt: string
+  touchFraction: number
+  weightedFraction: number
+  balanceScore: number
+  stretchIndex: number
+  pathCoverage: number
+  zoneTime: Record<string, number>
+  bladeWidthM: number
+  engine: string
+}
+
 export interface ProgramDocument {
   formatVersion: string
   meta?: {
     title?: string
     skater?: string
     choreographer?: string
+    analytics?: {
+      iceCoverage?: IceCoverageAnalytics
+    }
   }
   discipline: string
   segment?: string

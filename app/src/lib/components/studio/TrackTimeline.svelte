@@ -11,6 +11,7 @@
     glideSpeedMps,
     openChapterMenu,
     openElementMenu,
+    reportTimelinePlacementFeedback,
     toggleActiveChapter,
     updateChapter,
   } from '../../store'
@@ -19,6 +20,7 @@
   interface Props {
     doc: ProgramDocument
     playheadSec?: number
+    nextInsertSec?: number | null
     selected?: string | null
     onSelect?: (id: string) => void
     onSeek?: (sec: number) => void
@@ -28,6 +30,7 @@
   let {
     doc,
     playheadSec = 0,
+    nextInsertSec = null,
     selected = null,
     onSelect,
     onSeek,
@@ -348,6 +351,7 @@
       return
     }
     if (interaction?.kind === 'grab') {
+      reportTimelinePlacementFeedback(interaction.id)
       grabbingId = null
     }
     if (interaction?.kind === 'scrub') {
@@ -398,6 +402,13 @@
                   <span class="major-label data">{formatTimelineSec(t)}</span>
                 </div>
               {/each}
+              {#if nextInsertSec != null}
+                <div
+                  class="insert-tick"
+                  style="left:{pct(nextInsertSec)}%"
+                  title="Next placement at {formatTimelineSec(nextInsertSec)}"
+                ></div>
+              {/if}
             </div>
             {#if scrubSec != null}
               <div class="scrub-label data" style="left:{pct(scrubSec)}%">
@@ -686,6 +697,18 @@
   .playhead.scrub-active {
     width: 3px;
     box-shadow: 0 0 0 1px rgba(204, 88, 74, 0.35);
+  }
+  .insert-tick {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 2px;
+    margin-left: -1px;
+    background: var(--accent-teal);
+    opacity: 0.85;
+    pointer-events: none;
+    z-index: 2;
+    box-shadow: 0 0 0 1px rgba(4, 191, 173, 0.25);
   }
   .chapter-label {
     flex-direction: column;

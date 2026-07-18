@@ -11,7 +11,8 @@ import {
   facingAtAnchor,
   findPathOwnerEventId,
   lastSnapEventIdInDraft,
-  resyncPathEndpointSnaps,
+  moveEventOnRinkPreservingPaths,
+  resyncPathEndpointPositions,
   resyncPathSegments,
   snapToAnchorsWithOwners,
   updateSegmentControl,
@@ -24,9 +25,15 @@ import {
   nextEventId,
   placePayloadOnEvent,
   placementPayloadFromEvent,
-  translateEventGeometry,
   type PlacementPayload,
 } from './studio/placement'
+import {
+  formatPlacementHint,
+  placementAfterEventHint,
+  priorEventForInsert,
+  resolvePlacementStartSec,
+} from './studio/placementTiming'
+import { analyzePlacementPhysics, type PlacementPhysicsHint } from './studio/placementPhysics'
 import {
   cloneEventAt,
   duplicateOffsetPos,
@@ -43,6 +50,16 @@ import {
 } from './studio/programHistory'
 import { canvasZoom } from './studio/canvasView'
 import { resolveGlideSpeedMps } from './studio/glideSpeed'
+import {
+  buildIceCoverageSnapshot,
+  computeIceCoverage,
+} from './studio/iceCoverage'
+import {
+  analyzeEventTimelinePlacement,
+  formatTimelineIssues,
+  partitionPlacementIssues,
+} from './studio/pathTimeConflict'
+import { setStudioConfig, studioConfig, type StudioConfig } from './studio/studioConfig'
 import {
   clampChapter,
   defaultChapterEnd,
@@ -219,6 +236,8 @@ export const athleteProfile = writable<AthleteProfile | null>(null)
 export const glideSpeedMps = derived(athleteProfile, ($p) => resolveGlideSpeedMps($p))
 export const audioUrl = writable<string | null>(null)
 export const currentTime = writable(0)
+export const placementNotice = writable<string | null>(null)
+export const timelineNotice = writable<string | null>(null)
 export const selectedId = writable<string | null>(null)
 export const drawMode = writable(false)
 export const isPlaying = writable(false)
@@ -230,6 +249,62 @@ export const activeChapter = derived(
   [program, activeChapterId],
   ([$program, $id]) => findChapter($program?.chapters, $id),
 )
+
+/** Preview where the next rink placement will land (smart append / playhead override). */
+export const nextInsertSec = derived(
+  [program, currentTime, activeChapter],
+  ([$program, $playhead, $chapter]) => {
+    if (!$program) return 0
+    return resolvePlacementStartSec($program.events, $playhead, 1.6, {
+      chapter: $chapter,
+      musicDurationSec: $program.music.durationSec,
+    })
+  },
+)
+
+let placementNoticeTimer: ReturnType<typeof setTimeout> | undefined
+
+export function flashPlacementNotice(text: string, ms = 5000) {
+  placementNotice.set(text)
+  if (placementNoticeTimer) clearTimeout(placementNoticeTimer)
+  placementNoticeTimer = setTimeout(() => {
+    placementNotice.set(null)
+    placementNoticeTimer = undefined
+  }, ms)
+}
+
+let timelineNoticeTimer: ReturnType<typeof setTimeout> | undefined
+
+export function flashTimelineNotice(text: string, ms = 5000) {
+  timelineNotice.set(text)
+  if (timelineNoticeTimer) clearTimeout(timelineNoticeTimer)
+  timelineNoticeTimer = setTimeout(() => {
+    timelineNotice.set(null)
+    timelineNoticeTimer = undefined
+  }, ms)
+}
+
+export { setStudioConfig, studioConfig, type StudioConfig }
+
+export function syncProgramIceCoverage() {
+  const doc = get(program)
+  if (!doc) return
+  const result = doc.events.length
+    ? computeIceCoverage(doc.events, { speedMps: get(glideSpeedMps) })
+    : null
+  updateProgram(
+    (d) => ({
+      ...d,
+      meta: {
+        ...d.meta,
+        analytics: result
+          ? { ...d.meta?.analytics, iceCoverage: buildIceCoverageSnapshot(result) }
+          : { ...d.meta?.analytics, iceCoverage: undefined },
+      },
+    }),
+    { recordHistory: false },
+  )
+}
 
 /** Code built in the design bar — available for place / drag / context menu. */
 export const builderPreview = writable<PlacementPayload | null>(null)
@@ -243,6 +318,18 @@ export const placementGhost = writable<{
   existingEventId?: string
   pos: Point
 } | null>(null)
+
+/** Physics-based hint for the armed placement ghost or builder preview. */
+export const placementPhysicsHint = derived(
+  [program, placementGhost, builderPreview, nextInsertSec],
+  ([$program, $ghost, $preview, $insertSec]): PlacementPhysicsHint | null => {
+    if (!$program) return null
+    const payload = $ghost?.payload ?? $preview
+    if (!payload) return null
+    const prior = priorEventForInsert($program.events, $insertSec)
+    return analyzePlacementPhysics(prior, payload)
+  },
+)
 
 /** Right-click menu anchor on the rink (viewport coords + rink meters). */
 export const rinkMenu = writable<{
@@ -673,6 +760,9 @@ export function placeElementAt(
   }
 
   let newId: string | null = null
+  let placedStart = 0
+  let placedCode = payload.code
+  const playheadAtPlace = get(currentTime)
   updateProgram((d) => {
     const rinkPos = clampToRink(pos)
     const inferred = inferEventFromPlacement(payload.code, payload.mode, {
@@ -681,13 +771,20 @@ export function placeElementAt(
     const idPrefix = inferred.kind === 'theatrical' ? 't' : 'e'
     const id = nextEventId(d.events, idPrefix)
     newId = id
-    const t = startSec ?? get(currentTime)
     const durationSec =
       payload.mode === 'theatrical'
         ? (payload.theatrical?.durationSec ?? 3)
         : inferred.kind === 'element'
           ? 1.6
           : 2
+    const chapter = findChapter(d.chapters, get(activeChapterId))
+    const t = resolvePlacementStartSec(d.events, get(currentTime), durationSec, {
+      chapter,
+      musicDurationSec: d.music.durationSec,
+      explicitStartSec: startSec,
+    })
+    placedStart = t
+    placedCode = inferred.label ?? payload.code
     const bv =
       inferred.element?.code != null ? elementValue(inferred.element.code, d) : null
     const event: ProgramEvent = {
@@ -711,6 +808,11 @@ export function placeElementAt(
     return { ...d, events }
   })
   if (newId) {
+    currentTime.set(placedStart)
+    const after = placementAfterEventHint(doc.events, playheadAtPlace, startSec)
+    flashPlacementNotice(formatPlacementHint(placedStart, after, placedCode))
+    reportTimelinePlacementFeedback(newId)
+    syncProgramIceCoverage()
     selectedId.set(newId)
     pendingPlacement.set(null)
     rinkMenu.set(null)
@@ -718,14 +820,56 @@ export function placeElementAt(
   return newId
 }
 
-export function moveEventStart(id: string, startSec: number, options?: { recordHistory?: boolean }) {
+export function reportTimelinePlacementFeedback(eventId: string) {
+  const doc = get(program)
+  if (!doc) return
+  const event = doc.events.find((e) => e.id === eventId)
+  if (!event) return
+  const dur = event.time.durationSec ?? 1.6
+  const issues = analyzeEventTimelinePlacement(
+    doc.events,
+    eventId,
+    event.time.startSec,
+    dur,
+    get(glideSpeedMps),
+  )
+  const { warnings } = partitionPlacementIssues(issues, false)
+  if (warnings.length) {
+    flashTimelineNotice(formatTimelineIssues(warnings))
+  }
+}
+
+export function moveEventStart(
+  id: string,
+  startSec: number,
+  options?: { recordHistory?: boolean; silent?: boolean },
+): boolean {
+  const doc = get(program)
+  if (!doc) return false
+  const event = doc.events.find((e) => e.id === id)
+  if (!event) return false
+  const dur = event.time.durationSec ?? 1.6
+  const max = doc.music.durationSec
+  const latestStart = Math.max(0, max - dur)
+  const t = Math.round(Math.max(0, Math.min(latestStart, startSec)) * 10) / 10
+
+  if (Math.abs(t - event.time.startSec) < 0.05) return true
+
+  const issues = analyzeEventTimelinePlacement(doc.events, id, t, dur, get(glideSpeedMps))
+  const { warnings, blocked } = partitionPlacementIssues(
+    issues,
+    get(studioConfig).blockPathTimeOverlap,
+  )
+
+  if (blocked.length) {
+    if (!options?.silent) {
+      flashTimelineNotice(formatTimelineIssues(blocked))
+    }
+    return false
+  }
+
   updateProgram(
     (doc) => {
-      const max = doc.music.durationSec
-      const event = doc.events.find((e) => e.id === id)
-      const dur = event?.time.durationSec ?? 1.6
-      const latestStart = Math.max(0, max - dur)
-      const t = Math.round(Math.max(0, Math.min(latestStart, startSec)) * 10) / 10
       const events = doc.events
         .map((e) => (e.id === id ? { ...e, time: { ...e.time, startSec: t } } : e))
         .sort((a, b) => a.time.startSec - b.time.startSec)
@@ -733,26 +877,35 @@ export function moveEventStart(id: string, startSec: number, options?: { recordH
     },
     options,
   )
+
+  if (warnings.length && !options?.silent) {
+    flashTimelineNotice(formatTimelineIssues(warnings))
+  }
+  syncProgramIceCoverage()
+  return true
 }
 
-/** Reposition an event on the rink; translates geometry and re-snaps path endpoints. */
+/** Reposition an event on the rink; updates only path legs snapped to moved anchors. */
 export function moveEventOnRink(id: string, anchorPos: Point, options?: { recordHistory?: boolean }) {
   updateProgram(
-    (doc) => {
-      const events = doc.events.map((e) => {
-        if (e.id !== id) return e
-        return { ...e, ...translateEventGeometry(e, anchorPos) }
-      })
-      return { ...doc, events: resyncPathEndpointSnaps(events) }
-    },
+    (doc) => ({
+      ...doc,
+      events: moveEventOnRinkPreservingPaths(doc.events, id, anchorPos),
+    }),
     options,
   )
+}
+
+/** Refresh persisted ice-coverage snapshot after a rink drag gesture. */
+export function finishRinkElementDrag() {
+  syncProgramIceCoverage()
 }
 
 export function deleteEvent(id: string) {
   updateProgram((doc) => ({ ...doc, events: doc.events.filter((e) => e.id !== id) }))
   if (get(selectedId) === id) selectedId.set(null)
   rinkMenu.set(null)
+  syncProgramIceCoverage()
 }
 
 export function copyEvent(id: string) {
@@ -768,7 +921,14 @@ export function pasteEvent(anchorPos?: Point, startSec?: number): string | null 
   if (!clip || !doc) return null
 
   const pos = clampToRink(anchorPos ?? get(pasteRinkAnchor))
-  const t = startSec ?? get(currentTime)
+  const durationSec = clip.time.durationSec ?? 1.6
+  const chapter = findChapter(doc.chapters, get(activeChapterId))
+  const playheadAtPlace = get(currentTime)
+  const t = resolvePlacementStartSec(doc.events, playheadAtPlace, durationSec, {
+    chapter,
+    musicDurationSec: doc.music.durationSec,
+    explicitStartSec: startSec,
+  })
   const newId = nextEventId(doc.events)
   const event = cloneEventAt(clip, newId, pos, t)
 
@@ -776,8 +936,13 @@ export function pasteEvent(anchorPos?: Point, startSec?: number): string | null 
     const events = [...d.events, event].sort((a, b) => a.time.startSec - b.time.startSec)
     return { ...d, events }
   })
+  currentTime.set(t)
+  const after = placementAfterEventHint(doc.events, playheadAtPlace, startSec)
+  const code = clip.element?.code ?? clip.label ?? 'element'
+  flashPlacementNotice(formatPlacementHint(t, after, code))
   selectedId.set(newId)
   rinkMenu.set(null)
+  syncProgramIceCoverage()
   return newId
 }
 
@@ -800,6 +965,7 @@ export function duplicateEvent(id: string): string | null {
   })
   selectedId.set(newId)
   rinkMenu.set(null)
+  syncProgramIceCoverage()
   return newId
 }
 
@@ -839,7 +1005,10 @@ export function beginPathDrawSession(eventId: string) {
   const ownerId = findPathOwnerEventId(eventId, doc.events) ?? eventId
   const event = doc.events.find((e) => e.id === ownerId)
   if (!event) return
-  const draftSegments = resyncPathSegments(event, [...(event.pathCurve?.segments ?? [])], doc.events)
+  const existing = event.pathCurve?.segments ?? []
+  const draftSegments = existing.length
+    ? resyncPathEndpointPositions(event, [...existing], doc.events)
+    : []
   pathDrawSession.set({
     eventId: ownerId,
     startEventId: ownerId,
@@ -897,6 +1066,7 @@ export function savePathDrawSession() {
       }
     }),
   }))
+  syncProgramIceCoverage()
   pathDrawSession.set(null)
   drawMode.set(false)
 }

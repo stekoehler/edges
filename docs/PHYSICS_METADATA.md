@@ -49,5 +49,4 @@ optimizer-generated sequences, and extends the engine's skaterState continuity c
 - Validation demo inline (combination plausibility from physics alone).
 
 ## Status
-- Tier 1 of O20 built with high confidence. Tiers 2-4 (duration/statistical, coach-sensor, video)
-  remain per the collection strategy in LLM_ENTRYPOINT.md.
+- Tier 1 of O20 built with high confidence. **Wired into Studio** via `placementPhysics.ts` (jump combos + prior-exit hints). Tiers 2-4 (duration/statistical, coach-sensor, video) remain per the collection strategy in LLM_ENTRYPOINT.md.

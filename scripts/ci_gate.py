@@ -125,6 +125,9 @@ def main() -> int:
     ])
     code |= run_cmd("package round-trip", ["uv", "run", "python", "scripts/roundtrip_package.py"])
     code |= run_cmd("scratch export round-trip", ["uv", "run", "python", "scripts/scratch_export_test.py"])
+    code |= run_cmd("ice coverage parity", ["uv", "run", "python", "scripts/ice_coverage_parity_test.py"])
+    code |= run_cmd("placement physics", ["uv", "run", "python", "scripts/placement_physics_test.py"])
+    code |= run_cmd("path preserve", ["uv", "run", "python", "scripts/path_preserve_test.py"])
     code |= run_cmd("python ↔ typescript parity", ["uv", "run", "python", "scripts/parity_check.py"])
     code |= run_cmd(
         "app typecheck",

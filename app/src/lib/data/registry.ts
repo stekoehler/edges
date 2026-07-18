@@ -76,9 +76,19 @@ const turnsCatalogueModules = import.meta.glob('@data/catalogues/catalogue.turns
   import: 'default',
 }) as Record<string, TurnsCatalogue>
 
+const physicsModules = import.meta.glob('@data/catalogues/metadata.physics.*.json', {
+  eager: true,
+  import: 'default',
+}) as Record<string, import('../studio/placementPhysics').PhysicsTier1>
+
 function moduleByRelativePath(relative: string): unknown | null {
   const suffix = relative.replace(/^\/+/, '')
-  const pools = { ...profileModules, ...catalogueModules, ...turnsCatalogueModules }
+  const pools = {
+    ...profileModules,
+    ...catalogueModules,
+    ...turnsCatalogueModules,
+    ...physicsModules,
+  }
   for (const [path, mod] of Object.entries(pools)) {
     if (path.endsWith(suffix) || path.includes(`/${suffix}`)) return mod
   }
@@ -115,6 +125,14 @@ export function resolveTurnsCatalogue(catalogueId?: string): TurnsCatalogue | nu
   const rel = m.catalogues[id]
   if (!rel) return null
   return (moduleByRelativePath(rel) as TurnsCatalogue) ?? null
+}
+
+export function resolvePhysicsTier1(
+  catalogueId = 'chorecode.physics.tier1',
+): import('../studio/placementPhysics').PhysicsTier1 | null {
+  const rel = m.catalogues[catalogueId]
+  if (!rel) return null
+  return (moduleByRelativePath(rel) as import('../studio/placementPhysics').PhysicsTier1) ?? null
 }
 
 export function turnStepOptions(cat: TurnsCatalogue): import('../elementCode').TurnOption[] {

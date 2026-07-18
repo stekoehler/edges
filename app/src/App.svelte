@@ -52,17 +52,22 @@
     isPlaying,
     ensureAthleteProfile,
     moveEventStart,
+    nextInsertSec,
     pasteEvent,
     pathDrawSession,
     placementGhost,
+    placementNotice,
+    placementPhysicsHint,
     program,
     loaded,
     redo,
     selectedId,
     setPackage,
+    timelineNotice,
     undo,
   } from './lib/store'
   import type { ProgramDocument } from './lib/types'
+  import { physicsHintClass, type PlacementPhysicsHint } from './lib/studio/placementPhysics'
 
   let doc = $state<ProgramDocument | null>(null)
   let time = $state(0)
@@ -85,6 +90,10 @@
   let saveAt = $state<number | null>(null)
   let shareMessage = $state<string | null>(null)
   let shareError = $state<string | null>(null)
+  let placementMsg = $state<string | null>(null)
+  let timelineMsg = $state<string | null>(null)
+  let insertAt = $state(0)
+  let physicsHint = $state<PlacementPhysicsHint | null>(null)
 
   activeChapter.subscribe((v) => {
     chapterView = v
@@ -138,6 +147,18 @@
     }
     const ev = doc?.events.find((e) => e.id === v.existingEventId)
     placeLabel = ev?.element?.code ?? ev?.label ?? 'element'
+  })
+  placementNotice.subscribe((v) => {
+    placementMsg = v
+  })
+  timelineNotice.subscribe((v) => {
+    timelineMsg = v
+  })
+  nextInsertSec.subscribe((v) => {
+    insertAt = v
+  })
+  placementPhysicsHint.subscribe((v) => {
+    physicsHint = v
   })
 
   function onClearProgram() {
@@ -335,7 +356,7 @@
   }
 
   function moveEventTime(id: string, startSec: number) {
-    moveEventStart(id, startSec, { recordHistory: false })
+    moveEventStart(id, startSec, { recordHistory: false, silent: true })
   }
 </script>
 
@@ -346,9 +367,20 @@
     <div class="brand">EDGES</div>
     <div class="file data">
       {#if placing}
-        <span class="place-hint">Drag {placeLabel} on rink to position · Esc to cancel</span>
+        <span class="place-hint">
+          Drag {placeLabel} on rink to position · Esc to cancel
+          {#if physicsHint}
+            <span class="physics-inline {physicsHintClass(physicsHint.severity)}">
+              · {physicsHint.message}
+            </span>
+          {/if}
+        </span>
       {:else if pathDrawing}
         <span class="place-hint">Drawing path for {pathDrawLabel} · Esc to cancel</span>
+      {:else if placementMsg}
+        <span class="place-hint">{placementMsg}</span>
+      {:else if timelineMsg}
+        <span class="place-hint warn">{timelineMsg}</span>
       {:else if shareMessage}
         <span class="place-hint">{shareMessage}</span>
       {:else if shareError}
@@ -450,6 +482,7 @@
         <TrackTimeline
           doc={programDoc}
           playheadSec={time}
+          nextInsertSec={insertAt}
           selected={sel}
           onSelect={select}
           onSeek={seek}
@@ -553,6 +586,19 @@
   .place-hint {
     color: var(--accent);
     font-weight: 500;
+  }
+  .place-hint.warn {
+    color: #9a4500;
+  }
+  .physics-inline.physics-warn {
+    color: #9a4500;
+  }
+  .physics-inline.physics-block {
+    color: #9a2000;
+    font-weight: 500;
+  }
+  .physics-inline.physics-info {
+    color: var(--edge);
   }
   .save-hint {
     color: var(--edge);

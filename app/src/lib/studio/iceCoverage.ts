@@ -1,0 +1,360 @@
+/**
+ * Planned ice coverage from element anchors + drawn blade paths.
+ * Planning metric only — not a judge PCS score. See docs/ICE_COVERAGE.md.
+ */
+
+import { cubicBezierLengthM, cubicPoint, DEFAULT_GLIDE_SPEED_MPS } from './pathMetrics'
+import { eventsByTime, findEventAtAnchorPos, SNAP_THRESHOLD_M } from './pathDraw'
+import { pathConnectorClips } from './pathTimeline'
+import { RINK_LENGTH_M, RINK_WIDTH_M } from '../rink/sheet-geometry'
+import type { CubicSegment, ProgramEvent } from '../types'
+
+export const ICE_COVERAGE_ENGINE = 'iceCoverage/v1'
+export const DEFAULT_BLADE_WIDTH_M = 1.5
+export const DEFAULT_CELL_SIZE_M = 0.5
+
+export const ICE_ZONE_IDS = ['tl', 'tml', 'tmr', 'tr', 'bl', 'bml', 'bmr', 'br'] as const
+export type IceZoneId = (typeof ICE_ZONE_IDS)[number]
+
+export const ICE_ZONE_LABELS: Record<IceZoneId, string> = {
+  tl: 'Top left',
+  tml: 'Top mid-left',
+  tmr: 'Top mid-right',
+  tr: 'Top right',
+  bl: 'Bottom left',
+  bml: 'Bottom mid-left',
+  bmr: 'Bottom mid-right',
+  br: 'Bottom right',
+}
+
+export interface IceCoverageHeatmap {
+  cols: number
+  rows: number
+  cellSizeM: number
+  maxDwell: number
+  /** Per-cell dwell normalized 0–1 by max cell. */
+  normalized: Float32Array
+}
+
+export interface IceCoverageResult {
+  touchFraction: number
+  weightedFraction: number
+  balanceScore: number
+  stretchIndex: number
+  pathCoverage: number
+  zoneTime: Record<IceZoneId, number>
+  totalDwellSec: number
+  bladeWidthM: number
+  heatmap: IceCoverageHeatmap
+  notes: string[]
+}
+
+export interface StretchConstraints {
+  minStretchIndex?: number
+  minZoneFraction?: number
+}
+
+export interface StretchConstraintResult {
+  ok: boolean
+  failures: string[]
+}
+
+export interface IceCoverageSnapshot {
+  computedAt: string
+  touchFraction: number
+  weightedFraction: number
+  balanceScore: number
+  stretchIndex: number
+  pathCoverage: number
+  zoneTime: Record<IceZoneId, number>
+  bladeWidthM: number
+  engine: string
+}
+
+interface TrajectorySample {
+  x: number
+  y: number
+  dwellSec: number
+}
+
+function inRink(x: number, y: number): boolean {
+  return Math.abs(x) <= RINK_LENGTH_M / 2 && Math.abs(y) <= RINK_WIDTH_M / 2
+}
+
+export function iceZoneAt(x: number, y: number): IceZoneId {
+  const halfL = RINK_LENGTH_M / 2
+  const col = x < -halfL / 2 ? 0 : x < 0 ? 1 : x < halfL / 2 ? 2 : 3
+  const row = y >= 0 ? 0 : 1
+  return ICE_ZONE_IDS[row * 4 + col]
+}
+
+function elementDurationSec(event: ProgramEvent): number {
+  return event.time.durationSec ?? (event.kind === 'element' ? 1.6 : 2)
+}
+
+function anchorPos(event: ProgramEvent): { x: number; y: number } | null {
+  const p = event.exit?.pos ?? event.entry?.pos
+  return p ?? null
+}
+
+function extractLegSegments(
+  segments: CubicSegment[],
+  fromId: string,
+  toId: string,
+  events: ProgramEvent[],
+): CubicSegment[] {
+  const leg: CubicSegment[] = []
+  let active = false
+  for (const seg of segments) {
+    if (!active) {
+      const atStart = findEventAtAnchorPos(seg.p0, events, undefined, SNAP_THRESHOLD_M * 2)
+      if (atStart?.id === fromId) active = true
+      else if (fromId === toId && leg.length === 0) active = true
+    }
+    if (!active) continue
+    leg.push(seg)
+    const atEnd = findEventAtAnchorPos(seg.p3, events, undefined, SNAP_THRESHOLD_M * 2)
+    if (atEnd?.id === toId) break
+  }
+  return leg
+}
+
+function sampleSegmentChain(segments: CubicSegment[], totalSec: number): TrajectorySample[] {
+  if (!segments.length || totalSec <= 0) return []
+  const lengths = segments.map((s) => cubicBezierLengthM(s))
+  const totalLen = lengths.reduce((a, b) => a + b, 0)
+  if (totalLen <= 0) return []
+
+  const samples: TrajectorySample[] = []
+  const stepsPerSeg = 12
+  for (let i = 0; i < segments.length; i++) {
+    const seg = segments[i]
+    const segSec = totalSec * (lengths[i] / totalLen)
+    const stepDwell = segSec / (stepsPerSeg + 1)
+    for (let j = 0; j <= stepsPerSeg; j++) {
+      const p = cubicPoint(seg, j / stepsPerSeg)
+      if (inRink(p.x, p.y)) samples.push({ x: p.x, y: p.y, dwellSec: stepDwell })
+    }
+  }
+  return samples
+}
+
+function collectTrajectorySamples(
+  events: ProgramEvent[],
+  speedMps: number,
+): { samples: TrajectorySample[]; pathPairs: number; connectedPairs: number } {
+  const samples: TrajectorySample[] = []
+  const ordered = eventsByTime(events)
+  let pathPairs = 0
+  let connectedPairs = 0
+
+  for (const event of ordered) {
+    const pos = anchorPos(event)
+    if (pos && inRink(pos.x, pos.y)) {
+      samples.push({ x: pos.x, y: pos.y, dwellSec: elementDurationSec(event) })
+    }
+  }
+
+  const clips = pathConnectorClips(events, speedMps)
+  connectedPairs = clips.length
+
+  for (let i = 0; i < ordered.length - 1; i++) {
+    pathPairs++
+  }
+
+  for (const clip of clips) {
+    const owner = events.find((e) => e.id === clip.pathOwnerEventId)
+    const segs = owner?.pathCurve?.segments
+    if (!segs?.length) continue
+    const leg = extractLegSegments(segs, clip.ownerEventId, clip.targetEventId, events)
+    if (!leg.length) continue
+    samples.push(...sampleSegmentChain(leg, clip.dur))
+  }
+
+  for (const event of events) {
+    const segs = event.pathCurve?.segments
+    if (!segs?.length) continue
+    const alreadyInClip = clips.some((c) => c.pathOwnerEventId === event.id)
+    if (alreadyInClip) continue
+    const len = segs.reduce((s, seg) => s + cubicBezierLengthM(seg), 0)
+    const sec = len / Math.max(speedMps, 0.1)
+    samples.push(...sampleSegmentChain(segs, sec))
+  }
+
+  return { samples, pathPairs: Math.max(0, pathPairs), connectedPairs }
+}
+
+function stampDisc(
+  grid: Float64Array,
+  cols: number,
+  rows: number,
+  cellSize: number,
+  x: number,
+  y: number,
+  radiusM: number,
+  dwellSec: number,
+) {
+  const cx = (x + RINK_LENGTH_M / 2) / cellSize
+  const cy = (y + RINK_WIDTH_M / 2) / cellSize
+  const r = Math.ceil(radiusM / cellSize)
+  const cx0 = Math.floor(cx)
+  const cy0 = Math.floor(cy)
+  for (let dy = -r; dy <= r; dy++) {
+    for (let dx = -r; dx <= r; dx++) {
+      const gx = cx0 + dx
+      const gy = cy0 + dy
+      if (gx < 0 || gy < 0 || gx >= cols || gy >= rows) continue
+      const px = (gx + 0.5) * cellSize - RINK_LENGTH_M / 2
+      const py = (gy + 0.5) * cellSize - RINK_WIDTH_M / 2
+      if (Math.hypot(px - x, py - y) <= radiusM) {
+        grid[gy * cols + gx] += dwellSec
+      }
+    }
+  }
+}
+
+function balanceScore(zoneFrac: Record<IceZoneId, number>): number {
+  const ents = ICE_ZONE_IDS.map((z) => zoneFrac[z]).filter((p) => p > 0)
+  if (ents.length <= 1) return 0
+  let h = 0
+  for (const p of ents) h -= p * Math.log(p)
+  return h / Math.log(ICE_ZONE_IDS.length)
+}
+
+function buildHeatmap(grid: Float64Array, cols: number, rows: number, cellSizeM: number): IceCoverageHeatmap {
+  let maxDwell = 0
+  for (let i = 0; i < grid.length; i++) {
+    if (grid[i] > maxDwell) maxDwell = grid[i]
+  }
+  const normalized = new Float32Array(grid.length)
+  if (maxDwell > 0) {
+    for (let i = 0; i < grid.length; i++) {
+      normalized[i] = grid[i] / maxDwell
+    }
+  }
+  return { cols, rows, cellSizeM, maxDwell, normalized }
+}
+
+export function computeIceCoverage(
+  events: ProgramEvent[],
+  options?: {
+    speedMps?: number
+    bladeWidthM?: number
+    cellSizeM?: number
+  },
+): IceCoverageResult | null {
+  if (!events.length) return null
+
+  const speedMps = options?.speedMps ?? DEFAULT_GLIDE_SPEED_MPS
+  const bladeWidthM = options?.bladeWidthM ?? DEFAULT_BLADE_WIDTH_M
+  const cellSizeM = options?.cellSizeM ?? DEFAULT_CELL_SIZE_M
+  const radiusM = bladeWidthM / 2
+
+  const cols = Math.ceil(RINK_LENGTH_M / cellSizeM)
+  const rows = Math.ceil(RINK_WIDTH_M / cellSizeM)
+  const grid = new Float64Array(cols * rows)
+  const zoneDwell: Record<IceZoneId, number> = {
+    tl: 0,
+    tml: 0,
+    tmr: 0,
+    tr: 0,
+    bl: 0,
+    bml: 0,
+    bmr: 0,
+    br: 0,
+  }
+
+  const { samples, pathPairs, connectedPairs } = collectTrajectorySamples(events, speedMps)
+  if (!samples.length) return null
+
+  for (const s of samples) {
+    stampDisc(grid, cols, rows, cellSizeM, s.x, s.y, radiusM, s.dwellSec)
+    zoneDwell[iceZoneAt(s.x, s.y)] += s.dwellSec
+  }
+
+  let touched = 0
+  let totalDwell = 0
+  for (let i = 0; i < grid.length; i++) {
+    if (grid[i] > 0) touched++
+    totalDwell += grid[i]
+  }
+
+  const touchFraction = touched / grid.length
+  const rinkArea = RINK_LENGTH_M * RINK_WIDTH_M
+  const weightedSimple = Math.min(1, totalDwell / rinkArea / 60)
+
+  const zoneTime = {} as Record<IceZoneId, number>
+  for (const z of ICE_ZONE_IDS) {
+    zoneTime[z] = totalDwell > 0 ? zoneDwell[z] / totalDwell : 0
+  }
+
+  const balance = balanceScore(zoneTime)
+  const stretchIndex = Math.round(100 * (0.55 * weightedSimple + 0.45 * balance))
+
+  const notes: string[] = []
+  const pathCoverage = pathPairs > 0 ? connectedPairs / pathPairs : 0
+  if (pathCoverage < 0.5) {
+    notes.push('Draw more glide paths between elements for a fuller estimate.')
+  }
+  const sparse = ICE_ZONE_IDS.filter((z) => zoneTime[z] > 0 && zoneTime[z] < 0.05)
+  if (sparse.length) {
+    notes.push(`Sparse zones: ${sparse.map((z) => ICE_ZONE_LABELS[z]).join(', ')}`)
+  }
+  const leftEnd = zoneTime.tl + zoneTime.bl
+  const rightEnd = zoneTime.tr + zoneTime.br
+  if (leftEnd < 0.08 || rightEnd < 0.08) {
+    notes.push('Low long-axis usage — one or both ends under 8% combined dwell.')
+  }
+
+  return {
+    touchFraction,
+    weightedFraction: weightedSimple,
+    balanceScore: balance,
+    stretchIndex,
+    pathCoverage,
+    zoneTime,
+    totalDwellSec: totalDwell,
+    bladeWidthM,
+    heatmap: buildHeatmap(grid, cols, rows, cellSizeM),
+    notes,
+  }
+}
+
+export function meetsStretchConstraints(
+  result: IceCoverageResult,
+  constraints?: StretchConstraints,
+): StretchConstraintResult {
+  const failures: string[] = []
+  const minStretch = constraints?.minStretchIndex ?? 0
+  const minZone = constraints?.minZoneFraction ?? 0
+
+  if (minStretch > 0 && result.stretchIndex < minStretch) {
+    failures.push(`Stretch ${result.stretchIndex} below minimum ${minStretch}`)
+  }
+  if (minZone > 0) {
+    for (const z of ICE_ZONE_IDS) {
+      if (result.zoneTime[z] > 0 && result.zoneTime[z] < minZone) {
+        failures.push(`${ICE_ZONE_LABELS[z]} ${(result.zoneTime[z] * 100).toFixed(0)}% < ${(minZone * 100).toFixed(0)}% floor`)
+      }
+    }
+  }
+  return { ok: failures.length === 0, failures }
+}
+
+export function buildIceCoverageSnapshot(result: IceCoverageResult): IceCoverageSnapshot {
+  return {
+    computedAt: new Date().toISOString(),
+    touchFraction: result.touchFraction,
+    weightedFraction: result.weightedFraction,
+    balanceScore: result.balanceScore,
+    stretchIndex: result.stretchIndex,
+    pathCoverage: result.pathCoverage,
+    zoneTime: { ...result.zoneTime },
+    bladeWidthM: result.bladeWidthM,
+    engine: ICE_COVERAGE_ENGINE,
+  }
+}
+
+export function formatIceCoverageSummary(result: IceCoverageResult): string {
+  return `Stretch ${result.stretchIndex} · ${(result.touchFraction * 100).toFixed(0)}% sheet touched · balance ${(result.balanceScore * 100).toFixed(0)}%`
+}

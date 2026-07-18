@@ -48,6 +48,10 @@ export interface AthletePlanning {
   glideSpeedMps?: number
   /** Default success rate (0–1) applied when adding roster cells. */
   defaultSuccessRate?: number
+  /** Optimizer / planning floor — reject programs below this stretch index (0 = off). */
+  minStretchIndex?: number
+  /** Minimum dwell fraction per visited zone (0 = off). */
+  minZoneFraction?: number
 }
 
 export const FEDERATION_OPTIONS = ['ISU', 'DEU', 'AUT', 'SUI', 'USA', 'CAN', 'GBR', 'FRA'] as const

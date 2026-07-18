@@ -4,6 +4,9 @@
     ensureAthleteProfile,
     importAthleteProfile,
     setAthleteProfile,
+    setStudioConfig,
+    studioConfig,
+    type StudioConfig,
     updateElement,
   } from '../store'
   import {
@@ -31,11 +34,18 @@
   type Tab = 'athlete' | 'config'
   let tab = $state<Tab>('athlete')
   let profile = $state<AthleteProfile | null>(null)
+  let studioPrefs = $state<StudioConfig>({
+    blockPathTimeOverlap: false,
+    showIceCoverageHeatmap: false,
+  })
   let fileInput: HTMLInputElement | undefined = $state()
   let statusMsg = $state('')
 
   athleteProfile.subscribe((v) => {
     profile = v
+  })
+  studioConfig.subscribe((v) => {
+    studioPrefs = v
   })
 
   function patch(partial: Partial<AthleteProfile>) {
@@ -283,6 +293,84 @@
           Applied when you click a cell to mark it known. Right-click a known cell to override per
           skill.
         </p>
+        <div class="config-section">Studio timeline</div>
+        <label class="toggle-row">
+          <span class="switch">
+            <input
+              type="checkbox"
+              checked={studioPrefs.blockPathTimeOverlap}
+              onchange={(e) =>
+                setStudioConfig({ blockPathTimeOverlap: (e.target as HTMLInputElement).checked })}
+            />
+            <span class="switch-track"></span>
+          </span>
+          <span class="toggle-label">Block moves into path glide time</span>
+        </label>
+        <p class="config-note toggle-note">
+          When off, overlapping a glide path or another element shows a gentle warning. When on,
+          timeline drags that cut into path time are rejected.
+        </p>
+        <div class="config-section">Ice coverage</div>
+        <label class="toggle-row">
+          <span class="switch">
+            <input
+              type="checkbox"
+              checked={studioPrefs.showIceCoverageHeatmap}
+              onchange={(e) =>
+                setStudioConfig({ showIceCoverageHeatmap: (e.target as HTMLInputElement).checked })}
+            />
+            <span class="switch-track"></span>
+          </span>
+          <span class="toggle-label">Show coverage heatmap on rink</span>
+        </label>
+        <p class="config-note toggle-note">
+          Teal dwell overlay from drawn paths (1.5 m blade corridor).
+        </p>
+        <div class="stretch-floor-row">
+          <label class="mini-field">
+            <span>Min stretch (0 = off)</span>
+            <input
+              class="data"
+              type="number"
+              min="0"
+              max="100"
+              step="1"
+              value={profile.planning?.minStretchIndex ?? 0}
+              oninput={(e) =>
+                setAthleteProfile({
+                  ...profile!,
+                  planning: {
+                    ...profile!.planning,
+                    minStretchIndex: Number((e.target as HTMLInputElement).value) || 0,
+                  },
+                })}
+            />
+          </label>
+          <label class="mini-field">
+            <span>Min zone % (0 = off)</span>
+            <input
+              class="data"
+              type="number"
+              min="0"
+              max="50"
+              step="1"
+              value={Math.round((profile.planning?.minZoneFraction ?? 0) * 100)}
+              oninput={(e) => {
+                const pct = Number((e.target as HTMLInputElement).value)
+                setAthleteProfile({
+                  ...profile!,
+                  planning: {
+                    ...profile!.planning,
+                    minZoneFraction: Number.isFinite(pct) ? Math.max(0, pct) / 100 : 0,
+                  },
+                })
+              }}
+            />
+          </label>
+        </div>
+        <p class="config-note">
+          Flags programs below stretch floors in the PCS tab. Optimizer placement search is v3b.
+        </p>
         <label>
           <span>Data source</span>
           <input
@@ -368,7 +456,7 @@
   .profile label.wide {
     grid-column: 1 / -1;
   }
-  .config label {
+  .config label:not(.toggle-row):not(.mini-field) {
     display: flex;
     flex-direction: column;
     gap: 3px;
@@ -403,6 +491,91 @@
     color: var(--edge);
     line-height: 1.4;
     margin: 4px 0 0;
+  }
+  .config-section {
+    margin-top: 10px;
+    font-size: 9px;
+    font-weight: 600;
+    letter-spacing: 0.8px;
+    text-transform: uppercase;
+    color: var(--edge);
+  }
+  .toggle-row {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    gap: 10px;
+    font-size: 10px;
+    color: var(--ink);
+    cursor: pointer;
+    margin-top: 4px;
+  }
+  .toggle-label {
+    line-height: 1.3;
+  }
+  .toggle-note {
+    margin-top: -4px;
+  }
+  .switch {
+    position: relative;
+    display: inline-block;
+    width: 34px;
+    height: 18px;
+    flex-shrink: 0;
+  }
+  .switch input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+    z-index: 1;
+  }
+  .switch-track {
+    position: absolute;
+    inset: 0;
+    border-radius: 999px;
+    background: rgba(185, 215, 234, 0.45);
+    border: 1px solid rgba(185, 215, 234, 0.65);
+    transition: background 0.15s ease, border-color 0.15s ease;
+    pointer-events: none;
+  }
+  .switch-track::after {
+    content: '';
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: #fff;
+    box-shadow: 0 1px 2px rgba(46, 74, 99, 0.18);
+    transition: transform 0.15s ease;
+  }
+  .switch input:checked + .switch-track {
+    background: rgba(4, 191, 173, 0.45);
+    border-color: var(--accent-teal);
+  }
+  .switch input:checked + .switch-track::after {
+    transform: translateX(16px);
+  }
+  .stretch-floor-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .mini-field {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    font-size: 9px;
+    color: var(--edge);
+    min-width: 0;
+  }
+  .mini-field input {
+    width: 100%;
   }
   .glide-note {
     grid-column: 1 / -1;

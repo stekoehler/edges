@@ -14,6 +14,7 @@
     beginSpatialEdit,
     commitPlacementGhost,
     draftPathDrawPoint,
+    finishRinkElementDrag,
     moveEventOnRink,
     movePlacementGhost,
     openElementMenu,
@@ -29,6 +30,7 @@
     segmentsToSvgD,
     snapToAnchorsWithOwners,
   } from '../../studio/pathDraw'
+  import { pathDrawAnchorPos } from '../../studio/pathDrawAnchor'
   import { filterEventsByChapter } from '../../studio/chapters'
   import type { ProgramChapter, ProgramDocument } from '../../types'
   import type { CanvasNav } from '../../studio/canvasNav'
@@ -201,6 +203,7 @@
 
   function handlePointerUp(e: PointerEvent) {
     if (elementDrag) {
+      finishRinkElementDrag()
       elementDrag = null
       const svg = e.currentTarget as SVGSVGElement
       try {
@@ -449,8 +452,58 @@
     <circle cx={sx} cy={sy} r="7" class="snap-ring" />
   {/if}
 
+  {#if drawSession}
+    {@const session = drawSession}
+    {@const startEv = doc.events.find((e) => e.id === session.startEventId)}
+    {@const anchorEv = doc.events.find((e) => e.id === session.lastSnapEventId)}
+    {@const startPos = pathDrawAnchorPos(startEv)}
+    {@const anchorPos = pathDrawAnchorPos(anchorEv)}
+    {#if startPos}
+      {@const { sx, sy } = toSvg(startPos.x, startPos.y, width, height)}
+      <g class="path-anchor path-anchor-start" pointer-events="none">
+        <circle cx={sx} cy={sy} r="16" class="anchor-ring" />
+        <circle cx={sx} cy={sy} r="6" class="anchor-dot" />
+        <text
+          x={sx}
+          y={sy - 20}
+          text-anchor="middle"
+          class="anchor-label"
+          font-size="9"
+          font-weight="600"
+          font-family="Nunito Sans, system-ui, sans-serif"
+        >Start</text>
+      </g>
+    {/if}
+    {#if anchorPos}
+      {@const { sx, sy } = toSvg(anchorPos.x, anchorPos.y, width, height)}
+      {#if session.lastSnapEventId !== session.startEventId}
+        <g class="path-anchor path-anchor-active" pointer-events="none">
+          <circle cx={sx} cy={sy} r="16" class="anchor-ring active" />
+          <circle cx={sx} cy={sy} r="6" class="anchor-dot active" />
+          <text
+            x={sx}
+            y={sy - 20}
+            text-anchor="middle"
+            class="anchor-label active"
+            font-size="9"
+            font-weight="600"
+            font-family="Nunito Sans, system-ui, sans-serif"
+          >Anchored</text>
+        </g>
+      {/if}
+      {#if session.draftSegments.length}
+        {@const last = session.draftSegments[session.draftSegments.length - 1].p3}
+        {@const { sx: lx, sy: ly } = toSvg(last.x, last.y, width, height)}
+        <line x1={sx} y1={sy} x2={lx} y2={ly} class="anchor-leader" />
+      {/if}
+    {/if}
+  {/if}
+
   {#each visibleEvents as ev (ev.id)}
     {@const pos = ev.exit?.pos ?? ev.entry?.pos}
+    {@const isPathAnchor =
+      drawSession &&
+      (ev.id === drawSession.startEventId || ev.id === drawSession.lastSnapEventId)}
     {#if pos}
       {@const { sx, sy } = toSvg(pos.x, pos.y, width, height)}
       {@const isEl = ev.kind === 'element' && ev.element}
@@ -464,6 +517,7 @@
           stroke={selected === ev.id ? 'var(--ink)' : 'var(--accent)'}
           stroke-width={selected === ev.id ? 1.8 : 1}
           class:drag-target={selected === ev.id || elementDrag === ev.id}
+          class:path-anchor-marker={isPathAnchor}
         />
         <text
           x={sx + 9}
@@ -648,6 +702,9 @@
   .map :global(.drag-target) {
     filter: drop-shadow(0 0 4px rgba(46, 74, 99, 0.35));
   }
+  .map :global(.path-anchor-marker) {
+    filter: drop-shadow(0 0 6px rgba(4, 191, 173, 0.55));
+  }
   .map:not(.draw-active):not(.ghost-active):not(.ghost-dragging):not(.element-dragging) {
     cursor: grab;
   }
@@ -692,6 +749,49 @@
     fill: var(--accent-teal);
     stroke: var(--accent-forest);
     cursor: grabbing;
+  }
+  .anchor-ring {
+    fill: rgba(var(--forest-rgb), 0.1);
+    stroke: var(--accent-forest);
+    stroke-width: 1.5;
+    stroke-dasharray: 5 4;
+    animation: anchor-pulse 1.4s ease-in-out infinite;
+  }
+  .anchor-ring.active {
+    fill: rgba(var(--teal-rgb), 0.14);
+    stroke: var(--accent-teal);
+  }
+  .anchor-dot {
+    fill: var(--accent-forest);
+    stroke: #fff;
+    stroke-width: 1.2;
+  }
+  .anchor-dot.active {
+    fill: var(--accent-teal);
+  }
+  .anchor-label {
+    fill: var(--accent-forest);
+    letter-spacing: 0.6px;
+    text-transform: uppercase;
+  }
+  .anchor-label.active {
+    fill: var(--accent-teal);
+  }
+  .anchor-leader {
+    stroke: var(--accent-teal);
+    stroke-width: 1.4;
+    stroke-dasharray: 4 5;
+    opacity: 0.75;
+    pointer-events: none;
+  }
+  @keyframes anchor-pulse {
+    0%,
+    100% {
+      opacity: 0.55;
+    }
+    50% {
+      opacity: 1;
+    }
   }
   .map.drop-target {
     outline: 2px dashed rgba(118, 159, 205, 0.65);

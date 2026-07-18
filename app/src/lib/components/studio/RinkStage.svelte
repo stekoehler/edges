@@ -1,9 +1,11 @@
 <script lang="ts">
   import CanvasCrossGrid from './CanvasCrossGrid.svelte'
+  import IceCoverageHeatmap from './IceCoverageHeatmap.svelte'
   import ProgramMap from './ProgramMap.svelte'
   import RinkSheet from './RinkSheet.svelte'
-  import { activeChapter } from '../../store'
+  import { activeChapter, glideSpeedMps, program, studioConfig } from '../../store'
   import { canvasRinkScale } from '../../studio/canvasView'
+  import { computeIceCoverage } from '../../studio/iceCoverage'
   import type { ProgramChapter, ProgramDocument } from '../../types'
 
   interface Props {
@@ -17,6 +19,9 @@
 
   let rinkScale = $state(14)
   let chapterFilter = $state<ProgramChapter | null>(null)
+  let speedMps = $state(5.5)
+  let showHeatmap = $state(false)
+  let liveDoc = $state<ProgramDocument | null>(null)
 
   canvasRinkScale.subscribe((v) => {
     rinkScale = v
@@ -24,15 +29,32 @@
   activeChapter.subscribe((v) => {
     chapterFilter = v
   })
+  glideSpeedMps.subscribe((v) => {
+    speedMps = v
+  })
+  studioConfig.subscribe((v) => {
+    showHeatmap = v.showIceCoverageHeatmap
+  })
+  program.subscribe((v) => {
+    liveDoc = v
+  })
 
   const widthPx = $derived(60 * rinkScale)
   const heightPx = $derived(30 * rinkScale)
+  const coverage = $derived(
+    showHeatmap && liveDoc?.events?.length
+      ? computeIceCoverage(liveDoc.events, { speedMps })
+      : null,
+  )
 </script>
 
 <div class="rink-stack">
   <div class="rink-origin" style="width:{widthPx}px;height:{heightPx}px">
     <CanvasCrossGrid scale={rinkScale} />
     <RinkSheet scale={rinkScale} />
+    {#if coverage?.heatmap}
+      <IceCoverageHeatmap heatmap={coverage.heatmap} scale={rinkScale} />
+    {/if}
     <ProgramMap {doc} scale={rinkScale} {selected} {drawMode} {chapterFilter} {onSelect} />
   </div>
 </div>

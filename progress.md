@@ -1,13 +1,28 @@
 # EDGES — Project Status Tracker
 
-*Last updated: 2026-07-17 — Day-one Studio session: roster, paths, polish.*
+*Last updated: 2026-07-18 — Bézier anchor fix, physics hints, ice coverage, config polish.*
 
 ## Current Goal
 **Highest-leverage Studio sequence (user-locked):**
-1. **Finish Bézier primitive** — `pathCurve` authoring + snap (hardens the canvas; O2)
-2. **Physics metadata → placement hints** — wire `metadata.physics.tier1.json` into real-time manual planning (cheapest “intelligent” UX; benefits non-LLM cases)
+1. ~~**Finish Bézier primitive**~~ — shipped (anchor-preserving rink drag + draw-mode handles; no saved-path handle edit)
+2. ~~**Physics metadata → placement hints**~~ — shipped (`placementPhysics.ts`)
 3. **Governance gate before any import** — consent-scope enforced in code (`GOVERNANCE.md`) before deu-s / scoresheet import
-4. **Optimizer-in-UI**, then **Rinkside**
+4. **Optimizer-in-UI**
+5. **Music pipeline** — import real audio into `.edges`, reliable play/scrub sync, beat/phrase analysis → `beatMap` + timeline grid (see below)
+6. **Rinkside**
+
+### Music pipeline (filed — towards end, after canvas + optimizer)
+Choreography is time-first; today export ships a **silent placeholder** (`prepareProgramExport`) and `beatMap` is schema-only. End state:
+
+| Phase | Deliverable |
+|-------|-------------|
+| **M1 Import** | Attach audio file to program; pack/unpack in `.edges` via `audioRef` hash (replace silent WAV default) |
+| **M2 Playback** | Reliable play/pause/scrub — timeline ↔ `<audio>` lockstep; workspace restore with real blob; no 2s placeholder clamp |
+| **M3 Analysis** | Tempo/beat detection → `music.beatMap`; phrase boundaries → `music.phrases` (assist + manual override) |
+| **M4 Timeline** | Beat grid on ruler; optional snap-to-beat placement; element `beat` anchors visible |
+| **M5 Swap** | `beatMap` as separate layer — retime to a new cut without rewriting event musical intent (`docs/DESIGN.md`) |
+
+**Not in scope for M1–M3:** auto-choreography from audio; video sync (filed separately).
 
 ## North Star
 - Declarative program document is the standard; coach-to-coach = `.edges` opened in EDGES. TypeScript runtime in browser; Python reference + CI parity only.
@@ -15,12 +30,12 @@
 ## Ideas / Backlog
 - Docked pane defaults (incremental on floating panes — no grid rewrite)
 - PWA service worker (offline rinkside)
-- Real music in reference fixture
 - Body-channel timeline lane
 - Profile `extends` inheritance
 - Hosting / Netlify (deferred)
 - Program `meta.notes` field in Athlete or header UI
 - Annotation authoring (roles + anchor + body + mediaRef)
+- **Ice coverage / stretch** — v1 heatmap + v3a constraints shipped (`docs/ICE_COVERAGE.md`); v2 lasso + v3b optimizer placement filed
 
 ### Design tab — steps builder (individual units)
 - [x] **Step builder scaffold** — Seq (StSq/ChSq/Cho + level) and Turn (Br/Ro/Ch/…) inline in design bar
@@ -38,6 +53,87 @@
 - [x] Theatrical tab inline (label · duration · clear · stage); design rows wrap when pane is narrow
 
 ---
+
+---
+
+## 2026-07-18 — Bézier anchor regression fix
+- **Why:** Saved-path handle editing (2026-07-17) re-derived tangents on drag → curves straightened and detached from element anchors.
+- **What shipped:**
+  - **Removed** always-on saved-path handle UI (element drag restored)
+  - **Owner p0 self-link** in `collectPathEndpointLinks` — path start follows owning element exit
+  - **`resyncPathEndpointPositions`** — draw session re-seats snaps only; bend handles preserved
+  - **`shiftBezierEndpoint`** for p0/p3 handle edits (translate, never re-derive tangents)
+  - **CI** — `path_preserve_test.py`
+- **Guarantee / result:** `ci_gate.py` pass.
+
+## 2026-07-17 — Bézier primitive + physics placement hints
+- **Why:** Roadmap #1–2 — harden path authoring and give coaches real-time foot/edge guidance without LLM.
+- **What shipped:**
+  - **Path preserve on rink drag** — `moveEventOnRinkPreservingPaths` + endpoint link topology
+  - **Draw-mode handles** — p1/p2 bend grips during path draw session
+  - **Physics hints** — `placementPhysics.ts` loads `metadata.physics.tier1.json`; combo leg checks (3Lz+3S blocked); prior-exit vs takeoff warnings in Design bar + placement header
+  - **Registry** — `chorecode.physics.tier1` in `data/manifest.json`; `priorEventForInsert()` for hints at playhead insert position
+  - **CI** — `placement_physics_test.py` golden cases
+- **Bug pass (fixed):** physics hint used program tail instead of element before insert time when playhead overridden
+- **Guarantee / result:** `ci_gate.py` pass including placement physics + production build.
+- **Next:** Governance gate (#3).
+
+## 2026-07-17 — Priority queue: music pipeline
+- **Why:** Choreography is musical; Studio still runs on silent placeholder audio and an empty `beatMap` in most sessions.
+- **What changed:** Music filed as **#5** in the user-locked sequence (after optimizer, before Rinkside). Phased M1–M5 in Current Goal.
+- **Current baseline:** `audioRef` + hash in `.edges` pack; `prepareProgramExport` → short silent WAV; playhead scrub with placeholder-duration guard in `App.svelte`.
+- **Next:** M1 import when canvas/optimizer priorities allow.
+
+## 2026-07-17 — Config UI polish + studio bug pass
+- **Why:** Config toggles read wrong (labels under checkboxes); stretch inputs wasted vertical space; snapshot/export could drift from live rink state.
+- **What shipped:**
+  - **Config layout** — pill switches (native checkbox underneath) with inline labels; min stretch + min zone % on one row
+  - **Placement hint** — “after {element}” only when smart-append used, not playhead override (`placementAfterEventHint`)
+  - **Path-time toggle scope** — `blockPathTimeOverlap` gates path cuts only; element overlap always rejects (`category` on timeline issues)
+  - **Ice snapshot sync** — `syncProgramIceCoverage()` on timeline move, rink drag end, delete/duplicate/paste; clears when empty
+- **Bug pass (reviewed, no code change needed):**
+  - Heatmap + PCS tab recompute live from events (OK); export snapshot was the gap (fixed above)
+  - Zone constraint skips unvisited zones by design (`meetsStretchConstraints`)
+  - Rink drag uses `beginSpatialEdit` + `recordHistory: false` during gesture (OK)
+- **Guarantee / result:** `npm run check` + `ci_gate.py` pass.
+- **Next:** Bézier primitive; physics placement hints.
+
+## 2026-07-17 — Ice coverage v1 + v3a constraints
+- **Why:** Make stretch tangible on the rink and enforceable as a planning floor before v3b optimizer placement.
+- **What shipped:**
+  - **v1 heatmap** — Config toggle; teal dwell overlay + 8-zone grid on rink (`IceCoverageHeatmap.svelte`)
+  - **Steps 1–5 complete** — heatmap grid export, long-axis warning, `meta.analytics.iceCoverage` snapshot on place/path save
+  - **v3a constraints** — `minStretchIndex` + `minZoneFraction` on athlete profile; PCS tab flags failures
+  - **Python** — `ice_coverage.py` + CI parity test on scratch fixture
+- **Filed:** v2 lasso intent polygon; v3b spatial optimizer objective; v4 video compare
+- **Guarantee / result:** `ci_gate.py` pass including ice coverage parity.
+
+## 2026-07-17 — Ice coverage / stretch (v0 + design)
+- **Why:** Composition PCS rewards rink use; coaches need a planning signal from the document, not a fake judge score.
+- **What shipped:**
+  - **`docs/ICE_COVERAGE.md`** — corridor “lasso” model (1.5 m blade width), 8-zone time balance, stretch index, UI roadmap, schema hook
+  - **`iceCoverage.ts`** — raster dwell from paths + element footprints; entropy balance across TL…BR zones
+  - **PCS tab** — read-only Stretch index + zone bars when program has placements (updates live with paths)
+- **Not shipped:** rink heatmap overlay, freehand lasso, optimizer constraints, Python parity.
+- **Next:** tune coefficients with coach review; heatmap toggle in Config.
+
+## 2026-07-17 — Path draw anchors + timeline conflict guard
+- **Why:** Path draw anchor was unclear; elements could slide into glide-path time unnoticed.
+- **What shipped:**
+  - **Draw path** — forest/teal anchor rings on rink (Start / Anchored), leader line to draft tip, HUD chain `Start · 3Lz → Anchored · 2A`
+  - **Timeline warnings** — overlap, path-time cut, tight glide gap → amber header hint (on place + after clip drag)
+  - **Config toggle** — Athlete → Config → “Block moves into path glide time” (local pref, rejects timeline drags when on)
+- **Guarantee / result:** `ci_gate.py` pass.
+- **Next:** Bézier primitive; physics placement hints.
+
+## 2026-07-17 — Smart placement + path preserve on drag
+- **Why:** New elements stacked at 0s broke path drawing; moving one element re-straightened every path leg.
+- **What shipped:**
+  - **Smart placement (C)** — append after program tail (+0.3s gap) unless playhead is scrubbed past tail; chapter clamp; playhead seeks to new clip start
+  - **UX** — teal next-insert tick on timeline ruler; header hint `Placed at 12.3s (after 3Lz) · …`
+  - **Path drag** — rink move updates only snapped endpoints; bend handles translate with their anchor, no global `tangentHandles` rebuild
+- **Guarantee / result:** `npm run check` + `ci_gate.py` pass.
+- **Next:** Bézier primitive; physics placement hints; spin/step roster inference.
 
 ## 2026-07-17 — Day-one Studio session wrap (roster + paths + polish)
 - **Why:** Close a dense first Studio day with coach-usable repertoire editing, path authoring that survives element moves, and export/toolbar polish.

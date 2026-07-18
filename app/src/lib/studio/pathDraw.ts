@@ -1,6 +1,6 @@
 /** Rink path drawing — cubic Bézier segments + anchor snap. */
 
-import { clampToRink } from './placement'
+import { clampToRink, translateEventAnchors } from './placement'
 import { toSvg } from '../rink/coords'
 import type { CubicSegment, Point, ProgramEvent } from '../types'
 
@@ -344,6 +344,161 @@ function cloneSegments(segments: CubicSegment[]): CubicSegment[] {
   }))
 }
 
+export interface PathEndpointLink {
+  ownerEventId: string
+  segIdx: number
+  end: 'p0' | 'p3'
+  anchorEventId: string
+  anchorRole: 'entry' | 'exit'
+}
+
+/** Re-seat snapped endpoints only; preserve bend handles (no tangent re-derive). */
+export function resyncPathEndpointPositions(
+  owner: ProgramEvent,
+  segments: CubicSegment[],
+  events: ProgramEvent[],
+): CubicSegment[] {
+  if (!segments.length) return segments
+  const segs = cloneSegments(segments)
+  const anchors = collectSnapAnchorsWithOwners(events, owner.id)
+
+  const startPos = owner.exit?.pos ?? owner.entry?.pos
+  if (startPos) {
+    shiftBezierEndpoint(segs[0], 'p0', startPos)
+  }
+
+  for (let i = 0; i < segs.length; i++) {
+    const { point: p3 } = snapToAnchorsWithOwners(segs[i].p3, anchors)
+    shiftBezierEndpoint(segs[i], 'p3', p3)
+    if (i + 1 < segs.length) {
+      segs[i + 1].p0 = segs[i].p3
+    }
+  }
+  return segs
+}
+
+/** Snapped Bézier endpoints across all stored paths (topology before a rink move). */
+export function collectPathEndpointLinks(events: ProgramEvent[]): PathEndpointLink[] {
+  const links: PathEndpointLink[] = []
+  for (const owner of events) {
+    const segs = owner.pathCurve?.segments
+    if (!segs?.length) continue
+    const anchors = collectSnapAnchorsWithOwners(events, owner.id)
+
+    const startPos = owner.exit?.pos ?? owner.entry?.pos
+    const p0AtOwner =
+      startPos != null &&
+      Math.hypot(segs[0].p0.x - startPos.x, segs[0].p0.y - startPos.y) <= SNAP_THRESHOLD_M * 1.05
+
+    if (p0AtOwner) {
+      links.push({
+        ownerEventId: owner.id,
+        segIdx: 0,
+        end: 'p0',
+        anchorEventId: owner.id,
+        anchorRole: owner.exit?.pos ? 'exit' : 'entry',
+      })
+    } else {
+      const snap0 = snapToAnchorsWithOwners(segs[0].p0, anchors)
+      if (snap0.snapped) {
+        links.push({
+          ownerEventId: owner.id,
+          segIdx: 0,
+          end: 'p0',
+          anchorEventId: snap0.snapped.eventId,
+          anchorRole: snap0.snapped.role,
+        })
+      }
+    }
+
+    for (let i = 0; i < segs.length; i++) {
+      const snap3 = snapToAnchorsWithOwners(segs[i].p3, anchors)
+      if (snap3.snapped) {
+        links.push({
+          ownerEventId: owner.id,
+          segIdx: i,
+          end: 'p3',
+          anchorEventId: snap3.snapped.eventId,
+          anchorRole: snap3.snapped.role,
+        })
+      }
+    }
+  }
+  return links
+}
+
+function anchorPosForLink(
+  events: ProgramEvent[],
+  link: PathEndpointLink,
+): Point | null {
+  const event = events.find((e) => e.id === link.anchorEventId)
+  if (!event) return null
+  return link.anchorRole === 'entry' ? (event.entry?.pos ?? null) : (event.exit?.pos ?? null)
+}
+
+function shiftBezierEndpoint(seg: CubicSegment, end: 'p0' | 'p3', newPoint: Point) {
+  const target = clampToRink(newPoint)
+  if (end === 'p3') {
+    const dx = target.x - seg.p3.x
+    const dy = target.y - seg.p3.y
+    seg.p3 = target
+    seg.p2 = clampToRink({ x: seg.p2.x + dx, y: seg.p2.y + dy })
+    return
+  }
+  const dx = target.x - seg.p0.x
+  const dy = target.y - seg.p0.y
+  seg.p0 = target
+  seg.p1 = clampToRink({ x: seg.p1.x + dx, y: seg.p1.y + dy })
+}
+
+/** Re-seat only linked endpoints; bend handles move with their anchor, never re-derived. */
+export function applyPathEndpointLinks(
+  events: ProgramEvent[],
+  links: PathEndpointLink[],
+): ProgramEvent[] {
+  if (!links.length) return events
+
+  const byOwner = new Map<string, PathEndpointLink[]>()
+  for (const link of links) {
+    const list = byOwner.get(link.ownerEventId) ?? []
+    list.push(link)
+    byOwner.set(link.ownerEventId, list)
+  }
+
+  return events.map((owner) => {
+    const segs = owner.pathCurve?.segments
+    const ownerLinks = byOwner.get(owner.id)
+    if (!segs?.length || !ownerLinks?.length) return owner
+
+    const next = cloneSegments(segs)
+    for (const link of ownerLinks) {
+      const pt = anchorPosForLink(events, link)
+      if (!pt) continue
+      const seg = next[link.segIdx]
+      if (!seg) continue
+      shiftBezierEndpoint(seg, link.end, pt)
+      if (link.end === 'p3' && link.segIdx + 1 < next.length) {
+        next[link.segIdx + 1].p0 = seg.p3
+      }
+    }
+    return { ...owner, pathCurve: { kind: 'bezier', segments: next } }
+  })
+}
+
+/** Rink drag: move anchors, then update only path legs snapped to moved or neighbor events. */
+export function moveEventOnRinkPreservingPaths(
+  events: ProgramEvent[],
+  movedId: string,
+  anchorPos: Point,
+): ProgramEvent[] {
+  const links = collectPathEndpointLinks(events)
+  const moved = events.map((e) => {
+    if (e.id !== movedId) return e
+    return { ...e, ...translateEventAnchors(e, anchorPos) }
+  })
+  return applyPathEndpointLinks(moved, links)
+}
+
 /** Re-anchor path start + snapped endpoints to current element anchors. */
 export function resyncPathSegments(
   owner: ProgramEvent,
@@ -417,8 +572,8 @@ export function updateSegmentControl(
   which: 'p0' | 'p1' | 'p2' | 'p3',
   point: Point,
   anchors: SnapAnchor[],
-  owner?: ProgramEvent,
-  events?: ProgramEvent[],
+  _owner?: ProgramEvent,
+  _events?: ProgramEvent[],
 ): CubicSegment[] {
   if (which === 'p1' || which === 'p2') {
     return updateSegmentHandle(segments, segIdx, which, point)
@@ -428,34 +583,17 @@ export function updateSegmentControl(
   const clamped = clampToRink(point)
 
   if (which === 'p3') {
-    const { point: p3, snapped } = snapToAnchorsWithOwners(clamped, anchors)
-    next[segIdx].p3 = p3
-    const prev = segIdx > 0 ? next[segIdx - 1] : undefined
-    const { p1, p2 } = tangentHandles(next[segIdx].p0, p3, {
-      startFacing:
-        segIdx === 0 ? (owner?.exit?.facing ?? owner?.entry?.facing) : undefined,
-      endFacing: snapped && events ? facingAtAnchor(events, snapped) : undefined,
-      prevSegment: prev,
-    })
-    next[segIdx].p1 = p1
-    next[segIdx].p2 = p2
+    const { point: p3 } = snapToAnchorsWithOwners(clamped, anchors)
+    shiftBezierEndpoint(next[segIdx], 'p3', p3)
     if (segIdx + 1 < next.length) {
-      next[segIdx + 1].p0 = p3
-      const tail = tangentHandles(p3, next[segIdx + 1].p3, { prevSegment: next[segIdx] })
-      next[segIdx + 1].p1 = tail.p1
+      next[segIdx + 1].p0 = next[segIdx].p3
     }
     return next
   }
 
   if (which === 'p0' && segIdx === 0) {
-    const { point: p0, snapped } = snapToAnchorsWithOwners(clamped, anchors)
-    next[0].p0 = p0
-    const { p1, p2 } = tangentHandles(p0, next[0].p3, {
-      startFacing: snapped && events ? facingAtAnchor(events, snapped) : undefined,
-      endFacing: undefined,
-    })
-    next[0].p1 = p1
-    next[0].p2 = p2
+    const { point: p0 } = snapToAnchorsWithOwners(clamped, anchors)
+    shiftBezierEndpoint(next[0], 'p0', p0)
     return next
   }
 

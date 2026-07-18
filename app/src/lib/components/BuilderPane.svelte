@@ -8,7 +8,8 @@
     type BuilderMode,
     type TheatricalPlacement,
   } from '../studio/placement'
-  import { beginPlacementGhost, placementGhost, setBuilderPreview } from '../store'
+  import { beginPlacementGhost, placementGhost, placementPhysicsHint, setBuilderPreview } from '../store'
+  import { physicsHintClass, type PlacementPhysicsHint } from '../studio/placementPhysics'
 
   interface Props {
     selected?: string | null
@@ -23,9 +24,13 @@
   let theatricalExtra = $state<TheatricalPlacement | undefined>(undefined)
   let armed = $state(false)
   let dragStarted = $state(false)
+  let physicsHint = $state<PlacementPhysicsHint | null>(null)
 
   placementGhost.subscribe((v) => {
     armed = !!v
+  })
+  placementPhysicsHint.subscribe((v) => {
+    physicsHint = v
   })
 
   $effect(() => {
@@ -152,6 +157,9 @@
       onBuilt={onBuilt}
       onPreview={onPreview}
     />
+    {#if tab === 'jump' && physicsHint}
+      <p class="physics-hint {physicsHintClass(physicsHint.severity)}">{physicsHint.message}</p>
+    {/if}
   {/if}
 </div>
 
@@ -244,5 +252,22 @@
     color: var(--accent);
     white-space: nowrap;
     flex: 0 0 auto;
+  }
+  .physics-hint {
+    margin: 0;
+    padding: 6px 12px 8px;
+    font-size: 10px;
+    line-height: 1.35;
+    border-top: 1px solid rgba(185, 215, 234, 0.35);
+  }
+  .physics-hint.physics-info {
+    color: var(--ink);
+  }
+  .physics-hint.physics-warn {
+    color: #9a4500;
+  }
+  .physics-hint.physics-block {
+    color: #9a2000;
+    font-weight: 500;
   }
 </style>

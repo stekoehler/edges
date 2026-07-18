@@ -7,7 +7,8 @@
   "catalogues": {
     "isu.comm2701.sov.2025-26": "catalogues/catalogue.elements.2025-26.json",
     "isu.turns.2025-26": "catalogues/catalogue.turns-steps.2025-26.json",
-    "isu.pairs.2025-26": "catalogues/catalogue.pairs.2025-26.json"
+    "isu.pairs.2025-26": "catalogues/catalogue.pairs.2025-26.json",
+    "chorecode.physics.tier1": "catalogues/metadata.physics.tier1.json"
   },
   "defaults": {
     "sovTableId": "isu.comm2701.sov.2025-26",
