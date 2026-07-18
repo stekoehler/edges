@@ -1,13 +1,13 @@
 # EDGES — Project Status Tracker
 
-*Last updated: 2026-07-18 — Bézier anchor fix, physics hints, ice coverage, config polish.*
+*Last updated: 2026-07-18 — Optimizer-in-UI v1 + Studio hardening (bug scan clean).*
 
 ## Current Goal
 **Highest-leverage Studio sequence (user-locked):**
 1. ~~**Finish Bézier primitive**~~ — shipped (anchor-preserving rink drag + draw-mode handles; no saved-path handle edit)
 2. ~~**Physics metadata → placement hints**~~ — shipped (`placementPhysics.ts`)
-3. **Governance gate before any import** — consent-scope enforced in code (`GOVERNANCE.md`) before deu-s / scoresheet import
-4. **Optimizer-in-UI**
+3. ~~**Governance gate before any import**~~ — shipped (`provenance.consent`, feature gate, attestation UI, import default none)
+4. ~~**Optimizer-in-UI**~~ — shipped (per-slot advisor in Protocol panel; propose-only; Python↔TS parity)
 5. **Music pipeline** — import real audio into `.edges`, reliable play/scrub sync, beat/phrase analysis → `beatMap` + timeline grid (see below)
 6. **Rinkside**
 
@@ -55,6 +55,30 @@ Choreography is time-first; today export ships a **silent placeholder** (`prepar
 ---
 
 ---
+
+---
+
+## 2026-07-18 — Optimizer-in-UI v1 + Studio hardening
+- **Why:** Roadmap #4 — per-slot EV advisor; follow-up fixes after crash on load and empty advisor panel.
+- **What shipped:**
+  - **Optimizer** — `propose_slot_alternatives` / `proposeSlotAlternatives`; combo candidates from roster singles; `OptimizerAdvisor` in Protocol panel; Python↔TS parity CI
+  - **Governance** — consent at optimizer entry; `setRosterSuccessRate` gated; import identity redacted without consent
+  - **Studio UX** — click-to-edit program title in top bar; demo JSON fallback; workspace restore no longer falls through to demo on failure
+  - **Bug fixes** — Svelte `$derived` side-effect crash; protocol selection + always-visible advisor section
+- **Bug scan (pre-commit):** 4 findings — 4 fixed (workspace/demo overwrite, import identity leak, Esc during title edit, non-element selection detail). `ci_gate.py` pass.
+- **Guarantee / result:** `ci_gate.py` pass.
+- **Next:** Music pipeline M1.
+
+## 2026-07-18 — Governance gate v1 (D14)
+- **Why:** Roadmap #3 — personalization must be structurally refused without logged per-athlete consent; prerequisite to import/optimizer.
+- **What shipped:**
+  - **Schema** — `provenance.consent` (`status` + append-only `attestation`) on athlete profile; `consentScope` deprecated
+  - **Governance modules** — `app/src/lib/governance/{consent,featureGate}.ts` + `scripts/governance.py`; construction vs personalized tags
+  - **Gates** — roster grey-out, success rates, PCS baseline, stretch floors; `optimizer.py` hard-refuses without consent
+  - **UI** — Config tab attestation checkbox + timestamped log; import strips consent (opt-in attest in same flow)
+  - **CI** — `governance_gate_test.py` + `governance-gate-test.ts`
+- **Guarantee / result:** `ci_gate.py` pass. Program construction/scoring/compliance unblocked; personalized drawer locked until attest.
+- **Next:** Optimizer-in-UI (inherits gate); deu-s/scoresheet import when ready.
 
 ## 2026-07-18 — Overnight safe tasks (tests, roster inference, edit-path spec)
 - **What shipped:**

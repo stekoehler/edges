@@ -23,6 +23,14 @@
     resolveGlideSpeedMps,
   } from '../studio/glideSpeed'
   import { resolveDefaultSuccessRate } from '../studio/rosterSuccess'
+  import {
+    consentAttestation,
+    CONSENT_UNLOCK_HINT,
+    grantConsent,
+    hasPersonalizationConsent,
+    revokeConsent,
+  } from '../governance/consent'
+  import { personalizationAllowed } from '../governance/featureGate'
   import RosterEditor from './athlete/RosterEditor.svelte'
 
   interface Props {
@@ -40,6 +48,8 @@
   })
   let fileInput: HTMLInputElement | undefined = $state()
   let statusMsg = $state('')
+  let importAttestConsent = $state(false)
+  let consentChecked = $state(false)
 
   athleteProfile.subscribe((v) => {
     profile = v
@@ -54,11 +64,12 @@
   }
 
   function onText(field: keyof AthleteProfile, e: Event) {
+    if (['label', 'club'].includes(field) && !identityEditable) return
     patch({ [field]: (e.target as HTMLInputElement).value } as Partial<AthleteProfile>)
   }
 
   function onAge(e: Event) {
-    if (!profile) return
+    if (!profile || !identityEditable) return
     const raw = (e.target as HTMLInputElement).value
     if (raw === '') {
       patch({ age: undefined })
@@ -69,6 +80,12 @@
   }
 
   function onSelect(field: keyof AthleteProfile, e: Event) {
+    if (
+      ['ageGroup', 'discipline', 'federation'].includes(field) &&
+      !identityEditable
+    ) {
+      return
+    }
     patch({ [field]: (e.target as HTMLSelectElement).value } as Partial<AthleteProfile>)
   }
 
@@ -101,9 +118,26 @@
   const glidePreset = $derived(profile?.planning?.glideSpeedPreset ?? 'auto')
   const resolvedGlide = $derived(resolveGlideSpeedMps(profile))
   const defaultSuccessPct = $derived(Math.round(resolveDefaultSuccessRate(profile?.planning) * 100))
+  const consentGranted = $derived(hasPersonalizationConsent(profile))
+  const attestation = $derived(consentAttestation(profile))
+  const identityEditable = $derived(personalizationAllowed('ATHLETE_IDENTITY', profile))
+  const rosterPersonalized = $derived(personalizationAllowed('ROSTER_SUCCESS_RATES', profile))
+  const stretchFloorsActive = $derived(personalizationAllowed('STRETCH_FLOORS', profile))
 
-  function onDefaultSuccessRate(e: Event) {
+  function onGrantConsent() {
+    if (!profile || !consentChecked) return
+    setAthleteProfile(grantConsent(profile))
+    consentChecked = false
+    statusMsg = 'Consent attested and logged'
+  }
+
+  function onRevokeConsent() {
     if (!profile) return
+    setAthleteProfile(revokeConsent(profile))
+    statusMsg = 'Personalization consent revoked'
+  }
+  function onDefaultSuccessRate(e: Event) {
+    if (!profile || !rosterPersonalized) return
     const raw = (e.target as HTMLInputElement).value
     const pct = Number(raw)
     const planning = { ...profile.planning }
@@ -113,17 +147,6 @@
       planning.defaultSuccessRate = Math.max(0.05, Math.min(1, pct / 100))
     }
     setAthleteProfile({ ...profile, planning })
-  }
-
-  function onConsentInput(e: Event) {
-    if (!profile) return
-    const consentScope = (e.target as HTMLSelectElement).value as NonNullable<
-      AthleteProfile['provenance']
-    >['consentScope']
-    setAthleteProfile({
-      ...profile,
-      provenance: { ...profile.provenance, consentScope, lastUpdated: new Date().toISOString() },
-    })
   }
 
   function applyCode(code: string) {
@@ -146,8 +169,11 @@
     try {
       const text = await file.text()
       const data = JSON.parse(text) as AthleteProfile
-      importAthleteProfile(data)
-      statusMsg = `Loaded ${file.name}`
+      importAthleteProfile(data, { attestConsent: importAttestConsent })
+      statusMsg = importAttestConsent
+        ? `Loaded ${file.name} (consent attested)`
+        : `Loaded ${file.name} (personalization gated until consent)`
+      importAttestConsent = false
     } catch {
       statusMsg = 'Could not read profile file'
     }
@@ -163,10 +189,15 @@
 
   {#if profile}
     {#if tab === 'athlete'}
-      <div class="profile">
+      <div class="profile" class:identity-locked={!identityEditable}>
+        {#if !identityEditable}
+          <p class="identity-gate">
+            Name, age, and association are locked. {CONSENT_UNLOCK_HINT}
+          </p>
+        {/if}
         <label>
           <span>Name</span>
-          <input value={profile.label} oninput={(e) => onText('label', e)} />
+          <input value={profile.label} disabled={!identityEditable} oninput={(e) => onText('label', e)} />
         </label>
         <label>
           <span>Age</span>
@@ -176,13 +207,14 @@
             min="1"
             max="99"
             placeholder="—"
+            disabled={!identityEditable}
             value={profile.age != null && profile.age > 0 ? profile.age : ''}
             oninput={onAge}
           />
         </label>
         <label>
           <span>Age group</span>
-          <select class="ui-select" value={profile.ageGroup ?? ''} onchange={(e) => onSelect('ageGroup', e)}>
+          <select class="ui-select" disabled={!identityEditable} value={profile.ageGroup ?? ''} onchange={(e) => onSelect('ageGroup', e)}>
             <option value="">—</option>
             {#each AGE_GROUP_OPTIONS as g}
               <option value={g}>{g}</option>
@@ -191,7 +223,7 @@
         </label>
         <label>
           <span>Discipline</span>
-          <select class="ui-select" value={profile.discipline} onchange={(e) => onSelect('discipline', e)}>
+          <select class="ui-select" disabled={!identityEditable} value={profile.discipline} onchange={(e) => onSelect('discipline', e)}>
             <option value="singles">Singles</option>
             <option value="pairs">Pairs</option>
             <option value="ice_dance">Ice dance</option>
@@ -199,11 +231,11 @@
         </label>
         <label class="wide">
           <span>Club</span>
-          <input value={profile.club ?? ''} oninput={(e) => onText('club', e)} />
+          <input value={profile.club ?? ''} disabled={!identityEditable} oninput={(e) => onText('club', e)} />
         </label>
         <label>
           <span>Federation</span>
-          <select class="ui-select" value={profile.federation ?? ''} onchange={(e) => onSelect('federation', e)}>
+          <select class="ui-select" disabled={!identityEditable} value={profile.federation ?? ''} onchange={(e) => onSelect('federation', e)}>
             <option value="">—</option>
             {#each FEDERATION_OPTIONS as f}
               <option value={f}>{f}</option>
@@ -237,18 +269,33 @@
             {/each}
           </select>
         </label>
-        <label>
-          <span>Consent scope</span>
-          <select
-            class="ui-select"
-            value={profile.provenance?.consentScope ?? 'own-athlete'}
-            onchange={onConsentInput}
-          >
-            <option value="own-athlete">Own athlete</option>
-            <option value="athlete-consented">Athlete consented</option>
-            <option value="public-analysis-only">Public analysis only</option>
-          </select>
-        </label>
+        <div class="config-section">Personalization consent</div>
+        {#if consentGranted && attestation}
+          <p class="consent-status granted">Personalization unlocked for {profile.label}</p>
+          <p class="consent-log">{attestation.statement}</p>
+          <p class="consent-log data">
+            Attested {new Date(attestation.timestampUtc).toLocaleString()} · {attestation.attestedBy}
+          </p>
+          <button type="button" class="consent-revoke" onclick={onRevokeConsent}>Revoke consent</button>
+        {:else}
+          <p class="consent-status">
+            Program construction, design, and PCS work without consent. To unlock identity, repertoire,
+            land-rates, and optimizer: {CONSENT_UNLOCK_HINT}
+          </p>
+          <label class="toggle-row consent-row">
+            <span class="switch">
+              <input type="checkbox" bind:checked={consentChecked} />
+              <span class="switch-track"></span>
+            </span>
+            <span class="toggle-label">
+              I confirm documented consent to use {profile.label}'s data for personalization
+            </span>
+          </label>
+          <button type="button" class="consent-grant" disabled={!consentChecked} onclick={onGrantConsent}>
+            Log consent attestation
+          </button>
+        {/if}
+        <div class="config-section">Path & roster</div>
         <label>
           <span>Glide speed (path estimates)</span>
           <select class="ui-select" value={glidePreset} onchange={onGlidePreset}>
@@ -277,7 +324,7 @@
           Used for path distance → glide-time hints on the rink. Senior default is 5.5 m/s; younger
           skaters use slower presets.
         </p>
-        <label>
+        <label class:locked={!rosterPersonalized}>
           <span>Default success rate (new skills, %)</span>
           <input
             class="data"
@@ -285,13 +332,17 @@
             min="5"
             max="100"
             step="1"
+            disabled={!rosterPersonalized}
             value={defaultSuccessPct}
             oninput={onDefaultSuccessRate}
           />
         </label>
         <p class="config-note">
-          Applied when you click a cell to mark it known. Right-click a known cell to override per
-          skill.
+          {#if rosterPersonalized}
+            Applied when you click a cell to mark it known. Right-click a known cell to override per skill.
+          {:else}
+            Locked until consent is attested on Config → Personalization consent.
+          {/if}
         </p>
         <div class="config-section">Studio timeline</div>
         <label class="toggle-row">
@@ -326,7 +377,7 @@
         <p class="config-note toggle-note">
           Teal dwell overlay from drawn paths (1.5 m blade corridor).
         </p>
-        <div class="stretch-floor-row">
+        <div class="stretch-floor-row" class:locked={!stretchFloorsActive}>
           <label class="mini-field">
             <span>Min stretch (0 = off)</span>
             <input
@@ -335,15 +386,18 @@
               min="0"
               max="100"
               step="1"
+              disabled={!stretchFloorsActive}
               value={profile.planning?.minStretchIndex ?? 0}
-              oninput={(e) =>
+              oninput={(e) => {
+                if (!stretchFloorsActive) return
                 setAthleteProfile({
                   ...profile!,
                   planning: {
                     ...profile!.planning,
                     minStretchIndex: Number((e.target as HTMLInputElement).value) || 0,
                   },
-                })}
+                })
+              }}
             />
           </label>
           <label class="mini-field">
@@ -354,8 +408,10 @@
               min="0"
               max="50"
               step="1"
+              disabled={!stretchFloorsActive}
               value={Math.round((profile.planning?.minZoneFraction ?? 0) * 100)}
               oninput={(e) => {
+                if (!stretchFloorsActive) return
                 const pct = Number((e.target as HTMLInputElement).value)
                 setAthleteProfile({
                   ...profile!,
@@ -369,7 +425,11 @@
           </label>
         </div>
         <p class="config-note">
-          Flags programs below stretch floors in the PCS tab. Optimizer placement search is v3b.
+          {#if stretchFloorsActive}
+            Flags programs below stretch floors in the PCS tab. Optimizer placement search is v3b.
+          {:else}
+            Stretch floors are locked until consent is attested on Config → Personalization consent.
+          {/if}
         </p>
         <label>
           <span>Data source</span>
@@ -385,6 +445,13 @@
               })}
           />
         </label>
+        <label class="toggle-row import-consent">
+          <span class="switch">
+            <input type="checkbox" bind:checked={importAttestConsent} />
+            <span class="switch-track"></span>
+          </span>
+          <span class="toggle-label">Attest consent when importing profile (otherwise personalization stays gated)</span>
+        </label>
         <div class="load-row">
           <button type="button" onclick={loadDemo}>Load demo</button>
           <button type="button" onclick={triggerImport}>Import profile…</button>
@@ -394,7 +461,7 @@
           <p class="status">{statusMsg}</p>
         {/if}
         <p class="config-note">
-          Ruleset drives compliance checking. Consent scope gates import and profiling per governance.
+          Ruleset drives compliance checking. Personalization (land-rates, optimizer, PCS) requires logged consent.
         </p>
       </div>
     {/if}
@@ -456,6 +523,22 @@
   .profile label.wide {
     grid-column: 1 / -1;
   }
+  .profile.identity-locked input:disabled,
+  .profile.identity-locked select:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
+  .identity-gate {
+    grid-column: 1 / -1;
+    margin: 0 0 4px;
+    padding: 8px 10px;
+    font-size: 9px;
+    line-height: 1.4;
+    color: #9a4500;
+    background: rgba(230, 83, 0, 0.06);
+    border: 1px solid rgba(230, 83, 0, 0.2);
+    border-radius: 4px;
+  }
   .config label:not(.toggle-row):not(.mini-field) {
     display: flex;
     flex-direction: column;
@@ -499,6 +582,50 @@
     letter-spacing: 0.8px;
     text-transform: uppercase;
     color: var(--edge);
+  }
+  .consent-status {
+    margin: 0;
+    font-size: 10px;
+    color: var(--edge);
+    line-height: 1.4;
+  }
+  .consent-status.granted {
+    color: var(--accent-forest);
+    font-weight: 500;
+  }
+  .consent-log {
+    margin: 4px 0 0;
+    font-size: 9px;
+    color: var(--ink);
+    line-height: 1.35;
+  }
+  .consent-grant,
+  .consent-revoke {
+    align-self: flex-start;
+    padding: 5px 10px;
+    font-size: 10px;
+    border: 1px solid rgba(185, 215, 234, 0.55);
+    background: rgba(255, 255, 255, 0.35);
+    border-radius: 4px;
+    cursor: pointer;
+  }
+  .consent-grant:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+  .consent-revoke {
+    color: #9a4500;
+    border-color: rgba(230, 83, 0, 0.35);
+  }
+  .consent-row {
+    margin-top: 8px;
+  }
+  .locked input {
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
+  .import-consent {
+    margin-top: 4px;
   }
   .toggle-row {
     display: flex;

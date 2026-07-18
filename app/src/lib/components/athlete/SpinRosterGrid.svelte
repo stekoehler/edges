@@ -11,13 +11,22 @@
     entries: RosterEntry[]
     defaultSuccessRate?: number
     onapply?: (code: string) => void
+    disabled?: boolean
+    showRates?: boolean
   }
 
-  let { entries, defaultSuccessRate = DEFAULT_SUCCESS_RATE, onapply }: Props = $props()
+  let {
+    entries,
+    defaultSuccessRate = DEFAULT_SUCCESS_RATE,
+    onapply,
+    disabled = false,
+    showRates = true,
+  }: Props = $props()
 
   const others = $derived(otherSpinEntries(entries))
 
   function openMenu(code: string, e: MouseEvent, current?: number) {
+    if (!showRates) return
     e.preventDefault()
     if (!isRosterCodeKnown(entries, code)) return
     openRosterSuccessMenu({
@@ -30,10 +39,12 @@
   }
 
   function onCellClick(code: string) {
+    if (disabled) return
     toggleRosterKnown('spins', code, defaultSuccessRate)
   }
 </script>
 
+<div class:disabled>
 <table class="matrix">
   <thead>
     <tr>
@@ -55,7 +66,7 @@
             <RosterMatrixCell
               {code}
               {state}
-              successRate={entrySuccessRate(entry)}
+              successRate={showRates ? entrySuccessRate(entry) : undefined}
               compact
               onclick={() => onCellClick(code)}
               oncontextmenu={(e) => openMenu(code, e, entrySuccessRate(entry))}
@@ -77,12 +88,12 @@
           type="button"
           class="variant data"
           class:known={isRosterCodeKnown(entries, entry.code)}
-          onclick={() => toggleRosterKnown('spins', entry.code, defaultSuccessRate)}
+          onclick={() => !disabled && toggleRosterKnown('spins', entry.code, defaultSuccessRate)}
           oncontextmenu={(e) => openMenu(entry.code, e, entrySuccessRate(entry))}
           ondblclick={() => onapply?.(entry.code)}
         >
           {entry.code}
-          {#if entrySuccessRate(entry) != null && isRosterCodeKnown(entries, entry.code)}
+          {#if showRates && entrySuccessRate(entry) != null && isRosterCodeKnown(entries, entry.code)}
             <span class="pct">{Math.round((entrySuccessRate(entry) ?? 0) * 100)}%</span>
           {/if}
         </button>
@@ -90,8 +101,13 @@
     </div>
   </div>
 {/if}
+</div>
 
 <style>
+  div.disabled {
+    opacity: 0.5;
+    pointer-events: none;
+  }
   .matrix {
     width: 100%;
     border-collapse: separate;

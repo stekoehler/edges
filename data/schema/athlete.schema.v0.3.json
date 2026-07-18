@@ -30,16 +30,39 @@
     },
     "provenance": {
       "type": "object",
-      "description": "Where this profile's data came from and consent posture. GATING for anything beyond a coach's own skater.",
+      "description": "Where this profile's data came from and consent posture. GATING for personalization (land-rates, optimizer, trajectory, imported history).",
       "properties": {
         "primarySource": { "type": "string", "examples": ["coach-manual","protocol:DM2026","deu-s.de"] },
         "consentScope": { "type": "string", "enum": ["own-athlete","athlete-consented","public-analysis-only"],
-          "description": "Safe default own-athlete. Broader scopes (esp. minors) need explicit permission." },
+          "description": "DEPRECATED — use consent.status. Retained for migration only." },
+        "consent": {
+          "type": "object",
+          "description": "Per-athlete binary gate. Absent or status none ⇒ personalized features refuse.",
+          "properties": {
+            "status": { "type": "string", "enum": ["granted", "none"] },
+            "attestation": { "$ref": "#/$defs/consentAttestation" },
+            "history": {
+              "type": "array",
+              "items": { "$ref": "#/$defs/consentAttestation" },
+              "description": "Append-only log of prior grants."
+            }
+          }
+        },
         "lastUpdated": { "type": "string", "format": "date-time" }
       }
     }
   },
   "$defs": {
+    "consentAttestation": {
+      "type": "object",
+      "required": ["attestedBy", "statement", "timestampUtc", "append_only"],
+      "properties": {
+        "attestedBy": { "type": "string", "description": "Coach id or device fingerprint." },
+        "statement": { "type": "string" },
+        "timestampUtc": { "type": "string", "format": "date-time" },
+        "append_only": { "const": true }
+      }
+    },
     "estimate": {
       "type": "object",
       "description": "A single numeric estimate that ALWAYS carries where it came from and how much to trust it. This wrapper is what lets manual / one-sheet / auto-import be swapped without changing the optimizer.",

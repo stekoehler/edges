@@ -11,15 +11,25 @@
     entries: RosterEntry[]
     defaultSuccessRate?: number
     onapply?: (code: string) => void
+    disabled?: boolean
+    showRates?: boolean
   }
 
-  let { entries, defaultSuccessRate = DEFAULT_SUCCESS_RATE, onapply }: Props = $props()
+  let {
+    entries,
+    defaultSuccessRate = DEFAULT_SUCCESS_RATE,
+    onapply,
+    disabled = false,
+    showRates = true,
+  }: Props = $props()
 
   function onCellClick(code: string) {
+    if (disabled) return
     toggleRosterKnown('steps', code, defaultSuccessRate)
   }
 
   function onCellContextMenu(code: string, e: MouseEvent) {
+    if (!showRates) return
     e.preventDefault()
     if (!isRosterCodeKnown(entries, code)) return
     const entry = entries.find((x) => x.code === code)
@@ -33,6 +43,7 @@
   }
 </script>
 
+<div class:disabled>
 <table class="matrix">
   <thead>
     <tr>
@@ -54,7 +65,7 @@
             <RosterMatrixCell
               {code}
               {state}
-              successRate={entrySuccessRate(entry)}
+              successRate={showRates ? entrySuccessRate(entry) : undefined}
               compact
               onclick={() => onCellClick(code)}
               oncontextmenu={(e) => onCellContextMenu(code, e)}
@@ -66,8 +77,13 @@
     {/each}
   </tbody>
 </table>
+</div>
 
 <style>
+  div.disabled {
+    opacity: 0.5;
+    pointer-events: none;
+  }
   .matrix {
     width: 100%;
     border-collapse: separate;

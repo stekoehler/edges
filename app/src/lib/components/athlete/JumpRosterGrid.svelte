@@ -12,6 +12,8 @@
     defaultSuccessRate?: number
     selected?: string | null
     onapply?: (code: string) => void
+    disabled?: boolean
+    showRates?: boolean
   }
 
   let {
@@ -19,13 +21,17 @@
     defaultSuccessRate = DEFAULT_SUCCESS_RATE,
     selected = null,
     onapply,
+    disabled = false,
+    showRates = true,
   }: Props = $props()
 
   function onCellClick(code: string) {
+    if (disabled) return
     toggleRosterKnown('jumps', code, defaultSuccessRate)
   }
 
   function onCellContextMenu(code: string, e: MouseEvent) {
+    if (!showRates) return
     e.preventDefault()
     const resolution = resolveJumpCell(entries, code)
     if (!isJumpCellKnown(resolution)) return
@@ -45,7 +51,7 @@
   }
 </script>
 
-<div class="jump-grid-wrap">
+<div class="jump-grid-wrap" class:disabled>
   <table class="matrix">
     <thead>
       <tr>
@@ -66,7 +72,7 @@
               <RosterMatrixCell
                 {code}
                 state={resolution.state}
-                successRate={resolution.successRate}
+                successRate={showRates ? resolution.successRate : undefined}
                 compact
                 onclick={() => onCellClick(code)}
                 oncontextmenu={(e) => onCellContextMenu(code, e)}
@@ -85,6 +91,10 @@
 </div>
 
 <style>
+  .jump-grid-wrap.disabled {
+    opacity: 0.5;
+    pointer-events: none;
+  }
   .jump-grid-wrap {
     display: flex;
     flex-direction: column;

@@ -1,6 +1,31 @@
 /** Athlete roster profile — feeds element picker in Studio. */
 
+import { normalizeConsent, type AthleteConsent } from './governance/consent'
 import { sanitizeJumpRoster } from './studio/jumpRoster'
+
+export type { AthleteConsent } from './governance/consent'
+
+export type EstimateConfidence =
+  | 'assumption'
+  | 'single-sample'
+  | 'multi-sample'
+  | 'multi-sample-stale'
+
+export interface Estimate {
+  value: number
+  source?: string
+  confidence?: EstimateConfidence
+  n?: number
+  asOf?: string
+}
+
+export interface OutcomeDistribution {
+  clean?: number | Estimate
+  quarter?: number | Estimate
+  under?: number | Estimate
+  downgrade?: number | Estimate
+  fall?: number | Estimate
+}
 
 export interface RosterEntry {
   code: string
@@ -9,6 +34,10 @@ export interface RosterEntry {
   /** @deprecated Import alias — normalized to successRate. */
   landRate?: number
   enabled?: boolean
+  /** v0.3 — full outcome distribution for EV model. */
+  outcomeDistribution?: OutcomeDistribution
+  expectedGOE?: number | Estimate
+  manualOverride?: boolean
 }
 
 export interface PcsBaseline {
@@ -20,7 +49,10 @@ export interface PcsBaseline {
 
 export interface AthleteProvenance {
   primarySource?: string
+  /** @deprecated Replaced by provenance.consent — normalized on load. */
   consentScope?: 'own-athlete' | 'athlete-consented' | 'public-analysis-only'
+  /** Binary gate for personalization; absent ⇒ none. */
+  consent?: AthleteConsent
   lastUpdated?: string
 }
 
@@ -89,7 +121,28 @@ export function enabledCodes(entries: RosterEntry[]): string[] {
   return entries.filter((e) => e.enabled !== false).map((e) => e.code)
 }
 
-export function normalizeAthleteProfile(raw: Partial<AthleteProfile> & { roster: AthleteProfile['roster'] }): AthleteProfile {
+function normalizeProvenance(
+  raw: AthleteProvenance | undefined,
+  opts?: { preserveConsent?: boolean },
+): AthleteProvenance {
+  const primarySource = raw?.primarySource ?? 'coach-manual'
+  const lastUpdated = raw?.lastUpdated
+  let consent = normalizeConsent(raw?.consent)
+  if (!opts?.preserveConsent && consent.status !== 'granted' && raw?.consentScope === 'own-athlete') {
+    // Legacy local profiles: own-athlete scope did not carry attestation — treat as none.
+    consent = { status: 'none' }
+  }
+  return {
+    primarySource,
+    ...(lastUpdated ? { lastUpdated } : {}),
+    consent,
+  }
+}
+
+/** Profile load — keeps consent when valid (demo, local save). */
+export function normalizeAthleteProfile(
+  raw: Partial<AthleteProfile> & { roster: AthleteProfile['roster'] },
+): AthleteProfile {
   const age = raw.age != null && raw.age > 0 ? raw.age : undefined
   return {
     athleteId: raw.athleteId ?? `athlete-${Date.now()}`,
@@ -112,6 +165,20 @@ export function normalizeAthleteProfile(raw: Partial<AthleteProfile> & { roster:
       presentation: 0,
       segmentFactor: 1.67,
     },
-    provenance: raw.provenance ?? { consentScope: 'own-athlete', primarySource: 'coach-manual' },
+    provenance: normalizeProvenance(raw.provenance, { preserveConsent: true }),
+  }
+}
+
+/** Import path — consent stripped; coach must attest in the same flow. */
+export function normalizeImportedAthleteProfile(
+  raw: Partial<AthleteProfile> & { roster: AthleteProfile['roster'] },
+): AthleteProfile {
+  const profile = normalizeAthleteProfile(raw)
+  return {
+    ...profile,
+    provenance: {
+      ...profile.provenance,
+      consent: { status: 'none' },
+    },
   }
 }

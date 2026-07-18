@@ -28,5 +28,17 @@
       { "code": "StSq2", "successRate": 0.99 }
     ]
   },
-  "note": "successRate = observed probability of executing the element cleanly (fully rotated, no fall). Drives EXPECTED value, not theoretical value."
+  "note": "successRate = observed probability of executing the element cleanly (fully rotated, no fall). Drives EXPECTED value, not theoretical value.",
+  "provenance": {
+    "primarySource": "coach-manual",
+    "consent": {
+      "status": "granted",
+      "attestation": {
+        "attestedBy": "demo-fixture",
+        "statement": "I confirm documented consent to use Reference Junior Lady's data as of 2026-07-18",
+        "timestampUtc": "2026-07-18T00:00:00.000Z",
+        "append_only": true
+      }
+    }
+  }
 }

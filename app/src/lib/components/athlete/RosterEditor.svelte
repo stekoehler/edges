@@ -12,6 +12,8 @@
   } from '../../studio/rosterGrid'
   import { isJumpCellKnown, resolveJumpCell } from '../../studio/jumpRoster'
   import { resolveDefaultSuccessRate } from '../../studio/rosterSuccess'
+  import { CONSENT_UNLOCK_HINT } from '../../governance/consent'
+  import { personalizationAllowed } from '../../governance/featureGate'
   import RosterAccordionSection from './RosterAccordionSection.svelte'
   import JumpRosterGrid from './JumpRosterGrid.svelte'
   import SpinRosterGrid from './SpinRosterGrid.svelte'
@@ -26,6 +28,8 @@
   let { profile, selected = null, onapply }: Props = $props()
 
   const defaultSuccessRate = $derived(resolveDefaultSuccessRate(profile.planning))
+  const rosterPersonalized = $derived(personalizationAllowed('ROSTER_SUCCESS_RATES', profile))
+  const repertoireEditable = $derived(personalizationAllowed('ROSTER_REPERTOIRE', profile))
 
   let jumpsOpen = $state(true)
   let spinsOpen = $state(false)
@@ -58,21 +62,33 @@
 </script>
 
 <div class="roster-editor">
+  {#if !repertoireEditable}
+    <p class="consent-gate">
+      Known jumps, spins, and steps are locked. {CONSENT_UNLOCK_HINT} Design grey-out still reads
+      existing roster data.
+    </p>
+  {:else if !rosterPersonalized}
+    <p class="consent-gate">
+      Land-rates are locked. {CONSENT_UNLOCK_HINT}
+    </p>
+  {/if}
   <RosterAccordionSection title="Jumps" badge="{jumpActive}/{jumpTotal}" bind:open={jumpsOpen}>
     <JumpRosterGrid
       entries={profile.roster.jumps}
       {defaultSuccessRate}
       {selected}
       {onapply}
+      disabled={!repertoireEditable}
+      showRates={rosterPersonalized}
     />
   </RosterAccordionSection>
 
   <RosterAccordionSection title="Spins" badge="{spinActive}/{spinTotal}" bind:open={spinsOpen}>
-    <SpinRosterGrid entries={profile.roster.spins} {defaultSuccessRate} {onapply} />
+    <SpinRosterGrid entries={profile.roster.spins} {defaultSuccessRate} {onapply} disabled={!repertoireEditable} showRates={rosterPersonalized} />
   </RosterAccordionSection>
 
   <RosterAccordionSection title="Steps" badge="{stepActive}/{stepTotal}" bind:open={stepsOpen}>
-    <StepRosterGrid entries={profile.roster.steps} {defaultSuccessRate} {onapply} />
+    <StepRosterGrid entries={profile.roster.steps} {defaultSuccessRate} {onapply} disabled={!repertoireEditable} showRates={rosterPersonalized} />
   </RosterAccordionSection>
 </div>
 
@@ -80,5 +96,16 @@
   .roster-editor {
     display: flex;
     flex-direction: column;
+    gap: 6px;
+  }
+  .consent-gate {
+    margin: 0 0 4px;
+    padding: 8px 10px;
+    font-size: 9px;
+    line-height: 1.4;
+    color: #9a4500;
+    background: rgba(230, 83, 0, 0.06);
+    border: 1px solid rgba(230, 83, 0, 0.2);
+    border-radius: 4px;
   }
 </style>

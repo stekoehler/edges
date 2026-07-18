@@ -67,7 +67,9 @@ import {
   nextChapterId,
   sortChapters,
 } from './studio/chapters'
-import { normalizeAthleteProfile, type AthleteProfile, type RosterEntry } from './types-athlete'
+import { grantConsent } from './governance/consent'
+import { personalizationAllowed } from './governance/featureGate'
+import { normalizeAthleteProfile, normalizeImportedAthleteProfile, type AthleteProfile, type RosterEntry } from './types-athlete'
 import {
   nextJumpRosterAfterSuccessRate,
   nextRosterAfterSuccessRate,
@@ -97,6 +99,17 @@ export function updateProgram(
     if (!doc) return doc
     return mutator(doc)
   })
+}
+
+export function setProgramTitle(title: string) {
+  const trimmed = title.trim() || 'Untitled program'
+  updateProgram(
+    (doc) => ({
+      ...doc,
+      meta: { ...doc.meta, title: trimmed },
+    }),
+    { recordHistory: false },
+  )
 }
 
 /** Snapshot before a drag gesture (rink move or timeline scrub on clip). */
@@ -543,10 +556,22 @@ export function applyBuilderToSelected(
 }
 
 export function setAthleteProfile(profile: AthleteProfile) {
-  const normalized = normalizeAthleteProfile(profile)
-  athleteProfile.set(normalized)
+  const current = get(athleteProfile)
+  let next = normalizeAthleteProfile(profile)
+  if (!personalizationAllowed('ATHLETE_IDENTITY', next)) {
+    next = {
+      ...next,
+      label: current?.label ?? 'Unnamed athlete',
+      age: current?.age,
+      ageGroup: current?.ageGroup,
+      club: current?.club,
+      federation: current?.federation,
+      discipline: current?.discipline ?? next.discipline,
+    }
+  }
+  athleteProfile.set(next)
   try {
-    localStorage.setItem('edges.studio.athlete.v1', JSON.stringify(normalized))
+    localStorage.setItem('edges.studio.athlete.v1', JSON.stringify(next))
   } catch {
     /* ignore */
   }
@@ -588,7 +613,7 @@ export function toggleRosterKnown(
   defaultSuccessRate?: number,
 ) {
   athleteProfile.update((p) => {
-    if (!p) return p
+    if (!p || !personalizationAllowed('ROSTER_REPERTOIRE', p)) return p
     const fallback = defaultSuccessRate ?? resolveDefaultSuccessRate(p.planning)
     const nextList =
       category === 'jumps'
@@ -635,7 +660,7 @@ export function setRosterSuccessRate(
   successRate: number,
 ) {
   athleteProfile.update((p) => {
-    if (!p) return p
+    if (!p || !personalizationAllowed('ROSTER_SUCCESS_RATES', p)) return p
     const clamped = Math.max(0.05, Math.min(1, successRate))
     const nextList =
       category === 'jumps'
@@ -648,8 +673,11 @@ export function setRosterSuccessRate(
 /** @deprecated Use setRosterSuccessRate */
 export const setRosterLandRate = setRosterSuccessRate
 
-export function importAthleteProfile(raw: AthleteProfile) {
-  const profile = normalizeAthleteProfile(raw)
+export function importAthleteProfile(raw: AthleteProfile, opts?: { attestConsent?: boolean }) {
+  let profile = normalizeImportedAthleteProfile(raw)
+  if (opts?.attestConsent) {
+    profile = grantConsent(profile)
+  }
   setAthleteProfile(profile)
   return profile
 }
@@ -665,7 +693,9 @@ export async function ensureAthleteProfile() {
     const res = await fetch('/demo/athlete.example.json')
     if (res.ok) {
       const data = (await res.json()) as AthleteProfile
-      return importAthleteProfile(data)
+      const profile = normalizeAthleteProfile(data)
+      setAthleteProfile(profile)
+      return profile
     }
   } catch {
     /* optional */

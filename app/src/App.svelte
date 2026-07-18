@@ -63,6 +63,7 @@
     redo,
     selectedId,
     setPackage,
+    setProgramTitle,
     timelineNotice,
     undo,
   } from './lib/store'
@@ -94,6 +95,16 @@
   let timelineMsg = $state<string | null>(null)
   let insertAt = $state(0)
   let physicsHint = $state<PlacementPhysicsHint | null>(null)
+  let editingTitle = $state(false)
+  let titleDraft = $state('')
+  let titleInput = $state<HTMLInputElement | undefined>()
+
+  $effect(() => {
+    if (editingTitle && titleInput) {
+      titleInput.focus()
+      titleInput.select()
+    }
+  })
 
   activeChapter.subscribe((v) => {
     chapterView = v
@@ -180,6 +191,7 @@
     const typing = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT'
 
     if (e.key === 'Escape') {
+      if (editingTitle) return
       if (pathDrawing) {
         cancelPathDrawSession()
         return
@@ -264,6 +276,30 @@
     )
 
     void (async () => {
+      const loadDemoProgram = async (): Promise<boolean> => {
+        try {
+          const edges = await fetch('/demo/example.junior-ladies-sp.edges')
+          if (edges.ok) {
+            const buf = new Uint8Array(await edges.arrayBuffer())
+            setPackage(await unpackPackage(buf))
+            return true
+          }
+        } catch {
+          /* optional */
+        }
+        try {
+          const json = await fetch('/demo/example.junior-ladies-sp.json')
+          if (json.ok) {
+            const program = (await json.json()) as ProgramDocument
+            setPackage(workspaceLoadedPackage(program), { checkpointLabel: false })
+            return true
+          }
+        } catch {
+          /* optional */
+        }
+        return false
+      }
+
       try {
         const ws = await loadWorkspaceSnapshot()
         if (ws?.program) {
@@ -271,13 +307,9 @@
           await ensureAthleteProfile()
           return
         }
-        const res = await fetch('/demo/example.junior-ladies-sp.edges')
-        if (res.ok) {
-          const buf = new Uint8Array(await res.arrayBuffer())
-          setPackage(await unpackPackage(buf))
-        }
+        await loadDemoProgram()
       } catch {
-        /* demo optional */
+        await loadDemoProgram()
       }
       await ensureAthleteProfile()
     })()
@@ -358,6 +390,33 @@
   function moveEventTime(id: string, startSec: number) {
     moveEventStart(id, startSec, { recordHistory: false, silent: true })
   }
+
+  function beginTitleEdit() {
+    if (!doc) return
+    titleDraft = doc.meta?.title ?? 'Untitled program'
+    editingTitle = true
+  }
+
+  function commitTitleEdit() {
+    if (!editingTitle) return
+    editingTitle = false
+    setProgramTitle(titleDraft)
+  }
+
+  function cancelTitleEdit() {
+    editingTitle = false
+    titleDraft = doc?.meta?.title ?? ''
+  }
+
+  function onTitleKeydown(e: KeyboardEvent) {
+    if (e.key === 'Enter') {
+      e.preventDefault()
+      commitTitleEdit()
+    } else if (e.key === 'Escape') {
+      e.preventDefault()
+      cancelTitleEdit()
+    }
+  }
 </script>
 
 <svelte:window onkeydown={onKeydown} />
@@ -387,8 +446,19 @@
         <span class="place-hint warn">{shareError}</span>
       {:else if chapterView}
         <span class="place-hint">Chapter · {chapterView.label} ({chapterView.startSec.toFixed(0)}–{chapterView.endSec.toFixed(0)}s)</span>
-      {:else}
-        {doc?.meta?.title ?? 'No program open'}
+      {:else if editingTitle && doc}
+        <input
+          bind:this={titleInput}
+          class="title-input data"
+          bind:value={titleDraft}
+          onkeydown={onTitleKeydown}
+          onblur={commitTitleEdit}
+          aria-label="Program title"
+        />
+      {:else if doc}
+        <button type="button" class="title-btn data" onclick={beginTitleEdit} title="Click to rename">
+          {doc.meta?.title ?? 'Untitled program'}
+        </button>
         {#if saveStatus === 'saving'}
           <span class="save-hint"> · Saving…</span>
         {:else if saveStatus === 'saved' && saveAt}
@@ -396,6 +466,8 @@
         {:else if saveStatus === 'error'}
           <span class="save-hint warn"> · Save failed</span>
         {/if}
+      {:else}
+        No program open
       {/if}
     </div>
     <div class="actions">
@@ -582,6 +654,38 @@
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+    display: flex;
+    align-items: center;
+    gap: 0;
+    min-width: 0;
+  }
+  .title-btn {
+    border: none;
+    background: none;
+    padding: 2px 4px;
+    margin: -2px -4px;
+    font: inherit;
+    color: var(--ink);
+    cursor: text;
+    border-radius: 3px;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .title-btn:hover {
+    background: rgba(118, 159, 205, 0.14);
+  }
+  .title-input {
+    flex: 1;
+    min-width: 0;
+    max-width: min(420px, 100%);
+    padding: 3px 6px;
+    border: 1px solid rgba(118, 159, 205, 0.65);
+    border-radius: 4px;
+    background: rgba(255, 255, 255, 0.85);
+    font-size: 11px;
+    color: var(--ink);
   }
   .place-hint {
     color: var(--accent);

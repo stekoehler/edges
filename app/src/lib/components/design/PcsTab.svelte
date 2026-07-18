@@ -12,6 +12,7 @@
     ICE_ZONE_LABELS,
     meetsStretchConstraints,
   } from '../../studio/iceCoverage'
+  import { personalizationAllowed } from '../../governance/featureGate'
   import type { AthleteProfile, PcsBaseline } from '../../types-athlete'
   import type { ProgramDocument } from '../../types'
 
@@ -36,11 +37,12 @@
   })
 
   const pcs = $derived(profile?.pcsBaseline ?? {})
+  const stretchFloorsActive = $derived(personalizationAllowed('STRETCH_FLOORS', profile))
   const coverage = $derived(
     doc?.events?.length ? computeIceCoverage(doc.events, { speedMps }) : null,
   )
   const stretchCheck = $derived(
-    coverage
+    coverage && stretchFloorsActive
       ? meetsStretchConstraints(coverage, {
           minStretchIndex: profile?.planning?.minStretchIndex,
           minZoneFraction: profile?.planning?.minZoneFraction,

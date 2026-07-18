@@ -6,12 +6,14 @@
     athleteProfile,
     beginPlaceExistingEvent,
     restorePlanItem,
+    selectedId,
     updateElement,
     updateEvent,
   } from '../store'
   import { eventIsPlaced } from '../studio/placement'
   import { filterEventsByChapter } from '../studio/chapters'
-  import { enabledCodes } from '../types-athlete'
+  import { candidatesForSlot } from '../studio/rosterCandidates'
+  import OptimizerAdvisor from './studio/OptimizerAdvisor.svelte'
   import type { ProgramDocument, ProgramEvent } from '../types'
 
   interface Props {
@@ -77,8 +79,17 @@
   }
 
   const selectedEvent = $derived(
-    doc.events.find((e) => e.id === selected) ?? null,
+    (selected ? doc.events.find((e) => e.id === selected) : null) ?? null,
   ) as ProgramEvent | null
+
+  const selectedElement = $derived(
+    selectedEvent?.kind === 'element' && selectedEvent.element ? selectedEvent : null,
+  )
+
+  function selectRow(id: string) {
+    selectedId.set(id)
+    onSelect?.(id)
+  }
 
   let roster = $state<import('../types-athlete').AthleteProfile | null>(null)
   athleteProfile.subscribe((v) => {
@@ -86,21 +97,13 @@
   })
 
   const rosterPicks = $derived.by(() => {
-    if (!roster || !selectedEvent?.element) return []
-    const t = selectedEvent.element.type ?? ''
-    if (t.includes('jump')) return enabledCodes(roster.roster.jumps)
-    if (t === 'spin') return enabledCodes(roster.roster.spins)
-    if (t.includes('step')) return enabledCodes(roster.roster.steps)
-    return [
-      ...enabledCodes(roster.roster.jumps),
-      ...enabledCodes(roster.roster.spins),
-      ...enabledCodes(roster.roster.steps),
-    ]
+    if (!roster || !selectedElement?.element) return []
+    return candidatesForSlot(roster, selectedElement)
   })
 
   function pickRosterCode(code: string) {
-    if (!selectedEvent?.element) return
-    updateElement(selectedEvent.id, { code })
+    if (!selectedElement?.element) return
+    updateElement(selectedElement.id, { code })
   }
 
   function formatElementKind(e: ProgramEvent): string {
@@ -147,11 +150,11 @@
   }
 
   function placeSelectedOnIce() {
-    if (!selectedEvent) return
-    beginPlaceExistingEvent(selectedEvent.id)
+    if (!selectedElement) return
+    beginPlaceExistingEvent(selectedElement.id)
   }
 
-  const selectedPlaced = $derived(selectedEvent ? eventIsPlaced(selectedEvent) : false)
+  const selectedPlaced = $derived(selectedElement ? eventIsPlaced(selectedElement) : false)
 </script>
 
 <div class="protocol pane-fill">
@@ -181,8 +184,8 @@
           <tr
             class:sel={selected === row.id}
             class:jump-row={row.pass != null}
-            onclick={() => onSelect?.(row.id)}
-            onkeydown={(e) => e.key === 'Enter' && onSelect?.(row.id)}
+            onclick={() => selectRow(row.id)}
+            onkeydown={(e) => e.key === 'Enter' && selectRow(row.id)}
             role="button"
             tabindex="0"
           >
@@ -218,16 +221,21 @@
     <div class="detail-head">Selected element</div>
     {#if selectedEvent}
       <div class="detail-body">
-        <div class="hero data">{selectedEvent.element?.code ?? selectedEvent.kind}</div>
+        <div class="hero data">{selectedEvent.element?.code ?? selectedEvent.label ?? selectedEvent.kind}</div>
         <div class="sub">
-          {formatElementKind(selectedEvent)} · {selectedEvent.kind}
-          {#if !selectedPlaced}
+          {#if selectedElement}
+            {formatElementKind(selectedElement)} · {selectedElement.kind}
+          {:else}
+            {selectedEvent.kind}
+          {/if}
+          {#if selectedElement && !selectedPlaced}
             · <span class="unplaced-tag">not on ice</span>
           {/if}
         </div>
-        {#if !selectedPlaced}
+        {#if selectedElement && !selectedPlaced}
           <button type="button" class="place-btn" onclick={placeSelectedOnIce}>Place on ice…</button>
         {/if}
+        {#if selectedElement}
         <div class="fields">
           <label>
             <span>Code</span>
@@ -279,6 +287,7 @@
             </div>
           </div>
         {/if}
+        {/if}
         {#if selectedEvent.entry}
           <div class="meta data">
             Entry {selectedEvent.entry.foot}/{selectedEvent.entry.edge} ·
@@ -287,8 +296,17 @@
         {/if}
       </div>
     {:else}
-      <div class="empty">Select a row, map marker, or timeline clip.</div>
+      <div class="empty">Click a protocol row to inspect and get optimizer suggestions.</div>
     {/if}
+  </div>
+
+  <div class="advisor-section">
+    <OptimizerAdvisor
+      doc={doc}
+      profile={roster}
+      selectedEvent={selectedElement}
+      onApply={pickRosterCode}
+    />
   </div>
 
   {#if findings.length}
@@ -338,8 +356,9 @@
     font-weight: 500;
   }
   .table-wrap {
-    flex: 1 1 45%;
-    min-height: 80px;
+    flex: 0 1 auto;
+    max-height: 38%;
+    min-height: 72px;
     overflow: auto;
   }
   table {
@@ -442,12 +461,21 @@
     background: rgba(118, 159, 205, 0.32);
   }
   .detail {
-    flex: 1 1 35%;
-    min-height: 100px;
+    flex: 0 1 auto;
+    max-height: 32%;
+    min-height: 72px;
     display: flex;
     flex-direction: column;
     border-top: 1px solid rgba(185, 215, 234, 0.45);
     overflow: auto;
+  }
+  .advisor-section {
+    flex: 1 1 28%;
+    min-height: 110px;
+    overflow: auto;
+    padding: 0 12px 8px;
+    border-top: 1px solid rgba(185, 215, 234, 0.45);
+    background: rgba(255, 255, 255, 0.12);
   }
   .detail-head {
     padding: 6px 12px;
@@ -533,7 +561,7 @@
   }
   .findings {
     flex: 0 0 auto;
-    max-height: 22%;
+    max-height: 18%;
     overflow: auto;
     padding: 8px 12px 10px;
     font-size: 9px;
