@@ -2,11 +2,18 @@
 
 import type { Point, ProgramEvent } from '../types'
 
-export type BuilderMode = 'jump' | 'spin' | 'step'
+export type BuilderMode = 'jump' | 'spin' | 'step' | 'theatrical'
+
+export interface TheatricalPlacement {
+  intent: string
+  focus?: string
+  durationSec?: number
+}
 
 export interface PlacementPayload {
   code: string
   mode: BuilderMode
+  theatrical?: TheatricalPlacement
 }
 
 const RINK_X = 30
@@ -19,10 +26,164 @@ export function clampToRink(pos: Point): Point {
   }
 }
 
+/** Marker anchor shown on the rink (exit preferred over entry). */
+export function eventMarkerPos(event: ProgramEvent): Point | null {
+  return event.exit?.pos ?? event.entry?.pos ?? null
+}
+
+export function eventIsPlaced(event: ProgramEvent): boolean {
+  return eventMarkerPos(event) != null
+}
+
+export type MarkerGlyph = 'jump' | 'spin' | 'step_seq' | 'step' | 'element' | 'theatrical'
+
+export function markerGlyphForEvent(event: ProgramEvent): MarkerGlyph {
+  if (event.kind === 'theatrical') return 'theatrical'
+  if (event.element?.type?.includes('jump')) return 'jump'
+  if (event.element?.type === 'spin') return 'spin'
+  if (event.element?.type === 'step_sequence' || event.element?.type?.includes('step')) return 'step_seq'
+  if (event.kind === 'step' || event.kind === 'transition' || event.kind === 'choreo') return 'step'
+  if (event.element) return 'element'
+  return 'step'
+}
+
+export function markerGlyphFromInferred(
+  inferred: Pick<ProgramEvent, 'kind' | 'element'>,
+): MarkerGlyph {
+  if (inferred.kind === 'theatrical') return 'theatrical'
+  if (inferred.element?.type?.includes('jump')) return 'jump'
+  if (inferred.element?.type === 'spin') return 'spin'
+  if (inferred.element?.type === 'step_sequence' || inferred.element?.type?.includes('step')) {
+    return 'step_seq'
+  }
+  if (inferred.kind === 'step' || inferred.kind === 'transition' || inferred.kind === 'choreo') {
+    return 'step'
+  }
+  return 'element'
+}
+
+export function placementPayloadFromEvent(event: ProgramEvent): PlacementPayload | null {
+  if (event.kind === 'theatrical') {
+    return {
+      code: event.label ?? event.beat?.intent ?? 'beat',
+      mode: 'theatrical',
+      theatrical: {
+        intent: event.beat?.intent ?? 'custom.moment',
+        focus: event.beat?.focus,
+        durationSec: event.time.durationSec,
+      },
+    }
+  }
+  if (!event.element) return null
+  const code = event.element.code
+  const t = event.element.type ?? ''
+  if (t === 'spin') return { code, mode: 'spin' }
+  if (t.includes('jump')) return { code, mode: 'jump' }
+  return { code, mode: 'step' }
+}
+
+/** First unplaced program row that matches a staged builder payload (post–clear-ice replan). */
+export function findUnplacedEventForPayload(
+  events: ProgramEvent[],
+  payload: PlacementPayload,
+): ProgramEvent | null {
+  const candidates: ProgramEvent[] = []
+  for (const e of events) {
+    if (eventIsPlaced(e)) continue
+    const code = e.element?.code ?? e.label ?? ''
+    if (code !== payload.code) continue
+    if (payload.mode === 'theatrical') {
+      if (e.kind !== 'theatrical' || e.label !== payload.code) continue
+      const intent = payload.theatrical?.intent
+      if (intent && e.beat?.intent && e.beat.intent !== intent) continue
+      candidates.push(e)
+      continue
+    }
+    if (payload.mode === 'jump') {
+      if (e.kind === 'element' && e.element?.type?.includes('jump')) candidates.push(e)
+      continue
+    }
+    if (payload.mode === 'spin') {
+      if (e.kind === 'element' && e.element?.type === 'spin') candidates.push(e)
+      continue
+    }
+    if (
+      e.kind === 'step' ||
+      e.element?.type === 'step_sequence' ||
+      e.element?.type === 'step_turn' ||
+      e.element?.type?.includes('step')
+    ) {
+      candidates.push(e)
+    }
+  }
+  if (!candidates.length) return null
+  candidates.sort((a, b) => a.time.startSec - b.time.startSec)
+  return candidates[0]
+}
+
+export function placePayloadOnEvent(event: ProgramEvent, pos: Point): ProgramEvent {
+  const rinkPos = clampToRink(pos)
+  return {
+    ...event,
+    entry: event.entry ? { ...event.entry, pos: rinkPos } : { pos: rinkPos },
+    exit: event.exit ? { ...event.exit, pos: rinkPos } : { pos: rinkPos },
+  }
+}
+
+/** Move entry, exit, and any path geometry by delta; preserves entry↔exit offset. */
+export function translateEventGeometry(
+  event: ProgramEvent,
+  newAnchor: Point,
+): Pick<ProgramEvent, 'entry' | 'exit' | 'path' | 'pathCurve'> {
+  const anchor = eventMarkerPos(event)
+  const target = clampToRink(newAnchor)
+  if (!anchor) {
+    const pos = target
+    return {
+      entry: event.entry ? { ...event.entry, pos } : { pos },
+      exit: event.exit ? { ...event.exit, pos } : { pos },
+    }
+  }
+
+  const dx = target.x - anchor.x
+  const dy = target.y - anchor.y
+  const shift = (p: Point): Point => clampToRink({ x: p.x + dx, y: p.y + dy })
+
+  const patch: Pick<ProgramEvent, 'entry' | 'exit' | 'path' | 'pathCurve'> = {}
+  if (event.entry?.pos) patch.entry = { ...event.entry, pos: shift(event.entry.pos) }
+  if (event.exit?.pos) patch.exit = { ...event.exit, pos: shift(event.exit.pos) }
+
+  if (event.path?.length) patch.path = event.path.map(shift)
+  if (event.pathCurve?.segments?.length) {
+    patch.pathCurve = {
+      kind: 'bezier',
+      segments: event.pathCurve.segments.map((seg) => ({
+        p0: shift(seg.p0),
+        p1: shift(seg.p1),
+        p2: shift(seg.p2),
+        p3: shift(seg.p3),
+      })),
+    }
+  }
+  return patch
+}
+
 export function inferEventFromPlacement(
   code: string,
   mode: BuilderMode,
-): Pick<ProgramEvent, 'kind' | 'element' | 'label'> {
+  options?: { theatrical?: TheatricalPlacement },
+): Pick<ProgramEvent, 'kind' | 'element' | 'label' | 'beat'> {
+  if (mode === 'theatrical') {
+    const intent = options?.theatrical?.intent ?? 'custom.moment'
+    return {
+      kind: 'theatrical',
+      label: code,
+      beat: {
+        intent,
+        focus: options?.theatrical?.focus,
+      },
+    }
+  }
   if (mode === 'spin') {
     return {
       kind: 'element',
@@ -45,19 +206,27 @@ export function inferEventFromPlacement(
       element: { code, type: 'step_sequence' },
     }
   }
+  if (mode === 'step' && code) {
+    return {
+      kind: 'step',
+      label: code,
+      element: { code, type: 'step_turn' },
+    }
+  }
   return {
     kind: 'step',
     label: code,
   }
 }
 
-export function nextEventId(events: ProgramEvent[]): string {
+export function nextEventId(events: ProgramEvent[], prefix = 'e'): string {
   let max = 0
+  const re = new RegExp(`^${prefix}(\\d+)$`)
   for (const e of events) {
-    const m = /^e(\d+)$/.exec(e.id)
+    const m = re.exec(e.id)
     if (m) max = Math.max(max, Number(m[1]))
   }
-  return `e${max + 1}`
+  return `${prefix}${max + 1}`
 }
 
 export const PLACEMENT_MIME = 'application/x-edges-placement'
@@ -69,7 +238,12 @@ export function encodePlacementPayload(p: PlacementPayload): string {
 export function decodePlacementPayload(raw: string): PlacementPayload | null {
   try {
     const p = JSON.parse(raw) as PlacementPayload
-    if (p?.code && p?.mode) return p
+    if (p?.code && p?.mode) {
+      if (p.mode === 'theatrical' && !p.theatrical?.intent) {
+        return { ...p, theatrical: { intent: 'custom.moment', ...p.theatrical } }
+      }
+      return p
+    }
   } catch {
     /* ignore */
   }

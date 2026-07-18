@@ -26,19 +26,12 @@ export interface StepBuild {
   turn?: string
 }
 
-export const TURN_CODES = [
-  'Br',
-  'Ro',
-  'Ch',
-  'Tw',
-  'Lo',
-  'FI',
-  'BI',
-  'RFI',
-  'RBI',
-  'LFI',
-  'LBI',
-] as const
+export interface TurnOption {
+  code: string
+  name: string
+  family: 'turn' | 'step'
+  difficult: boolean
+}
 
 export const STEP_SEQ_TYPES: { id: StepSeqType; label: string }[] = [
   { id: 'StSq', label: 'Step seq' },

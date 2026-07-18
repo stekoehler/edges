@@ -8,7 +8,7 @@
     spinBuildComplete,
     stepBuildComplete,
     STEP_SEQ_TYPES,
-    TURN_CODES,
+    type TurnOption,
     type JumpSegment,
     type JumpType,
     type SpinBuild,
@@ -27,7 +27,15 @@
     rosterJumpKeys,
     rosterSpins,
   } from '../../rosterIntel'
-  import { athleteProfile, beginPlacementGhost, updateElement } from '../../store'
+  import { resolveTurnsCatalogue, turnStepOptions } from '../../data/registry'
+  import { athleteProfile, applyBuilderToSelected, beginPlacementGhost, deselectAll } from '../../store'
+  import {
+    encodePlacementPayload,
+    inferEventFromPlacement,
+    markerGlyphFromInferred,
+    PLACEMENT_MIME,
+  } from '../../studio/placement'
+  import type { BuilderMode as PlacementMode } from '../../studio/placement'
   import { enabledCodes } from '../../types-athlete'
   import type { AthleteProfile } from '../../types-athlete'
 
@@ -56,6 +64,9 @@
   let segments = $state<JumpSegment[]>([{}])
   let spin: SpinBuild = $state({})
   let step: StepBuild = $state({ kind: 'sequence' })
+  let stagedCode = $state<string | null>(null)
+  let stagedMode = $state<PlacementMode>('jump')
+  let dragStarted = $state(false)
 
   athleteProfile.subscribe((v) => {
     profile = v
@@ -83,6 +94,10 @@
   const jumpKeys = $derived(rosterJumpKeys(profile?.roster.jumps ?? []))
   const knownSpins = $derived(rosterSpins(profile?.roster.spins ?? []))
   const knownSteps = $derived(enabledCodes(profile?.roster.steps ?? []))
+  const turnCatalogue = resolveTurnsCatalogue()
+  const turnOptions = $derived(turnCatalogue ? turnStepOptions(turnCatalogue) : [])
+  const turnFamilyOptions = $derived(turnOptions.filter((t) => t.family === 'turn'))
+  const stepFamilyOptions = $derived(turnOptions.filter((t) => t.family === 'step'))
   const rosterActive = $derived(
     jumpKeys.size > 0 || knownSpins.length > 0 || knownSteps.length > 0,
   )
@@ -132,17 +147,44 @@
     else step = { kind: step.kind }
   }
 
-  function addElement() {
+  function stageElement() {
     if (!canAdd || !builtCode) return
-    if (selected) {
-      updateElement(selected, { code: builtCode })
-      onBuilt?.({ code: builtCode, kind: mode })
-      clearEntry()
-      return
-    }
+    stagedCode = builtCode
+    stagedMode = mode
+    deselectAll()
     beginPlacementGhost({ code: builtCode, mode })
     onBuilt?.({ code: builtCode, kind: mode })
+    clearEntry()
   }
+
+  function replaceSelected() {
+    if (!canAdd || !builtCode || !selected) return
+    applyBuilderToSelected(selected, builtCode, mode)
+    onBuilt?.({ code: builtCode, kind: mode })
+    clearEntry()
+  }
+
+  function onStagedDragStart(e: DragEvent) {
+    if (!stagedCode) return
+    dragStarted = true
+    e.dataTransfer?.setData(PLACEMENT_MIME, encodePlacementPayload({ code: stagedCode, mode: stagedMode }))
+    e.dataTransfer!.effectAllowed = 'copy'
+  }
+
+  function onStagedDragEnd() {
+    setTimeout(() => {
+      dragStarted = false
+    }, 0)
+  }
+
+  function armStaged() {
+    if (dragStarted || !stagedCode) return
+    beginPlacementGhost({ code: stagedCode, mode: stagedMode })
+  }
+
+  const stagedGlyph = $derived(
+    stagedCode ? markerGlyphFromInferred(inferEventFromPlacement(stagedCode, stagedMode)) : null,
+  )
 
   function spinFeatureClass(active: boolean, partial: SpinBuild): string {
     const unknown = rosterActive && !hasSpinMatch(knownSpins, partial)
@@ -200,10 +242,38 @@
       </div>
       <div class="preview data" class:empty={!builtCode}>{builtCode || '—'}</div>
       <div class="actions">
+        {#if stagedCode}
+          <!-- svelte-ignore a11y_no_static_element_interactions -->
+          <div
+            class="staged-chip data"
+            class:glyph-jump={stagedGlyph === 'jump'}
+            class:glyph-spin={stagedGlyph === 'spin'}
+            class:glyph-step={stagedGlyph === 'step' || stagedGlyph === 'step_seq'}
+            draggable="true"
+            title="Drag onto the rink · click to pick up again"
+            onclick={armStaged}
+            ondragstart={onStagedDragStart}
+            ondragend={onStagedDragEnd}
+            role="button"
+            tabindex="0"
+            onkeydown={(e) => e.key === 'Enter' && armStaged()}
+          >
+            {stagedCode}
+          </div>
+        {/if}
         <button type="button" class="clear" onclick={clearEntry}>Clear</button>
-        <button type="button" class="add" disabled={!canAdd} onclick={addElement}>
-          {selected ? 'Apply' : 'Place on ice'}
-        </button>
+        <button type="button" class="add" disabled={!canAdd} onclick={stageElement}>Stage</button>
+        {#if selected}
+          <button
+            type="button"
+            class="replace"
+            disabled={!canAdd}
+            title="Replace the selected element's code (does not add a new one)"
+            onclick={replaceSelected}
+          >
+            Replace selected
+          </button>
+        {/if}
       </div>
     </div>
   {/if}
@@ -243,9 +313,12 @@
       {#if horizontal && !showModeTabs}
         <span class="sep"></span>
         <button type="button" class="clear inline-btn" onclick={clearEntry}>Clear</button>
-        <button type="button" class="add inline-btn" disabled={!canAdd} onclick={addElement}>
-          {selected ? 'Apply' : 'Place on ice'}
-        </button>
+        <button type="button" class="add inline-btn" disabled={!canAdd} onclick={stageElement}>Stage</button>
+        {#if selected}
+          <button type="button" class="replace inline-btn" disabled={!canAdd} onclick={replaceSelected}>
+            Replace
+          </button>
+        {/if}
       {/if}
     </div>
   {:else if mode === 'spin'}
@@ -286,9 +359,12 @@
       {#if horizontal && !showModeTabs}
         <span class="sep"></span>
         <button type="button" class="clear inline-btn" onclick={clearEntry}>Clear</button>
-        <button type="button" class="add inline-btn" disabled={!canAdd} onclick={addElement}>
-          {selected ? 'Apply' : 'Place on ice'}
-        </button>
+        <button type="button" class="add inline-btn" disabled={!canAdd} onclick={stageElement}>Stage</button>
+        {#if selected}
+          <button type="button" class="replace inline-btn" disabled={!canAdd} onclick={replaceSelected}>
+            Replace
+          </button>
+        {/if}
       {/if}
     </div>
   {:else}
@@ -344,18 +420,32 @@
             step = { ...step, turn: v || undefined }
           }}
         >
-          <option value="">Turn</option>
-          {#each TURN_CODES as code}
-            <option value={code}>{code}</option>
-          {/each}
+          <option value="">Turn / step</option>
+          <optgroup label="Turns">
+            {#each turnFamilyOptions as turn (turn.code)}
+              <option value={turn.code} title={turn.difficult ? 'Counts toward StSq level' : undefined}>
+                {turn.code} — {turn.name}
+              </option>
+            {/each}
+          </optgroup>
+          <optgroup label="Steps">
+            {#each stepFamilyOptions as turn (turn.code)}
+              <option value={turn.code} title={turn.difficult ? 'Counts toward StSq level' : undefined}>
+                {turn.code} — {turn.name}
+              </option>
+            {/each}
+          </optgroup>
         </select>
       {/if}
       {#if horizontal && !showModeTabs}
         <span class="sep"></span>
         <button type="button" class="clear inline-btn" onclick={clearEntry}>Clear</button>
-        <button type="button" class="add inline-btn" disabled={!canAdd} onclick={addElement}>
-          {selected ? 'Apply' : 'Place on ice'}
-        </button>
+        <button type="button" class="add inline-btn" disabled={!canAdd} onclick={stageElement}>Stage</button>
+        {#if selected}
+          <button type="button" class="replace inline-btn" disabled={!canAdd} onclick={replaceSelected}>
+            Replace
+          </button>
+        {/if}
       {/if}
     </div>
   {/if}
@@ -502,7 +592,7 @@
     flex: 0 0 auto;
   }
   .step-select.wide {
-    width: 120px;
+    width: min(220px, 42vw);
   }
   .lvl-select {
     width: 56px;
@@ -614,5 +704,34 @@
   .add:disabled {
     opacity: 0.4;
     cursor: default;
+  }
+  .replace {
+    border: 1px solid rgba(185, 215, 234, 0.65);
+    background: transparent;
+    color: var(--edge);
+    font-size: 9px;
+  }
+  .staged-chip {
+    flex: 1;
+    min-width: 0;
+    padding: 5px 8px;
+    font-size: 11px;
+    font-weight: 600;
+    border-radius: 4px;
+    border: 1px solid rgba(118, 159, 205, 0.65);
+    background: rgba(118, 159, 205, 0.16);
+    color: var(--ink);
+    cursor: grab;
+    text-align: center;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .staged-chip.glyph-step {
+    border-color: rgba(191, 204, 118, 0.75);
+    background: rgba(191, 204, 118, 0.22);
+  }
+  .staged-chip:active {
+    cursor: grabbing;
   }
 </style>

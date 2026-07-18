@@ -93,7 +93,8 @@ def pack_program(
 ) -> bytes:
     """Return .edges zip bytes. Updates program.music.audioRef to match bundled audio."""
     if audio_bytes is None:
-        audio_bytes = make_silent_wav(2.0)
+        dur = float((program.get("music") or {}).get("durationSec") or 2.0)
+        audio_bytes = make_silent_wav(max(0.5, dur))
 
     digest = sha256_bytes(audio_bytes)
     program_out = json.loads(json.dumps(program))

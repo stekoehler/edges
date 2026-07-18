@@ -1,18 +1,53 @@
 <script lang="ts">
+  import { elementValue } from '../../engine/score'
+  import { eventMenuTitle } from '../../studio/eventEditor'
+  import { fitMenuInViewport } from '../../studio/menuPosition'
   import {
+    eventPathMetrics,
+    formatPathMetrics,
+    formatPathMetricsHint,
+  } from '../../studio/pathMetrics'
+  import type { PlacementPayload } from '../../studio/placement'
+  import {
+    beginPathDrawSession,
     beginPlacementGhost,
     builderPreview,
+    clearEventPath,
     clearPlacement,
+    copyEvent,
+    currentTime,
+    deleteEvent,
+    duplicateEvent,
+    eventClipboard,
+    glideSpeedMps,
+    moveEventToPlayhead,
+    pasteEvent,
     placeElementAt,
     placementGhost,
+    program,
     rinkMenu,
+    updateElement,
+    updateEvent,
   } from '../../store'
+  import type { ProgramDocument, ProgramEvent } from '../../types'
 
-  let menu = $state<{ clientX: number; clientY: number; rinkPos: { x: number; y: number } } | null>(
-    null,
-  )
-  let preview = $state<{ code: string; mode: 'jump' | 'spin' | 'step' } | null>(null)
-  let ghost = $state<{ payload: { code: string; mode: 'jump' | 'spin' | 'step' } } | null>(null)
+  let menu = $state<{
+    clientX: number
+    clientY: number
+    rinkPos: { x: number; y: number }
+    targetEventId?: string | null
+    pathLegLabel?: string
+  } | null>(null)
+  let preview = $state<PlacementPayload | null>(null)
+  let ghost = $state<{
+    payload?: PlacementPayload
+    existingEventId?: string
+    pos: { x: number; y: number }
+  } | null>(null)
+  let doc = $state<ProgramDocument | null>(null)
+  let clipboard = $state<ProgramEvent | null>(null)
+  let playhead = $state(0)
+  let speedMps = $state(5.5)
 
   rinkMenu.subscribe((v) => {
     menu = v
@@ -22,6 +57,37 @@
   })
   placementGhost.subscribe((v) => {
     ghost = v
+  })
+  program.subscribe((v) => {
+    doc = v
+  })
+  eventClipboard.subscribe((v) => {
+    clipboard = v
+  })
+  currentTime.subscribe((v) => {
+    playhead = v
+  })
+  glideSpeedMps.subscribe((v) => {
+    speedMps = v
+  })
+
+  const target = $derived(
+    menu?.targetEventId && doc
+      ? (doc.events.find((e) => e.id === menu!.targetEventId) ?? null)
+      : null,
+  )
+
+  const canPlace = $derived(Boolean(menu && (ghost || preview) && !target))
+  const canPaste = $derived(Boolean(menu && clipboard))
+  const pathStat = $derived(target ? eventPathMetrics(target, speedMps) : null)
+
+  let menuEl = $state<HTMLDivElement | undefined>()
+  let menuPos = $state({ left: 0, top: 0 })
+
+  $effect(() => {
+    if (menu && menuEl) {
+      menuPos = fitMenuInViewport(menu.clientX, menu.clientY, menuEl)
+    }
   })
 
   function close() {
@@ -47,7 +113,70 @@
     close()
   }
 
-  const canPlace = $derived(Boolean(menu && (ghost || preview)))
+  function onCodeInput(e: Event) {
+    if (!target) return
+    const code = (e.target as HTMLInputElement).value
+    updateElement(target.id, { code })
+    updateEvent(target.id, { label: code })
+    const bv = doc ? elementValue(code, doc) : null
+    if (bv != null) updateElement(target.id, { plannedBaseValue: bv })
+  }
+
+  function onLabelInput(e: Event) {
+    if (!target) return
+    updateEvent(target.id, { label: (e.target as HTMLInputElement).value })
+  }
+
+  function onStartInput(e: Event) {
+    if (!target) return
+    const v = parseFloat((e.target as HTMLInputElement).value)
+    if (!Number.isFinite(v)) return
+    updateEvent(target.id, { time: { ...target.time, startSec: v } })
+  }
+
+  function doCopy() {
+    if (!target) return
+    copyEvent(target.id)
+  }
+
+  function doPasteHere() {
+    if (!menu) return
+    pasteEvent(menu.rinkPos, playhead)
+  }
+
+  function doDuplicate() {
+    if (!target) return
+    duplicateEvent(target.id)
+  }
+
+  function doDelete() {
+    if (!target) return
+    deleteEvent(target.id)
+  }
+
+  function doClearPath() {
+    if (!target) return
+    clearEventPath(target.id)
+    close()
+  }
+
+  function doDrawPath() {
+    if (!target) return
+    beginPathDrawSession(target.id)
+    close()
+  }
+
+  function doEditPath() {
+    if (!target) return
+    beginPathDrawSession(target.id)
+    close()
+  }
+
+  function doMoveToPlayhead() {
+    if (!target) return
+    moveEventToPlayhead(target.id)
+    close()
+  }
 </script>
 
 <svelte:window onclick={close} />
@@ -55,30 +184,99 @@
 {#if menu}
   <!-- svelte-ignore a11y_no_static_element_interactions -->
   <div
+    bind:this={menuEl}
     class="menu"
-    style="left:{menu.clientX}px;top:{menu.clientY}px"
+    style="left:{menuPos.left}px;top:{menuPos.top}px"
     onclick={(e) => e.stopPropagation()}
     onkeydown={(e) => e.stopPropagation()}
     role="menu"
     tabindex="-1"
   >
-    {#if canPlace}
-      <button type="button" role="menuitem" onclick={placeHere}>
-        Place {ghost?.payload.code ?? preview?.code} here
+    {#if target}
+      <div class="head">
+        <span class="head-label">{menu.pathLegLabel ?? eventMenuTitle(target)}</span>
+        <span class="head-kind">{menu.pathLegLabel ? 'path' : target.kind}</span>
+      </div>
+
+      <div class="fields">
+        {#if target.element}
+          <label>
+            <span>Code</span>
+            <input class="data" value={target.element.code} oninput={onCodeInput} />
+          </label>
+        {/if}
+        <label>
+          <span>Label</span>
+          <input value={target.label ?? ''} oninput={onLabelInput} />
+        </label>
+        <label>
+          <span>Start</span>
+          <input
+            class="data"
+            type="number"
+            step="0.1"
+            value={target.time.startSec}
+            oninput={onStartInput}
+          />
+          <span class="unit">s</span>
+        </label>
+      </div>
+
+      <div class="sep"></div>
+
+      {#if target.pathCurve?.segments?.length}
+        <button type="button" role="menuitem" onclick={doEditPath}>Edit points…</button>
+      {:else}
+        <button type="button" role="menuitem" onclick={doDrawPath}>Draw path…</button>
+      {/if}
+      {#if target.path?.length || target.pathCurve?.segments?.length}
+        <button type="button" role="menuitem" onclick={doClearPath}>Clear path</button>
+      {/if}
+      {#if pathStat}
+        <div class="path-metrics data" title={formatPathMetricsHint(speedMps)}>
+          Path · {formatPathMetrics(pathStat)}
+        </div>
+      {/if}
+      <button type="button" role="menuitem" onclick={doMoveToPlayhead}>
+        Move to playhead ({playhead.toFixed(1)}s)
       </button>
-    {/if}
-    {#if preview && !ghost}
-      <button type="button" role="menuitem" onclick={dragFromHere}>
-        Drag {(preview).code} from here…
+
+      <div class="sep"></div>
+
+      <button type="button" role="menuitem" onclick={doCopy}>Copy</button>
+      <button type="button" role="menuitem" disabled={!clipboard} onclick={doPasteHere}>
+        Paste here
       </button>
-    {/if}
-    {#if ghost}
-      <button type="button" role="menuitem" class="muted" onclick={cancelPending}>
-        Cancel placement
-      </button>
-    {/if}
-    {#if !canPlace}
-      <span class="empty">Build an element in the design bar first</span>
+      <button type="button" role="menuitem" onclick={doDuplicate}>Duplicate</button>
+
+      <div class="sep"></div>
+
+      <button type="button" role="menuitem" class="danger" onclick={doDelete}>Delete</button>
+    {:else}
+      {#if canPlace}
+        <button type="button" role="menuitem" onclick={placeHere}>
+          Place {ghost?.payload?.code ?? preview?.code} here
+        </button>
+      {/if}
+      {#if preview && !ghost}
+        <button type="button" role="menuitem" onclick={dragFromHere}>
+          Drag {(preview).code} from here…
+        </button>
+      {/if}
+      {#if ghost}
+        <button type="button" role="menuitem" class="muted" onclick={cancelPending}>
+          Cancel placement
+        </button>
+      {/if}
+      {#if canPaste}
+        <div class="sep"></div>
+        <button type="button" role="menuitem" onclick={doPasteHere}>
+          Paste {eventMenuTitle(clipboard!)} here
+        </button>
+      {/if}
+      {#if !canPlace && !ghost && !canPaste}
+        <span class="empty">Right-click an element to edit · build in design bar to place</span>
+      {/if}
     {/if}
   </div>
 {/if}
@@ -87,13 +285,71 @@
   .menu {
     position: fixed;
     z-index: 200;
-    min-width: 168px;
+    min-width: 200px;
+    max-width: 240px;
+    max-height: min(80vh, 420px);
+    overflow-y: auto;
     padding: 4px;
     border-radius: 8px;
-    background: rgba(255, 255, 255, 0.92);
+    background: rgba(255, 255, 255, 0.94);
     backdrop-filter: blur(16px);
     border: 1px solid rgba(185, 215, 234, 0.55);
     box-shadow: 0 12px 32px rgba(46, 74, 99, 0.18);
+  }
+  .head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 6px 10px 4px;
+  }
+  .head-label {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--ink);
+  }
+  .head-kind {
+    font-size: 8px;
+    letter-spacing: 0.8px;
+    text-transform: uppercase;
+    color: var(--edge);
+  }
+  .fields {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 4px 8px 6px;
+  }
+  .fields label {
+    display: grid;
+    grid-template-columns: 42px 1fr auto;
+    align-items: center;
+    gap: 6px;
+    font-size: 9px;
+    color: var(--edge);
+  }
+  .fields input {
+    padding: 4px 6px;
+    border: 1px solid rgba(185, 215, 234, 0.55);
+    background: rgba(255, 255, 255, 0.5);
+    border-radius: 4px;
+    font-size: 11px;
+    color: var(--ink);
+  }
+  .unit {
+    font-size: 9px;
+    color: var(--edge);
+  }
+  .sep {
+    height: 1px;
+    margin: 4px 6px;
+    background: rgba(185, 215, 234, 0.45);
+  }
+  .path-metrics {
+    padding: 4px 10px 6px;
+    font-size: 9px;
+    color: var(--edge);
+    line-height: 1.35;
   }
   button {
     display: block;
@@ -108,16 +364,27 @@
     border-radius: 4px;
     cursor: pointer;
   }
-  button:hover {
+  button:hover:not(:disabled) {
     background: rgba(118, 159, 205, 0.15);
+  }
+  button:disabled {
+    opacity: 0.4;
+    cursor: default;
   }
   button.muted {
     color: var(--edge);
+  }
+  button.danger {
+    color: #b42318;
+  }
+  button.danger:hover {
+    background: rgba(248, 52, 70, 0.1);
   }
   .empty {
     display: block;
     padding: 8px 10px;
     font-size: 10px;
+    line-height: 1.35;
     color: var(--edge);
   }
 </style>

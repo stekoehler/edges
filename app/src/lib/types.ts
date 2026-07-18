@@ -58,6 +58,23 @@ export interface Annotation {
   pos?: Point
 }
 
+export interface ProtocolPlanItem {
+  id: string
+  code: string
+  elementType?: string
+  label?: string
+  plannedGOE?: number
+  plannedBaseValue?: number
+  startSec: number
+}
+
+export interface ProgramChapter {
+  id: string
+  label: string
+  startSec: number
+  endSec: number
+}
+
 export interface ProgramDocument {
   formatVersion: string
   meta?: {
@@ -83,6 +100,9 @@ export interface ProgramDocument {
     phrases?: { id: string; label: string; startSec: number }[]
   }
   events: ProgramEvent[]
+  chapters?: ProgramChapter[]
+  /** Element sheet retained when the program is cleared — restore rows back into events. */
+  protocolPlan?: { items: ProtocolPlanItem[] }
   annotations?: Annotation[]
   body?: unknown
 }

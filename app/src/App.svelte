@@ -1,16 +1,26 @@
 <script lang="ts">
   import { onMount } from 'svelte'
+  import { get } from 'svelte/store'
   import AthletePane from './lib/components/AthletePane.svelte'
   import BuilderPane from './lib/components/BuilderPane.svelte'
   import ProtocolPanel from './lib/components/ProtocolPanel.svelte'
-  import CanvasCrossGrid from './lib/components/studio/CanvasCrossGrid.svelte'
-  import FloatingPane from './lib/components/studio/FloatingPane.svelte'
   import InfiniteCanvas from './lib/components/studio/InfiniteCanvas.svelte'
-  import ProgramMap from './lib/components/studio/ProgramMap.svelte'
+  import PathDrawHud from './lib/components/studio/PathDrawHud.svelte'
+  import RinkStage from './lib/components/studio/RinkStage.svelte'
   import RinkContextMenu from './lib/components/studio/RinkContextMenu.svelte'
-  import RinkSheet from './lib/components/studio/RinkSheet.svelte'
+  import ChapterContextMenu from './lib/components/studio/ChapterContextMenu.svelte'
   import TrackTimeline from './lib/components/studio/TrackTimeline.svelte'
-  import { loadPackageFile, packProgram, downloadPackage, unpackPackage } from './lib/package/edges'
+  import FloatingPane from './lib/components/studio/FloatingPane.svelte'
+  import VersionHistoryPanel from './lib/components/studio/VersionHistoryPanel.svelte'
+  import { loadPackageFile, packProgram, downloadPackage, unpackPackage, workspaceLoadedPackage } from './lib/package/edges'
+  import {
+    autosaveAt,
+    autosaveStatus,
+    checkpointVersion,
+    formatVersionWhen,
+    initDocumentAutosave,
+    loadWorkspaceSnapshot,
+  } from './lib/studio/documentAutosave'
   import {
     loadPaneLayout,
     savePaneLayout,
@@ -19,20 +29,34 @@
   } from './lib/studio/layout'
   import {
     audioUrl,
+    beginPathDrawSession,
+    activeChapter,
+    canRedo,
+    canUndo,
+    cancelPathDrawSession,
+    clearIce,
+    clearProgram,
     clearPlacement,
+    copyEvent,
     currentTime,
+    deleteEvent,
+    deselectAll,
+    duplicateEvent,
     drawMode,
     isPlaying,
     ensureAthleteProfile,
     moveEventStart,
+    pasteEvent,
+    pathDrawSession,
     placementGhost,
     program,
+    loaded,
+    redo,
     selectedId,
     setPackage,
+    undo,
   } from './lib/store'
   import type { ProgramDocument } from './lib/types'
-
-  const RINK_SCALE = 14
 
   let doc = $state<ProgramDocument | null>(null)
   let time = $state(0)
@@ -40,11 +64,37 @@
   let audioSrc = $state<string | null>(null)
   let playing = $state(false)
   let drawing = $state(false)
+  let pathDrawing = $state(false)
+  let pathDrawLabel = $state('')
   let placing = $state(false)
   let placeLabel = $state('')
   let audioEl: HTMLAudioElement | undefined = $state()
   let studioEl: HTMLDivElement | undefined = $state()
   let panes = $state<PaneLayout>(loadPaneLayout(1200, 800))
+  let undoOk = $state(false)
+  let redoOk = $state(false)
+  let chapterView = $state<import('./lib/types').ProgramChapter | null>(null)
+  let versionsOpen = $state(false)
+  let saveStatus = $state<'idle' | 'saving' | 'saved' | 'error'>('idle')
+  let saveAt = $state<number | null>(null)
+
+  activeChapter.subscribe((v) => {
+    chapterView = v
+  })
+
+  canUndo.subscribe((v) => {
+    undoOk = v
+  })
+  canRedo.subscribe((v) => {
+    redoOk = v
+  })
+
+  autosaveStatus.subscribe((v) => {
+    saveStatus = v
+  })
+  autosaveAt.subscribe((v) => {
+    saveAt = v
+  })
 
   program.subscribe((v) => {
     doc = v
@@ -64,13 +114,98 @@
   drawMode.subscribe((v) => {
     drawing = v
   })
+  pathDrawSession.subscribe((v) => {
+    pathDrawing = !!v
+    pathDrawLabel = v?.eventLabel ?? ''
+  })
   placementGhost.subscribe((v) => {
     placing = !!v
-    placeLabel = v?.payload.code ?? ''
+    if (!v) {
+      placeLabel = ''
+      return
+    }
+    if (v.payload) {
+      placeLabel = v.payload.code
+      return
+    }
+    const ev = doc?.events.find((e) => e.id === v.existingEventId)
+    placeLabel = ev?.element?.code ?? ev?.label ?? 'element'
   })
 
+  function onClearProgram() {
+    if (!doc) return
+    const n = doc.events.filter((e) => e.kind === 'element' && e.element).length
+    if (
+      n > 0 &&
+      !window.confirm(
+        `Remove all ${n} element(s) from the timeline, rink, and protocol? Undo or Versions can recover earlier states.`,
+      )
+    ) {
+      return
+    }
+    clearProgram()
+  }
+
   function onKeydown(e: KeyboardEvent) {
-    if (e.key === 'Escape' && placing) clearPlacement()
+    const tag = (e.target as HTMLElement)?.tagName
+    const typing = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT'
+
+    if (e.key === 'Escape') {
+      if (pathDrawing) {
+        cancelPathDrawSession()
+        return
+      }
+      if (placing) clearPlacement()
+      else deselectAll()
+      return
+    }
+
+    if (typing || !doc) return
+    const meta = e.metaKey || e.ctrlKey
+
+    if (meta && e.key === 'z' && !e.shiftKey) {
+      e.preventDefault()
+      undo()
+      return
+    }
+    if (meta && e.key === 'z' && e.shiftKey) {
+      e.preventDefault()
+      redo()
+      return
+    }
+    if (meta && e.key === 'y') {
+      e.preventDefault()
+      redo()
+      return
+    }
+
+    if (meta && e.key === 'c' && sel) {
+      e.preventDefault()
+      copyEvent(sel)
+      return
+    }
+    if (meta && e.key === 'v') {
+      e.preventDefault()
+      pasteEvent(undefined, time)
+      return
+    }
+    if (meta && e.key === 'd' && sel) {
+      e.preventDefault()
+      duplicateEvent(sel)
+      return
+    }
+    if ((e.key === 'Delete' || e.key === 'Backspace') && sel) {
+      e.preventDefault()
+      deleteEvent(sel)
+    }
+  }
+
+  function togglePathDraw() {
+    if (pathDrawing) {
+      cancelPathDrawSession()
+      return
+    }
+    if (sel) beginPathDrawSession(sel)
   }
 
   function refreshLayout() {
@@ -93,8 +228,20 @@
     const ro = new ResizeObserver(refreshLayout)
     if (studioEl) ro.observe(studioEl)
 
+    const stopAutosave = initDocumentAutosave(
+      program,
+      () => get(loaded)?.audioBlob ?? null,
+      () => get(program)?.meta?.title,
+    )
+
     void (async () => {
       try {
+        const ws = await loadWorkspaceSnapshot()
+        if (ws?.program) {
+          setPackage(workspaceLoadedPackage(ws.program, ws.audio), { checkpointLabel: false })
+          await ensureAthleteProfile()
+          return
+        }
         const res = await fetch('/demo/example.junior-ladies-sp.edges')
         if (res.ok) {
           const buf = new Uint8Array(await res.arrayBuffer())
@@ -106,7 +253,10 @@
       await ensureAthleteProfile()
     })()
 
-    return () => ro.disconnect()
+    return () => {
+      ro.disconnect()
+      stopAutosave()
+    }
   })
 
   function onOpen() {
@@ -116,8 +266,10 @@
     input.onchange = async () => {
       const file = input.files?.[0]
       if (!file) return
+      const current = get(program)
+      if (current) await checkpointVersion(current, 'Before open')
       const pkg = await loadPackageFile(file)
-      setPackage(pkg)
+      setPackage(pkg, { checkpointLabel: `Opened ${file.name}` })
     }
     input.click()
   }
@@ -139,23 +291,39 @@
       audioEl.pause()
       isPlaying.set(false)
     } else {
+      const audDur = audioEl.duration
+      if (Number.isFinite(audDur) && audDur > 0) {
+        audioEl.currentTime = Math.min(time, Math.max(0, audDur - 0.001))
+      }
       audioEl.play()
       isPlaying.set(true)
     }
   }
 
   function onTimeUpdate() {
-    if (!audioEl) return
+    if (!audioEl || !playing) return
     currentTime.set(audioEl.currentTime)
   }
 
   function seek(sec: number) {
-    currentTime.set(sec)
-    if (audioEl) audioEl.currentTime = sec
+    const max = doc?.music.durationSec ?? sec
+    const t = Math.max(0, Math.min(max, sec))
+    currentTime.set(t)
+    // Only drive the audio element while playing — avoids 2s placeholder clamping scrub.
+    if (audioEl && playing) {
+      const audDur = audioEl.duration
+      if (Number.isFinite(audDur) && audDur > 0) {
+        audioEl.currentTime = Math.min(t, Math.max(0, audDur - 0.001))
+      }
+    }
   }
 
   function select(id: string) {
     selectedId.set(id)
+  }
+
+  function moveEventTime(id: string, startSec: number) {
+    moveEventStart(id, startSec, { recordHistory: false })
   }
 </script>
 
@@ -167,11 +335,56 @@
     <div class="file data">
       {#if placing}
         <span class="place-hint">Drag {placeLabel} on rink to position · Esc to cancel</span>
+      {:else if pathDrawing}
+        <span class="place-hint">Drawing path for {pathDrawLabel} · Esc to cancel</span>
+      {:else if chapterView}
+        <span class="place-hint">Chapter · {chapterView.label} ({chapterView.startSec.toFixed(0)}–{chapterView.endSec.toFixed(0)}s)</span>
       {:else}
         {doc?.meta?.title ?? 'No program open'}
+        {#if saveStatus === 'saving'}
+          <span class="save-hint"> · Saving…</span>
+        {:else if saveStatus === 'saved' && saveAt}
+          <span class="save-hint"> · Saved {formatVersionWhen(saveAt)}</span>
+        {:else if saveStatus === 'error'}
+          <span class="save-hint warn"> · Save failed</span>
+        {/if}
       {/if}
     </div>
     <div class="actions">
+      <div class="tool-group">
+        <button type="button" disabled={!undoOk} onclick={undo} title="Undo (⌘Z)">Undo</button>
+        <button type="button" disabled={!redoOk} onclick={redo} title="Redo (⌘⇧Z)">Redo</button>
+      </div>
+      <div class="tool-group">
+        <button
+          type="button"
+          disabled={!doc}
+          onclick={clearIce}
+          title="Remove ice positions and blade paths. Elements stay in protocol and timeline."
+        >
+          Clear ice
+        </button>
+        <button
+          type="button"
+          disabled={!doc}
+          onclick={onClearProgram}
+          title="Remove all elements from timeline, rink, and protocol. Undo or Versions can recover."
+        >
+          Clear program
+        </button>
+        <button type="button" disabled={!sel} onclick={deselectAll} title="Deselect (Esc)">
+          Deselect
+        </button>
+      </div>
+      <div class="tool-group">
+        <button
+          type="button"
+          disabled={!doc}
+          onclick={() => (versionsOpen = true)}
+          title="Browse and restore earlier versions"
+        >
+          Versions
+        </button>
       <button type="button" onclick={onOpen}>Open .edges</button>
       <button type="button" onclick={onShare} disabled={!doc}>Share .edges</button>
       <button type="button" onclick={togglePlay} disabled={!audioSrc}>
@@ -179,36 +392,34 @@
       </button>
       <button
         type="button"
-        class:active={drawing}
-        onclick={() => drawMode.update((v) => !v)}
+        class:active={pathDrawing}
+        onclick={togglePathDraw}
         disabled={!sel}
-        title="Add path points to selected event"
+        title="Draw blade path for selected event (draft until Save)"
       >
-        Draw path
+        {pathDrawing ? 'Cancel draw' : 'Draw path'}
       </button>
+      </div>
     </div>
   </header>
+
+  <VersionHistoryPanel open={versionsOpen} onClose={() => (versionsOpen = false)} />
 
   {#if doc}
     {@const programDoc = doc}
     <div class="studio" bind:this={studioEl}>
       <InfiniteCanvas>
         {#snippet children()}
-          <div class="rink-stack">
-            <div class="rink-origin">
-              <CanvasCrossGrid scale={RINK_SCALE} />
-              <RinkSheet scale={RINK_SCALE} />
-              <ProgramMap
-                doc={programDoc}
-                scale={RINK_SCALE}
-                selected={sel}
-                drawMode={drawing}
-                onSelect={select}
-              />
-            </div>
-          </div>
+          <RinkStage
+            doc={programDoc}
+            selected={sel}
+            drawMode={drawing}
+            onSelect={select}
+          />
         {/snippet}
       </InfiniteCanvas>
+
+      <PathDrawHud />
 
       <FloatingPane
         title="Timeline"
@@ -226,7 +437,7 @@
           selected={sel}
           onSelect={select}
           onSeek={seek}
-          onMoveEvent={moveEventStart}
+          onMoveEvent={moveEventTime}
         />
       </FloatingPane>
 
@@ -270,6 +481,7 @@
       </FloatingPane>
 
       <RinkContextMenu />
+      <ChapterContextMenu />
     </div>
     {#if audioSrc}
       <audio
@@ -325,9 +537,29 @@
     color: var(--accent);
     font-weight: 500;
   }
+  .save-hint {
+    color: var(--edge);
+    font-weight: 400;
+  }
+  .save-hint.warn {
+    color: var(--warn, #c45a00);
+  }
   .actions {
     display: flex;
-    gap: 8px;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+  .tool-group {
+    display: flex;
+    gap: 6px;
+    padding-right: 10px;
+    border-right: 1px solid rgba(185, 215, 234, 0.45);
+  }
+  .tool-group:last-child {
+    border-right: none;
+    padding-right: 0;
   }
   .actions button {
     border: 1px solid rgba(185, 215, 234, 0.65);
@@ -355,11 +587,6 @@
   }
   .studio :global(.rink-stack) {
     position: relative;
-  }
-  .studio :global(.rink-origin) {
-    position: relative;
-    width: calc(60 * 14px);
-    height: calc(30 * 14px);
   }
   .studio :global(.rink-origin .sheet),
   .studio :global(.rink-origin .map) {

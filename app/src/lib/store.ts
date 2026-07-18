@@ -1,23 +1,223 @@
-import { get, writable } from 'svelte/store'
+import { derived, get, writable } from 'svelte/store'
 
 import { elementValue } from './engine/score'
 import {
+  appendBezierPoint,
+  appendBezierSegment,
+  appendPathDrawPoint,
+  checkEndpointLink,
+  collectSnapAnchorsWithOwners,
+  eventLabel,
+  facingAtAnchor,
+  lastSnapEventIdInDraft,
+  snapToAnchorsWithOwners,
+  updateSegmentHandle,
+} from './studio/pathDraw'
+import {
   clampToRink,
+  eventIsPlaced,
+  findUnplacedEventForPayload,
   inferEventFromPlacement,
   nextEventId,
+  placePayloadOnEvent,
+  placementPayloadFromEvent,
+  translateEventGeometry,
   type PlacementPayload,
 } from './studio/placement'
+import {
+  cloneEventAt,
+  duplicateOffsetPos,
+  duplicateStartSec,
+} from './studio/eventEditor'
+import { checkpointVersion } from './studio/documentAutosave'
+import {
+  canRedo,
+  canUndo,
+  pushProgramHistory,
+  redoProgram,
+  resetProgramHistory,
+  undoProgram,
+} from './studio/programHistory'
+import { canvasZoom } from './studio/canvasView'
+import { resolveGlideSpeedMps } from './studio/glideSpeed'
+import {
+  clampChapter,
+  defaultChapterEnd,
+  findChapter,
+  nextChapterId,
+  sortChapters,
+} from './studio/chapters'
 import { normalizeAthleteProfile, type AthleteProfile } from './types-athlete'
-import type { LoadedPackage, Point, ProgramDocument, ProgramEvent } from './types'
+import type {
+  CubicSegment,
+  LoadedPackage,
+  PathCurve,
+  Point,
+  ProgramChapter,
+  ProgramDocument,
+  ProgramEvent,
+  ProtocolPlanItem,
+} from './types'
+
+export { canRedo, canUndo } from './studio/programHistory'
+
+export function updateProgram(
+  mutator: (doc: ProgramDocument) => ProgramDocument,
+  options?: { recordHistory?: boolean },
+) {
+  if (options?.recordHistory !== false) pushProgramHistory(get(program))
+  program.update((doc) => {
+    if (!doc) return doc
+    return mutator(doc)
+  })
+}
+
+/** Snapshot before a drag gesture (rink move or timeline scrub on clip). */
+export function beginSpatialEdit() {
+  pushProgramHistory(get(program))
+}
+
+export function undo() {
+  pathDrawSession.set(null)
+  drawMode.set(false)
+  rinkMenu.set(null)
+  chapterMenu.set(null)
+  const next = undoProgram(get(program))
+  if (next) program.set(next)
+}
+
+export function redo() {
+  pathDrawSession.set(null)
+  drawMode.set(false)
+  rinkMenu.set(null)
+  chapterMenu.set(null)
+  const next = redoProgram(get(program))
+  if (next) program.set(next)
+}
+
+export function openElementMenu(opts: {
+  clientX: number
+  clientY: number
+  rinkPos: Point
+  targetEventId?: string | null
+  /** When opened from a timeline path clip — shown in menu header. */
+  pathLegLabel?: string
+}) {
+  chapterMenu.set(null)
+  pasteRinkAnchor.set(opts.rinkPos)
+  if (opts.targetEventId) selectedId.set(opts.targetEventId)
+  rinkMenu.set(opts)
+}
+
+export function openChapterMenu(opts: {
+  clientX: number
+  clientY: number
+  chapterId: string
+}) {
+  rinkMenu.set(null)
+  chapterMenu.set(opts)
+}
+
+export function deselectAll() {
+  selectedId.set(null)
+  rinkMenu.set(null)
+  chapterMenu.set(null)
+}
+
+export function clearIce() {
+  pathDrawSession.set(null)
+  drawMode.set(false)
+  clearPlacement()
+  updateProgram((doc) => ({
+    ...doc,
+    events: doc.events.map((e) => ({
+      ...e,
+      entry: undefined,
+      exit: undefined,
+      path: undefined,
+      pathCurve: undefined,
+    })),
+  }))
+  selectedId.set(null)
+  rinkMenu.set(null)
+  chapterMenu.set(null)
+}
+
+/** @deprecated use clearIce */
+export const clearCanvas = clearIce
+
+/** Remove all events and wipe the protocol sheet. */
+export function clearProgram() {
+  pathDrawSession.set(null)
+  drawMode.set(false)
+  clearPlacement()
+  updateProgram((doc) => ({
+    ...doc,
+    protocolPlan: undefined,
+    events: [],
+  }))
+  selectedId.set(null)
+  rinkMenu.set(null)
+  chapterMenu.set(null)
+}
+
+export function restorePlanItem(itemId: string): string | null {
+  let newId: string | null = null
+  updateProgram((doc) => {
+    const item = doc.protocolPlan?.items.find((i) => i.id === itemId)
+    if (!item) return doc
+
+    const id = doc.events.some((e) => e.id === item.id) ? nextEventId(doc.events) : item.id
+    newId = id
+    const mode =
+      item.elementType === 'spin'
+        ? 'spin'
+        : item.elementType?.includes('jump')
+          ? 'jump'
+          : 'step'
+    const inferred = inferEventFromPlacement(item.code, mode)
+    const event: ProgramEvent = {
+      id,
+      kind: 'element',
+      label: item.label ?? item.code,
+      time: { startSec: item.startSec, durationSec: 1.6 },
+      element: {
+        code: item.code,
+        type: item.elementType ?? inferred.element?.type,
+        plannedGOE: item.plannedGOE,
+        plannedBaseValue: item.plannedBaseValue,
+      },
+    }
+    const events = [...doc.events, event].sort((a, b) => a.time.startSec - b.time.startSec)
+    const items = doc.protocolPlan!.items.filter((i) => i.id !== itemId)
+    return {
+      ...doc,
+      events,
+      protocolPlan: items.length ? { items } : undefined,
+    }
+  })
+  if (newId) selectedId.set(newId)
+  return newId
+}
 
 export const loaded = writable<LoadedPackage | null>(null)
 export const program = writable<ProgramDocument | null>(null)
 export const athleteProfile = writable<AthleteProfile | null>(null)
+
+export const glideSpeedMps = derived(athleteProfile, ($p) => resolveGlideSpeedMps($p))
 export const audioUrl = writable<string | null>(null)
 export const currentTime = writable(0)
 export const selectedId = writable<string | null>(null)
 export const drawMode = writable(false)
 export const isPlaying = writable(false)
+
+/** Active chapter filter — null shows the full program. */
+export const activeChapterId = writable<string | null>(null)
+
+export const activeChapter = derived(
+  [program, activeChapterId],
+  ([$program, $id]) => findChapter($program?.chapters, $id),
+)
 
 /** Code built in the design bar — available for place / drag / context menu. */
 export const builderPreview = writable<PlacementPayload | null>(null)
@@ -27,7 +227,8 @@ export const pendingPlacement = writable<PlacementPayload | null>(null)
 
 /** Highlighted element being dragged onto the rink before commit. */
 export const placementGhost = writable<{
-  payload: PlacementPayload
+  payload?: PlacementPayload
+  existingEventId?: string
   pos: Point
 } | null>(null)
 
@@ -36,9 +237,66 @@ export const rinkMenu = writable<{
   clientX: number
   clientY: number
   rinkPos: Point
+  targetEventId?: string | null
 } | null>(null)
 
-export function setPackage(pkg: LoadedPackage) {
+/** Right-click menu for timeline chapters. */
+export const chapterMenu = writable<{
+  clientX: number
+  clientY: number
+  chapterId: string
+} | null>(null)
+
+/** Default rink position for paste (updated on context menu). */
+export const pasteRinkAnchor = writable<Point>({ x: 0, y: 0 })
+
+/** Copied event for paste (deep clone without reusing id). */
+export const eventClipboard = writable<ProgramEvent | null>(null)
+
+export interface PathDrawSession {
+  eventId: string
+  /** Element the coach started drawing from (succession chain origin). */
+  startEventId: string
+  /** Last event anchor snapped to while extending this path. */
+  lastSnapEventId: string
+  eventLabel: string
+  draftSegments: CubicSegment[]
+  savedPathCurve?: PathCurve
+  savedPath?: Point[]
+  warnings: string[]
+}
+
+/** In-progress path edit — commit with savePathDrawSession or discard with cancelPathDrawSession. */
+export const pathDrawSession = writable<PathDrawSession | null>(null)
+
+function resetStudioUiState() {
+  selectedId.set(null)
+  pendingPlacement.set(null)
+  builderPreview.set(null)
+  rinkMenu.set(null)
+  chapterMenu.set(null)
+  placementGhost.set(null)
+  pathDrawSession.set(null)
+  drawMode.set(false)
+  activeChapterId.set(null)
+}
+
+export async function restoreProgramVersion(doc: ProgramDocument) {
+  const current = get(program)
+  if (current) {
+    await checkpointVersion(current, 'Before restore')
+    resetProgramHistory()
+    pushProgramHistory(current)
+  }
+  resetStudioUiState()
+  loaded.update((l) => (l ? { ...l, program: structuredClone(doc) } : l))
+  program.set(structuredClone(doc))
+}
+
+export function setPackage(
+  pkg: LoadedPackage,
+  options?: { checkpointLabel?: string | false },
+) {
   loaded.set(pkg)
   program.set(pkg.program)
   audioUrl.update((old) => {
@@ -47,34 +305,142 @@ export function setPackage(pkg: LoadedPackage) {
   })
   currentTime.set(0)
   isPlaying.set(false)
-  selectedId.set(null)
-  pendingPlacement.set(null)
-  builderPreview.set(null)
-  rinkMenu.set(null)
-  placementGhost.set(null)
+  resetStudioUiState()
+  resetProgramHistory()
+  canvasZoom.set(1)
+  if (options?.checkpointLabel !== false) {
+    const label =
+      options?.checkpointLabel ?? `Opened ${pkg.program.meta?.title ?? 'program'}`
+    void checkpointVersion(pkg.program, label)
+  }
+}
+
+export function setActiveChapter(id: string | null) {
+  activeChapterId.set(id)
+}
+
+export function toggleActiveChapter(id: string) {
+  activeChapterId.update((cur) => (cur === id ? null : id))
+}
+
+export function clearChapterFilter() {
+  activeChapterId.set(null)
+}
+
+export function addChapter(label?: string) {
+  const doc = get(program)
+  if (!doc) return
+  const chapters = doc.chapters ?? []
+  const startSec = get(currentTime)
+  const endSec = defaultChapterEnd(chapters, startSec, doc.music.durationSec)
+  const chapter: ProgramChapter = {
+    id: nextChapterId(chapters),
+    label: label ?? `Chapter ${chapters.length + 1}`,
+    startSec,
+    endSec,
+  }
+  updateProgram((d) => ({
+    ...d,
+    chapters: sortChapters([...chapters, chapter]),
+  }))
+  activeChapterId.set(chapter.id)
+}
+
+export function updateChapter(
+  id: string,
+  patch: Partial<ProgramChapter>,
+  options?: { recordHistory?: boolean },
+) {
+  updateProgram((doc) => {
+    const chapters = doc.chapters ?? []
+    const current = chapters.find((c) => c.id === id)
+    if (!current) return doc
+    const merged = { ...current, ...patch }
+    const clamped = clampChapter(merged, doc.music.durationSec)
+    return {
+      ...doc,
+      chapters: sortChapters(chapters.map((c) => (c.id === id ? clamped : c))),
+    }
+  }, options)
+}
+
+export function deleteChapter(id: string) {
+  updateProgram((doc) => ({
+    ...doc,
+    chapters: (doc.chapters ?? []).filter((c) => c.id !== id),
+  }))
+  if (get(activeChapterId) === id) activeChapterId.set(null)
+}
+
+export function renameChapter(id: string, label: string) {
+  const trimmed = label.trim()
+  if (!trimmed) return
+  updateChapter(id, { label: trimmed })
 }
 
 export function updateEvent(id: string, patch: Partial<ProgramEvent>) {
-  program.update((doc) => {
-    if (!doc) return doc
-    return {
-      ...doc,
-      events: doc.events.map((e) => (e.id === id ? { ...e, ...patch } : e)),
-    }
-  })
+  updateProgram((doc) => ({
+    ...doc,
+    events: doc.events
+      .map((e) => (e.id === id ? { ...e, ...patch } : e))
+      .sort((a, b) => a.time.startSec - b.time.startSec),
+  }))
 }
 
 export function updateElement(id: string, patch: Partial<NonNullable<ProgramEvent['element']>>) {
-  program.update((doc) => {
-    if (!doc) return doc
-    return {
-      ...doc,
-      events: doc.events.map((e) => {
-        if (e.id !== id || !e.element) return e
-        return { ...e, element: { ...e.element, ...patch } }
-      }),
-    }
-  })
+  updateProgram((doc) => ({
+    ...doc,
+    events: doc.events.map((e) => {
+      if (e.id !== id || !e.element) return e
+      return { ...e, element: { ...e.element, ...patch } }
+    }),
+  }))
+}
+
+/** Replace the selected event's code/type from the design builder (explicit edit, not add). */
+export function applyBuilderToSelected(
+  id: string,
+  code: string,
+  mode: import('./studio/placement').BuilderMode,
+  theatrical?: import('./studio/placement').TheatricalPlacement,
+) {
+  const inferred = inferEventFromPlacement(code, mode, { theatrical })
+  updateProgram((doc) => ({
+    ...doc,
+    events: doc.events
+      .map((e) => {
+        if (e.id !== id) return e
+        if (mode === 'theatrical') {
+          return {
+            ...e,
+            kind: 'theatrical' as const,
+            label: inferred.label ?? code,
+            element: undefined,
+            beat: inferred.beat,
+            time: {
+              ...e.time,
+              durationSec: theatrical?.durationSec ?? e.time.durationSec ?? 3,
+            },
+          }
+        }
+        const goe = e.element?.plannedGOE
+        const bv = e.element?.plannedBaseValue
+        return {
+          ...e,
+          kind: inferred.kind,
+          label: inferred.label ?? code,
+          element: inferred.element
+            ? {
+                ...inferred.element,
+                code,
+                plannedGOE: goe,
+                plannedBaseValue: bv,
+              }
+            : undefined,
+        }
+      })
+      .sort((a, b) => a.time.startSec - b.time.startSec),
+  }))
 }
 
 export function setAthleteProfile(profile: AthleteProfile) {
@@ -122,8 +488,9 @@ export function importAthleteProfile(raw: AthleteProfile) {
 export async function ensureAthleteProfile() {
   const cached = loadAthleteProfile()
   if (cached) {
-    athleteProfile.set(cached)
-    return cached
+    const profile = normalizeAthleteProfile(cached)
+    athleteProfile.set(profile)
+    return profile
   }
   try {
     const res = await fetch('/demo/athlete.example.json')
@@ -146,7 +513,24 @@ export function armPlacement(payload: PlacementPayload) {
 }
 
 export function beginPlacementGhost(payload: PlacementPayload, pos: Point = { x: 0, y: 0 }) {
+  cancelPathDrawSession()
+  const doc = get(program)
+  const existing = doc ? findUnplacedEventForPayload(doc.events, payload) : null
+  if (existing) {
+    beginPlaceExistingEvent(existing.id, pos)
+    return
+  }
   placementGhost.set({ payload, pos: clampToRink(pos) })
+  pendingPlacement.set(null)
+  drawMode.set(false)
+  rinkMenu.set(null)
+}
+
+/** Arm drag-to-place for an existing protocol row that has no ice position yet. */
+export function beginPlaceExistingEvent(eventId: string, pos: Point = { x: 0, y: 0 }) {
+  cancelPathDrawSession()
+  placementGhost.set({ existingEventId: eventId, pos: clampToRink(pos) })
+  selectedId.set(eventId)
   pendingPlacement.set(null)
   drawMode.set(false)
   rinkMenu.set(null)
@@ -160,6 +544,20 @@ export function commitPlacementGhost(): string | null {
   const g = get(placementGhost)
   if (!g) return null
   placementGhost.set(null)
+
+  if (g.existingEventId) {
+    const rinkPos = clampToRink(g.pos)
+    updateProgram((doc) => ({
+      ...doc,
+      events: doc.events.map((e) =>
+        e.id === g.existingEventId ? placePayloadOnEvent(e, rinkPos) : e,
+      ),
+    }))
+    selectedId.set(g.existingEventId)
+    return g.existingEventId
+  }
+
+  if (!g.payload) return null
   return placeElementAt(g.payload, g.pos)
 }
 
@@ -174,21 +572,47 @@ export function placeElementAt(
   pos: Point,
   startSec?: number,
 ): string | null {
+  const doc = get(program)
+  if (!doc) return null
+
+  placementGhost.set(null)
+
+  const existing = findUnplacedEventForPayload(doc.events, payload)
+  if (existing) {
+    let id: string | null = existing.id
+    updateProgram((d) => ({
+      ...d,
+      events: d.events.map((e) => (e.id === existing.id ? placePayloadOnEvent(e, pos) : e)),
+    }))
+    selectedId.set(existing.id)
+    pendingPlacement.set(null)
+    rinkMenu.set(null)
+    return id
+  }
+
   let newId: string | null = null
-  program.update((doc) => {
-    if (!doc) return doc
+  updateProgram((d) => {
     const rinkPos = clampToRink(pos)
-    const inferred = inferEventFromPlacement(payload.code, payload.mode)
-    const id = nextEventId(doc.events)
+    const inferred = inferEventFromPlacement(payload.code, payload.mode, {
+      theatrical: payload.theatrical,
+    })
+    const idPrefix = inferred.kind === 'theatrical' ? 't' : 'e'
+    const id = nextEventId(d.events, idPrefix)
     newId = id
     const t = startSec ?? get(currentTime)
+    const durationSec =
+      payload.mode === 'theatrical'
+        ? (payload.theatrical?.durationSec ?? 3)
+        : inferred.kind === 'element'
+          ? 1.6
+          : 2
     const bv =
-      inferred.element?.code != null ? elementValue(inferred.element.code, doc) : null
+      inferred.element?.code != null ? elementValue(inferred.element.code, d) : null
     const event: ProgramEvent = {
       id,
       kind: inferred.kind,
       label: inferred.label ?? payload.code,
-      time: { startSec: Math.max(0, t), durationSec: inferred.kind === 'element' ? 1.6 : 2 },
+      time: { startSec: Math.max(0, t), durationSec },
       entry: { pos: rinkPos },
       exit: { pos: rinkPos },
       ...(inferred.element
@@ -199,9 +623,10 @@ export function placeElementAt(
             },
           }
         : {}),
+      ...(inferred.beat ? { beat: inferred.beat } : {}),
     }
-    const events = [...doc.events, event].sort((a, b) => a.time.startSec - b.time.startSec)
-    return { ...doc, events }
+    const events = [...d.events, event].sort((a, b) => a.time.startSec - b.time.startSec)
+    return { ...d, events }
   })
   if (newId) {
     selectedId.set(newId)
@@ -211,28 +636,239 @@ export function placeElementAt(
   return newId
 }
 
-export function moveEventStart(id: string, startSec: number) {
-  program.update((doc) => {
-    if (!doc) return doc
-    const max = doc.music.durationSec
-    const t = Math.round(Math.max(0, Math.min(max, startSec)) * 10) / 10
-    const events = doc.events
-      .map((e) => (e.id === id ? { ...e, time: { ...e.time, startSec: t } } : e))
-      .sort((a, b) => a.time.startSec - b.time.startSec)
-    return { ...doc, events }
+export function moveEventStart(id: string, startSec: number, options?: { recordHistory?: boolean }) {
+  updateProgram(
+    (doc) => {
+      const max = doc.music.durationSec
+      const event = doc.events.find((e) => e.id === id)
+      const dur = event?.time.durationSec ?? 1.6
+      const latestStart = Math.max(0, max - dur)
+      const t = Math.round(Math.max(0, Math.min(latestStart, startSec)) * 10) / 10
+      const events = doc.events
+        .map((e) => (e.id === id ? { ...e, time: { ...e.time, startSec: t } } : e))
+        .sort((a, b) => a.time.startSec - b.time.startSec)
+      return { ...doc, events }
+    },
+    options,
+  )
+}
+
+/** Reposition an event on the rink; translates entry, exit, and attached paths together. */
+export function moveEventOnRink(id: string, anchorPos: Point, options?: { recordHistory?: boolean }) {
+  updateProgram(
+    (doc) => ({
+      ...doc,
+      events: doc.events.map((e) => {
+        if (e.id !== id) return e
+        return { ...e, ...translateEventGeometry(e, anchorPos) }
+      }),
+    }),
+    options,
+  )
+}
+
+export function deleteEvent(id: string) {
+  updateProgram((doc) => ({ ...doc, events: doc.events.filter((e) => e.id !== id) }))
+  if (get(selectedId) === id) selectedId.set(null)
+  rinkMenu.set(null)
+}
+
+export function copyEvent(id: string) {
+  const doc = get(program)
+  const event = doc?.events.find((e) => e.id === id)
+  if (!event) return
+  eventClipboard.set(structuredClone(event))
+}
+
+export function pasteEvent(anchorPos?: Point, startSec?: number): string | null {
+  const clip = get(eventClipboard)
+  const doc = get(program)
+  if (!clip || !doc) return null
+
+  const pos = clampToRink(anchorPos ?? get(pasteRinkAnchor))
+  const t = startSec ?? get(currentTime)
+  const newId = nextEventId(doc.events)
+  const event = cloneEventAt(clip, newId, pos, t)
+
+  updateProgram((d) => {
+    const events = [...d.events, event].sort((a, b) => a.time.startSec - b.time.startSec)
+    return { ...d, events }
   })
+  selectedId.set(newId)
+  rinkMenu.set(null)
+  return newId
+}
+
+export function duplicateEvent(id: string): string | null {
+  const doc = get(program)
+  const source = doc?.events.find((e) => e.id === id)
+  if (!source || !doc) return null
+
+  const newId = nextEventId(doc.events)
+  const event = cloneEventAt(
+    source,
+    newId,
+    duplicateOffsetPos(source),
+    duplicateStartSec(source),
+  )
+
+  updateProgram((d) => {
+    const events = [...d.events, event].sort((a, b) => a.time.startSec - b.time.startSec)
+    return { ...d, events }
+  })
+  selectedId.set(newId)
+  rinkMenu.set(null)
+  return newId
+}
+
+export function clearEventPath(id: string) {
+  updateEvent(id, { path: undefined, pathCurve: undefined })
+}
+
+export function moveEventToPlayhead(id: string) {
+  moveEventStart(id, get(currentTime))
 }
 
 export function addPathPoint(eventId: string, point: { x: number; y: number }) {
-  program.update((doc) => {
-    if (!doc) return doc
+  updateProgram((doc) => ({
+    ...doc,
+    events: doc.events.map((e) => {
+      if (e.id !== eventId) return e
+      const path = [...(e.path ?? []), point]
+      return { ...e, path }
+    }),
+  }))
+}
+
+export function addBezierPathPoint(eventId: string, point: { x: number; y: number }) {
+  updateProgram((doc) => ({
+    ...doc,
+    events: doc.events.map((e) => {
+      if (e.id !== eventId) return e
+      const next = appendBezierPoint(e, point)
+      return { ...e, ...next, path: undefined }
+    }),
+  }))
+}
+
+export function beginPathDrawSession(eventId: string) {
+  const doc = get(program)
+  const event = doc?.events.find((e) => e.id === eventId)
+  if (!event) return
+  pathDrawSession.set({
+    eventId,
+    startEventId: eventId,
+    lastSnapEventId: eventId,
+    eventLabel: eventLabel(event),
+    draftSegments: [...(event.pathCurve?.segments ?? [])],
+    savedPathCurve: event.pathCurve,
+    savedPath: event.path,
+    warnings: [],
+  })
+  drawMode.set(true)
+  rinkMenu.set(null)
+  placementGhost.set(null)
+}
+
+export function cancelPathDrawSession() {
+  const session = get(pathDrawSession)
+  if (session) {
+    program.update((doc) => {
+      if (!doc) return doc
+      return {
+        ...doc,
+        events: doc.events.map((e) =>
+          e.id === session.startEventId
+            ? { ...e, pathCurve: session.savedPathCurve, path: session.savedPath }
+            : e,
+        ),
+      }
+    })
+  }
+  pathDrawSession.set(null)
+  drawMode.set(false)
+}
+
+export function savePathDrawSession() {
+  const session = get(pathDrawSession)
+  if (!session) {
+    drawMode.set(false)
+    return
+  }
+  updateProgram((doc) => ({
+    ...doc,
+    events: doc.events.map((e) => {
+      if (e.id === session.startEventId && session.startEventId !== session.eventId) {
+        return { ...e, pathCurve: undefined, path: undefined }
+      }
+      if (e.id !== session.eventId) return e
+      if (!session.draftSegments.length) {
+        return { ...e, pathCurve: undefined, path: undefined }
+      }
+      return {
+        ...e,
+        pathCurve: { kind: 'bezier' as const, segments: session.draftSegments },
+        path: undefined,
+      }
+    }),
+  }))
+  pathDrawSession.set(null)
+  drawMode.set(false)
+}
+
+export function undoPathDrawPoint() {
+  const doc = get(program)
+  pathDrawSession.update((session) => {
+    if (!session || !session.draftSegments.length) return session
+    const draftSegments = session.draftSegments.slice(0, -1)
+    const lastSnapEventId = doc
+      ? lastSnapEventIdInDraft(draftSegments, session.startEventId, doc.events)
+      : session.startEventId
+    return { ...session, draftSegments, warnings: [], lastSnapEventId }
+  })
+}
+
+export function draftPathDrawPoint(point: Point) {
+  const doc = get(program)
+  const session = get(pathDrawSession)
+  if (!doc || !session) return
+
+  const event = doc.events.find((e) => e.id === session.eventId)
+  if (!event) return
+
+  const anchors = collectSnapAnchorsWithOwners(doc.events, session.eventId)
+  const { point: snapped, snapped: anchor } = snapToAnchorsWithOwners(point, anchors)
+  const { ownerEventId, draftSegments } = appendPathDrawPoint(
+    session,
+    event,
+    snapped,
+    anchor,
+    doc.events,
+  )
+
+  const link = checkEndpointLink(
+    session.lastSnapEventId ?? session.startEventId,
+    anchor?.eventId,
+    doc.events,
+  )
+  const warnings = link.ok || !link.message ? [] : [link.message]
+  const lastSnapEventId = anchor?.eventId ?? session.lastSnapEventId
+
+  pathDrawSession.set({
+    ...session,
+    eventId: ownerEventId,
+    draftSegments,
+    warnings,
+    lastSnapEventId,
+  })
+}
+
+export function updatePathDrawHandle(segIdx: number, which: 'p1' | 'p2', point: Point) {
+  pathDrawSession.update((session) => {
+    if (!session) return session
     return {
-      ...doc,
-      events: doc.events.map((e) => {
-        if (e.id !== eventId) return e
-        const path = [...(e.path ?? []), point]
-        return { ...e, path }
-      }),
+      ...session,
+      draftSegments: updateSegmentHandle(session.draftSegments, segIdx, which, point),
     }
   })
 }

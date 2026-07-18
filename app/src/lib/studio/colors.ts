@@ -17,10 +17,12 @@ export const ACCENTS = {
 export const TRACK_LANES = {
   ruler: { label: 'Time', color: ACCENTS.slate, clip: 'rgba(100, 109, 120, 0.22)' },
   elements: { label: 'Elements', color: PALETTE[400], clip: 'rgba(118, 159, 205, 0.42)' },
-  steps: { label: 'Steps & paths', color: ACCENTS.sage, clip: 'rgba(191, 204, 118, 0.45)' },
+  paths: { label: 'Paths', color: PALETTE[400], clip: 'rgba(118, 159, 205, 0.22)' },
+  steps: { label: 'Steps', color: ACCENTS.sage, clip: 'rgba(191, 204, 118, 0.45)' },
   music: { label: 'Music & phrases', color: ACCENTS.slate, clip: 'rgba(100, 109, 120, 0.32)' },
-  expression: { label: 'Expression', color: ACCENTS.coral, clip: 'rgba(204, 88, 74, 0.38)' },
+  expression: { label: 'Notes', color: ACCENTS.coral, clip: 'rgba(204, 88, 74, 0.38)' },
   theatrical: { label: 'Theatrical', color: ACCENTS.forest, clip: 'rgba(46, 77, 12, 0.35)' },
+  chapters: { label: 'Chapters', color: '#5a6b8a', clip: 'rgba(90, 107, 138, 0.38)' },
 } as const
 
 /** Solid fills — light early in program → dark late (no in-glyph gradient). */

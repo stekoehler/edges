@@ -1,6 +1,6 @@
 # EDGES — Project Status Tracker
 
-*Last updated: 2026-07-17 — Roadmap locked: Bézier → physics hints → governance → optimizer/Rinkside.*
+*Last updated: 2026-07-17 — Studio bug pass + autosave hardening.*
 
 ## Current Goal
 **Highest-leverage Studio sequence (user-locked):**
@@ -38,10 +38,111 @@
 
 ---
 
+## 2026-07-17 — Studio bug pass (pre-commit)
+- **Why:** Tonight's feature batch needed a hardening pass before shipping — autosave/versioning and path-draw edge cases.
+- **What fixed:**
+  - **Version prune** — was deleting newest snapshots; now drops oldest
+  - **Version dedupe** — full-document hash so path/ice edits create restore points
+  - **Autosave audio race** — generation token + await audio before workspace flush
+  - **Version restore** — clears path-draw/placement UI; resets undo stack to one “before restore” step; awaits checkpoint
+  - **Path draw owner switch** — cancel/save target `startEventId`; stale path cleared on save when ownership moves
+  - **Placement after clear ice** — earliest unplaced row by timeline order; theatrical intent match
+  - **Timeline clamp** — clips cannot extend past music end
+  - **Snap preview** — path draw hover uses full program anchors (not chapter-filtered subset)
+  - **Versions panel** — subscription cleanup, stale-fetch guard, error on failed restore, live refresh
+  - **Startup** — no duplicate “Restored session” version on every refresh
+- **Guarantee / result:** `npm run check` + `ci_gate.py` pass.
+
+## 2026-07-17 — Live autosave + version history (Pages/Sheets model)
+- **Why:** Choreographers shouldn't think about Save; every edit should persist locally and earlier states should be restorable without fixed savepoints.
+- **What shipped:**
+  - **IndexedDB autosave** (`documentAutosave.ts`) — working copy debounced ~400ms; version snapshots after ~2s idle (deduped); survives refresh/crash
+  - **Startup restore** — last workspace loads before demo; silent audio regenerated if blob missing
+  - **Versions panel** — top bar **Versions** lists timeline entries with **Restore**; checkpoints on open file / restore
+  - **Status line** — title bar shows “Saved · N min ago” (no Save button)
+  - **Share .edges** unchanged — explicit export when sending a copy
+- **Guarantee / result:** `npm run check` + `ci_gate.py` pass; undo (⌘Z) still works for recent steps; version history keeps up to 80 snapshots on device.
+- **Next:** Build-from-scratch export test; optional cloud sync later (out of scope for v1).
+
+## 2026-07-17 — Glide speed presets + theatrical builder
+- **Why:** Path glide-time used a fixed senior speed; coaches need age-appropriate estimates and a way to plan non-scored expressive beats.
+- **What shipped:**
+  - **`planning.glideSpeedPreset`** on athlete profile — Auto (from age group), per-tier presets (juvenile 3.5 → senior 5.5 m/s), or custom m/s; **Athlete → Config**
+  - Path metrics (draw HUD, element menu) read resolved speed from profile
+  - **Theatrical** builder tab — label, intent, focus, duration; Stage → place on rink (ring marker)
+  - Timeline **Theatrical** lane — draggable clips above Expression; annotations stay on Expression lane
+- **Guarantee / result:** `npm run check` + `ci_gate.py` pass.
+- **Next:** Build-from-scratch export test; physics placement hints.
+
+## 2026-07-17 — Timeline chapters (segment filter)
+- **Why:** Coaches work in sections (opening, jump pass, step sequence) and need the rink/timeline narrowed to that slice.
+- **What shipped:**
+  - **`chapters[]` on program doc** — `{ id, label, startSec, endSec }`; persisted in `.edges`
+  - **Chapters lane** on timeline — `+` adds at playhead (~40s span); click to focus; **All** clears filter; drag edges to resize
+  - **Chapter context menu** — name + start/end (seconds), playhead shortcuts, focus, delete
+  - **Filtered views:** rink, timeline, protocol — in-chapter events only; compliance still whole-program
+  - **Clear ice** — renamed from “Clear canvas”; tooltip states protocol/timeline elements are unchanged
+- **Guarantee / result:** `npm run check` + `ci_gate.py` pass.
+- **Next:** Physics placement hints.
+
+## 2026-07-17 — Crisp vector zoom + path distance / glide time
+- **Why:** CSS `scale()` upscaled the rink bitmap-style at high zoom; coaches need fine placement and path length awareness.
+- **What shipped:**
+  - **Intrinsic zoom:** `canvasView.ts` — zoom multiplies SVG px/m (`canvasRinkScale`); pan-only CSS transform; max zoom **8×** (was ~4× via CSS scale)
+  - **`RinkStage.svelte`** — rink sheet/grid/map resize with zoom; `shape-rendering: geometricPrecision`
+  - **Path metrics:** `pathMetrics.ts` — cubic Bézier arc length + glide estimate at 5.5 m/s; shown in **PathDrawHud** (draft) and **element menu** (saved path)
+- **Guarantee / result:** `npm run check` + `ci_gate.py` pass.
+- **Next:** Physics placement hints.
+
+## 2026-07-17 — Protocol data honesty + Bézier draw primitive
+- **Why:** Compliance UI must not lie (row numbers, GOE precision, age 0); roadmap item #1 is Bézier authoring.
+- **What shipped:**
+  - **Protocol table:** `#` = element order only; new **Pass** column (`P1`/`P2`/`P3`); jump rows labeled `Jump · pass N`; GOE shows `—` when unset (not `+0.00`)
+  - **Athlete:** age `0` normalized away; empty input shows blank/`—`
+  - **Bézier:** `pathDraw.ts` — cubic segments + 1.4m anchor snap; draw mode writes `pathCurve` (clears legacy polyline); `pathToSvgD` renders curves
+- **Guarantee / result:** `npm run check` + `ci_gate.py` pass; demo JL SP = 7 elements / 3 jump passes (compliance unchanged).
+- **Next:** Handle editing / snap feedback on rink; physics placement hints.
+
+## 2026-07-17 — Path draw session + succession warnings
+- **Why:** Draw mode committed every click with no abort; coaches could snap paths to non-adjacent elements (e.g. 3Lo → CCoSp4 skipping StSq).
+- **What shipped:**
+  - **Draft session:** points accumulate until Save; Cancel restores prior path; Undo removes last point; Esc aborts
+  - **PathDrawHud** floating panel (Save / Undo / Cancel) + top-bar hint
+  - **Succession check:** snap to anchor warns if target is not the next event in program order
+  - **Snap preview:** ring on hover when magnet active; draft path dashed until saved
+- **Guarantee / result:** `npm run check` passes.
+
+## 2026-07-17 — Bézier tangents + draggable handles
+- **Why:** Click-only chord handles produced straight polylines; spec calls for edge-aware curves + handle editing.
+- **What shipped:**
+  - **Exit/entry tangents** from `skaterState.facing` (0° = +x long axis); segment continuity from previous outbound tangent
+  - **Draggable p1/p2 handles** on draft path (square grips + tangent arms) while draw session open
+- **Guarantee / result:** `npm run check` passes.
+- **Next:** Physics placement hints.
+
+## 2026-07-17 — Rink spatial editing (drag markers)
+- **Why:** Timeline edits time; coaches also need to reposition elements on the ice.
+- **What shipped:** drag any event marker on the rink; `translateEventGeometry` moves entry, exit, and path/pathCurve together (preserves entry↔exit offset).
+- **Guarantee / result:** `npm run check` passes.
+
+## 2026-07-17 — Element editor (rink context menu)
+- **Why:** Coaches need edit/delete/copy on the canvas, not only timeline + protocol inspector.
+- **What shipped:** right-click element → compact editor (code, label, start); draw/clear path; move to playhead; copy/paste/duplicate/delete; keyboard ⌘C/⌘V/⌘D/Delete.
+- **Guarantee / result:** `npm run check` passes.
+
+## 2026-07-17 — Undo/redo, clear canvas, timeline element menu
+- **Why:** Coaches need reversible edits, canvas reset, and element editor from timeline not only rink right-click.
+- **What shipped:**
+  - **Undo / Redo** top-bar buttons + ⌘Z / ⌘⇧Z (50-step program history); drag gestures snapshot once
+  - **Clear canvas** — strips entry/exit/paths; elements + timeline times remain (undoable)
+  - **Deselect** button + Esc
+  - **Timeline:** left-click clip opens same element editor menu; drag still moves in time (5px threshold)
+- **Guarantee / result:** `npm run check` passes.
+
 ## 2026-07-17 — Roadmap locked (post–real-app)
 - **Why:** With a working Studio shell, sequence matters more than feature sprawl.
 - **Locked order:**
-  1. **Bézier `pathCurve`** — authoring UI + element-anchor snap; render path exists (`coords.ts`), draw mode still polyline-only
+  1. **Bézier `pathCurve`** — draw mode writes cubic segments + anchor snap (`pathDraw.ts`); handle editing + visual snap feedback still open
   2. **Physics → placement hints** — `data/catalogues/metadata.physics.tier1.json` + directional constraint model → hint panel / ghost placement (“prior exit RBO → Lutz needs LBO setup room”); see `PHYSICS_METADATA.md`, `LLM_ENTRYPOINT.md` Tier 1
   3. **Governance gate** — `provenance.consentScope` required + module checks **before** any athlete import (`GOVERNANCE.md`, `OPTIMIZER_INPUTS.md`)
   4. **Optimizer-in-UI** — roster + EV panel over existing TS engine

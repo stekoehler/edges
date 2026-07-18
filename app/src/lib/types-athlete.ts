@@ -33,6 +33,16 @@ export const AGE_GROUP_OPTIONS = [
   'senior',
 ] as const
 
+export type AgeGroup = (typeof AGE_GROUP_OPTIONS)[number]
+
+export type GlideSpeedPreset = 'auto' | 'custom' | AgeGroup
+
+export interface AthletePlanning {
+  /** Auto uses age group; named preset locks a tier; custom uses glideSpeedMps. */
+  glideSpeedPreset?: GlideSpeedPreset
+  glideSpeedMps?: number
+}
+
 export const FEDERATION_OPTIONS = ['ISU', 'DEU', 'AUT', 'SUI', 'USA', 'CAN', 'GBR', 'FRA'] as const
 
 export interface AthleteProfile {
@@ -44,6 +54,7 @@ export interface AthleteProfile {
   club?: string
   federation?: string
   rulesetId?: string
+  planning?: AthletePlanning
   roster: {
     jumps: RosterEntry[]
     spins: RosterEntry[]
@@ -62,15 +73,17 @@ export function enabledCodes(entries: RosterEntry[]): string[] {
 }
 
 export function normalizeAthleteProfile(raw: Partial<AthleteProfile> & { roster: AthleteProfile['roster'] }): AthleteProfile {
+  const age = raw.age != null && raw.age > 0 ? raw.age : undefined
   return {
     athleteId: raw.athleteId ?? `athlete-${Date.now()}`,
     label: raw.label ?? 'Unnamed athlete',
     discipline: raw.discipline ?? 'singles',
-    age: raw.age,
+    age,
     ageGroup: raw.ageGroup,
     club: raw.club,
     federation: raw.federation,
     rulesetId: raw.rulesetId ?? RULESET_OPTIONS[0],
+    planning: raw.planning,
     roster: {
       jumps: (raw.roster.jumps ?? []).map(normalizeRosterEntry),
       spins: (raw.roster.spins ?? []).map(normalizeRosterEntry),

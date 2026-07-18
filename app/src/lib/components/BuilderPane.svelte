@@ -1,10 +1,12 @@
 <script lang="ts">
   import ElementBuilder from './design/ElementBuilder.svelte'
+  import TheatricalBuilder from './design/TheatricalBuilder.svelte'
   import PcsTab from './design/PcsTab.svelte'
   import {
     encodePlacementPayload,
     PLACEMENT_MIME,
     type BuilderMode,
+    type TheatricalPlacement,
   } from '../studio/placement'
   import { beginPlacementGhost, placementGhost, setBuilderPreview } from '../store'
 
@@ -14,10 +16,11 @@
 
   let { selected = null }: Props = $props()
 
-  type Tab = 'jump' | 'spin' | 'step' | 'pcs'
+  type Tab = 'jump' | 'spin' | 'step' | 'theatrical' | 'pcs'
   let tab = $state<Tab>('jump')
   let statusMsg = $state('')
   let previewCode = $state('')
+  let theatricalExtra = $state<TheatricalPlacement | undefined>(undefined)
   let armed = $state(false)
   let dragStarted = $state(false)
 
@@ -28,9 +31,22 @@
   $effect(() => {
     if (tab === 'pcs') {
       previewCode = ''
+      theatricalExtra = undefined
       setBuilderPreview(null)
     }
   })
+
+  function previewPayload(): { code: string; mode: BuilderMode; theatrical?: TheatricalPlacement } | null {
+    if (!previewCode) return null
+    if (tab === 'theatrical') {
+      return {
+        code: previewCode,
+        mode: 'theatrical',
+        theatrical: theatricalExtra,
+      }
+    }
+    return { code: previewCode, mode: tab as BuilderMode }
+  }
 
   function onBuilt(detail: { code: string }) {
     statusMsg = detail.code ? `Built ${detail.code}` : ''
@@ -41,17 +57,31 @@
 
   function onPreview(code: string) {
     previewCode = code
-    if (tab !== 'pcs' && code) {
+    if (tab !== 'pcs' && tab !== 'theatrical' && code) {
       setBuilderPreview({ code, mode: tab as BuilderMode })
-    } else if (tab !== 'pcs') {
+    } else if (tab !== 'pcs' && tab !== 'theatrical') {
+      setBuilderPreview(null)
+    }
+  }
+
+  function onTheatricalPreview(detail: { code: string; theatrical: TheatricalPlacement }) {
+    previewCode = detail.code
+    theatricalExtra = detail.theatrical
+    if (detail.code) {
+      setBuilderPreview({
+        code: detail.code,
+        mode: 'theatrical',
+        theatrical: detail.theatrical,
+      })
+    } else {
       setBuilderPreview(null)
     }
   }
 
   function onDragStart(e: DragEvent) {
-    if (!previewCode || tab === 'pcs') return
+    const payload = previewPayload()
+    if (!payload || tab === 'pcs') return
     dragStarted = true
-    const payload = { code: previewCode, mode: tab as BuilderMode }
     e.dataTransfer?.setData(PLACEMENT_MIME, encodePlacementPayload(payload))
     e.dataTransfer!.effectAllowed = 'copy'
   }
@@ -63,8 +93,9 @@
   }
 
   function armFromBar() {
-    if (dragStarted || !previewCode || tab === 'pcs') return
-    beginPlacementGhost({ code: previewCode, mode: tab as BuilderMode })
+    const payload = previewPayload()
+    if (dragStarted || !payload || tab === 'pcs') return
+    beginPlacementGhost(payload)
   }
 </script>
 
@@ -74,10 +105,13 @@
       <button type="button" class:active={tab === 'jump'} onclick={() => (tab = 'jump')}>Jumps</button>
       <button type="button" class:active={tab === 'spin'} onclick={() => (tab = 'spin')}>Spins</button>
       <button type="button" class:active={tab === 'step'} onclick={() => (tab = 'step')}>Steps</button>
+      <button type="button" class:active={tab === 'theatrical'} onclick={() => (tab = 'theatrical')}>
+        Theatrical
+      </button>
       <span class="tab-sep" aria-hidden="true"></span>
       <button type="button" class:active={tab === 'pcs'} onclick={() => (tab = 'pcs')}>PCS</button>
     </div>
-    {#if tab !== 'pcs'}
+    {#if tab !== 'pcs' && tab !== 'theatrical'}
       <!-- svelte-ignore a11y_no_static_element_interactions -->
       <div
         class="preview data"
@@ -85,7 +119,7 @@
         class:armed={armed}
         class:draggable={!!previewCode}
         draggable={!!previewCode}
-        title={previewCode ? 'Drag onto the rink, or click Place on ice' : ''}
+        title={previewCode ? 'Drag onto the rink, or click Stage in the builder' : ''}
         ondragstart={onDragStart}
         ondragend={onDragEnd}
         onclick={armFromBar}
@@ -93,6 +127,10 @@
         role="button"
         tabindex={previewCode ? 0 : -1}
       >
+        {previewCode || '—'}
+      </div>
+    {:else if tab === 'theatrical'}
+      <div class="preview data theatrical" class:empty={!previewCode} class:armed={armed}>
         {previewCode || '—'}
       </div>
     {/if}
@@ -103,6 +141,8 @@
 
   {#if tab === 'pcs'}
     <PcsTab compact />
+  {:else if tab === 'theatrical'}
+    <TheatricalBuilder {selected} horizontal onBuilt={onBuilt} onPreview={onTheatricalPreview} />
   {:else}
     <ElementBuilder
       {selected}
@@ -135,6 +175,7 @@
     align-items: center;
     gap: 4px;
     flex: 0 0 auto;
+    flex-wrap: wrap;
   }
   .tabs button {
     padding: 5px 10px;
@@ -171,6 +212,10 @@
     border: 1px solid transparent;
     user-select: none;
   }
+  .preview.theatrical {
+    font-size: 12px;
+    color: var(--accent-forest, #2e4d0c);
+  }
   .preview.draggable {
     cursor: grab;
     border-color: rgba(185, 215, 234, 0.45);
@@ -183,6 +228,11 @@
     border-color: var(--accent);
     background: rgba(118, 159, 205, 0.18);
     box-shadow: 0 0 0 2px rgba(118, 159, 205, 0.2);
+  }
+  .preview.theatrical.armed {
+    border-color: rgba(46, 77, 12, 0.55);
+    background: rgba(46, 77, 12, 0.1);
+    box-shadow: 0 0 0 2px rgba(46, 77, 12, 0.12);
   }
   .preview.empty {
     color: var(--edge);

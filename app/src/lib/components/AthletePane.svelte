@@ -12,8 +12,15 @@
     FEDERATION_OPTIONS,
     RULESET_OPTIONS,
     type AthleteProfile,
+    type GlideSpeedPreset,
     type RosterEntry,
   } from '../types-athlete'
+  import {
+    GLIDE_SPEED_BY_AGE_GROUP,
+    autoGlideSpeedHint,
+    glideSpeedLabel,
+    resolveGlideSpeedMps,
+  } from '../studio/glideSpeed'
 
   interface Props {
     selected?: string | null
@@ -43,13 +50,46 @@
   function onAge(e: Event) {
     if (!profile) return
     const raw = (e.target as HTMLInputElement).value
-    const age = raw === '' ? undefined : Number(raw)
-    patch({ age: Number.isFinite(age) ? age : undefined })
+    if (raw === '') {
+      patch({ age: undefined })
+      return
+    }
+    const age = Number(raw)
+    patch({ age: Number.isFinite(age) && age > 0 ? age : undefined })
   }
 
   function onSelect(field: keyof AthleteProfile, e: Event) {
     patch({ [field]: (e.target as HTMLSelectElement).value } as Partial<AthleteProfile>)
   }
+
+  function onGlidePreset(e: Event) {
+    if (!profile) return
+    const preset = (e.target as HTMLSelectElement).value as GlideSpeedPreset
+    const planning = { ...profile.planning, glideSpeedPreset: preset }
+    if (preset !== 'custom') {
+      delete planning.glideSpeedMps
+    } else if (planning.glideSpeedMps == null) {
+      planning.glideSpeedMps = resolveGlideSpeedMps(profile)
+    }
+    setAthleteProfile({ ...profile, planning })
+  }
+
+  function onGlideCustom(e: Event) {
+    if (!profile) return
+    const raw = (e.target as HTMLInputElement).value
+    const n = Number(raw)
+    setAthleteProfile({
+      ...profile,
+      planning: {
+        ...profile.planning,
+        glideSpeedPreset: 'custom',
+        glideSpeedMps: Number.isFinite(n) && n > 0 ? n : undefined,
+      },
+    })
+  }
+
+  const glidePreset = $derived(profile?.planning?.glideSpeedPreset ?? 'auto')
+  const resolvedGlide = $derived(resolveGlideSpeedMps(profile))
 
   function onConsentInput(e: Event) {
     if (!profile) return
@@ -123,9 +163,10 @@
           <input
             class="data"
             type="number"
-            min="0"
+            min="1"
             max="99"
-            value={profile.age ?? ''}
+            placeholder="—"
+            value={profile.age != null && profile.age > 0 ? profile.age : ''}
             oninput={onAge}
           />
         </label>
@@ -216,6 +257,34 @@
             <option value="public-analysis-only">Public analysis only</option>
           </select>
         </label>
+        <label>
+          <span>Glide speed (path estimates)</span>
+          <select class="ui-select" value={glidePreset} onchange={onGlidePreset}>
+            <option value="auto">Auto ({autoGlideSpeedHint(profile)})</option>
+            {#each AGE_GROUP_OPTIONS as g}
+              <option value={g}>{g} · {glideSpeedLabel(GLIDE_SPEED_BY_AGE_GROUP[g])}</option>
+            {/each}
+            <option value="custom">Custom…</option>
+          </select>
+        </label>
+        {#if glidePreset === 'custom'}
+          <label>
+            <span>Custom speed (m/s)</span>
+            <input
+              class="data"
+              type="number"
+              min="1"
+              max="8"
+              step="0.1"
+              value={profile.planning?.glideSpeedMps ?? resolvedGlide}
+              oninput={onGlideCustom}
+            />
+          </label>
+        {/if}
+        <p class="config-note glide-note">
+          Used for path distance → glide-time hints on the rink. Senior default is 5.5 m/s; younger
+          skaters use slower presets.
+        </p>
         <label>
           <span>Data source</span>
           <input
@@ -336,6 +405,9 @@
     color: var(--edge);
     line-height: 1.4;
     margin: 4px 0 0;
+  }
+  .glide-note {
+    grid-column: 1 / -1;
   }
   .load-row {
     display: flex;

@@ -190,6 +190,42 @@
         }
       }
     },
+    "chapters": {
+      "type": "array",
+      "description": "Coach-defined time segments for focused editing (optional).",
+      "items": {
+        "type": "object",
+        "required": ["id", "label", "startSec", "endSec"],
+        "properties": {
+          "id": { "type": "string" },
+          "label": { "type": "string" },
+          "startSec": { "type": "number", "minimum": 0 },
+          "endSec": { "type": "number", "minimum": 0 }
+        }
+      }
+    },
+    "protocolPlan": {
+      "type": "object",
+      "description": "Element sheet retained when program events are cleared.",
+      "properties": {
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["id", "code", "startSec"],
+            "properties": {
+              "id": { "type": "string" },
+              "code": { "type": "string" },
+              "elementType": { "type": "string" },
+              "label": { "type": "string" },
+              "plannedGOE": { "type": "number" },
+              "plannedBaseValue": { "type": "number" },
+              "startSec": { "type": "number", "minimum": 0 }
+            }
+          }
+        }
+      }
+    },
     "events": {
       "type": "array",
       "description": "Blade/action spine. Every skated OR staged thing is the same timed shape. 'element' scores; 'transition'/'step' connect; 'choreo' is expressive skating; 'pose' is a held position; 'theatrical' is a non-skated beat.",

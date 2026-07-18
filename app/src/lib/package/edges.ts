@@ -57,7 +57,8 @@ export async function packProgram(
   audioBytes?: Uint8Array,
   exportedBy = EXPORTED_BY,
 ): Promise<Uint8Array> {
-  const audio = audioBytes ?? makeSilentWav(2)
+  const placeholderDur = Math.max(0.5, program.music?.durationSec ?? 2)
+  const audio = audioBytes ?? makeSilentWav(placeholderDur)
   const digest = await sha256Hex(audio)
   const programOut: ProgramDocument = structuredClone(program)
   programOut.music = { ...programOut.music, audioRef: `sha256:${digest}` }
@@ -121,6 +122,32 @@ export async function unpackPackage(data: Uint8Array): Promise<LoadedPackage> {
     if (actual !== audioRef.slice(7)) throw new Error('program.music.audioRef mismatch')
   }
 
+  return { manifest, program, audioBlob }
+}
+
+/** Rehydrate a local autosave snapshot into a LoadedPackage (silent audio if missing). */
+export function workspaceLoadedPackage(
+  program: ProgramDocument,
+  audio?: ArrayBuffer | null,
+): LoadedPackage {
+  const manifest: PackageManifest = {
+    packageVersion: PACKAGE_VERSION,
+    format: 'edges',
+    createdUtc: new Date().toISOString().replace(/\.\d{3}Z$/, 'Z'),
+    exportedBy: 'edges-autosave',
+    program: {
+      filename: PROGRAM_FILENAME,
+      formatVersion: program.formatVersion,
+      title: program.meta?.title,
+    },
+    ruleset: inferRulesetMeta(program),
+    assets: [],
+  }
+  const audioBlob = audio
+    ? new Blob([audio], { type: 'audio/wav' })
+    : new Blob([makeSilentWav(Math.max(0.5, program.music?.durationSec ?? 2))], {
+        type: 'audio/wav',
+      })
   return { manifest, program, audioBlob }
 }
 

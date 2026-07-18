@@ -31,10 +31,32 @@ export interface ElementsCatalogue {
   sequences: { code: string; levels: Record<string, number> }[]
 }
 
+export interface TurnStepEntry {
+  code: string
+  name: string
+  family: 'turn' | 'step'
+  difficult: boolean
+  changesFoot: boolean
+  changesDirection: boolean
+  changesEdge: boolean
+  notes?: string
+}
+
+export interface TurnsCatalogue {
+  catalogueVersion: string
+  turns: TurnStepEntry[]
+  steps: TurnStepEntry[]
+  stepSequenceRules?: {
+    difficultTurns: string[]
+    difficultSteps: string[]
+    minDifficultForFullLevel: number
+  }
+}
+
 type Manifest = {
   profiles: Record<string, string>
   catalogues: Record<string, string>
-  defaults: { sovTableId: string }
+  defaults: { sovTableId: string; turnsCatalogueId?: string }
 }
 
 const m = manifest as Manifest
@@ -49,9 +71,15 @@ const catalogueModules = import.meta.glob('@data/catalogues/catalogue.elements.*
   import: 'default',
 }) as Record<string, ElementsCatalogue>
 
+const turnsCatalogueModules = import.meta.glob('@data/catalogues/catalogue.turns-steps.*.json', {
+  eager: true,
+  import: 'default',
+}) as Record<string, TurnsCatalogue>
+
 function moduleByRelativePath(relative: string): unknown | null {
   const suffix = relative.replace(/^\/+/, '')
-  for (const [path, mod] of Object.entries({ ...profileModules, ...catalogueModules })) {
+  const pools = { ...profileModules, ...catalogueModules, ...turnsCatalogueModules }
+  for (const [path, mod] of Object.entries(pools)) {
     if (path.endsWith(suffix) || path.includes(`/${suffix}`)) return mod
   }
   return null
@@ -80,6 +108,23 @@ export function resolveElementsCatalogue(doc: ProgramDocument): ElementsCatalogu
   const rel = m.catalogues[sid]
   if (!rel) return null
   return (moduleByRelativePath(rel) as ElementsCatalogue) ?? null
+}
+
+export function resolveTurnsCatalogue(catalogueId?: string): TurnsCatalogue | null {
+  const id = catalogueId ?? m.defaults.turnsCatalogueId ?? 'isu.turns.2025-26'
+  const rel = m.catalogues[id]
+  if (!rel) return null
+  return (moduleByRelativePath(rel) as TurnsCatalogue) ?? null
+}
+
+export function turnStepOptions(cat: TurnsCatalogue): import('../elementCode').TurnOption[] {
+  const mapEntry = (e: TurnStepEntry): import('../elementCode').TurnOption => ({
+    code: e.code,
+    name: e.name,
+    family: e.family,
+    difficult: e.difficult,
+  })
+  return [...cat.turns.map(mapEntry), ...cat.steps.map(mapEntry)]
 }
 
 export function indexCatalogue(cat: ElementsCatalogue) {

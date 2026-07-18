@@ -3,6 +3,10 @@
   "athleteId": "ref-junior-lady",
   "label": "Reference Junior Lady",
   "discipline": "singles",
+  "ageGroup": "junior",
+  "planning": {
+    "glideSpeedPreset": "auto"
+  },
   "roster": {
     "jumps": [
       { "code": "2A",  "landRate": 0.95 },

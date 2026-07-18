@@ -1,7 +1,16 @@
 <script lang="ts">
   import { checkCompliance, isCompliant } from '../engine/compliance'
   import { elementValue } from '../engine/score'
-  import { athleteProfile, updateElement, updateEvent } from '../store'
+  import {
+    activeChapter,
+    athleteProfile,
+    beginPlaceExistingEvent,
+    restorePlanItem,
+    updateElement,
+    updateEvent,
+  } from '../store'
+  import { eventIsPlaced } from '../studio/placement'
+  import { filterEventsByChapter } from '../studio/chapters'
   import { enabledCodes } from '../types-athlete'
   import type { ProgramDocument, ProgramEvent } from '../types'
 
@@ -13,34 +22,59 @@
 
   let { doc, selected = null, onSelect }: Props = $props()
 
+  let chapterFilter = $state<import('../types').ProgramChapter | null>(null)
+  activeChapter.subscribe((v) => {
+    chapterFilter = v
+  })
+
   const profileId = $derived(doc.ruleset?.id ?? '—')
   const findings = $derived(checkCompliance(doc))
   const compliant = $derived(isCompliant(findings))
 
   const elementEvents = $derived(
-    doc.events.filter((e) => e.kind === 'element' && e.element),
+    filterEventsByChapter(
+      doc.events
+        .filter((e) => e.kind === 'element' && e.element)
+        .sort((a, b) => a.time.startSec - b.time.startSec),
+      chapterFilter,
+    ),
   )
 
-  let jumpPass = 0
+  const planItems = $derived(doc.protocolPlan?.items ?? [])
+
   const rows = $derived.by(() => {
     let jp = 0
     return elementEvents.map((e, i) => {
       const isJump = e.element!.type?.includes('jump')
       const pass = isJump ? ++jp : null
       const bv = e.element!.plannedBaseValue ?? elementValue(e.element!.code, doc) ?? 0
-      const goe = e.element!.plannedGOE ?? 0
+      const goe = e.element!.plannedGOE
+      const kind = formatElementKind(e)
+      const elementLabel =
+        pass != null ? `${kind} · pass ${pass}` : kind
       return {
         id: e.id,
         num: i + 1,
         pass,
         code: e.element!.code,
-        element: formatElementKind(e),
+        element: elementLabel,
         bv,
         goe,
-        status: 'planned',
+        status: eventIsPlaced(e) ? 'placed' : 'unplaced',
+        placed: eventIsPlaced(e),
       }
     })
   })
+
+  function formatGoeCell(goe: number | undefined): string {
+    if (goe == null) return '—'
+    return `${goe >= 0 ? '+' : ''}${goe.toFixed(2)}`
+  }
+
+  function formatPassCell(pass: number | null): string {
+    if (pass == null) return '—'
+    return `P${pass}`
+  }
 
   const selectedEvent = $derived(
     doc.events.find((e) => e.id === selected) ?? null,
@@ -85,8 +119,13 @@
 
   function onGoeInput(e: Event) {
     if (!selectedEvent?.element) return
-    const v = parseFloat((e.target as HTMLInputElement).value)
-    updateElement(selectedEvent.id, { plannedGOE: Number.isFinite(v) ? v : 0 })
+    const raw = (e.target as HTMLInputElement).value.trim()
+    if (raw === '') {
+      updateElement(selectedEvent.id, { plannedGOE: undefined })
+      return
+    }
+    const v = parseFloat(raw)
+    updateElement(selectedEvent.id, { plannedGOE: Number.isFinite(v) ? v : undefined })
   }
 
   function onBvInput(e: Event) {
@@ -106,11 +145,21 @@
     if (!Number.isFinite(v)) return
     updateEvent(selectedEvent.id, { time: { ...selectedEvent.time, startSec: v } })
   }
+
+  function placeSelectedOnIce() {
+    if (!selectedEvent) return
+    beginPlaceExistingEvent(selectedEvent.id)
+  }
+
+  const selectedPlaced = $derived(selectedEvent ? eventIsPlaced(selectedEvent) : false)
 </script>
 
 <div class="protocol pane-fill">
   <div class="bar">
     <span class="profile data">{profileId}</span>
+    {#if chapterFilter}
+      <span class="chapter-view">Chapter · {chapterFilter.label}</span>
+    {/if}
     <span class="{compliant ? 'ok' : 'bad'}">{compliant ? 'COMPLIANT' : 'ISSUES'}</span>
   </div>
 
@@ -119,6 +168,7 @@
       <thead>
         <tr>
           <th>#</th>
+          <th>Pass</th>
           <th>Code</th>
           <th>Element</th>
           <th>BV</th>
@@ -130,17 +180,34 @@
         {#each rows as row (row.id)}
           <tr
             class:sel={selected === row.id}
+            class:jump-row={row.pass != null}
             onclick={() => onSelect?.(row.id)}
             onkeydown={(e) => e.key === 'Enter' && onSelect?.(row.id)}
             role="button"
             tabindex="0"
           >
-            <td class="data">{row.pass ?? row.num}</td>
+            <td class="data">{row.num}</td>
+            <td class="data pass-cell">{formatPassCell(row.pass)}</td>
             <td class="data code-cell">{row.code}</td>
             <td>{row.element}</td>
             <td class="data">{row.bv.toFixed(2)}</td>
-            <td class="data goe">{row.goe >= 0 ? '+' : ''}{row.goe.toFixed(2)}</td>
-            <td class="status">{row.status}</td>
+            <td class="data goe" class:unset={row.goe == null}>{formatGoeCell(row.goe)}</td>
+            <td class="status" class:unplaced={!row.placed}>{row.status}</td>
+          </tr>
+        {/each}
+        {#each planItems as item (item.id)}
+          <tr class="plan-row">
+            <td class="data">—</td>
+            <td class="data pass-cell">—</td>
+            <td class="data code-cell">{item.code}</td>
+            <td>Off program</td>
+            <td class="data">—</td>
+            <td class="data goe unset">—</td>
+            <td class="status plan">
+              <button type="button" class="restore-btn" onclick={() => restorePlanItem(item.id)}>
+                Add back
+              </button>
+            </td>
           </tr>
         {/each}
       </tbody>
@@ -152,7 +219,15 @@
     {#if selectedEvent}
       <div class="detail-body">
         <div class="hero data">{selectedEvent.element?.code ?? selectedEvent.kind}</div>
-        <div class="sub">{formatElementKind(selectedEvent)} · {selectedEvent.kind}</div>
+        <div class="sub">
+          {formatElementKind(selectedEvent)} · {selectedEvent.kind}
+          {#if !selectedPlaced}
+            · <span class="unplaced-tag">not on ice</span>
+          {/if}
+        </div>
+        {#if !selectedPlaced}
+          <button type="button" class="place-btn" onclick={placeSelectedOnIce}>Place on ice…</button>
+        {/if}
         <div class="fields">
           <label>
             <span>Code</span>
@@ -174,7 +249,8 @@
               class="data"
               type="number"
               step="0.25"
-              value={selectedEvent.element?.plannedGOE ?? 0}
+              placeholder="—"
+              value={selectedEvent.element?.plannedGOE ?? ''}
               oninput={onGoeInput}
             />
           </label>
@@ -244,7 +320,14 @@
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-    max-width: 70%;
+    max-width: 50%;
+  }
+  .chapter-view {
+    color: var(--accent-coral);
+    font-weight: 500;
+    letter-spacing: 0.6px;
+    text-transform: none;
+    font-size: 9px;
   }
   .ok {
     color: var(--success);
@@ -297,11 +380,66 @@
   .goe {
     color: var(--accent-slate);
   }
+  .goe.unset {
+    color: var(--edge);
+  }
+  .pass-cell {
+    font-size: 8px;
+    letter-spacing: 0.4px;
+    color: var(--edge);
+  }
+  tr.jump-row td.pass-cell {
+    color: var(--ink);
+    font-weight: 500;
+  }
   .status {
     font-size: 8px;
     text-transform: uppercase;
     letter-spacing: 0.5px;
     color: var(--edge);
+  }
+  .status.unplaced {
+    color: var(--accent-coral);
+    font-weight: 500;
+  }
+  tr.plan-row {
+    opacity: 0.82;
+    background: rgba(90, 107, 138, 0.06);
+  }
+  .restore-btn {
+    border: 1px solid rgba(185, 215, 234, 0.55);
+    background: rgba(255, 255, 255, 0.5);
+    border-radius: 4px;
+    padding: 2px 6px;
+    font-size: 8px;
+    font-weight: 500;
+    color: var(--ink);
+    cursor: pointer;
+    text-transform: none;
+    letter-spacing: 0;
+  }
+  .restore-btn:hover {
+    background: rgba(118, 159, 205, 0.18);
+  }
+  .unplaced-tag {
+    color: var(--accent-coral);
+    font-weight: 500;
+  }
+  .place-btn {
+    display: block;
+    width: 100%;
+    margin-bottom: 10px;
+    padding: 7px 10px;
+    border: 1px solid rgba(118, 159, 205, 0.65);
+    border-radius: 6px;
+    background: rgba(118, 159, 205, 0.2);
+    font-size: 10px;
+    font-weight: 500;
+    color: var(--ink);
+    cursor: pointer;
+  }
+  .place-btn:hover {
+    background: rgba(118, 159, 205, 0.32);
   }
   .detail {
     flex: 1 1 35%;

@@ -1,45 +1,89 @@
 <script lang="ts">
+  import { getContext } from 'svelte'
   import { fillForProgress } from '../../studio/colors'
   import {
     decodePlacementPayload,
     inferEventFromPlacement,
+    markerGlyphForEvent,
+    markerGlyphFromInferred,
     PLACEMENT_MIME,
+    type PlacementPayload,
   } from '../../studio/placement'
   import { fromSvg, pathToSvgD, toSvg } from '../../rink/coords'
   import {
-    addPathPoint,
+    beginSpatialEdit,
     commitPlacementGhost,
+    draftPathDrawPoint,
+    moveEventOnRink,
     movePlacementGhost,
+    openElementMenu,
+    pathDrawSession,
     placementGhost,
     placeElementAt,
     rinkMenu,
+    updatePathDrawHandle,
   } from '../../store'
-  import type { ProgramDocument } from '../../types'
+  import {
+    collectSnapAnchorsWithOwners,
+    hitTestPathHandle,
+    segmentsToSvgD,
+    snapToAnchorsWithOwners,
+  } from '../../studio/pathDraw'
+  import { filterEventsByChapter } from '../../studio/chapters'
+  import type { ProgramChapter, ProgramDocument } from '../../types'
+  import type { CanvasNav } from '../../studio/canvasNav'
+
+  const canvasNav = getContext<CanvasNav>('canvasNav')
 
   interface Props {
     doc: ProgramDocument
     scale?: number
     selected?: string | null
     drawMode?: boolean
+    chapterFilter?: ProgramChapter | null
     onSelect?: (id: string) => void
   }
 
-  let { doc, scale = 14, selected = null, drawMode = false, onSelect }: Props = $props()
+  let {
+    doc,
+    scale = 14,
+    selected = null,
+    drawMode = false,
+    chapterFilter = null,
+    onSelect,
+  }: Props = $props()
+
+  const visibleEvents = $derived(filterEventsByChapter(doc.events, chapterFilter))
 
   const width = $derived(60 * scale)
   const height = $derived(30 * scale)
 
-  let ghost = $state<{ payload: { code: string; mode: 'jump' | 'spin' | 'step' }; pos: { x: number; y: number } } | null>(null)
+  let ghost = $state<{
+    payload?: PlacementPayload
+    existingEventId?: string
+    pos: { x: number; y: number }
+  } | null>(null)
   let dragOver = $state(false)
   let ghostDragging = $state(false)
   let svgEl = $state<SVGSVGElement | undefined>(undefined)
+  let drawSession = $state<import('../../store').PathDrawSession | null>(null)
+  let snapPreview = $state<{ x: number; y: number } | null>(null)
+  let handleDrag = $state<{ segIdx: number; which: 'p1' | 'p2' } | null>(null)
+  let elementDrag = $state<string | null>(null)
+  let suppressClick = $state(false)
+
+  const MARKER_HIT_PX_SQ = 400
 
   placementGhost.subscribe((v) => {
     ghost = v
+    if (!v) ghostDragging = false
+  })
+  pathDrawSession.subscribe((v) => {
+    drawSession = v
   })
 
   const elementOrder = $derived.by(() => {
-    const els = doc.events
+    const els = visibleEvents
       .filter((e) => e.kind === 'element' && e.element)
       .sort((a, b) => a.time.startSec - b.time.startSec)
     const map = new Map<string, number>()
@@ -55,8 +99,35 @@
     return fromSvg(loc.x, loc.y, width, height)
   }
 
+  function hitTestEventMarker(
+    e: { clientX: number; clientY: number },
+    svg: SVGSVGElement,
+  ): string | null {
+    const pt = svg.createSVGPoint()
+    pt.x = e.clientX
+    pt.y = e.clientY
+    const loc = pt.matrixTransform(svg.getScreenCTM()?.inverse())
+
+    let best: { id: string; d: number } | null = null
+    for (const ev of visibleEvents) {
+      const pos = ev.exit?.pos ?? ev.entry?.pos
+      if (!pos) continue
+      const { sx, sy } = toSvg(pos.x, pos.y, width, height)
+      const d = (sx - loc.x) ** 2 + (sy - loc.y) ** 2
+      if (!best || d < best.d) best = { id: ev.id, d }
+    }
+    if (best && best.d < MARKER_HIT_PX_SQ) return best.id
+    return null
+  }
+
   function handlePointerDown(e: PointerEvent) {
     const svg = e.currentTarget as SVGSVGElement
+
+    if (e.button === 1 && canvasNav) {
+      canvasNav.beginPan(e)
+      return
+    }
+
     if (ghost) {
       ghostDragging = true
       svg.setPointerCapture(e.pointerId)
@@ -65,17 +136,92 @@
       return
     }
 
-    if (drawMode && selected) {
-      addPathPoint(selected, clientToRink(e, svg))
+    if (drawMode && drawSession) {
+      const rink = clientToRink(e, svg)
+      const hit = hitTestPathHandle(drawSession.draftSegments, rink)
+      if (hit) {
+        handleDrag = hit
+        svg.setPointerCapture(e.pointerId)
+        e.preventDefault()
+        return
+      }
+      draftPathDrawPoint(rink)
+      e.preventDefault()
+      return
+    }
+
+    if (!drawMode && !drawSession) {
+      const hitId = hitTestEventMarker(e, svg)
+      if (canvasNav?.spacePan() && e.button === 0) {
+        canvasNav.beginPan(e)
+        e.preventDefault()
+        return
+      }
+      if (!hitId && e.button === 0 && !ghost && !drawSession) {
+        canvasNav?.beginPan(e)
+        return
+      }
+      if (hitId) {
+        beginSpatialEdit()
+        elementDrag = hitId
+        suppressClick = false
+        onSelect?.(hitId)
+        moveEventOnRink(hitId, clientToRink(e, svg), { recordHistory: false })
+        svg.setPointerCapture(e.pointerId)
+        e.preventDefault()
+        return
+      }
     }
   }
 
   function handlePointerMove(e: PointerEvent) {
+    if (elementDrag && svgEl) {
+      moveEventOnRink(elementDrag, clientToRink(e, svgEl), { recordHistory: false })
+      suppressClick = true
+      return
+    }
+
+    if (drawMode && drawSession && svgEl) {
+      const rink = clientToRink(e, svgEl)
+      if (handleDrag) {
+        updatePathDrawHandle(handleDrag.segIdx, handleDrag.which, rink)
+        snapPreview = null
+      } else {
+        const anchors = collectSnapAnchorsWithOwners(doc.events, drawSession.eventId)
+        const { point, snapped } = snapToAnchorsWithOwners(rink, anchors)
+        snapPreview = snapped ? point : null
+      }
+    } else {
+      snapPreview = null
+    }
+
     if (!ghostDragging || !ghost || !svgEl) return
     movePlacementGhost(clientToRink(e, svgEl))
   }
 
   function handlePointerUp(e: PointerEvent) {
+    if (elementDrag) {
+      elementDrag = null
+      const svg = e.currentTarget as SVGSVGElement
+      try {
+        svg.releasePointerCapture(e.pointerId)
+      } catch {
+        /* ignore */
+      }
+      return
+    }
+
+    if (handleDrag) {
+      handleDrag = null
+      const svg = e.currentTarget as SVGSVGElement
+      try {
+        svg.releasePointerCapture(e.pointerId)
+      } catch {
+        /* ignore */
+      }
+      return
+    }
+
     if (!ghostDragging) return
     ghostDragging = false
     const svg = e.currentTarget as SVGSVGElement
@@ -88,29 +234,38 @@
   }
 
   function handleClick(e: MouseEvent) {
-    if (ghost || ghostDragging) return
+    if (ghostDragging || drawSession || suppressClick) {
+      suppressClick = false
+      return
+    }
+    if (ghost) {
+      const svg = e.currentTarget as SVGSVGElement
+      movePlacementGhost(clientToRink(e, svg))
+      commitPlacementGhost()
+      return
+    }
     const svg = e.currentTarget as SVGSVGElement
 
-    let best: { id: string; d: number } | null = null
-    for (const ev of doc.events) {
-      const pos = ev.exit?.pos ?? ev.entry?.pos
-      if (!pos) continue
-      const { sx, sy } = toSvg(pos.x, pos.y, width, height)
-      const pt = svg.createSVGPoint()
-      pt.x = e.clientX
-      pt.y = e.clientY
-      const loc = pt.matrixTransform(svg.getScreenCTM()?.inverse())
-      const d = (sx - loc.x) ** 2 + (sy - loc.y) ** 2
-      if (!best || d < best.d) best = { id: ev.id, d }
+    const hitId = hitTestEventMarker(e, svg)
+    if (hitId) {
+      onSelect?.(hitId)
+      return
     }
-    if (best && best.d < 400) onSelect?.(best.id)
   }
 
   function handleContextMenu(e: MouseEvent) {
+    if (drawSession) return
     e.preventDefault()
     const svg = e.currentTarget as SVGSVGElement
     const rink = clientToRink(e, svg)
-    rinkMenu.set({ clientX: e.clientX, clientY: e.clientY, rinkPos: rink })
+    const targetEventId = hitTestEventMarker(e, svg)
+    if (targetEventId) onSelect?.(targetEventId)
+    openElementMenu({
+      clientX: e.clientX,
+      clientY: e.clientY,
+      rinkPos: rink,
+      targetEventId,
+    })
   }
 
   function onDragOver(e: DragEvent) {
@@ -137,16 +292,64 @@
   }
 
   const paths = $derived(
-    doc.events
-      .filter((e) => e.path?.length || e.pathCurve?.segments?.length)
+    visibleEvents
+      .filter(
+        (e) =>
+          (e.path?.length || e.pathCurve?.segments?.length) &&
+          e.id !== drawSession?.eventId,
+      )
       .sort((a, b) => a.time.startSec - b.time.startSec),
+  )
+
+  const draftPathD = $derived(
+    drawSession ? segmentsToSvgD(drawSession.draftSegments, width, height) : null,
   )
 
   function progIndex(eventId: string) {
     return elementOrder.map.get(eventId) ?? 0
   }
 
-  const ghostInferred = $derived(ghost ? inferEventFromPlacement(ghost.payload.code, ghost.payload.mode) : null)
+  const ghostInferred = $derived.by(() => {
+    if (!ghost) return null
+    if (ghost.payload) {
+      return inferEventFromPlacement(ghost.payload.code, ghost.payload.mode, {
+        theatrical: ghost.payload.theatrical,
+      })
+    }
+    if (ghost.existingEventId) {
+      const eventId = ghost.existingEventId
+      const ev = doc.events.find((e) => e.id === eventId)
+      if (!ev) return null
+      if (ev.element) {
+        return {
+          kind: ev.kind,
+          label: ev.label,
+          element: ev.element,
+        } as ReturnType<typeof inferEventFromPlacement>
+      }
+    }
+    return null
+  })
+
+  const ghostLabel = $derived(
+    ghost?.payload?.code ??
+      doc.events.find((e) => e.id === ghost?.existingEventId)?.label ??
+      doc.events.find((e) => e.id === ghost?.existingEventId)?.element?.code ??
+      '',
+  )
+
+  const ghostGlyph = $derived.by(() => {
+    if (!ghost) return null
+    if (ghost.payload) {
+      return markerGlyphFromInferred(
+        inferEventFromPlacement(ghost.payload.code, ghost.payload.mode, {
+          theatrical: ghost.payload.theatrical,
+        }),
+      )
+    }
+    const ev = doc.events.find((e) => e.id === ghost!.existingEventId)
+    return ev ? markerGlyphForEvent(ev) : null
+  })
 </script>
 
 <!-- svelte-ignore a11y_click_events_have_key_events -->
@@ -156,6 +359,8 @@
   class="map"
   class:ghost-active={!!ghost}
   class:ghost-dragging={ghostDragging}
+  class:element-dragging={!!elementDrag}
+  class:draw-active={drawMode && !!drawSession}
   class:drop-target={dragOver}
   width={width}
   height={height}
@@ -172,7 +377,7 @@
   ondragleave={onDragLeave}
   ondrop={onDrop}
 >
-  {#each paths as ev, i (ev.id)}
+  {#each paths as ev (ev.id)}
     {@const d = pathToSvgD(ev, width, height)}
     {#if d}
       <path
@@ -186,19 +391,63 @@
     {/if}
   {/each}
 
-  {#each doc.events as ev (ev.id)}
+  {#if draftPathD}
+    <path
+      d={draftPathD}
+      fill="none"
+      stroke="var(--ink)"
+      stroke-width="2.6"
+      stroke-linecap="round"
+      stroke-dasharray="6 4"
+      opacity="0.92"
+      class="draft-path"
+    />
+    {#if drawSession}
+      {#each drawSession.draftSegments as seg, i (i)}
+        {@const p0 = toSvg(seg.p0.x, seg.p0.y, width, height)}
+        {@const p3 = toSvg(seg.p3.x, seg.p3.y, width, height)}
+        {@const p1 = toSvg(seg.p1.x, seg.p1.y, width, height)}
+        {@const p2 = toSvg(seg.p2.x, seg.p2.y, width, height)}
+        <line x1={p0.sx} y1={p0.sy} x2={p1.sx} y2={p1.sy} class="handle-arm" />
+        <line x1={p2.sx} y1={p2.sy} x2={p3.sx} y2={p3.sy} class="handle-arm" />
+        <circle
+          cx={p1.sx}
+          cy={p1.sy}
+          r="5"
+          class="path-handle"
+          class:active={handleDrag?.segIdx === i && handleDrag.which === 'p1'}
+        />
+        <circle
+          cx={p2.sx}
+          cy={p2.sy}
+          r="5"
+          class="path-handle"
+          class:active={handleDrag?.segIdx === i && handleDrag.which === 'p2'}
+        />
+      {/each}
+    {/if}
+  {/if}
+
+  {#if snapPreview}
+    {@const { sx, sy } = toSvg(snapPreview.x, snapPreview.y, width, height)}
+    <circle cx={sx} cy={sy} r="7" class="snap-ring" />
+  {/if}
+
+  {#each visibleEvents as ev (ev.id)}
     {@const pos = ev.exit?.pos ?? ev.entry?.pos}
     {#if pos}
       {@const { sx, sy } = toSvg(pos.x, pos.y, width, height)}
       {@const isEl = ev.kind === 'element' && ev.element}
       {@const idx = progIndex(ev.id)}
       {@const fill = fillForProgress(idx, elementOrder.total)}
-      {#if isEl && ev.element?.type?.includes('jump')}
+      {@const glyph = markerGlyphForEvent(ev)}
+      {#if glyph === 'jump'}
         <polygon
           points="{sx},{sy - 7} {sx + 6},{sy + 5} {sx - 6},{sy + 5}"
           {fill}
           stroke={selected === ev.id ? 'var(--ink)' : 'var(--accent)'}
           stroke-width={selected === ev.id ? 1.8 : 1}
+          class:drag-target={selected === ev.id || elementDrag === ev.id}
         />
         <text
           x={sx + 9}
@@ -207,9 +456,9 @@
           font-weight="500"
           fill="var(--blade)"
           font-family="Nunito Sans, system-ui, sans-serif"
-        >{ev.element?.code}</text>
-      {:else if isEl && ev.element?.type === 'spin'}
-        <g transform="translate({sx},{sy})">
+        >{ev.element?.code ?? ev.label}</text>
+      {:else if glyph === 'spin'}
+        <g transform="translate({sx},{sy})" class:drag-target={selected === ev.id || elementDrag === ev.id}>
           <path d="M -5 3 A 5 5 0 1 1 4 -4" fill="none" stroke={fill} stroke-width="2" />
           <path d="M 4 -4 L 1 -7 L 3 -3 Z" fill={fill} stroke="none" />
         </g>
@@ -220,7 +469,65 @@
           font-weight="500"
           fill="var(--blade)"
           font-family="Nunito Sans, system-ui, sans-serif"
-        >{ev.element?.code}</text>
+        >{ev.element?.code ?? ev.label}</text>
+      {:else if glyph === 'step_seq'}
+        <rect
+          x={sx - 5}
+          y={sy - 5}
+          width="10"
+          height="10"
+          rx="1"
+          {fill}
+          stroke={selected === ev.id ? 'var(--ink)' : 'var(--accent-sage, #bfcc76)'}
+          stroke-width={selected === ev.id ? 1.8 : 1.2}
+          class:drag-target={selected === ev.id || elementDrag === ev.id}
+        />
+        <text
+          x={sx + 9}
+          y={sy + 4}
+          font-size="10"
+          font-weight="500"
+          fill="var(--blade)"
+          font-family="Nunito Sans, system-ui, sans-serif"
+        >{ev.element?.code ?? ev.label}</text>
+      {:else if glyph === 'step'}
+        <rect
+          x={sx - 4}
+          y={sy - 4}
+          width="8"
+          height="8"
+          transform="rotate(45 {sx} {sy})"
+          fill="rgba(191, 204, 118, 0.85)"
+          stroke={selected === ev.id ? 'var(--ink)' : 'var(--accent-sage, #bfcc76)'}
+          stroke-width={selected === ev.id ? 1.6 : 1}
+          class:drag-target={selected === ev.id || elementDrag === ev.id}
+        />
+        <text
+          x={sx + 9}
+          y={sy + 4}
+          font-size="10"
+          font-weight="500"
+          fill="var(--blade)"
+          font-family="Nunito Sans, system-ui, sans-serif"
+        >{ev.element?.code ?? ev.label ?? ev.kind}</text>
+      {:else if glyph === 'theatrical'}
+        <circle
+          cx={sx}
+          cy={sy}
+          r="6"
+          fill="none"
+          stroke={selected === ev.id ? 'var(--ink)' : 'var(--accent-forest)'}
+          stroke-width={selected === ev.id ? 2 : 1.5}
+          class:drag-target={selected === ev.id || elementDrag === ev.id}
+        />
+        <text
+          x={sx + 9}
+          y={sy + 4}
+          font-size="10"
+          font-weight="500"
+          fill="var(--blade)"
+          font-family="Nunito Sans, system-ui, sans-serif"
+        >{ev.label ?? ev.beat?.intent?.split('.').pop() ?? 'beat'}</text>
       {:else if isEl}
         <circle
           cx={sx}
@@ -229,6 +536,7 @@
           {fill}
           stroke={selected === ev.id ? 'var(--ink)' : 'none'}
           stroke-width="1.5"
+          class:drag-target={selected === ev.id || elementDrag === ev.id}
         />
         <text
           x={sx + 9}
@@ -238,8 +546,6 @@
           fill="var(--blade)"
           font-family="Nunito Sans, system-ui, sans-serif"
         >{ev.element?.code}</text>
-      {:else if ev.kind === 'theatrical'}
-        <circle cx={sx} cy={sy} r="6" fill="none" stroke="var(--accent-forest)" stroke-width="1.5" />
       {/if}
     {/if}
   {/each}
@@ -248,17 +554,41 @@
     {@const { sx, sy } = toSvg(ghost.pos.x, ghost.pos.y, width, height)}
     <g class="placement-ghost" pointer-events="none">
       <circle cx={sx} cy={sy} r="16" class="ghost-ring" />
-      {#if ghostInferred.element?.type?.includes('jump')}
+      {#if ghostGlyph === 'jump'}
         <polygon
           points="{sx},{sy - 9} {sx + 8},{sy + 6} {sx - 8},{sy + 6}"
           fill="rgba(118, 159, 205, 0.55)"
           stroke="var(--accent)"
           stroke-width="2.2"
         />
-      {:else if ghostInferred.element?.type === 'spin'}
+      {:else if ghostGlyph === 'spin'}
         <g transform="translate({sx},{sy})">
           <path d="M -6 4 A 6 6 0 1 1 5 -5" fill="none" stroke="var(--accent)" stroke-width="2.4" />
         </g>
+      {:else if ghostGlyph === 'step_seq'}
+        <rect
+          x={sx - 7}
+          y={sy - 7}
+          width="14"
+          height="14"
+          rx="1.5"
+          fill="rgba(191, 204, 118, 0.55)"
+          stroke="var(--accent-sage, #bfcc76)"
+          stroke-width="2.2"
+        />
+      {:else if ghostGlyph === 'step'}
+        <rect
+          x={sx - 5}
+          y={sy - 5}
+          width="10"
+          height="10"
+          transform="rotate(45 {sx} {sy})"
+          fill="rgba(191, 204, 118, 0.55)"
+          stroke="var(--accent-sage, #bfcc76)"
+          stroke-width="2.2"
+        />
+      {:else if ghostGlyph === 'theatrical'}
+        <circle cx={sx} cy={sy} r="8" fill="none" stroke="var(--accent-forest)" stroke-width="2.2" />
       {:else}
         <circle cx={sx} cy={sy} r="7" fill="rgba(118, 159, 205, 0.55)" stroke="var(--accent)" stroke-width="2.2" />
       {/if}
@@ -269,7 +599,7 @@
         font-weight="600"
         fill="var(--ink)"
         font-family="Nunito Sans, system-ui, sans-serif"
-      >{ghost.payload.code}</text>
+      >{ghostLabel}</text>
     </g>
   {/if}
 
@@ -286,7 +616,7 @@
     position: absolute;
     left: 0;
     top: 0;
-    cursor: default;
+    cursor: grab;
     z-index: 2;
     touch-action: none;
   }
@@ -294,6 +624,43 @@
     cursor: grab;
   }
   .map.ghost-dragging {
+    cursor: grabbing;
+  }
+  .map.element-dragging {
+    cursor: grabbing;
+  }
+  .map :global(.drag-target) {
+    filter: drop-shadow(0 0 4px rgba(46, 74, 99, 0.35));
+  }
+  .map:not(.draw-active):not(.ghost-active):not(.ghost-dragging):not(.element-dragging) {
+    cursor: grab;
+  }
+  .map.draw-active {
+    cursor: crosshair;
+  }
+  .snap-ring {
+    fill: rgba(118, 159, 205, 0.2);
+    stroke: var(--accent);
+    stroke-width: 1.5;
+    pointer-events: none;
+  }
+  .draft-path {
+    pointer-events: none;
+  }
+  .handle-arm {
+    stroke: rgba(118, 159, 205, 0.45);
+    stroke-width: 1;
+    pointer-events: none;
+  }
+  .path-handle {
+    fill: rgba(255, 255, 255, 0.9);
+    stroke: var(--accent);
+    stroke-width: 1.5;
+    cursor: grab;
+  }
+  .path-handle.active {
+    fill: var(--accent);
+    stroke: var(--ink);
     cursor: grabbing;
   }
   .map.drop-target {
