@@ -1,6 +1,6 @@
 # EDGES — Project Status Tracker
 
-*Last updated: 2026-07-17 — Studio bug pass + autosave hardening.*
+*Last updated: 2026-07-17 — Scratch export round-trip verified.*
 
 ## Current Goal
 **Highest-leverage Studio sequence (user-locked):**
@@ -37,6 +37,17 @@
 - [x] PCS tab: text fields only, no sliders
 
 ---
+
+## 2026-07-17 — Scratch export round-trip
+- **Why:** Validate the coach build-from-scratch → Share `.edges` path before relying on it in the wild.
+- **What shipped:**
+  - **`scratch.coach-built.json`** fixture — jump + path curve + theatrical + chapter
+  - **`scratch_export_test.py`** + **`app/scripts/scratch-export.ts`** — Python + TS pack/unpack; checks geometry, paths, chapters survive
+  - Wired into **`ci_gate.py`**
+  - **`app/public/demo/scratch.coach-built.edges`** — sample package for Open test
+  - **Clear program** — resets title to “Untitled program” and wipes chapters
+- **Guarantee / result:** `scratch_export_test.py` + full `ci_gate.py` pass.
+- **Manual:** Studio at http://localhost:5173 → Clear program → Design bar → place → Share `.edges` → Open file to verify.
 
 ## 2026-07-17 — Studio bug pass (pre-commit)
 - **Why:** Tonight's feature batch needed a hardening pass before shipping — autosave/versioning and path-draw edge cases.

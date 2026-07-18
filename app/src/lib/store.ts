@@ -153,8 +153,10 @@ export function clearProgram() {
   clearPlacement()
   updateProgram((doc) => ({
     ...doc,
+    meta: { ...doc.meta, title: 'Untitled program' },
     protocolPlan: undefined,
     events: [],
+    chapters: undefined,
   }))
   selectedId.set(null)
   rinkMenu.set(null)

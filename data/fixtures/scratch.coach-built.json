@@ -1,0 +1,136 @@
+{
+  "formatVersion": "0.2",
+  "meta": {
+    "title": "Scratch Coach Build",
+    "skater": "[skater]",
+    "choreographer": "[coach]",
+    "authoredBy": "Studio scratch export test",
+    "createdUtc": "2026-07-17T00:00:00Z",
+    "notes": "Minimal coach-built program for export round-trip — jumps, path curve, chapter, theatrical beat."
+  },
+  "discipline": "singles",
+  "segment": "short",
+  "ruleset": {
+    "id": "isu.singles.2025-26.junior.ladies.sp",
+    "sovTableId": "isu.comm2701.sov.2025-26"
+  },
+  "rink": {
+    "standard": "iso_60x30",
+    "units": "meters",
+    "origin": "center",
+    "axes": "x_long_y_short_z_up"
+  },
+  "music": {
+    "audioRef": "sha256:PLACEHOLDER",
+    "durationSec": 150
+  },
+  "chapters": [
+    {
+      "id": "ch1",
+      "label": "Opening",
+      "startSec": 0,
+      "endSec": 45
+    }
+  ],
+  "events": [
+    {
+      "id": "e1",
+      "kind": "element",
+      "label": "2A",
+      "time": {
+        "startSec": 12,
+        "durationSec": 1.6
+      },
+      "entry": {
+        "pos": {
+          "x": -8,
+          "y": 2
+        }
+      },
+      "exit": {
+        "pos": {
+          "x": 5,
+          "y": 1
+        }
+      },
+      "element": {
+        "code": "2A",
+        "type": "jump_solo",
+        "plannedGOE": 1.5
+      }
+    },
+    {
+      "id": "e2",
+      "kind": "element",
+      "label": "FSSp4",
+      "time": {
+        "startSec": 28,
+        "durationSec": 3
+      },
+      "entry": {
+        "pos": {
+          "x": 0,
+          "y": -4
+        }
+      },
+      "exit": {
+        "pos": {
+          "x": 0,
+          "y": -4
+        }
+      },
+      "element": {
+        "code": "FSSp4",
+        "type": "spin"
+      },
+      "pathCurve": {
+        "kind": "bezier",
+        "segments": [
+          {
+            "p0": {
+              "x": 5,
+              "y": 1
+            },
+            "p1": {
+              "x": 2,
+              "y": -1
+            },
+            "p2": {
+              "x": -1,
+              "y": -3
+            },
+            "p3": {
+              "x": 0,
+              "y": -4
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "t1",
+      "kind": "theatrical",
+      "label": "Dramatic pause",
+      "time": {
+        "startSec": 55,
+        "durationSec": 4
+      },
+      "entry": {
+        "pos": {
+          "x": 10,
+          "y": 0
+        }
+      },
+      "exit": {
+        "pos": {
+          "x": 10,
+          "y": 0
+        }
+      },
+      "beat": {
+        "intent": "custom.moment",
+        "focus": "audience"
+      }
+    }
+  ]
+}

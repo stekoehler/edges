@@ -41,6 +41,7 @@ ALLOWLIST = {
     "unpack_program.py",
     "validate_package.py",
     "roundtrip_package.py",
+    "scratch_export_test.py",
     "optimizer.py",
     "compliance_checker.py",
     "level_stsq.py",
@@ -123,6 +124,7 @@ def main() -> int:
         "uv", "run", "python", "scripts/compliance_checker.py", "--adversarial",
     ])
     code |= run_cmd("package round-trip", ["uv", "run", "python", "scripts/roundtrip_package.py"])
+    code |= run_cmd("scratch export round-trip", ["uv", "run", "python", "scripts/scratch_export_test.py"])
     code |= run_cmd("python ↔ typescript parity", ["uv", "run", "python", "scripts/parity_check.py"])
     code |= run_cmd(
         "app typecheck",
