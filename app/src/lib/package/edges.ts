@@ -156,11 +156,45 @@ export async function loadPackageFile(file: File): Promise<LoadedPackage> {
   return unpackPackage(buf)
 }
 
-export function downloadPackage(blob: Uint8Array, filename: string) {
+export function exportFilename(title: string | undefined): string {
+  const slug =
+    title
+      ?.trim()
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-+|-+$/g, '') || 'program'
+  return `${slug}.edges`
+}
+
+export function createExportDownloadUrl(blob: Uint8Array): string {
+  return URL.createObjectURL(new Blob([blob], { type: 'application/zip' }))
+}
+
+export function revokeExportDownloadUrl(url: string | null | undefined): void {
+  if (url) URL.revokeObjectURL(url)
+}
+
+/** Fast export — program JSON + short silent audio placeholder (timing stays in program.music). */
+export async function prepareProgramExport(program: ProgramDocument): Promise<Uint8Array> {
+  const placeholderSec = Math.min(Math.max(0.5, program.music?.durationSec ?? 2), 2)
+  const blob = await packProgram(program, makeSilentWav(placeholderSec))
+  if (!blob.length) throw new Error('Export produced an empty file')
+  return blob
+}
+
+/**
+ * Trigger a file download. Must run synchronously inside a user click handler —
+ * browsers block programmatic downloads after `await`.
+ */
+export function downloadPackage(blob: Uint8Array, filename: string): void {
   const url = URL.createObjectURL(new Blob([blob], { type: 'application/zip' }))
   const a = document.createElement('a')
   a.href = url
   a.download = filename
+  a.style.display = 'none'
+  document.body.appendChild(a)
   a.click()
-  URL.revokeObjectURL(url)
+  document.body.removeChild(a)
+  // Revoke after the browser has picked up the download — immediate revoke can cancel it.
+  window.setTimeout(() => URL.revokeObjectURL(url), 2000)
 }

@@ -560,11 +560,11 @@
   .spin-inline,
   .step-inline {
     display: flex;
-    flex-wrap: nowrap;
+    flex-wrap: wrap;
     align-items: center;
     gap: 6px;
-    overflow-x: auto;
     padding: 2px 0;
+    min-width: 0;
   }
   .rot-input {
     width: 44px;

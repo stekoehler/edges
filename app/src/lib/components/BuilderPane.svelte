@@ -167,6 +167,7 @@
     gap: 8px;
     padding: 4px 10px;
     flex: 0 0 auto;
+    flex-wrap: wrap;
     border-bottom: 1px solid rgba(185, 215, 234, 0.35);
     min-height: 30px;
   }

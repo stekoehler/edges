@@ -11,8 +11,13 @@
   import ChapterContextMenu from './lib/components/studio/ChapterContextMenu.svelte'
   import TrackTimeline from './lib/components/studio/TrackTimeline.svelte'
   import FloatingPane from './lib/components/studio/FloatingPane.svelte'
+  import ExportControls from './lib/components/studio/ExportControls.svelte'
   import VersionHistoryPanel from './lib/components/studio/VersionHistoryPanel.svelte'
-  import { loadPackageFile, packProgram, downloadPackage, unpackPackage, workspaceLoadedPackage } from './lib/package/edges'
+  import {
+    loadPackageFile,
+    unpackPackage,
+    workspaceLoadedPackage,
+  } from './lib/package/edges'
   import {
     autosaveAt,
     autosaveStatus,
@@ -77,6 +82,8 @@
   let versionsOpen = $state(false)
   let saveStatus = $state<'idle' | 'saving' | 'saved' | 'error'>('idle')
   let saveAt = $state<number | null>(null)
+  let shareMessage = $state<string | null>(null)
+  let shareError = $state<string | null>(null)
 
   activeChapter.subscribe((v) => {
     chapterView = v
@@ -274,15 +281,19 @@
     input.click()
   }
 
-  async function onShare() {
-    if (!doc) return
-    let audioBytes: Uint8Array | undefined
-    if (audioSrc) {
-      audioBytes = new Uint8Array(await (await fetch(audioSrc)).arrayBuffer())
+  function onExportStatus(text: string | null, kind: 'info' | 'error' = 'info') {
+    if (!text) {
+      shareMessage = null
+      shareError = null
+      return
     }
-    const blob = await packProgram(doc, audioBytes)
-    const title = doc.meta?.title?.replace(/\s+/g, '-').toLowerCase() ?? 'program'
-    downloadPackage(blob, `${title}.edges`)
+    if (kind === 'error') {
+      shareError = text
+      shareMessage = null
+    } else {
+      shareMessage = text
+      shareError = null
+    }
   }
 
   function togglePlay() {
@@ -337,6 +348,10 @@
         <span class="place-hint">Drag {placeLabel} on rink to position · Esc to cancel</span>
       {:else if pathDrawing}
         <span class="place-hint">Drawing path for {pathDrawLabel} · Esc to cancel</span>
+      {:else if shareMessage}
+        <span class="place-hint">{shareMessage}</span>
+      {:else if shareError}
+        <span class="place-hint warn">{shareError}</span>
       {:else if chapterView}
         <span class="place-hint">Chapter · {chapterView.label} ({chapterView.startSec.toFixed(0)}–{chapterView.endSec.toFixed(0)}s)</span>
       {:else}
@@ -386,7 +401,7 @@
           Versions
         </button>
       <button type="button" onclick={onOpen}>Open .edges</button>
-      <button type="button" onclick={onShare} disabled={!doc}>Share .edges</button>
+      <ExportControls onStatus={onExportStatus} />
       <button type="button" onclick={togglePlay} disabled={!audioSrc}>
         {playing ? 'Pause' : 'Play'}
       </button>

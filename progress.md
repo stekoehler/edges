@@ -1,6 +1,6 @@
 # EDGES — Project Status Tracker
 
-*Last updated: 2026-07-17 — Scratch export round-trip verified.*
+*Last updated: 2026-07-17 — Share export UX + design pane inline layout.*
 
 ## Current Goal
 **Highest-leverage Studio sequence (user-locked):**
@@ -35,8 +35,20 @@
 - [x] Spins: maximal grain (fly-in, change foot, position features, …)
 - [x] Contextual intelligence: grey type/rotation when not in athlete roster
 - [x] PCS tab: text fields only, no sliders
+- [x] Theatrical tab inline (label · duration · clear · stage); design rows wrap when pane is narrow
 
 ---
+
+## 2026-07-17 — Share export UX (two-step) + design pane layout
+- **Why:** Share `.edges` silently failed (browser blocks post-`await` downloads; save-dialog-before-pack wrote 0-byte files); theatrical tab layout didn't match other builder tabs.
+- **What shipped:**
+  - **`ExportControls.svelte`** — Share packs in memory, **Download** link saves file (browser-safe two-step)
+  - **`prepareProgramExport`** — fast export with short silent audio placeholder; program timing unchanged
+  - Status line feedback in top bar (preparing / ready / error)
+  - **Theatrical** tab — single inline row: Label · Duration · Clear · Stage (wraps when narrow)
+  - **Jumps / Spins / Steps** — `flex-wrap` instead of horizontal scroll when pane is compressed
+- **Guarantee / result:** `npm run check` pass; manual Share → Download → Open verified.
+- **Next:** Build-from-scratch end-to-end stress test.
 
 ## 2026-07-17 — Scratch export round-trip
 - **Why:** Validate the coach build-from-scratch → Share `.edges` path before relying on it in the wild.

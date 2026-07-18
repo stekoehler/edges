@@ -97,58 +97,110 @@
 </script>
 
 <div class="builder" class:horizontal>
-  <div class="fields">
-    <label class="wide">
-      <span>Label</span>
+  {#if horizontal}
+    <div class="theatrical-inline">
+      <span class="field-tag">Label</span>
       <input
+        class="label-input"
         placeholder="e.g. Opening suspension"
         value={label}
         oninput={(e) => (label = (e.target as HTMLInputElement).value)}
       />
-    </label>
-    <label>
-      <span>Duration (s)</span>
+      <span class="sep"></span>
+      <span class="field-tag">Duration</span>
       <input
-        class="data"
+        class="data dur-input"
         type="number"
         min="0.5"
         max="30"
         step="0.5"
+        title="Duration (seconds)"
         value={durationSec}
         oninput={(e) => {
           const n = Number((e.target as HTMLInputElement).value)
           durationSec = Number.isFinite(n) ? n : 3
         }}
       />
-    </label>
-  </div>
-  <p class="hint">Non-scored beat — staging, pause, or character moment on the ice.</p>
-
-  <div class="actions">
-    {#if staged && canAdd}
-      <!-- svelte-ignore a11y_no_static_element_interactions -->
-      <div
-        class="staged-chip data glyph-theatrical"
-        draggable="true"
-        title="Drag onto the rink · click to pick up again"
-        onclick={armStaged}
-        ondragstart={onStagedDragStart}
-        ondragend={onStagedDragEnd}
-        role="button"
-        tabindex="0"
-        onkeydown={(e) => e.key === 'Enter' && armStaged()}
-      >
-        {built.code}
-      </div>
-    {/if}
-    <button type="button" class="clear" onclick={clearEntry}>Clear</button>
-    <button type="button" class="add" disabled={!canAdd} onclick={stageElement}>Stage</button>
-    {#if selected}
-      <button type="button" class="replace" disabled={!canAdd} onclick={replaceSelected}>
-        Replace selected
-      </button>
-    {/if}
-  </div>
+      <span class="dur-suffix">s</span>
+      {#if staged && canAdd}
+        <span class="sep"></span>
+        <!-- svelte-ignore a11y_no_static_element_interactions -->
+        <div
+          class="staged-chip data glyph-theatrical"
+          draggable="true"
+          title="Drag onto the rink · click to pick up again"
+          onclick={armStaged}
+          ondragstart={onStagedDragStart}
+          ondragend={onStagedDragEnd}
+          role="button"
+          tabindex="0"
+          onkeydown={(e) => e.key === 'Enter' && armStaged()}
+        >
+          {built.code}
+        </div>
+      {/if}
+      <span class="sep"></span>
+      <button type="button" class="clear inline-btn" onclick={clearEntry}>Clear</button>
+      <button type="button" class="add inline-btn" disabled={!canAdd} onclick={stageElement}>Stage</button>
+      {#if selected}
+        <button type="button" class="replace inline-btn" disabled={!canAdd} onclick={replaceSelected}>
+          Replace
+        </button>
+      {/if}
+    </div>
+  {:else}
+    <div class="fields">
+      <label class="wide">
+        <span>Label</span>
+        <input
+          placeholder="e.g. Opening suspension"
+          value={label}
+          oninput={(e) => (label = (e.target as HTMLInputElement).value)}
+        />
+      </label>
+      <label>
+        <span>Duration (s)</span>
+        <input
+          class="data"
+          type="number"
+          min="0.5"
+          max="30"
+          step="0.5"
+          value={durationSec}
+          oninput={(e) => {
+            const n = Number((e.target as HTMLInputElement).value)
+            durationSec = Number.isFinite(n) ? n : 3
+          }}
+        />
+      </label>
+    </div>
+    <p class="hint">Non-scored beat — staging, pause, or character moment on the ice.</p>
+    <div class="actions">
+      {#if staged && canAdd}
+        <!-- svelte-ignore a11y_no_static_element_interactions -->
+        <div
+          class="staged-chip data glyph-theatrical"
+          draggable="true"
+          title="Drag onto the rink · click to pick up again"
+          onclick={armStaged}
+          ondragstart={onStagedDragStart}
+          ondragend={onStagedDragEnd}
+          role="button"
+          tabindex="0"
+          onkeydown={(e) => e.key === 'Enter' && armStaged()}
+        >
+          {built.code}
+        </div>
+      {/if}
+      <button type="button" class="clear" onclick={clearEntry}>Clear</button>
+      <button type="button" class="add" disabled={!canAdd} onclick={stageElement}>Stage</button>
+      {#if selected}
+        <button type="button" class="replace" disabled={!canAdd} onclick={replaceSelected}>
+          Replace selected
+        </button>
+      {/if}
+    </div>
+  {/if}
 </div>
 
 <style>
@@ -162,6 +214,89 @@
   }
   .builder.horizontal {
     flex: 1;
+    padding: 2px 10px 4px;
+    gap: 0;
+    justify-content: center;
+    overflow: visible;
+  }
+  .theatrical-inline {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    padding: 2px 0;
+    min-width: 0;
+  }
+  .field-tag {
+    font-size: 9px;
+    font-weight: 500;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+    color: var(--edge);
+    flex: 0 0 auto;
+    white-space: nowrap;
+  }
+  .label-input {
+    width: min(180px, 36vw);
+    min-width: 100px;
+    flex: 1 1 100px;
+    padding: 5px 7px;
+    border: 1px solid rgba(185, 215, 234, 0.55);
+    background: rgba(255, 255, 255, 0.35);
+    border-radius: 3px;
+    font-size: 11px;
+  }
+  .dur-input {
+    width: 52px;
+    flex: 0 0 auto;
+    padding: 5px 4px;
+    border: 1px solid rgba(185, 215, 234, 0.55);
+    background: rgba(255, 255, 255, 0.35);
+    border-radius: 3px;
+    font-size: 12px;
+    font-weight: 500;
+  }
+  .dur-suffix {
+    font-size: 10px;
+    color: var(--edge);
+    flex: 0 0 auto;
+    margin-left: -2px;
+  }
+  .sep {
+    width: 1px;
+    height: 22px;
+    background: rgba(185, 215, 234, 0.45);
+    flex: 0 0 auto;
+    margin: 0 2px;
+  }
+  .inline-btn {
+    height: 28px;
+    padding: 0 10px;
+    font-size: 10px;
+    font-weight: 500;
+    border-radius: 3px;
+    cursor: pointer;
+    flex: 0 0 auto;
+    white-space: nowrap;
+  }
+  .inline-btn.clear {
+    border: 1px solid rgba(204, 88, 74, 0.65);
+    background: transparent;
+    color: var(--accent-coral, #cc584a);
+  }
+  .inline-btn.add {
+    border: 1px solid rgba(46, 77, 12, 0.55);
+    background: rgba(46, 77, 12, 0.08);
+    color: var(--accent-forest, #2e4d0c);
+  }
+  .inline-btn.replace {
+    border: 1px solid rgba(185, 215, 234, 0.55);
+    background: rgba(255, 255, 255, 0.35);
+    color: var(--ink);
+  }
+  .inline-btn:disabled {
+    opacity: 0.45;
+    cursor: default;
   }
   .fields {
     display: grid;
@@ -209,6 +344,7 @@
     font-size: 11px;
     font-weight: 600;
     cursor: grab;
+    flex: 0 0 auto;
   }
   .staged-chip:active {
     cursor: grabbing;
