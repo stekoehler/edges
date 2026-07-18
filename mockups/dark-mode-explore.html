@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EDGES — dark mode exploration</title>
+<style>
+  /* Wife's anchor palette */
+  :root {
+    --void: #121358;
+    --surface: #232F72;
+    --muted: #2F578A;
+    --accent: #36ADA3;
+
+    /* Derived tokens (proposed mapping into app.css) */
+    --canvas-void: var(--void);
+    --ice: #1a2f52;           /* rink field — lifted from void, still "night ice" */
+    --ice-surface: #1e3660;
+    --ice-deep: #162454;
+    --ice-shadow: var(--muted);
+    --frost: rgba(47, 87, 138, 0.65);
+    --ink: #e8f2fa;
+    --blade: #f0f7fc;
+    --edge: #8eb4d4;
+    --accent-warm: #e07a5f;   /* keep one warm hit for jumps / warnings */
+    --glass-bg: rgba(35, 47, 114, 0.55);
+    --glass-border: rgba(54, 173, 163, 0.28);
+    --glass-highlight: rgba(54, 173, 163, 0.12);
+    --track-elements: #4d8fd4;
+    --track-steps: #7fa318;
+    --track-music: #6b7f9e;
+    --track-expression: #e07a5f;
+    --track-theatrical: var(--accent);
+    --rink-boards: var(--muted);
+    --rink-center: rgba(224, 122, 95, 0.7);
+    --rink-quarter: rgba(54, 173, 163, 0.55);
+    --path-stroke: var(--accent);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Nunito Sans', system-ui, sans-serif;
+    font-size: 13px;
+    font-weight: 300;
+    color: var(--ink);
+    background: var(--canvas-void);
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .swatches {
+    display: flex;
+    gap: 0;
+    height: 6px;
+    flex-shrink: 0;
+  }
+  .swatches span { flex: 1; }
+  .s1 { background: #121358; }
+  .s2 { background: #232F72; }
+  .s3 { background: #2F578A; }
+  .s4 { background: #36ADA3; }
+
+  .topbar {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 10px 16px;
+    background: var(--glass-bg);
+    border-bottom: 1px solid var(--glass-border);
+    backdrop-filter: blur(12px);
+  }
+  .brand { font-weight: 600; letter-spacing: 0.08em; font-size: 13px; color: var(--accent); }
+  .brand .tick { color: var(--muted); margin: 0 4px; }
+  .file { font-size: 11px; color: var(--edge); font-variant-numeric: tabular-nums; }
+  .modes { margin-left: auto; display: flex; border: 1px solid var(--frost); border-radius: 3px; overflow: hidden; }
+  .modes button {
+    border: 0; background: transparent; padding: 5px 12px; font-size: 10px;
+    letter-spacing: 0.08em; color: var(--edge); cursor: pointer;
+  }
+  .modes button.on { background: var(--accent); color: var(--void); font-weight: 600; }
+
+  .main { flex: 1; display: grid; grid-template-columns: 1.5fr 1fr; min-height: 0; }
+
+  .stage {
+    display: flex;
+    flex-direction: column;
+    border-right: 1px solid var(--frost);
+    background: var(--canvas-void);
+  }
+  .seclabel {
+    font-size: 10px; letter-spacing: 0.12em; color: var(--edge);
+    padding: 6px 14px; border-bottom: 1px solid var(--frost);
+    display: flex; justify-content: space-between;
+  }
+
+  .rinkwrap {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 28px;
+    background:
+      radial-gradient(ellipse 80% 70% at 50% 45%, rgba(54, 173, 163, 0.06), transparent 70%),
+      var(--canvas-void);
+  }
+  .rink-field {
+    width: 340px;
+    height: 170px;
+    background: linear-gradient(165deg, var(--ice-surface) 0%, var(--ice) 45%, var(--ice-deep) 100%);
+    border: 1.5px solid var(--rink-boards);
+    border-radius: 2px;
+    position: relative;
+    box-shadow: 0 0 40px rgba(18, 19, 88, 0.8), inset 0 0 60px rgba(47, 87, 138, 0.15);
+  }
+  .rink-field::before,
+  .rink-field::after {
+    content: '';
+    position: absolute;
+    background: var(--rink-center);
+    border-radius: 50%;
+  }
+  .rink-field::before {
+    width: 8px; height: 8px;
+    left: 50%; top: 50%;
+    transform: translate(-50%, -50%);
+  }
+  .rink-field::after {
+    width: 4px; height: 4px;
+    left: 25%; top: 50%;
+    transform: translate(-50%, -50%);
+    background: var(--rink-quarter);
+  }
+
+  /* Blade tracing — signature mark */
+  .path {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+  .path svg { width: 100%; height: 100%; overflow: visible; }
+  .path curve { fill: none; stroke: var(--path-stroke); stroke-width: 2.2; stroke-linecap: round; opacity: 0.92; }
+  .path curve.draft { stroke-dasharray: 6 4; opacity: 0.65; }
+
+  .marker {
+    position: absolute;
+    width: 10px; height: 10px;
+    border-radius: 50%;
+    border: 2px solid var(--accent);
+    background: var(--void);
+    transform: translate(-50%, -50%);
+  }
+  .marker.sel { background: var(--accent); box-shadow: 0 0 8px rgba(54, 173, 163, 0.6); }
+
+  .timeline { border-top: 1px solid var(--frost); background: var(--surface); }
+  .tl-body { padding: 10px 14px 12px; }
+  .tl-scale { display: flex; justify-content: space-between; font-size: 10px; color: var(--edge); margin-bottom: 6px; }
+  .tl-track {
+    position: relative; height: 48px;
+    border-top: 1px solid var(--frost);
+    border-bottom: 1px solid var(--frost);
+    background: rgba(18, 19, 88, 0.35);
+  }
+  .el {
+    position: absolute; top: 8px; height: 20px;
+    display: flex; align-items: center; padding: 0 7px;
+    font-size: 9px; letter-spacing: 0.06em; color: #fff; border-radius: 2px;
+  }
+  .el.jump { background: var(--track-elements); }
+  .el.step { background: var(--track-steps); }
+  .el.spin { background: var(--track-music); }
+  .el.path { background: transparent; border: 1px dashed var(--accent); color: var(--accent); top: 30px; height: 14px; font-size: 8px; }
+  .playhead {
+    position: absolute; top: -3px; bottom: -3px; left: 38%;
+    width: 1.5px; background: var(--accent-warm);
+  }
+  .playhead::before {
+    content: ''; position: absolute; top: -4px; left: -3px;
+    width: 7px; height: 7px; background: var(--accent-warm); border-radius: 1px;
+  }
+
+  .side { display: flex; flex-direction: column; background: var(--surface); }
+  .pane {
+    flex: 1; overflow: auto; padding: 14px 16px;
+    border-bottom: 1px solid var(--frost);
+  }
+  .pane h3 {
+    font-size: 10px; letter-spacing: 0.14em; color: var(--edge);
+    font-weight: 600; margin-bottom: 10px; text-transform: uppercase;
+  }
+  table { width: 100%; border-collapse: collapse; font-size: 11px; }
+  th { text-align: left; font-weight: 400; color: var(--edge); font-size: 9px;
+    letter-spacing: 0.1em; padding: 6px 4px; border-bottom: 1px solid var(--frost); }
+  td { padding: 6px 4px; border-bottom: 1px solid rgba(47, 87, 138, 0.35); }
+  tr.sel td { background: rgba(54, 173, 163, 0.12); }
+  .st-ok { color: var(--accent); }
+  .inspector {
+    padding: 14px 16px;
+    background: rgba(18, 19, 88, 0.45);
+    border-top: 1px solid var(--frost);
+  }
+  .insp-code { font-size: 32px; font-weight: 600; color: var(--blade); line-height: 1; }
+  .insp-meta { font-size: 10px; color: var(--edge); margin: 4px 0 12px; letter-spacing: 0.08em; }
+  .metrics { display: flex; gap: 20px; margin-bottom: 10px; }
+  .metrics div { font-size: 9px; color: var(--edge); letter-spacing: 0.06em; }
+  .metrics b { display: block; font-size: 16px; color: var(--ink); margin-top: 2px; font-weight: 400; }
+
+  .note {
+    margin: 12px 16px 14px;
+    padding: 10px 12px;
+    font-size: 11px;
+    line-height: 1.5;
+    color: var(--edge);
+    background: var(--glass-highlight);
+    border: 1px solid var(--glass-border);
+    border-radius: 4px;
+  }
+  .note strong { color: var(--accent); font-weight: 600; }
+</style>
+</head>
+<body>
+  <div class="swatches" aria-hidden="true">
+    <span class="s1" title="#121358"></span>
+    <span class="s2" title="#232F72"></span>
+    <span class="s3" title="#2F578A"></span>
+    <span class="s4" title="#36ADA3"></span>
+  </div>
+
+  <header class="topbar">
+    <span class="brand">EDGES<span class="tick">┼</span></span>
+    <span class="file">JR-LADIES-SP · dark exploration</span>
+    <div class="modes">
+      <button>Studio</button>
+      <button class="on">Dark</button>
+    </div>
+  </header>
+
+  <div class="main">
+    <section class="stage">
+      <div class="seclabel"><span>Rink</span><span style="color:var(--muted)">+0,0</span></div>
+      <div class="rinkwrap">
+        <div class="rink-field">
+          <div class="path">
+            <svg viewBox="0 0 340 170">
+              <path class="curve" d="M 40 85 C 90 40, 130 130, 180 85 S 260 50, 300 85" />
+              <path class="curve draft" d="M 300 85 C 310 70, 320 95, 328 88" />
+            </svg>
+          </div>
+          <div class="marker" style="left:12%;top:50%"></div>
+          <div class="marker sel" style="left:53%;top:50%"></div>
+          <div class="marker" style="left:88%;top:50%"></div>
+        </div>
+      </div>
+      <div class="timeline">
+        <div class="seclabel"><span>Timeline</span></div>
+        <div class="tl-body">
+          <div class="tl-scale"><span>0:00</span><span>1:00</span><span>2:00</span><span>2:40</span></div>
+          <div class="tl-track">
+            <div class="el jump" style="left:8%;width:14%">2A</div>
+            <div class="el step" style="left:28%;width:18%">StSq3</div>
+            <div class="el spin" style="left:52%;width:12%">CCoSp4</div>
+            <div class="el path" style="left:22%;width:22%">Tw → Ch glide</div>
+            <div class="playhead"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <aside class="side">
+      <div class="pane">
+        <h3>Protocol</h3>
+        <table>
+          <thead><tr><th>#</th><th>Element</th><th>BV</th><th>GOE</th></tr></thead>
+          <tbody>
+            <tr class="sel"><td>1</td><td>2A</td><td>3.30</td><td class="st-ok">+1.2</td></tr>
+            <tr><td>2</td><td>3Lz+3T</td><td>10.10</td><td>0.0</td></tr>
+            <tr><td>3</td><td>StSq3</td><td>3.30</td><td class="st-ok">+0.8</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="inspector">
+        <div class="insp-code">2A</div>
+        <div class="insp-meta">Double Axel · Jump</div>
+        <div class="metrics">
+          <div>TES<b>3.30</b></div>
+          <div>GOE<b>+1.2</b></div>
+          <div>Conf.<b style="color:var(--accent)">82%</b></div>
+        </div>
+      </div>
+      <p class="note">
+        <strong>Feasibility note:</strong> anchors map cleanly — void → canvas,
+        surface → panes, muted → borders/grid, teal → paths &amp; selection.
+        Rink ice needs a lifted tint (not literal #121358) so blade traces read.
+      </p>
+    </aside>
+  </div>
+</body>
+</html>

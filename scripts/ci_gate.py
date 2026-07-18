@@ -214,6 +214,11 @@ def main() -> int:
         cwd=ROOT / "app",
     )
     code |= run_cmd(
+        "package validate ts",
+        ["npx", "vite-node", "scripts/package-validate-test.ts"],
+        cwd=ROOT / "app",
+    )
+    code |= run_cmd(
         "music pack ts",
         ["npx", "vite-node", "scripts/music-pack-test.ts"],
         cwd=ROOT / "app",

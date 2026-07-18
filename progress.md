@@ -1,6 +1,45 @@
 # EDGES — Project Status Tracker
 
-*Last updated: 2026-07-18 — Path legs + playback fixes; Comm 2770 novice profiles.*
+*Last updated: 2026-07-18 — Color token inventory documented.*
+
+## 2026-07-18 — Color token inventory
+
+**Why:** Need a single reference for what ships in code before theme work (light tuning or dark mode).
+
+**What shipped:**
+- **`docs/COLOR_TOKENS.md`** — canonical `app.css` tokens, `colors.ts` timeline/progress palette, per-surface usage, hardcoded status colors, known gaps
+- Cross-ref from `DESIGN_IDENTITY.md`
+
+**Next:** Consolidate `--track-*` vs `TRACK_LANES` drift; define `--warn`; dark mode when prioritized.
+
+## 2026-07-18 — Studio hardening + dead-code cleanup
+
+**Why:** Project audit surfaced silent `.edges` open failures, music-missing only visible in transport bar, pairs/dance UI overselling engine capability, and six orphaned pre-Studio components.
+
+**What shipped:**
+- **Open/import hardening** — `validateLoadedPackage()` in `edges.ts` (parity with Python `validate_package`); clearer zip/JSON errors; `onOpen()` try/catch surfaces errors in top bar
+- **Music missing in top bar** — `musicNotice` shown next to program title when reference-only pack has no cached audio
+- **Pairs / ice dance greyed out** — disabled in Program settings with “coming soon”; warning if legacy doc already set
+- **Dead code removed** — `ScorePanel`, `Timeline`, `RinkView`, `Inspector`, `ExportControls`, `TheatricalBuilder` (zero imports; superseded by current Studio panes)
+- **CI** — `app/scripts/package-validate-test.ts`
+- **`docs/STORE_REFACTOR.md`** — facade + strangler plan for future `store.ts` split; spine (`updateProgram` → sequence sync → path repair) documented as do-not-touch
+
+**Guarantee:** `ci_gate.py` green; no component import changes; `store.ts` untouched.
+
+**Next:** Rinkside (#6); store split only when maintenance pain warrants (steps 1–5 in `STORE_REFACTOR.md`).
+
+## 2026-07-18 — Dark mode exploration (deferred)
+
+**Why:** Light Studio chrome feels too bland; wife proposed a navy/teal palette for a possible dark theme.
+
+**What shipped (docs only):**
+- **`docs/DARK_MODE.md`** — anchor colors (`#121358` `#232F72` `#2F578A` `#36ADA3`), token mapping, feasibility, open questions, implementation sketch
+- **`mockups/dark-mode-explore.html`** — static Studio-shaped preview (rink + timeline + protocol)
+- Cross-ref in `DESIGN_IDENTITY.md`
+
+**Feasibility:** High — app is token-driven via `app.css`; ~1–2 days when we prioritize it.
+
+**Next:** Decide default (system vs opt-in), rink ice tint, and v1 scope; then `[data-theme="dark"]` + toggle.
 
 ## 2026-07-18 — Path legs: one pair per curve, intricate Bézier preserved
 

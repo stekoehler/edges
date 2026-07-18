@@ -81,6 +81,7 @@
     setPackage,
     setProgramTitle,
     timelineNotice,
+    musicNotice,
     undo,
     updateProgram,
   } from './lib/store'
@@ -125,6 +126,7 @@
   let bootUserAction = $state(false)
   let sampleBusy = $state(false)
   let scrubbing = $state(false)
+  let musicWarn = $state<string | null>(null)
 
   $effect(() => {
     if (editingTitle && titleInput) {
@@ -172,6 +174,9 @@
   pathDrawSession.subscribe((v) => {
     pathDrawing = !!v
     pathDrawLabel = v?.eventLabel ?? ''
+  })
+  musicNotice.subscribe((v) => {
+    musicWarn = v
   })
   placementGhost.subscribe((v) => {
     placing = !!v
@@ -377,11 +382,15 @@
     input.onchange = async () => {
       const file = input.files?.[0]
       if (!file) return
-      const current = get(program)
-      if (current) await checkpointVersion(current, 'Before open')
-      const pkg = await loadPackageFile(file)
-      setPackage(pkg, { checkpointLabel: `Opened ${file.name}` })
-      await ensureAthleteProfile()
+      try {
+        const current = get(program)
+        if (current) await checkpointVersion(current, 'Before open')
+        const pkg = await loadPackageFile(file)
+        setPackage(pkg, { checkpointLabel: `Opened ${file.name}` })
+        await ensureAthleteProfile()
+      } catch (err) {
+        onExportStatus(err instanceof Error ? err.message : 'Could not open file', 'error')
+      }
     }
     input.click()
   }
@@ -587,6 +596,9 @@
           <span class="save-hint"> · Saved {formatVersionWhen(saveAt)}</span>
         {:else if saveStatus === 'error'}
           <span class="save-hint warn"> · Save failed</span>
+        {/if}
+        {#if musicWarn}
+          <span class="save-hint warn"> · {musicWarn}</span>
         {/if}
       {:else}
         No program open

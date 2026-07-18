@@ -8,6 +8,28 @@ const PACKAGE_VERSION = '1.0'
 const PROGRAM_FILENAME = 'program.json'
 const MANIFEST_FILENAME = 'manifest.json'
 const EXPORTED_BY = 'edges-app/0.1.0'
+const REQUIRED_PROGRAM_KEYS = ['formatVersion', 'discipline', 'rink', 'music', 'events'] as const
+
+/** Structural checks aligned with scripts/package_lib.py validate_package(). */
+export function validateLoadedPackage(
+  manifest: PackageManifest,
+  program: ProgramDocument,
+): void {
+  const errors: string[] = []
+  if (manifest.packageVersion !== PACKAGE_VERSION) {
+    errors.push(`unsupported packageVersion: ${manifest.packageVersion ?? 'missing'}`)
+  }
+  if (manifest.format !== 'edges') {
+    errors.push(`unsupported format: ${manifest.format ?? 'missing'}`)
+  }
+  for (const key of REQUIRED_PROGRAM_KEYS) {
+    if (!(key in program)) errors.push(`program missing required key: ${key}`)
+  }
+  if (!Array.isArray(program.events)) {
+    errors.push('program.events must be an array')
+  }
+  if (errors.length) throw new Error(errors.join('; '))
+}
 
 export interface PackOptions {
   audioBytes?: Uint8Array
@@ -150,14 +172,30 @@ export async function packProgram(
 }
 
 export async function unpackPackage(data: Uint8Array): Promise<LoadedPackage> {
-  const files = unzipSync(data)
+  let files: Record<string, Uint8Array>
+  try {
+    files = unzipSync(data)
+  } catch {
+    throw new Error('Not a valid .edges zip archive')
+  }
   const manifestRaw = files[MANIFEST_FILENAME]
   const programRaw = files[PROGRAM_FILENAME]
   if (!manifestRaw) throw new Error(`missing ${MANIFEST_FILENAME}`)
   if (!programRaw) throw new Error(`missing ${PROGRAM_FILENAME}`)
 
-  const manifest = JSON.parse(new TextDecoder().decode(manifestRaw)) as PackageManifest
-  const program = JSON.parse(new TextDecoder().decode(programRaw)) as ProgramDocument
+  let manifest: PackageManifest
+  let program: ProgramDocument
+  try {
+    manifest = JSON.parse(new TextDecoder().decode(manifestRaw)) as PackageManifest
+  } catch {
+    throw new Error(`invalid JSON in ${MANIFEST_FILENAME}`)
+  }
+  try {
+    program = JSON.parse(new TextDecoder().decode(programRaw)) as ProgramDocument
+  } catch {
+    throw new Error(`invalid JSON in ${PROGRAM_FILENAME}`)
+  }
+  validateLoadedPackage(manifest, program)
 
   let audioBlob: Blob | null = null
   const music = findMusicAsset(manifest, files)
@@ -240,7 +278,13 @@ export async function workspaceLoadedPackage(
 }
 
 export async function loadPackageFile(file: File): Promise<LoadedPackage> {
-  const buf = new Uint8Array(await file.arrayBuffer())
+  let buf: Uint8Array
+  try {
+    buf = new Uint8Array(await file.arrayBuffer())
+  } catch {
+    throw new Error(`Could not read ${file.name}`)
+  }
+  if (!buf.length) throw new Error(`${file.name} is empty`)
   return resolveLoadedPackageAudio(await unpackPackage(buf))
 }
 

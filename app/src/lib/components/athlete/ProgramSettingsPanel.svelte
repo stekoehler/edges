@@ -39,6 +39,11 @@
     resolveComplianceCategory(athlete) ?? doc?.competition?.category ?? null,
   )
   const shortEnabled = $derived(shortProgramInScope(complianceCategory))
+  const unsupportedDiscipline = $derived(
+    doc?.discipline === 'pairs' || doc?.discipline === 'ice_dance',
+  )
+
+  const UNSUPPORTED_DISCIPLINES = new Set(['pairs', 'ice_dance'])
 
   function patch(partial: Parameters<typeof updateProgramContext>[0]) {
     updateProgramContext(partial)
@@ -51,6 +56,7 @@
 
   function onDiscipline(e: Event) {
     const discipline = (e.target as HTMLSelectElement).value
+    if (UNSUPPORTED_DISCIPLINES.has(discipline) && discipline !== doc?.discipline) return
     patch({ discipline })
   }
 
@@ -100,13 +106,32 @@
       {/each}
     </div>
 
+    {#if unsupportedDiscipline}
+      <p class="warn-block">
+        {doc.discipline === 'pairs' ? 'Pairs' : 'Ice dance'} scoring is not supported yet — switch to
+        Singles for compliance and score forecast.
+      </p>
+    {/if}
+
     <div class="context-row">
       <label>
         <span>Discipline</span>
         <select class="ui-select" value={doc.discipline} onchange={onDiscipline}>
           <option value="singles">Singles</option>
-          <option value="pairs">Pairs</option>
-          <option value="ice_dance">Ice dance</option>
+          <option
+            value="pairs"
+            disabled={doc.discipline !== 'pairs'}
+            title="Pairs scoring not yet supported"
+          >
+            Pairs (coming soon)
+          </option>
+          <option
+            value="ice_dance"
+            disabled={doc.discipline !== 'ice_dance'}
+            title="Ice dance scoring not yet supported"
+          >
+            Ice dance (coming soon)
+          </option>
         </select>
       </label>
 
