@@ -9,6 +9,7 @@
   import RinkStage from './lib/components/studio/RinkStage.svelte'
   import RinkContextMenu from './lib/components/studio/RinkContextMenu.svelte'
   import ChapterContextMenu from './lib/components/studio/ChapterContextMenu.svelte'
+  import RosterSuccessRateMenu from './lib/components/athlete/RosterSuccessRateMenu.svelte'
   import TrackTimeline from './lib/components/studio/TrackTimeline.svelte'
   import FloatingPane from './lib/components/studio/FloatingPane.svelte'
   import ExportControls from './lib/components/studio/ExportControls.svelte'
@@ -400,20 +401,20 @@
         >
           Versions
         </button>
-      <button type="button" onclick={onOpen}>Open .edges</button>
-      <ExportControls onStatus={onExportStatus} />
-      <button type="button" onclick={togglePlay} disabled={!audioSrc}>
-        {playing ? 'Pause' : 'Play'}
-      </button>
-      <button
-        type="button"
-        class:active={pathDrawing}
-        onclick={togglePathDraw}
-        disabled={!sel}
-        title="Draw blade path for selected event (draft until Save)"
-      >
-        {pathDrawing ? 'Cancel draw' : 'Draw path'}
-      </button>
+        <button type="button" onclick={onOpen}>Open .edges</button>
+        <ExportControls onStatus={onExportStatus} />
+        <button type="button" onclick={togglePlay} disabled={!audioSrc}>
+          {playing ? 'Pause' : 'Play'}
+        </button>
+        <button
+          type="button"
+          class:active={pathDrawing}
+          onclick={togglePathDraw}
+          disabled={!sel}
+          title="Draw blade path for selected event (draft until Save)"
+        >
+          {pathDrawing ? 'Cancel draw' : 'Draw path'}
+        </button>
       </div>
     </div>
   </header>
@@ -497,6 +498,7 @@
 
       <RinkContextMenu />
       <ChapterContextMenu />
+      <RosterSuccessRateMenu />
     </div>
     {#if audioSrc}
       <audio
@@ -576,7 +578,8 @@
     border-right: none;
     padding-right: 0;
   }
-  .actions button {
+  .actions button,
+  .actions :global(.export-controls button) {
     border: 1px solid rgba(185, 215, 234, 0.65);
     background: rgba(255, 255, 255, 0.45);
     padding: 6px 12px;
@@ -584,6 +587,11 @@
     font-weight: 400;
     letter-spacing: 0.4px;
     color: var(--ink);
+  }
+  .actions :global(.export-controls) {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
   }
   .actions button:disabled {
     opacity: 0.45;

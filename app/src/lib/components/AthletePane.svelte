@@ -4,7 +4,6 @@
     ensureAthleteProfile,
     importAthleteProfile,
     setAthleteProfile,
-    toggleRosterCode,
     updateElement,
   } from '../store'
   import {
@@ -13,7 +12,6 @@
     RULESET_OPTIONS,
     type AthleteProfile,
     type GlideSpeedPreset,
-    type RosterEntry,
   } from '../types-athlete'
   import {
     GLIDE_SPEED_BY_AGE_GROUP,
@@ -21,6 +19,8 @@
     glideSpeedLabel,
     resolveGlideSpeedMps,
   } from '../studio/glideSpeed'
+  import { resolveDefaultSuccessRate } from '../studio/rosterSuccess'
+  import RosterEditor from './athlete/RosterEditor.svelte'
 
   interface Props {
     selected?: string | null
@@ -90,6 +90,20 @@
 
   const glidePreset = $derived(profile?.planning?.glideSpeedPreset ?? 'auto')
   const resolvedGlide = $derived(resolveGlideSpeedMps(profile))
+  const defaultSuccessPct = $derived(Math.round(resolveDefaultSuccessRate(profile?.planning) * 100))
+
+  function onDefaultSuccessRate(e: Event) {
+    if (!profile) return
+    const raw = (e.target as HTMLInputElement).value
+    const pct = Number(raw)
+    const planning = { ...profile.planning }
+    if (!Number.isFinite(pct) || pct <= 0) {
+      delete planning.defaultSuccessRate
+    } else {
+      planning.defaultSuccessRate = Math.max(0.05, Math.min(1, pct / 100))
+    }
+    setAthleteProfile({ ...profile, planning })
+  }
 
   function onConsentInput(e: Event) {
     if (!profile) return
@@ -105,20 +119,6 @@
   function applyCode(code: string) {
     if (selected) updateElement(selected, { code })
   }
-
-  function rosterSection(title: string, category: 'jumps' | 'spins' | 'steps', entries: RosterEntry[]) {
-    return { title, category, entries }
-  }
-
-  const sections = $derived(
-    profile
-      ? [
-          rosterSection('Jumps', 'jumps', profile.roster.jumps),
-          rosterSection('Spins', 'spins', profile.roster.spins),
-          rosterSection('Steps', 'steps', profile.roster.steps),
-        ]
-      : [],
-  )
 
   async function loadDemo() {
     await ensureAthleteProfile()
@@ -211,30 +211,12 @@
       </div>
 
       <div class="roster">
-        {#each sections as sec}
-          <div class="section">
-            <div class="sec-head">{sec.title}</div>
-            <div class="chips">
-              {#each sec.entries as entry (entry.code)}
-                <button
-                  type="button"
-                  class="chip"
-                  class:off={entry.enabled === false}
-                  title={entry.landRate != null ? `Land rate ${(entry.landRate * 100).toFixed(0)}%` : entry.code}
-                  onclick={() => toggleRosterCode(sec.category, entry.code)}
-                  ondblclick={() => applyCode(entry.code)}
-                >
-                  <span class="code data">{entry.code}</span>
-                  {#if entry.landRate != null}
-                    <span class="rate data">{(entry.landRate * 100).toFixed(0)}%</span>
-                  {/if}
-                </button>
-              {/each}
-            </div>
-          </div>
-        {/each}
+        <RosterEditor {profile} {selected} onapply={applyCode} />
       </div>
-      <p class="hint">Click to enable/disable · double-click to apply to selected element</p>
+      <p class="hint">
+        Click toggles known / not known · right-click known cell for success rate menu · double-click
+        to apply to selected element.
+      </p>
     {:else}
       <div class="config">
         <label>
@@ -284,6 +266,22 @@
         <p class="config-note glide-note">
           Used for path distance → glide-time hints on the rink. Senior default is 5.5 m/s; younger
           skaters use slower presets.
+        </p>
+        <label>
+          <span>Default success rate (new skills, %)</span>
+          <input
+            class="data"
+            type="number"
+            min="5"
+            max="100"
+            step="1"
+            value={defaultSuccessPct}
+            oninput={onDefaultSuccessRate}
+          />
+        </label>
+        <p class="config-note">
+          Applied when you click a cell to mark it known. Right-click a known cell to override per
+          skill.
         </p>
         <label>
           <span>Data source</span>
@@ -431,49 +429,7 @@
     flex: 1;
     min-height: 0;
     overflow: auto;
-    padding: 8px 12px 10px;
-  }
-  .section {
-    margin-bottom: 12px;
-  }
-  .sec-head {
-    font-size: 8px;
-    letter-spacing: 1px;
-    text-transform: uppercase;
-    color: var(--edge);
-    margin-bottom: 6px;
-  }
-  .chips {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
-  }
-  .chip {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 1px;
-    padding: 5px 8px;
-    border: 1px solid rgba(185, 215, 234, 0.55);
-    border-radius: 4px;
-    background: rgba(255, 255, 255, 0.35);
-    cursor: pointer;
-    font-size: 10px;
-    color: var(--ink);
-  }
-  .chip.off {
-    opacity: 0.38;
-    text-decoration: line-through;
-  }
-  .chip:hover {
-    background: rgba(118, 159, 205, 0.15);
-  }
-  .code {
-    font-weight: 500;
-  }
-  .rate {
-    font-size: 8px;
-    color: var(--edge);
+    padding: 4px 12px 10px;
   }
   .hint {
     flex: 0 0 auto;

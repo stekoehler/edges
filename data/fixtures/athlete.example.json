@@ -5,30 +5,28 @@
   "discipline": "singles",
   "ageGroup": "junior",
   "planning": {
-    "glideSpeedPreset": "auto"
+    "glideSpeedPreset": "auto",
+    "defaultSuccessRate": 0.75
   },
   "roster": {
     "jumps": [
-      { "code": "2A",  "landRate": 0.95 },
-      { "code": "3T",  "landRate": 0.90 },
-      { "code": "3S",  "landRate": 0.88 },
-      { "code": "3Lo", "landRate": 0.80 },
-      { "code": "3F",  "landRate": 0.72 },
-      { "code": "3Lz", "landRate": 0.65 },
-      { "code": "3F+3T", "landRate": 0.55 },
-      { "code": "3Lz+3T", "landRate": 0.45 },
-      { "code": "3T+3T", "landRate": 0.70 }
+      { "code": "2A",  "successRate": 0.95 },
+      { "code": "3T",  "successRate": 0.90 },
+      { "code": "3S",  "successRate": 0.88 },
+      { "code": "3Lo", "successRate": 0.80 },
+      { "code": "3F",  "successRate": 0.72 },
+      { "code": "3Lz", "successRate": 0.65 }
     ],
     "spins": [
-      { "code": "FSSp4", "landRate": 0.92 },
-      { "code": "LSp4",  "landRate": 0.90 },
-      { "code": "CCoSp4","landRate": 0.93 },
-      { "code": "CCoSp3","landRate": 0.97 }
+      { "code": "FSSp4", "successRate": 0.92 },
+      { "code": "LSp4",  "successRate": 0.90 },
+      { "code": "CCoSp4","successRate": 0.93 },
+      { "code": "CCoSp3","successRate": 0.97 }
     ],
     "steps": [
-      { "code": "StSq3", "landRate": 0.95 },
-      { "code": "StSq2", "landRate": 0.99 }
+      { "code": "StSq3", "successRate": 0.95 },
+      { "code": "StSq2", "successRate": 0.99 }
     ]
   },
-  "note": "landRate = observed probability of executing the element cleanly (fully rotated, no fall). Drives EXPECTED value, not theoretical value."
+  "note": "successRate = observed probability of executing the element cleanly (fully rotated, no fall). Drives EXPECTED value, not theoretical value."
 }

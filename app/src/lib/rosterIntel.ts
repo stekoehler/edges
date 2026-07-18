@@ -1,6 +1,7 @@
 /** Roster-aware gating for the Design tab element builder. */
 
 import type { JumpType, SpinBuild, SpinLevel, SpinType } from './elementCode'
+import { expandedJumpKeys } from './studio/jumpRoster'
 import { enabledCodes, type RosterEntry } from './types-athlete'
 
 const JUMP_TYPES: JumpType[] = ['A', 'T', 'S', 'Lo', 'F', 'Lz', 'Eu']
@@ -21,16 +22,9 @@ export function parseSingleJump(code: string): { rotations: number; type: JumpTy
   return { rotations: Number(m[1]), type: m[2] as JumpType }
 }
 
-/** Enabled roster jump keys as `3Lz`, `2A`, … */
+/** Enabled roster jump keys as `3Lz`, `2A`, … — singles only; easier rotations implied. */
 export function rosterJumpKeys(entries: RosterEntry[]): Set<string> {
-  const keys = new Set<string>()
-  for (const code of enabledCodes(entries)) {
-    for (const part of code.split('+')) {
-      const parsed = parseSingleJump(part)
-      if (parsed) keys.add(`${parsed.rotations}${parsed.type}`)
-    }
-  }
-  return keys
+  return expandedJumpKeys(entries)
 }
 
 export function parseSpinCode(code: string): ParsedSpin | null {

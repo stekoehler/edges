@@ -9,9 +9,12 @@ import {
   collectSnapAnchorsWithOwners,
   eventLabel,
   facingAtAnchor,
+  findPathOwnerEventId,
   lastSnapEventIdInDraft,
+  resyncPathEndpointSnaps,
+  resyncPathSegments,
   snapToAnchorsWithOwners,
-  updateSegmentHandle,
+  updateSegmentControl,
 } from './studio/pathDraw'
 import {
   clampToRink,
@@ -47,7 +50,14 @@ import {
   nextChapterId,
   sortChapters,
 } from './studio/chapters'
-import { normalizeAthleteProfile, type AthleteProfile } from './types-athlete'
+import { normalizeAthleteProfile, type AthleteProfile, type RosterEntry } from './types-athlete'
+import {
+  nextJumpRosterAfterSuccessRate,
+  nextRosterAfterSuccessRate,
+  toggleJumpRosterKnown,
+  toggleRosterEntryKnown,
+} from './studio/jumpRoster'
+import { resolveDefaultSuccessRate } from './studio/rosterSuccess'
 import type {
   CubicSegment,
   LoadedPackage,
@@ -446,9 +456,10 @@ export function applyBuilderToSelected(
 }
 
 export function setAthleteProfile(profile: AthleteProfile) {
-  athleteProfile.set(profile)
+  const normalized = normalizeAthleteProfile(profile)
+  athleteProfile.set(normalized)
   try {
-    localStorage.setItem('edges.studio.athlete.v1', JSON.stringify(profile))
+    localStorage.setItem('edges.studio.athlete.v1', JSON.stringify(normalized))
   } catch {
     /* ignore */
   }
@@ -464,6 +475,15 @@ export function loadAthleteProfile(): AthleteProfile | null {
   return null
 }
 
+function persistAthleteProfile(next: AthleteProfile) {
+  try {
+    localStorage.setItem('edges.studio.athlete.v1', JSON.stringify(next))
+  } catch {
+    /* ignore */
+  }
+  return next
+}
+
 export function toggleRosterCode(category: 'jumps' | 'spins' | 'steps', code: string) {
   athleteProfile.update((p) => {
     if (!p) return p
@@ -471,15 +491,75 @@ export function toggleRosterCode(category: 'jumps' | 'spins' | 'steps', code: st
     roster[category] = roster[category].map((e) =>
       e.code === code ? { ...e, enabled: e.enabled === false } : e,
     )
-    const next = { ...p, roster }
-    try {
-      localStorage.setItem('edges.studio.athlete.v1', JSON.stringify(next))
-    } catch {
-      /* ignore */
-    }
-    return next
+    return persistAthleteProfile({ ...p, roster })
   })
 }
+
+export function toggleRosterKnown(
+  category: 'jumps' | 'spins' | 'steps',
+  code: string,
+  defaultSuccessRate?: number,
+) {
+  athleteProfile.update((p) => {
+    if (!p) return p
+    const fallback = defaultSuccessRate ?? resolveDefaultSuccessRate(p.planning)
+    const nextList =
+      category === 'jumps'
+        ? toggleJumpRosterKnown(p.roster.jumps, code, fallback)
+        : toggleRosterEntryKnown(p.roster[category], code, fallback)
+    return persistAthleteProfile({ ...p, roster: { ...p.roster, [category]: nextList } })
+  })
+}
+
+/** @deprecated Use toggleRosterKnown */
+export function addRosterEntry(
+  category: 'jumps' | 'spins' | 'steps',
+  code: string,
+  defaultSuccessRate?: number,
+) {
+  toggleRosterKnown(category, code, defaultSuccessRate)
+}
+
+/** @deprecated */
+export function disableRosterEntry(category: 'jumps' | 'spins' | 'steps', code: string) {
+  removeRosterEntry(category, code)
+}
+
+export function removeRosterEntry(category: 'jumps' | 'spins' | 'steps', code: string) {
+  athleteProfile.update((p) => {
+    if (!p) return p
+    const nextList = p.roster[category].filter((e) => e.code !== code)
+    return persistAthleteProfile({ ...p, roster: { ...p.roster, [category]: nextList } })
+  })
+}
+
+/** @deprecated */
+export function cycleRosterEntry(
+  category: 'jumps' | 'spins' | 'steps',
+  code: string,
+  defaultSuccessRate = 0.75,
+) {
+  toggleRosterKnown(category, code, defaultSuccessRate)
+}
+
+export function setRosterSuccessRate(
+  category: 'jumps' | 'spins' | 'steps',
+  code: string,
+  successRate: number,
+) {
+  athleteProfile.update((p) => {
+    if (!p) return p
+    const clamped = Math.max(0.05, Math.min(1, successRate))
+    const nextList =
+      category === 'jumps'
+        ? nextJumpRosterAfterSuccessRate(p.roster.jumps, code, clamped)
+        : nextRosterAfterSuccessRate(p.roster[category], code, clamped)
+    return persistAthleteProfile({ ...p, roster: { ...p.roster, [category]: nextList } })
+  })
+}
+
+/** @deprecated Use setRosterSuccessRate */
+export const setRosterLandRate = setRosterSuccessRate
 
 export function importAthleteProfile(raw: AthleteProfile) {
   const profile = normalizeAthleteProfile(raw)
@@ -655,16 +735,16 @@ export function moveEventStart(id: string, startSec: number, options?: { recordH
   )
 }
 
-/** Reposition an event on the rink; translates entry, exit, and attached paths together. */
+/** Reposition an event on the rink; translates geometry and re-snaps path endpoints. */
 export function moveEventOnRink(id: string, anchorPos: Point, options?: { recordHistory?: boolean }) {
   updateProgram(
-    (doc) => ({
-      ...doc,
-      events: doc.events.map((e) => {
+    (doc) => {
+      const events = doc.events.map((e) => {
         if (e.id !== id) return e
         return { ...e, ...translateEventGeometry(e, anchorPos) }
-      }),
-    }),
+      })
+      return { ...doc, events: resyncPathEndpointSnaps(events) }
+    },
     options,
   )
 }
@@ -755,14 +835,17 @@ export function addBezierPathPoint(eventId: string, point: { x: number; y: numbe
 
 export function beginPathDrawSession(eventId: string) {
   const doc = get(program)
-  const event = doc?.events.find((e) => e.id === eventId)
+  if (!doc) return
+  const ownerId = findPathOwnerEventId(eventId, doc.events) ?? eventId
+  const event = doc.events.find((e) => e.id === ownerId)
   if (!event) return
+  const draftSegments = resyncPathSegments(event, [...(event.pathCurve?.segments ?? [])], doc.events)
   pathDrawSession.set({
-    eventId,
-    startEventId: eventId,
-    lastSnapEventId: eventId,
+    eventId: ownerId,
+    startEventId: ownerId,
+    lastSnapEventId: lastSnapEventIdInDraft(draftSegments, ownerId, doc.events),
     eventLabel: eventLabel(event),
-    draftSegments: [...(event.pathCurve?.segments ?? [])],
+    draftSegments,
     savedPathCurve: event.pathCurve,
     savedPath: event.path,
     warnings: [],
@@ -865,12 +948,28 @@ export function draftPathDrawPoint(point: Point) {
   })
 }
 
-export function updatePathDrawHandle(segIdx: number, which: 'p1' | 'p2', point: Point) {
+export function updatePathDrawHandle(
+  segIdx: number,
+  which: 'p0' | 'p1' | 'p2' | 'p3',
+  point: Point,
+) {
+  const doc = get(program)
   pathDrawSession.update((session) => {
-    if (!session) return session
+    if (!session || !doc) return session
+    const owner = doc.events.find((e) => e.id === session.eventId)
+    const anchors = collectSnapAnchorsWithOwners(doc.events, session.eventId)
     return {
       ...session,
-      draftSegments: updateSegmentHandle(session.draftSegments, segIdx, which, point),
+      draftSegments: updateSegmentControl(
+        session.draftSegments,
+        segIdx,
+        which,
+        point,
+        anchors,
+        owner,
+        doc.events,
+      ),
+      warnings: [],
     }
   })
 }

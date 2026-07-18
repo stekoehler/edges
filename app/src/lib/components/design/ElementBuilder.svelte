@@ -514,9 +514,9 @@
     color: var(--accent-coral, #cc584a);
   }
   .inline-btn.add {
-    border: 1px solid rgba(46, 77, 12, 0.55);
-    background: rgba(46, 77, 12, 0.08);
-    color: var(--accent-forest, #2e4d0c);
+    border: 1px solid rgba(var(--forest-rgb), 0.55);
+    background: rgba(var(--teal-rgb), 0.1);
+    color: var(--accent-forest);
   }
   .inline-btn.add:disabled {
     opacity: 0.4;
@@ -697,9 +697,9 @@
     color: var(--accent-coral, #cc584a);
   }
   .add {
-    border: 1px solid rgba(46, 77, 12, 0.55);
-    background: rgba(46, 77, 12, 0.08);
-    color: var(--accent-forest, #2e4d0c);
+    border: 1px solid rgba(var(--forest-rgb), 0.55);
+    background: rgba(var(--teal-rgb), 0.1);
+    color: var(--accent-forest);
   }
   .add:disabled {
     opacity: 0.4;

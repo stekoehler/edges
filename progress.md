@@ -1,6 +1,6 @@
 # EDGES — Project Status Tracker
 
-*Last updated: 2026-07-17 — Share export UX + design pane inline layout.*
+*Last updated: 2026-07-17 — Day-one Studio session: roster, paths, polish.*
 
 ## Current Goal
 **Highest-leverage Studio sequence (user-locked):**
@@ -38,6 +38,37 @@
 - [x] Theatrical tab inline (label · duration · clear · stage); design rows wrap when pane is narrow
 
 ---
+
+## 2026-07-17 — Day-one Studio session wrap (roster + paths + polish)
+- **Why:** Close a dense first Studio day with coach-usable repertoire editing, path authoring that survives element moves, and export/toolbar polish.
+- **What shipped:**
+  - **Athlete roster** — DEU-S accordion grids (jumps/spins/steps); `successRate` on singles; harder jump ⇒ easier implied; no combo storage; click = known/not known; right-click success-rate menu (app-root, not clipped)
+  - **Palette** — forest `#01403A` + teal `#04BFAD` for known/repertoire greens
+  - **Paths** — `resyncPathEndpointSnaps` on element drag; endpoint + handle editing in draw session; rink context menu finds path owner for Edit points
+  - **Export toolbar** — Share `.edges` aligned with Versions / Open / Play / Draw path buttons
+- **Guarantee / result:** `npm run check` + `ci_gate.py` pass (scratch export round-trip included).
+- **Next (tomorrow):** Bézier primitive hardening; physics placement hints; spin/step roster inference; inline success-rate editor (replace prompt menu at scale).
+
+## 2026-07-17 — Jump roster: land rates, inference, no combos
+- **Why:** Land rates should live on singles only; harder jump implies easier same-type; combinations have too many variables to maintain per-athlete.
+- **What shipped:**
+  - **`landRate`** on `RosterEntry` in athlete profile JSON (`roster.jumps[]`) — persisted via `localStorage` + import/export
+  - **Customize in UI:** click cell to add; double-click (no element selected) prompts %; dashed cells = implied not stored
+  - **`jumpRoster.ts`** — `resolveJumpCell`, `expandedJumpKeys`; 3Lz ⇒ 1Lz/2Lz known for gating
+  - **Normalize** strips combo codes from `roster.jumps` on import; demo fixture updated
+- **Guarantee / result:** Design grey-out uses expanded keys; combos built in Design from known singles.
+- **Next:** Spin level inference (higher level ⇒ lower)?
+
+## 2026-07-17 — Athlete roster: DEU-S accordion grids
+- **Why:** Flat chip list couldn't express full jump/spin/step repertoire; choreographers expect DEU-S-style matrix editing.
+- **What shipped:**
+  - **`RosterEditor`** — collapsible Jumps | Spins | Steps sections with active/total badges
+  - **Jump grid** — rotations 1–4 × T/S/Lo/F/Lz/A; combinations shown as chips below matrix
+  - **Spin grid** — type × level (0–4); F/C variants (e.g. FSSp4, CCoSp4) as chips under “Variants”
+  - **Step grid** — StSq/ChSq/Cho × levels 1–4
+  - **Store** — `cycleRosterEntry` (absent → active → disabled → absent), `setRosterLandRate`; double-click active jump prompts land rate
+- **Guarantee / result:** `npm run check` + `ci_gate.py` pass; roster schema unchanged; Design tab grey-out still driven by enabled roster.
+- **Next:** Combo authoring in matrix; F/C toggles on spin cells.
 
 ## 2026-07-17 — Share export UX (two-step) + design pane layout
 - **Why:** Share `.edges` silently failed (browser blocks post-`await` downloads; save-dialog-before-pack wrote 0-byte files); theatrical tab layout didn't match other builder tabs.

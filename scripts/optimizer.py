@@ -21,7 +21,7 @@ def is_combo(code): return "+" in code
 R = athlete["roster"]
 def land(pool, code):
     for e in pool:
-        if e["code"]==code: return e["landRate"]
+        if e["code"]==code: return e.get("successRate", e.get("landRate"))
     return 0.0
 
 # Expected value of an element = base value * landing rate.

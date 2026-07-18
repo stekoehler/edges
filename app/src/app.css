@@ -9,7 +9,10 @@
   --accent-sage: #bfcc76;
   --accent-coral: #cc584a;
   --accent-slate: #646d78;
-  --accent-forest: #2e4d0c;
+  --forest-rgb: 1, 64, 58;
+  --teal-rgb: 4, 191, 173;
+  --accent-forest: #01403a;
+  --accent-teal: #04bfad;
 
   --canvas-void: #d6e6f2;
   --ice: #f7fbfc;
@@ -41,7 +44,7 @@
   --track-steps: #bfcc76;
   --track-music: #646d78;
   --track-expression: #cc584a;
-  --track-theatrical: #2e4d0c;
+  --track-theatrical: #01403a;
   --track-ruler: #646d78;
 
   /* Glass — whiter tint, higher transparency */

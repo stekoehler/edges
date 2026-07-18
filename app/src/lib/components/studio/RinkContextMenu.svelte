@@ -1,7 +1,9 @@
 <script lang="ts">
+  import { get } from 'svelte/store'
   import { elementValue } from '../../engine/score'
   import { eventMenuTitle } from '../../studio/eventEditor'
   import { fitMenuInViewport } from '../../studio/menuPosition'
+  import { findPathOwnerEventId } from '../../studio/pathDraw'
   import {
     eventPathMetrics,
     formatPathMetrics,
@@ -81,6 +83,14 @@
   const canPaste = $derived(Boolean(menu && clipboard))
   const pathStat = $derived(target ? eventPathMetrics(target, speedMps) : null)
 
+  const pathOwnerId = $derived(
+    target && doc ? findPathOwnerEventId(target.id, doc.events) : null,
+  )
+
+  const canEditPath = $derived(
+    Boolean(target?.pathCurve?.segments?.length || pathOwnerId),
+  )
+
   let menuEl = $state<HTMLDivElement | undefined>()
   let menuPos = $state({ left: 0, top: 0 })
 
@@ -156,7 +166,9 @@
 
   function doClearPath() {
     if (!target) return
-    clearEventPath(target.id)
+    const doc = get(program)
+    const ownerId = doc ? (findPathOwnerEventId(target.id, doc.events) ?? target.id) : target.id
+    clearEventPath(ownerId)
     close()
   }
 
@@ -168,7 +180,9 @@
 
   function doEditPath() {
     if (!target) return
-    beginPathDrawSession(target.id)
+    const doc = get(program)
+    const ownerId = doc ? (findPathOwnerEventId(target.id, doc.events) ?? target.id) : target.id
+    beginPathDrawSession(ownerId)
     close()
   }
 
@@ -224,12 +238,12 @@
 
       <div class="sep"></div>
 
-      {#if target.pathCurve?.segments?.length}
+      {#if canEditPath}
         <button type="button" role="menuitem" onclick={doEditPath}>Edit points…</button>
       {:else}
         <button type="button" role="menuitem" onclick={doDrawPath}>Draw path…</button>
       {/if}
-      {#if target.path?.length || target.pathCurve?.segments?.length}
+      {#if target.path?.length || target.pathCurve?.segments?.length || pathOwnerId}
         <button type="button" role="menuitem" onclick={doClearPath}>Clear path</button>
       {/if}
       {#if pathStat}

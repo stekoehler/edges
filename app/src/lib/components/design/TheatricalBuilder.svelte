@@ -285,9 +285,9 @@
     color: var(--accent-coral, #cc584a);
   }
   .inline-btn.add {
-    border: 1px solid rgba(46, 77, 12, 0.55);
-    background: rgba(46, 77, 12, 0.08);
-    color: var(--accent-forest, #2e4d0c);
+    border: 1px solid rgba(var(--forest-rgb), 0.55);
+    background: rgba(var(--teal-rgb), 0.1);
+    color: var(--accent-forest);
   }
   .inline-btn.replace {
     border: 1px solid rgba(185, 215, 234, 0.55);
@@ -339,8 +339,8 @@
   .staged-chip {
     padding: 4px 10px;
     border-radius: 999px;
-    border: 1px solid rgba(46, 77, 12, 0.45);
-    background: rgba(46, 77, 12, 0.12);
+    border: 1px solid rgba(var(--teal-rgb), 0.5);
+    background: rgba(var(--teal-rgb), 0.14);
     font-size: 11px;
     font-weight: 600;
     cursor: grab;

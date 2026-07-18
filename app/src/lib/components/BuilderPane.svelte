@@ -215,7 +215,7 @@
   }
   .preview.theatrical {
     font-size: 12px;
-    color: var(--accent-forest, #2e4d0c);
+    color: var(--accent-forest);
   }
   .preview.draggable {
     cursor: grab;
@@ -231,9 +231,9 @@
     box-shadow: 0 0 0 2px rgba(118, 159, 205, 0.2);
   }
   .preview.theatrical.armed {
-    border-color: rgba(46, 77, 12, 0.55);
-    background: rgba(46, 77, 12, 0.1);
-    box-shadow: 0 0 0 2px rgba(46, 77, 12, 0.12);
+    border-color: rgba(var(--forest-rgb), 0.55);
+    background: rgba(var(--teal-rgb), 0.12);
+    box-shadow: 0 0 0 2px rgba(var(--teal-rgb), 0.16);
   }
   .preview.empty {
     color: var(--edge);

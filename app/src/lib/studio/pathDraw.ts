@@ -312,6 +312,93 @@ export function hitTestPathHandle(
   return null
 }
 
+/** Endpoints (p3, and p0 on first segment) take priority over bend handles. */
+export function hitTestPathControl(
+  segments: CubicSegment[],
+  pos: Point,
+  thresholdM = HANDLE_HIT_M,
+): { segIdx: number; which: 'p0' | 'p1' | 'p2' | 'p3' } | null {
+  for (let i = segments.length - 1; i >= 0; i--) {
+    const p3 = segments[i].p3
+    if (Math.hypot(pos.x - p3.x, pos.y - p3.y) <= thresholdM) {
+      return { segIdx: i, which: 'p3' }
+    }
+  }
+  const bend = hitTestPathHandle(segments, pos, thresholdM)
+  if (bend) return bend
+  if (segments.length > 0) {
+    const p0 = segments[0].p0
+    if (Math.hypot(pos.x - p0.x, pos.y - p0.y) <= thresholdM) {
+      return { segIdx: 0, which: 'p0' }
+    }
+  }
+  return null
+}
+
+function cloneSegments(segments: CubicSegment[]): CubicSegment[] {
+  return segments.map((s) => ({
+    p0: { ...s.p0 },
+    p1: { ...s.p1 },
+    p2: { ...s.p2 },
+    p3: { ...s.p3 },
+  }))
+}
+
+/** Re-anchor path start + snapped endpoints to current element anchors. */
+export function resyncPathSegments(
+  owner: ProgramEvent,
+  segments: CubicSegment[],
+  events: ProgramEvent[],
+): CubicSegment[] {
+  if (!segments.length) return segments
+  const segs = cloneSegments(segments)
+  const anchors = collectSnapAnchorsWithOwners(events, owner.id)
+
+  const startPos = owner.exit?.pos ?? owner.entry?.pos
+  if (startPos) segs[0].p0 = clampToRink(startPos)
+
+  for (let i = 0; i < segs.length; i++) {
+    const { point: p3, snapped } = snapToAnchorsWithOwners(segs[i].p3, anchors)
+    segs[i].p3 = p3
+    const prev = i > 0 ? segs[i - 1] : undefined
+    const { p1, p2 } = tangentHandles(segs[i].p0, p3, {
+      startFacing: i === 0 ? (owner.exit?.facing ?? owner.entry?.facing) : undefined,
+      endFacing: snapped ? facingAtAnchor(events, snapped) : undefined,
+      prevSegment: prev,
+    })
+    segs[i].p1 = p1
+    segs[i].p2 = p2
+    if (i + 1 < segs.length) segs[i + 1].p0 = p3
+  }
+  return segs
+}
+
+export function resyncPathEndpointSnaps(events: ProgramEvent[]): ProgramEvent[] {
+  return events.map((e) => {
+    if (!e.pathCurve?.segments?.length) return e
+    const segments = resyncPathSegments(e, e.pathCurve.segments, events)
+    return { ...e, pathCurve: { kind: 'bezier', segments } }
+  })
+}
+
+/** Event that stores pathCurve for a chain touching eventId (storage owner, not leg start). */
+export function findPathOwnerEventId(eventId: string, events: ProgramEvent[]): string | null {
+  const self = events.find((e) => e.id === eventId)
+  if (self?.pathCurve?.segments?.length) return eventId
+
+  for (const e of events) {
+    const segs = e.pathCurve?.segments
+    if (!segs?.length) continue
+    const startHit = findEventAtAnchorPos(segs[0].p0, events, e.id, SNAP_THRESHOLD_M * 1.5)
+    if (startHit?.id === eventId) return e.id
+    for (const seg of segs) {
+      const endHit = findEventAtAnchorPos(seg.p3, events, e.id, SNAP_THRESHOLD_M * 1.5)
+      if (endHit?.id === eventId) return e.id
+    }
+  }
+  return null
+}
+
 export function updateSegmentHandle(
   segments: CubicSegment[],
   segIdx: number,
@@ -322,6 +409,57 @@ export function updateSegmentHandle(
   const next = segments.map((s) => ({ ...s, p1: { ...s.p1 }, p2: { ...s.p2 } }))
   next[segIdx][which] = clampToRink(point)
   return next
+}
+
+export function updateSegmentControl(
+  segments: CubicSegment[],
+  segIdx: number,
+  which: 'p0' | 'p1' | 'p2' | 'p3',
+  point: Point,
+  anchors: SnapAnchor[],
+  owner?: ProgramEvent,
+  events?: ProgramEvent[],
+): CubicSegment[] {
+  if (which === 'p1' || which === 'p2') {
+    return updateSegmentHandle(segments, segIdx, which, point)
+  }
+  if (segIdx < 0 || segIdx >= segments.length) return segments
+  const next = cloneSegments(segments)
+  const clamped = clampToRink(point)
+
+  if (which === 'p3') {
+    const { point: p3, snapped } = snapToAnchorsWithOwners(clamped, anchors)
+    next[segIdx].p3 = p3
+    const prev = segIdx > 0 ? next[segIdx - 1] : undefined
+    const { p1, p2 } = tangentHandles(next[segIdx].p0, p3, {
+      startFacing:
+        segIdx === 0 ? (owner?.exit?.facing ?? owner?.entry?.facing) : undefined,
+      endFacing: snapped && events ? facingAtAnchor(events, snapped) : undefined,
+      prevSegment: prev,
+    })
+    next[segIdx].p1 = p1
+    next[segIdx].p2 = p2
+    if (segIdx + 1 < next.length) {
+      next[segIdx + 1].p0 = p3
+      const tail = tangentHandles(p3, next[segIdx + 1].p3, { prevSegment: next[segIdx] })
+      next[segIdx + 1].p1 = tail.p1
+    }
+    return next
+  }
+
+  if (which === 'p0' && segIdx === 0) {
+    const { point: p0, snapped } = snapToAnchorsWithOwners(clamped, anchors)
+    next[0].p0 = p0
+    const { p1, p2 } = tangentHandles(p0, next[0].p3, {
+      startFacing: snapped && events ? facingAtAnchor(events, snapped) : undefined,
+      endFacing: undefined,
+    })
+    next[0].p1 = p1
+    next[0].p2 = p2
+    return next
+  }
+
+  return segments
 }
 
 export function segmentsToSvgD(segments: CubicSegment[], width: number, height: number): string | null {

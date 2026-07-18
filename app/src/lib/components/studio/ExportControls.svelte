@@ -61,26 +61,47 @@
   }
 </script>
 
-<button type="button" disabled={phase === 'preparing'} onclick={onShareClick}>
-  {phase === 'preparing' ? 'Preparing…' : 'Share .edges'}
-</button>
-{#if phase === 'ready' && downloadUrl}
-  <a class="export-ready" href={downloadUrl} download={downloadName} onclick={onDownloadClick}>
-    Download {downloadName}
-  </a>
-{/if}
+<div class="export-controls">
+  <button type="button" disabled={phase === 'preparing'} onclick={onShareClick}>
+    {phase === 'preparing' ? 'Preparing…' : 'Share .edges'}
+  </button>
+  {#if phase === 'ready' && downloadUrl}
+    <a class="export-ready" href={downloadUrl} download={downloadName} onclick={onDownloadClick}>
+      Download
+    </a>
+  {/if}
+</div>
 
 <style>
+  .export-controls {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .export-controls button,
+  .export-ready {
+    border: 1px solid rgba(185, 215, 234, 0.65);
+    background: rgba(255, 255, 255, 0.45);
+    padding: 6px 12px;
+    font-size: 11px;
+    font-weight: 400;
+    letter-spacing: 0.4px;
+    color: var(--ink);
+    border-radius: 0;
+    line-height: 1.2;
+    font-family: inherit;
+  }
+  .export-controls button:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
   .export-ready {
     display: inline-flex;
     align-items: center;
     background: rgba(118, 159, 205, 0.22);
-    border: 1px solid rgba(118, 159, 205, 0.85);
+    border-color: rgba(118, 159, 205, 0.85);
     font-weight: 600;
     text-decoration: none;
-    color: var(--ink);
-    padding: 6px 12px;
-    font-size: 11px;
     animation: export-pulse 1.2s ease-in-out infinite;
   }
   @keyframes export-pulse {

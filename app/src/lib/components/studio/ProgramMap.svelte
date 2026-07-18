@@ -25,7 +25,7 @@
   } from '../../store'
   import {
     collectSnapAnchorsWithOwners,
-    hitTestPathHandle,
+    hitTestPathControl,
     segmentsToSvgD,
     snapToAnchorsWithOwners,
   } from '../../studio/pathDraw'
@@ -68,7 +68,7 @@
   let svgEl = $state<SVGSVGElement | undefined>(undefined)
   let drawSession = $state<import('../../store').PathDrawSession | null>(null)
   let snapPreview = $state<{ x: number; y: number } | null>(null)
-  let handleDrag = $state<{ segIdx: number; which: 'p1' | 'p2' } | null>(null)
+  let handleDrag = $state<{ segIdx: number; which: 'p0' | 'p1' | 'p2' | 'p3' } | null>(null)
   let elementDrag = $state<string | null>(null)
   let suppressClick = $state(false)
 
@@ -138,7 +138,7 @@
 
     if (drawMode && drawSession) {
       const rink = clientToRink(e, svg)
-      const hit = hitTestPathHandle(drawSession.draftSegments, rink)
+      const hit = hitTestPathControl(drawSession.draftSegments, rink)
       if (hit) {
         handleDrag = hit
         svg.setPointerCapture(e.pointerId)
@@ -424,6 +424,22 @@
           class="path-handle"
           class:active={handleDrag?.segIdx === i && handleDrag.which === 'p2'}
         />
+        <circle
+          cx={p3.sx}
+          cy={p3.sy}
+          r="6"
+          class="path-endpoint"
+          class:active={handleDrag?.segIdx === i && handleDrag.which === 'p3'}
+        />
+        {#if i === 0}
+          <circle
+            cx={p0.sx}
+            cy={p0.sy}
+            r="6"
+            class="path-endpoint path-start"
+            class:active={handleDrag?.segIdx === 0 && handleDrag.which === 'p0'}
+          />
+        {/if}
       {/each}
     {/if}
   {/if}
@@ -661,6 +677,20 @@
   .path-handle.active {
     fill: var(--accent);
     stroke: var(--ink);
+    cursor: grabbing;
+  }
+  .path-endpoint {
+    fill: rgba(var(--teal-rgb), 0.35);
+    stroke: var(--accent-forest);
+    stroke-width: 1.8;
+    cursor: grab;
+  }
+  .path-endpoint.path-start {
+    fill: rgba(var(--forest-rgb), 0.2);
+  }
+  .path-endpoint.active {
+    fill: var(--accent-teal);
+    stroke: var(--accent-forest);
     cursor: grabbing;
   }
   .map.drop-target {

@@ -1,7 +1,12 @@
 /** Athlete roster profile — feeds element picker in Studio. */
 
+import { sanitizeJumpRoster } from './studio/jumpRoster'
+
 export interface RosterEntry {
   code: string
+  /** Observed clean-execution probability (0–1). */
+  successRate?: number
+  /** @deprecated Import alias — normalized to successRate. */
   landRate?: number
   enabled?: boolean
 }
@@ -41,6 +46,8 @@ export interface AthletePlanning {
   /** Auto uses age group; named preset locks a tier; custom uses glideSpeedMps. */
   glideSpeedPreset?: GlideSpeedPreset
   glideSpeedMps?: number
+  /** Default success rate (0–1) applied when adding roster cells. */
+  defaultSuccessRate?: number
 }
 
 export const FEDERATION_OPTIONS = ['ISU', 'DEU', 'AUT', 'SUI', 'USA', 'CAN', 'GBR', 'FRA'] as const
@@ -65,7 +72,13 @@ export interface AthleteProfile {
 }
 
 export function normalizeRosterEntry(e: RosterEntry): RosterEntry {
-  return { ...e, enabled: e.enabled !== false }
+  const successRate = e.successRate ?? e.landRate
+  const { landRate: _legacy, ...rest } = e
+  return {
+    ...rest,
+    ...(successRate != null ? { successRate } : {}),
+    enabled: e.enabled !== false,
+  }
 }
 
 export function enabledCodes(entries: RosterEntry[]): string[] {
@@ -85,9 +98,9 @@ export function normalizeAthleteProfile(raw: Partial<AthleteProfile> & { roster:
     rulesetId: raw.rulesetId ?? RULESET_OPTIONS[0],
     planning: raw.planning,
     roster: {
-      jumps: (raw.roster.jumps ?? []).map(normalizeRosterEntry),
-      spins: (raw.roster.spins ?? []).map(normalizeRosterEntry),
-      steps: (raw.roster.steps ?? []).map(normalizeRosterEntry),
+      jumps: sanitizeJumpRoster((raw.roster.jumps ?? []).map(normalizeRosterEntry)),
+      spins: (raw.roster.spins ?? []).map(normalizeRosterEntry).filter((e) => e.enabled !== false),
+      steps: (raw.roster.steps ?? []).map(normalizeRosterEntry).filter((e) => e.enabled !== false),
     },
     pcsBaseline: raw.pcsBaseline ?? {
       skatingSkills: 0,

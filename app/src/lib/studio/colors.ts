@@ -11,7 +11,8 @@ export const ACCENTS = {
   sage: '#bfcc76',
   coral: '#cc584a',
   slate: '#646d78',
-  forest: '#2e4d0c',
+  forest: '#01403a',
+  teal: '#04bfad',
 } as const
 
 export const TRACK_LANES = {
@@ -21,7 +22,7 @@ export const TRACK_LANES = {
   steps: { label: 'Steps', color: ACCENTS.sage, clip: 'rgba(191, 204, 118, 0.45)' },
   music: { label: 'Music & phrases', color: ACCENTS.slate, clip: 'rgba(100, 109, 120, 0.32)' },
   expression: { label: 'Notes', color: ACCENTS.coral, clip: 'rgba(204, 88, 74, 0.38)' },
-  theatrical: { label: 'Theatrical', color: ACCENTS.forest, clip: 'rgba(46, 77, 12, 0.35)' },
+  theatrical: { label: 'Theatrical', color: ACCENTS.forest, clip: 'rgba(1, 64, 58, 0.35)' },
   chapters: { label: 'Chapters', color: '#5a6b8a', clip: 'rgba(90, 107, 138, 0.38)' },
 } as const
 
