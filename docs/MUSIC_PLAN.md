@@ -79,6 +79,47 @@ The beatMap maps between the two clocks: **seconds** (audio truth, what elements
 - Embedding audio in the working file by default (hybrid: only on export-to-share).
 
 ## Reuse / ties
-`audioRef` + hash already in the `.edges` pack; `prepareProgramExport` (replace silent placeholder);
-workspace blob-restore path; `docs/DESIGN.md` (two-clock time model, beatMap). Parity via `ci_gate.py`
-(embedded-vs-referenced timing invariant is a new parity test).
+`audioRef` + hash already in the `.edges` pack; `prepareProgramExport` (reference export by default);
+workspace blob-restore + IndexedDB `audio` cache by `audioRef`; `docs/DESIGN.md` (two-clock time model,
+beatMap). Parity via `ci_gate.py` (`music_pack_test.py` + `music-pack-test.ts`).
+
+## File map (implemented)
+
+| Area | Path |
+|------|------|
+| Types + beat math | `app/src/lib/music/` |
+| Attach + cache | `attachMusic.ts`, `audioCache.ts` (IDB via `documentAutosave.ts`) |
+| Hybrid pack | `app/src/lib/package/edges.ts`, `scripts/package_lib.py` |
+| Import UI | `MusicControls.svelte` (top bar) |
+| Export UI | `ExportControls.svelte` — **Include music** checkbox |
+| Beat editor | `MusicBeatPanel.svelte` — manual grid + **Suggest beats** |
+| Timeline grid | `TrackTimeline.svelte` — bar/beat ruler when `beatMap` set |
+| Snap toggle | `studioConfig.snapToBeat` |
+
+## Acceptance checklists
+
+### M1 — Import + hybrid packaging
+- [x] Attach MP3/M4A/WAV → play enabled, real duration in timeline
+- [ ] **Manual smoke:** attach `samples/Lover Girl (Nora's Version).mp3` → ~157s timeline
+- [x] Autosave restore reunites program + audio (workspace + audio cache by hash)
+- [x] Reference `.edges` < 50KB; embedded includes audio; same `beatMap`/events after unpack
+- [x] `audioRef` mismatch fails loud on unpack
+
+### M2 — Playback sync
+- [x] Scrub while paused → audio position updates
+- [x] Duration from `<audio>` metadata updates `program.music.durationSec`
+- [x] Removed 2s placeholder clamp in `prepareProgramExport`
+- [ ] Manual: no drift over 60s continuous play (±100ms)
+
+### M3 — Analysis (assist-only)
+- [x] Manual beatMap editor (Music grid panel)
+- [x] Suggest beats button (modest Web Audio heuristic)
+- [x] `beatAtSec` / `secAtBeat` round-trip in CI
+
+### M4 — Timeline grid
+- [x] Ruler shows bars/beats from saved beatMap
+- [x] Snap-to-beat toggle affects placement (`studioConfig.snapToBeat`)
+
+### M5 — Swap
+- [ ] Not implemented (separate milestone)
+

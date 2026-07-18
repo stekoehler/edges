@@ -1,4 +1,5 @@
-import type { Point, ProgramEvent } from '../types'
+import type { CubicSegment, Point, ProgramEvent } from '../types'
+import { cubicPoint } from '../studio/pathMetrics'
 
 /** Rink: 60×30m, origin at center. SVG y increases downward. */
 export const RINK_W = 60
@@ -48,6 +49,28 @@ export function pathToSvgD(
       return `${i === 0 ? 'M' : 'L'} ${sx} ${sy}`
     })
     .join(' ')
+}
+
+export function cubicBezierLengthSvg(
+  seg: CubicSegment,
+  width: number,
+  height: number,
+  steps = 28,
+): number {
+  const p0svg = toSvg(seg.p0.x, seg.p0.y, width, height)
+  let prev = p0svg
+  let len = 0
+  for (let i = 1; i <= steps; i++) {
+    const p = cubicPoint(seg, i / steps)
+    const svg = toSvg(p.x, p.y, width, height)
+    len += Math.hypot(svg.sx - prev.sx, svg.sy - prev.sy)
+    prev = svg
+  }
+  return len
+}
+
+export function pathCurveLengthSvg(segments: CubicSegment[], width: number, height: number): number {
+  return segments.reduce((sum, seg) => sum + cubicBezierLengthSvg(seg, width, height), 0)
 }
 
 export function eventColor(kind: string, hasElement: boolean): string {

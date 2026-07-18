@@ -14,8 +14,18 @@ from typing import Any
 PACKAGE_VERSION = "1.0"
 PROGRAM_FILENAME = "program.json"
 MANIFEST_FILENAME = "manifest.json"
-MUSIC_ASSET_PATH = "assets/audio.wav"
 EXPORTED_BY = "edges-pack/1.0"
+
+MIME_EXT = {
+    "audio/wav": ".wav",
+    "audio/wave": ".wav",
+    "audio/x-wav": ".wav",
+    "audio/mpeg": ".mp3",
+    "audio/mp3": ".mp3",
+    "audio/mp4": ".m4a",
+    "audio/x-m4a": ".m4a",
+    "audio/aac": ".aac",
+}
 
 
 def sha256_bytes(data: bytes) -> str:
@@ -24,6 +34,14 @@ def sha256_bytes(data: bytes) -> str:
 
 def sha256_ref(digest: str) -> str:
     return f"sha256:{digest}"
+
+
+def extension_for_mime(mime: str) -> str:
+    return MIME_EXT.get(mime.lower(), ".bin")
+
+
+def music_asset_path(mime: str) -> str:
+    return f"assets/audio{extension_for_mime(mime)}"
 
 
 def make_silent_wav(duration_sec: float = 1.0, sample_rate: int = 22050) -> bytes:
@@ -58,7 +76,7 @@ def infer_ruleset_meta(program: dict[str, Any]) -> dict[str, Any]:
 
 def build_manifest(
     program: dict[str, Any],
-    audio_sha256: str,
+    assets: list[dict[str, Any]],
     *,
     exported_by: str = EXPORTED_BY,
 ) -> dict[str, Any]:
@@ -74,14 +92,7 @@ def build_manifest(
             "title": meta.get("title"),
         },
         "ruleset": infer_ruleset_meta(program),
-        "assets": [
-            {
-                "filename": MUSIC_ASSET_PATH,
-                "role": "music",
-                "sha256": audio_sha256,
-                "mimeType": "audio/wav",
-            }
-        ],
+        "assets": assets,
     }
 
 
@@ -89,28 +100,58 @@ def pack_program(
     program: dict[str, Any],
     audio_bytes: bytes | None = None,
     *,
+    audio_mime: str = "audio/wav",
+    embed_audio: bool = True,
     exported_by: str = EXPORTED_BY,
 ) -> bytes:
-    """Return .edges zip bytes. Updates program.music.audioRef to match bundled audio."""
-    if audio_bytes is None:
-        dur = float((program.get("music") or {}).get("durationSec") or 2.0)
-        audio_bytes = make_silent_wav(max(0.5, dur))
-
-    digest = sha256_bytes(audio_bytes)
+    """Return .edges zip bytes. Updates program.music.audioRef when audio is hashed."""
     program_out = json.loads(json.dumps(program))
     music = dict(program_out.get("music") or {})
-    music["audioRef"] = sha256_ref(digest)
-    program_out["music"] = music
+    assets: list[dict[str, Any]] = []
+    files: dict[str, bytes] = {}
 
-    manifest = build_manifest(program_out, digest, exported_by=exported_by)
+    if embed_audio:
+        if audio_bytes is None:
+            dur = float(music.get("durationSec") or 2.0)
+            audio_bytes = make_silent_wav(max(0.5, dur))
+            audio_mime = "audio/wav"
+        digest = sha256_bytes(audio_bytes)
+        asset_path = music_asset_path(audio_mime)
+        music["audioRef"] = sha256_ref(digest)
+        assets.append(
+            {
+                "filename": asset_path,
+                "role": "music",
+                "sha256": digest,
+                "mimeType": audio_mime,
+            }
+        )
+        files[asset_path] = audio_bytes
+    elif audio_bytes is not None:
+        digest = sha256_bytes(audio_bytes)
+        music["audioRef"] = sha256_ref(digest)
+
+    program_out["music"] = music
+    manifest = build_manifest(program_out, assets, exported_by=exported_by)
     program_json = json.dumps(program_out, indent=2, ensure_ascii=False).encode("utf-8")
 
     buf = io.BytesIO()
     with zipfile.ZipFile(buf, "w", compression=zipfile.ZIP_DEFLATED) as zf:
         zf.writestr(MANIFEST_FILENAME, json.dumps(manifest, indent=2))
         zf.writestr(PROGRAM_FILENAME, program_json)
-        zf.writestr(MUSIC_ASSET_PATH, audio_bytes)
+        for path, payload in files.items():
+            zf.writestr(path, payload)
     return buf.getvalue()
+
+
+def _find_music_asset(manifest: dict[str, Any], names: set[str]) -> str | None:
+    for asset in manifest.get("assets", []):
+        if asset.get("role") == "music" and asset.get("filename") in names:
+            return asset["filename"]
+    for name in names:
+        if name.startswith("assets/audio"):
+            return name
+    return None
 
 
 def unpack_package(data: bytes) -> dict[str, Any]:
@@ -139,9 +180,11 @@ def unpack_package(data: bytes) -> dict[str, Any]:
         audio_ref = (program.get("music") or {}).get("audioRef", "")
         if audio_ref.startswith("sha256:"):
             expected_ref = audio_ref.split(":", 1)[1]
-            music_asset = assets.get(MUSIC_ASSET_PATH)
-            if music_asset and sha256_bytes(music_asset) != expected_ref:
-                raise ValueError("program.music.audioRef does not match bundled audio")
+            music_path = _find_music_asset(manifest, names)
+            if music_path:
+                music_asset = assets.get(music_path)
+                if music_asset and sha256_bytes(music_asset) != expected_ref:
+                    raise ValueError("program.music.audioRef does not match bundled audio")
 
         return {"manifest": manifest, "program": program, "assets": assets}
 

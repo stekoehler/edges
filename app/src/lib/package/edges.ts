@@ -1,12 +1,21 @@
 import { unzipSync, zipSync } from 'fflate'
 
+import { loadCachedAudio } from '../music/audioCache'
+import { musicAssetPath } from '../music/audioMeta'
 import type { LoadedPackage, PackageManifest, ProgramDocument } from '../types'
 
 const PACKAGE_VERSION = '1.0'
 const PROGRAM_FILENAME = 'program.json'
 const MANIFEST_FILENAME = 'manifest.json'
-const MUSIC_ASSET_PATH = 'assets/audio.wav'
 const EXPORTED_BY = 'edges-app/0.1.0'
+
+export interface PackOptions {
+  audioBytes?: Uint8Array
+  audioMime?: string
+  /** When false, program + manifest only (audio resolved from workspace cache on unpack). */
+  embedAudio?: boolean
+  exportedBy?: string
+}
 
 async function sha256Hex(data: Uint8Array): Promise<string> {
   const digest = await crypto.subtle.digest('SHA-256', data)
@@ -52,16 +61,69 @@ function inferRulesetMeta(program: ProgramDocument) {
   }
 }
 
+function resolvePackOptions(
+  audioOrOptions?: Uint8Array | PackOptions,
+  exportedByLegacy?: string,
+): PackOptions {
+  if (audioOrOptions instanceof Uint8Array) {
+    return { audioBytes: audioOrOptions, exportedBy: exportedByLegacy }
+  }
+  return audioOrOptions ?? {}
+}
+
+function findMusicAsset(manifest: PackageManifest, files: Record<string, Uint8Array>) {
+  for (const asset of manifest.assets ?? []) {
+    if (asset.role === 'music' && files[asset.filename]) {
+      return { asset, raw: files[asset.filename] }
+    }
+  }
+  for (const [filename, raw] of Object.entries(files)) {
+    if (filename.startsWith('assets/audio')) {
+      return {
+        asset: {
+          filename,
+          role: 'music',
+          sha256: '',
+          mimeType: 'audio/wav',
+        },
+        raw,
+      }
+    }
+  }
+  return null
+}
+
 export async function packProgram(
   program: ProgramDocument,
-  audioBytes?: Uint8Array,
-  exportedBy = EXPORTED_BY,
+  audioOrOptions?: Uint8Array | PackOptions,
+  exportedByLegacy?: string,
 ): Promise<Uint8Array> {
-  const placeholderDur = Math.max(0.5, program.music?.durationSec ?? 2)
-  const audio = audioBytes ?? makeSilentWav(placeholderDur)
-  const digest = await sha256Hex(audio)
+  const options = resolvePackOptions(audioOrOptions, exportedByLegacy)
+  const embedAudio = options.embedAudio ?? true
+  const exportedBy = options.exportedBy ?? EXPORTED_BY
   const programOut: ProgramDocument = structuredClone(program)
-  programOut.music = { ...programOut.music, audioRef: `sha256:${digest}` }
+
+  const files: Record<string, Uint8Array> = {}
+  const assets: PackageManifest['assets'] = []
+
+  if (embedAudio) {
+    const placeholderDur = Math.max(0.5, program.music?.durationSec ?? 2)
+    const audio = options.audioBytes ?? makeSilentWav(placeholderDur)
+    const mime = options.audioMime ?? 'audio/wav'
+    const digest = await sha256Hex(audio)
+    const assetPath = musicAssetPath(mime)
+    programOut.music = { ...programOut.music, audioRef: `sha256:${digest}` }
+    assets.push({
+      filename: assetPath,
+      role: 'music',
+      sha256: digest,
+      mimeType: mime,
+    })
+    files[assetPath] = audio
+  } else if (options.audioBytes) {
+    const digest = await sha256Hex(options.audioBytes)
+    programOut.music = { ...programOut.music, audioRef: `sha256:${digest}` }
+  }
 
   const manifest: PackageManifest = {
     packageVersion: PACKAGE_VERSION,
@@ -74,14 +136,7 @@ export async function packProgram(
       title: programOut.meta?.title,
     },
     ruleset: inferRulesetMeta(programOut),
-    assets: [
-      {
-        filename: MUSIC_ASSET_PATH,
-        role: 'music',
-        sha256: digest,
-        mimeType: 'audio/wav',
-      },
-    ],
+    assets,
   }
 
   const programJson = new TextEncoder().encode(JSON.stringify(programOut, null, 2))
@@ -90,7 +145,7 @@ export async function packProgram(
   return zipSync({
     [MANIFEST_FILENAME]: manifestJson,
     [PROGRAM_FILENAME]: programJson,
-    [MUSIC_ASSET_PATH]: audio,
+    ...files,
   })
 }
 
@@ -105,14 +160,14 @@ export async function unpackPackage(data: Uint8Array): Promise<LoadedPackage> {
   const program = JSON.parse(new TextDecoder().decode(programRaw)) as ProgramDocument
 
   let audioBlob: Blob | null = null
-  for (const asset of manifest.assets ?? []) {
-    const raw = files[asset.filename]
-    if (!raw) throw new Error(`missing asset ${asset.filename}`)
+  const music = findMusicAsset(manifest, files)
+  if (music) {
+    const { asset, raw } = music
     const actual = await sha256Hex(raw)
-    if (actual !== asset.sha256) throw new Error(`hash mismatch for ${asset.filename}`)
-    if (asset.role === 'music') {
-      audioBlob = new Blob([raw], { type: asset.mimeType ?? 'audio/wav' })
+    if (asset.sha256 && actual !== asset.sha256) {
+      throw new Error(`hash mismatch for ${asset.filename}`)
     }
+    audioBlob = new Blob([raw], { type: asset.mimeType ?? 'audio/wav' })
   }
 
   const audioRef = program.music?.audioRef ?? ''
@@ -125,11 +180,26 @@ export async function unpackPackage(data: Uint8Array): Promise<LoadedPackage> {
   return { manifest, program, audioBlob }
 }
 
-/** Rehydrate a local autosave snapshot into a LoadedPackage (silent audio if missing). */
-export function workspaceLoadedPackage(
+/** Resolve audio from IndexedDB when reference-only package has no bundled asset. */
+export async function resolveLoadedPackageAudio(pkg: LoadedPackage): Promise<LoadedPackage> {
+  if (pkg.audioBlob) return { ...pkg, musicMissing: false }
+  const audioRef = pkg.program.music?.audioRef
+  if (!audioRef) return { ...pkg, musicMissing: false }
+  const cached = await loadCachedAudio(audioRef)
+  if (!cached) return { ...pkg, musicMissing: true }
+  const buf = new Uint8Array(await cached.arrayBuffer())
+  const actual = await sha256Hex(buf)
+  if (actual !== audioRef.slice(7)) {
+    throw new Error('cached audio does not match program.music.audioRef')
+  }
+  return { ...pkg, audioBlob: cached, musicMissing: false }
+}
+
+/** Rehydrate a local autosave snapshot into a LoadedPackage. */
+export async function workspaceLoadedPackage(
   program: ProgramDocument,
   audio?: ArrayBuffer | null,
-): LoadedPackage {
+): Promise<LoadedPackage> {
   const manifest: PackageManifest = {
     packageVersion: PACKAGE_VERSION,
     format: 'edges',
@@ -143,17 +213,35 @@ export function workspaceLoadedPackage(
     ruleset: inferRulesetMeta(program),
     assets: [],
   }
-  const audioBlob = audio
-    ? new Blob([audio], { type: 'audio/wav' })
-    : new Blob([makeSilentWav(Math.max(0.5, program.music?.durationSec ?? 2))], {
-        type: 'audio/wav',
-      })
-  return { manifest, program, audioBlob }
+
+  if (audio) {
+    return {
+      manifest,
+      program,
+      audioBlob: new Blob([audio], { type: 'audio/wav' }),
+    }
+  }
+
+  const audioRef = program.music?.audioRef
+  if (audioRef) {
+    const cached = await loadCachedAudio(audioRef)
+    if (cached) {
+      return { manifest, program, audioBlob: cached }
+    }
+  }
+
+  const placeholderDur = Math.max(0.5, program.music?.durationSec ?? 2)
+  return {
+    manifest,
+    program,
+    audioBlob: new Blob([makeSilentWav(placeholderDur)], { type: 'audio/wav' }),
+    musicMissing: Boolean(audioRef),
+  }
 }
 
 export async function loadPackageFile(file: File): Promise<LoadedPackage> {
   const buf = new Uint8Array(await file.arrayBuffer())
-  return unpackPackage(buf)
+  return resolveLoadedPackageAudio(await unpackPackage(buf))
 }
 
 export function exportFilename(title: string | undefined): string {
@@ -174,12 +262,33 @@ export function revokeExportDownloadUrl(url: string | null | undefined): void {
   if (url) URL.revokeObjectURL(url)
 }
 
-/** Fast export — program JSON + short silent audio placeholder (timing stays in program.music). */
-export async function prepareProgramExport(program: ProgramDocument): Promise<Uint8Array> {
-  const placeholderSec = Math.min(Math.max(0.5, program.music?.durationSec ?? 2), 2)
-  const blob = await packProgram(program, makeSilentWav(placeholderSec))
+export interface ProgramExportOptions {
+  embedAudio?: boolean
+  audioBytes?: Uint8Array
+  audioMime?: string
+}
+
+/** Export program — reference by default; embed when sharing with music. */
+export async function prepareProgramExport(
+  program: ProgramDocument,
+  options?: ProgramExportOptions,
+): Promise<Uint8Array> {
+  const blob = await packProgram(program, {
+    embedAudio: options?.embedAudio ?? false,
+    audioBytes: options?.audioBytes,
+    audioMime: options?.audioMime,
+  })
   if (!blob.length) throw new Error('Export produced an empty file')
   return blob
+}
+
+export function mimeFromLoadedAudio(blob: Blob | null | undefined): string {
+  if (blob?.type && blob.type !== 'application/octet-stream') return blob.type
+  return 'audio/wav'
+}
+
+export function audioBytesFromBlob(blob: Blob): Promise<Uint8Array> {
+  return blob.arrayBuffer().then((buf) => new Uint8Array(buf))
 }
 
 /**
@@ -195,6 +304,5 @@ export function downloadPackage(blob: Uint8Array, filename: string): void {
   document.body.appendChild(a)
   a.click()
   document.body.removeChild(a)
-  // Revoke after the browser has picked up the download — immediate revoke can cancel it.
   window.setTimeout(() => URL.revokeObjectURL(url), 2000)
 }

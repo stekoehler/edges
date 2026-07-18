@@ -125,6 +125,7 @@ def main() -> int:
         "uv", "run", "python", "scripts/compliance_checker.py", "--adversarial",
     ])
     code |= run_cmd("package round-trip", ["uv", "run", "python", "scripts/roundtrip_package.py"])
+    code |= run_cmd("music pack", ["uv", "run", "python", "scripts/music_pack_test.py"])
     code |= run_cmd("scratch export round-trip", ["uv", "run", "python", "scripts/scratch_export_test.py"])
     code |= run_cmd("ice coverage parity", ["uv", "run", "python", "scripts/ice_coverage_parity_test.py"])
     code |= run_cmd("placement physics", ["uv", "run", "python", "scripts/placement_physics_test.py"])
@@ -150,6 +151,21 @@ def main() -> int:
     code |= run_cmd(
         "canvas grid + pane snap ts",
         ["npx", "vite-node", "scripts/canvas-grid-test.ts"],
+        cwd=ROOT / "app",
+    )
+    code |= run_cmd(
+        "music pack ts",
+        ["npx", "vite-node", "scripts/music-pack-test.ts"],
+        cwd=ROOT / "app",
+    )
+    code |= run_cmd(
+        "music playback ts",
+        ["npx", "vite-node", "scripts/music-playback-test.ts"],
+        cwd=ROOT / "app",
+    )
+    code |= run_cmd(
+        "skater trajectory ts",
+        ["npx", "vite-node", "scripts/skater-trajectory-test.ts"],
         cwd=ROOT / "app",
     )
     code |= run_cmd(

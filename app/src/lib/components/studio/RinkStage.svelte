@@ -13,10 +13,19 @@
     doc: ProgramDocument
     selected?: string | null
     drawMode?: boolean
+    playheadSec?: number
+    isPlaying?: boolean
     onSelect?: (id: string) => void
   }
 
-  let { doc, selected = null, drawMode = false, onSelect }: Props = $props()
+  let {
+    doc,
+    selected = null,
+    drawMode = false,
+    playheadSec = 0,
+    isPlaying = false,
+    onSelect,
+  }: Props = $props()
 
   let rinkScale = $state(14)
   let chapterFilter = $state<ProgramChapter | null>(null)
@@ -57,7 +66,16 @@
     {#if coverage?.heatmap}
       <IceCoverageHeatmap heatmap={coverage.heatmap} scale={rinkScale} />
     {/if}
-    <ProgramMap {doc} scale={rinkScale} {selected} {drawMode} {chapterFilter} {onSelect} />
+    <ProgramMap
+      {doc}
+      scale={rinkScale}
+      {selected}
+      {drawMode}
+      {chapterFilter}
+      {playheadSec}
+      {isPlaying}
+      {onSelect}
+    />
   </div>
 </div>
 

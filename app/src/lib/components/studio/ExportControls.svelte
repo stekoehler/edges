@@ -1,6 +1,6 @@
 <script lang="ts">
   import { get } from 'svelte/store'
-  import { program } from '../../store'
+  import { program, loaded, getLoadedAudioBytes, getLoadedAudioMime } from '../../store'
   import {
     createExportDownloadUrl,
     exportFilename,
@@ -17,6 +17,7 @@
   let phase = $state<'idle' | 'preparing' | 'ready' | 'error'>('idle')
   let downloadUrl = $state<string | null>(null)
   let downloadName = $state('program.edges')
+  let includeMusic = $state(false)
 
   function setStatus(text: string | null, kind: 'info' | 'error' = 'info') {
     onStatus?.(text, kind)
@@ -42,12 +43,22 @@
     resetDownload()
 
     try {
-      const blob = await prepareProgramExport(doc)
+      const audioBlob = get(loaded)?.audioBlob
+      const audioBytes = includeMusic && audioBlob ? await getLoadedAudioBytes() : undefined
+      if (includeMusic && doc.music.audioRef && !audioBytes) {
+        throw new Error('No local audio — attach music or uncheck Include music')
+      }
+      const blob = await prepareProgramExport(doc, {
+        embedAudio: includeMusic,
+        audioBytes,
+        audioMime: getLoadedAudioMime(),
+      })
       downloadName = exportFilename(doc.meta?.title)
       downloadUrl = createExportDownloadUrl(blob)
       const kb = (blob.length / 1024).toFixed(1)
       phase = 'ready'
-      setStatus(`Export ready (${kb} KB) — click Download`, 'info')
+      const mode = includeMusic ? 'with music' : 'reference'
+      setStatus(`Export ready (${kb} KB, ${mode}) — click Download`, 'info')
     } catch (err) {
       phase = 'error'
       resetDownload()
@@ -62,6 +73,10 @@
 </script>
 
 <div class="export-controls">
+  <label class="embed" title="Embed audio bytes for coach-to-coach sharing">
+    <input type="checkbox" bind:checked={includeMusic} />
+    Include music
+  </label>
   <button type="button" disabled={phase === 'preparing'} onclick={onShareClick}>
     {phase === 'preparing' ? 'Preparing…' : 'Share .edges'}
   </button>
@@ -77,6 +92,14 @@
     display: inline-flex;
     align-items: center;
     gap: 6px;
+  }
+  .embed {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 10px;
+    opacity: 0.9;
+    user-select: none;
   }
   .export-controls button,
   .export-ready {

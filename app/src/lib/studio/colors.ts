@@ -19,7 +19,7 @@ export const TRACK_LANES = {
   ruler: { label: 'Time', color: '#4a6278', clip: 'rgba(74, 98, 120, 0.3)' },
   elements: { label: 'Elements', color: '#3d7dd6', clip: 'rgba(61, 125, 214, 0.78)' },
   steps: { label: 'Movement', color: '#7fa318', clip: 'rgba(127, 163, 24, 0.82)' },
-  music: { label: 'Music & phrases', color: '#5c6b7a', clip: 'rgba(92, 107, 122, 0.58)' },
+  music: { label: 'Music', color: '#5c6b7a', clip: 'rgba(92, 107, 122, 0.58)' },
   expression: { label: 'Notes', color: '#e85d4a', clip: 'rgba(232, 93, 74, 0.75)' },
   theatrical: { label: 'Expression', color: '#028a7d', clip: 'rgba(4, 191, 173, 0.68)' },
   chapters: { label: 'Chapters', color: '#6b5b95', clip: 'rgba(107, 91, 149, 0.58)' },

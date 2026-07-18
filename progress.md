@@ -1,6 +1,6 @@
 # EDGES — Project Status Tracker
 
-*Last updated: 2026-07-18 — Studio grid LOD, pane snap, scoring forecast.*
+*Last updated: 2026-07-18 — Music pipeline M1–M4 + playback-linked rink map.*
 
 ## Current Goal
 **Highest-leverage Studio sequence (user-locked):**
@@ -8,21 +8,53 @@
 2. ~~**Physics metadata → placement hints**~~ — shipped (`placementPhysics.ts`)
 3. ~~**Governance gate before any import**~~ — shipped (`provenance.consent`, feature gate, attestation UI, import default none)
 4. ~~**Optimizer-in-UI**~~ — shipped (per-slot advisor in Protocol panel; propose-only; Python↔TS parity)
-5. **Music pipeline** — import real audio into `.edges`, reliable play/scrub sync, beat/phrase analysis → `beatMap` + timeline grid (see below)
+5. ~~**Music pipeline (desktop)**~~ — M1+M2 shipped; M3 assist + M4 grid shipped (see below)
 6. **Rinkside**
 
 ### Music pipeline (filed — towards end, after canvas + optimizer)
-Choreography is time-first; today export ships a **silent placeholder** (`prepareProgramExport`) and `beatMap` is schema-only. End state:
+~~Desktop complete (M1+M2)~~ shipped 2026-07-18. M3 assist + M4 grid also shipped; M5 swap deferred.
 
-| Phase | Deliverable |
-|-------|-------------|
-| **M1 Import** | Attach audio file to program; pack/unpack in `.edges` via `audioRef` hash (replace silent WAV default) |
-| **M2 Playback** | Reliable play/pause/scrub — timeline ↔ `<audio>` lockstep; workspace restore with real blob; no 2s placeholder clamp |
-| **M3 Analysis** | Tempo/beat detection → `music.beatMap`; phrase boundaries → `music.phrases` (assist + manual override) |
-| **M4 Timeline** | Beat grid on ruler; optional snap-to-beat placement; element `beat` anchors visible |
-| **M5 Swap** | `beatMap` as separate layer — retime to a new cut without rewriting event musical intent (`docs/DESIGN.md`) |
+| Phase | Status |
+|-------|--------|
+| **M1 Import** | Shipped — attach audio, hybrid pack (reference default / embed on share), IDB cache |
+| **M2 Playback** | Shipped — bidirectional seek, duration from metadata, no 2s clamp |
+| **M3 Analysis** | Shipped — manual beat/phrase editor + assist-only suggest |
+| **M4 Timeline** | Shipped — beat/bar ruler + snap-to-beat toggle |
+| **M5 Swap** | Deferred — retime via beatMap layer |
 
-**Not in scope for M1–M3:** auto-choreography from audio; video sync (filed separately).
+**Not in scope:** auto-choreography from audio; video sync (filed separately).
+
+## 2026-07-18 — Music pipeline M1–M4
+
+**Why:** Choreography is time-and-music; Studio needed real audio, synced transport, and a beat grid coaches can trust (manual truth + optional suggest).
+
+**What shipped:**
+- `app/src/lib/music/` — types, `beatMap` math, `attachMusic`, `audioMeta`, assist `beatDetect`
+- Hybrid `.edges` — `embedAudio` flag; multi-format `assets/audio.*`; reference export default; IDB audio cache keyed by `audioRef`
+- UI — `MusicControls` (top bar), `ExportControls` include-music checkbox, `MusicBeatPanel` (manual grid + suggest)
+- Playback — bidirectional seek, `<audio>` duration authority, transport timecode
+- Timeline — bar/beat ruler from `beatMap`; `snapToBeat` in `studioConfig`
+- CI — `music_pack_test.py`, `music-pack-test.ts`, `music-playback-test.ts`; fixture `data/samples/tiny-music.wav`
+
+**Guarantee:** Reference and embedded exports produce identical timing fields; hash mismatch fails loud.
+
+**Next:** Manual smoke with local MP3; M5 music swap when beat maps are stable in production use.
+
+## 2026-07-18 — Playback-linked rink map
+
+**Why:** Play should feel like watching the program unfold — skater on ice, map lighting up behind them.
+
+**What shipped:**
+- `skaterTrajectory.ts` — hold/glide position; `pathMapRevealProgress` with progressive `stroke-dashoffset`
+- `smoothPlayhead.ts` — rAF extrapolation for fluid skater motion
+- Rink — teal skater dot; dim unskated markers/paths/annotations; reveal synced to **full inter-element gap** (not Movement-lane physics clip length)
+- Timeline — music waveform lane, beat grid toggle, GarageBand zoom/pan; no playback dim on clips
+- Docs — `docs/PLAYBACK.md`
+
+**Guarantee:** `skater-trajectory-test.ts` in CI (gap-clock reveal regression).
+
+**Next:** Optional skater on scrub; stroke reveal per-leg on multi-hop paths.
+
 
 ## North Star
 - Declarative program document is the standard; coach-to-coach = `.edges` opened in EDGES. TypeScript runtime in browser; Python reference + CI parity only.
@@ -31,7 +63,7 @@ Choreography is time-first; today export ships a **silent placeholder** (`prepar
 - **UI font scale** — global density control (timeline, protocol, design bar); today fixed ~9–13px
 - Docked pane defaults (incremental on floating panes — no grid rewrite)
 - **Pane fit-to-content** — explicit Fit action (double-click header or control): shrink/grow to `scrollHeight`, clamp to viewport, nudge if overlap. Skip continuous auto-resize (fights manual layout + dynamic collapsibles). See `layout.ts` snap helpers as foundation.
-- **Grid LOD crossfade** — overlapping multi-tier LOD tried 2026-07-18; rejected (2–3× DOM). Current: single interval + `{#key}` Svelte fade (~130ms) on tier change; drop if still not worth it.
+- **Grid LOD polish** — overlapping multi-tier LOD and `{#key}` fade both tried 2026-07-18; rejected (perf / jank). Shipped: instant single-tier LOD + zoom opacity ramp only.
 - PWA service worker (offline rinkside)
 - Body-channel timeline lane
 - Profile `extends` inheritance
@@ -76,7 +108,7 @@ Choreography is time-first; today export ships a **silent placeholder** (`prepar
 
 ## 2026-07-18 — Canvas grid LOD + pane snap (shipped)
 - **Why:** Zooming in left + marks hundreds of px apart; floating panes hard to align; protocol element names generic.
-- **Grid:** `crossIntervalM()` (~56px spacing, min **1.25 m**); viewport culling via `canvasView`; off-ice `CanvasCrossGrid` + on-ice `RinkIceGrid` (removed duplicate `RinkSheet` crosses); opacity ramps with zoom; **LOD tier change** uses `{#key intervalM}` + 130ms fade (multi-tier overlap rejected — perf).
+- **Grid:** `crossIntervalM()` (~56px spacing, min **1.25 m**); viewport culling via `canvasView`; off-ice `CanvasCrossGrid` + on-ice `RinkIceGrid` (removed duplicate `RinkSheet` crosses); opacity ramps with zoom (instant LOD tier switch).
 - **Panes:** Snap on release (edge-distance, viewport priority); resize snap + guides; active pane to front; studio size measured when `{#if doc}` mounts (was stuck at 1200×800).
 - **Protocol:** `elementDisplayName()` from ISU catalogue; turn names via `turnDisplay.ts`.
 - **Deferred:** Pane auto-fit (manual Fit only — backlog).

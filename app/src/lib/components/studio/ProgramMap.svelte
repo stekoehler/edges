@@ -11,7 +11,7 @@
     showEventOnRink,
     type PlacementPayload,
   } from '../../studio/placement'
-  import { fromSvg, pathToSvgD, toSvg } from '../../rink/coords'
+  import { fromSvg, pathCurveLengthSvg, pathToSvgD, toSvg } from '../../rink/coords'
   import {
     beginSpatialEdit,
     commitPlacementGhost,
@@ -34,7 +34,16 @@
   } from '../../studio/pathDraw'
   import { pathDrawAnchorPos } from '../../studio/pathDrawAnchor'
   import { filterEventsByChapter } from '../../studio/chapters'
-  import type { ProgramChapter, ProgramDocument } from '../../types'
+  import { extrapolatedPlayheadSec } from '../../studio/smoothPlayhead'
+  import {
+    eventEndSec,
+    pathMapRevealProgress,
+    playbackRevealOpacity,
+    skaterPositionAtSec,
+  } from '../../studio/skaterTrajectory'
+  import { glideSpeedMps } from '../../store'
+  import type { ProgramChapter, ProgramDocument, ProgramEvent } from '../../types'
+  import type { PathRevealProgress } from '../../studio/skaterTrajectory'
   import type { CanvasNav } from '../../studio/canvasNav'
 
   const canvasNav = getContext<CanvasNav>('canvasNav')
@@ -45,6 +54,8 @@
     selected?: string | null
     drawMode?: boolean
     chapterFilter?: ProgramChapter | null
+    playheadSec?: number
+    isPlaying?: boolean
     onSelect?: (id: string) => void
   }
 
@@ -54,6 +65,8 @@
     selected = null,
     drawMode = false,
     chapterFilter = null,
+    playheadSec = 0,
+    isPlaying = false,
     onSelect,
   }: Props = $props()
 
@@ -81,6 +94,53 @@
   /** Pointer captured on selected marker; move starts on first pointermove. */
   let elementDragPending = $state(false)
   let suppressClick = $state(false)
+  let speedMps = $state(5.5)
+  let smoothSec = $state(0)
+  const playheadClock = { anchorSec: 0, anchorPerf: 0 }
+
+  glideSpeedMps.subscribe((v) => {
+    speedMps = v
+  })
+
+  $effect(() => {
+    playheadClock.anchorSec = playheadSec
+    playheadClock.anchorPerf = performance.now()
+    if (!isPlaying) smoothSec = playheadSec
+  })
+
+  $effect(() => {
+    if (!isPlaying) return
+    const duration = doc.music.durationSec ?? 1e9
+    let id = 0
+    const tick = () => {
+      smoothSec = extrapolatedPlayheadSec(
+        playheadClock.anchorSec,
+        playheadClock.anchorPerf,
+        performance.now(),
+        duration,
+      )
+      id = requestAnimationFrame(tick)
+    }
+    id = requestAnimationFrame(tick)
+    return () => cancelAnimationFrame(id)
+  })
+
+  const skaterPos = $derived(
+    isPlaying ? skaterPositionAtSec(doc.events, smoothSec, speedMps) : null,
+  )
+
+  function markerRevealOpacity(event: ProgramEvent): number {
+    return playbackRevealOpacity(eventEndSec(event), playheadSec, isPlaying)
+  }
+
+  function pathRevealAtSec(event: ProgramEvent): PathRevealProgress {
+    const t = isPlaying ? smoothSec : playheadSec
+    return pathMapRevealProgress(event, doc.events, t, isPlaying, speedMps)
+  }
+
+  function annotationRevealOpacity(atSec: number | undefined): number {
+    return playbackRevealOpacity(atSec ?? 0, playheadSec, isPlaying)
+  }
 
   const MARKER_HIT_PX_SQ = 400
 
@@ -383,6 +443,7 @@
   class:element-dragging={!!elementDrag}
   class:draw-active={drawMode && !!drawSession}
   class:drop-target={dragOver}
+  class:playback-reveal={isPlaying}
   width={width}
   height={height}
   viewBox="0 0 {width} {height}"
@@ -400,15 +461,42 @@
 >
   {#each paths as ev (ev.id)}
     {@const d = pathToSvgD(ev, width, height)}
+    {@const reveal = pathRevealAtSec(ev)}
+    {@const pathLen =
+      ev.pathCurve?.segments?.length ? pathCurveLengthSvg(ev.pathCurve.segments, width, height) : 0}
+    {@const stroke = selected === ev.id ? 'var(--ink)' : 'var(--accent)'}
+    {@const strokeW = selected === ev.id ? 2.4 : 1.6}
     {#if d}
-      <path
-        {d}
-        fill="none"
-        stroke={selected === ev.id ? 'var(--ink)' : 'var(--accent)'}
-        stroke-width={selected === ev.id ? 2.4 : 1.6}
-        stroke-linecap="round"
-        opacity="0.88"
-      />
+      {#if isPlaying && reveal.revealedFraction < 1}
+        <path
+          {d}
+          fill="none"
+          stroke={stroke}
+          stroke-width={strokeW}
+          stroke-linecap="round"
+          class="path-dim"
+          opacity={0.3}
+        />
+        <path
+          {d}
+          fill="none"
+          stroke={stroke}
+          stroke-width={strokeW}
+          stroke-linecap="round"
+          class="path-revealed"
+          opacity={0.88}
+          style="stroke-dasharray:{pathLen};stroke-dashoffset:{pathLen * (1 - reveal.revealedFraction)}"
+        />
+      {:else}
+        <path
+          {d}
+          fill="none"
+          stroke={stroke}
+          stroke-width={strokeW}
+          stroke-linecap="round"
+          opacity={0.88}
+        />
+      {/if}
     {/if}
   {/each}
 
@@ -528,6 +616,7 @@
       {@const idx = progIndex(ev.id)}
       {@const fill = fillForProgress(idx, elementOrder.total)}
       {@const glyph = markerGlyphForEvent(ev)}
+      <g class="rink-marker" opacity={markerRevealOpacity(ev)}>
       {#if glyph === 'jump'}
         <polygon
           points="{sx},{sy - 7} {sx + 6},{sy + 5} {sx - 6},{sy + 5}"
@@ -635,8 +724,17 @@
           font-family="Nunito Sans, system-ui, sans-serif"
         >{ev.element?.code}</text>
       {/if}
+      </g>
     {/if}
   {/each}
+
+  {#if skaterPos}
+    {@const { sx, sy } = toSvg(skaterPos.x, skaterPos.y, width, height)}
+    <g class="skater-live" pointer-events="none">
+      <circle cx={sx} cy={sy} r="14" class="skater-halo" />
+      <circle cx={sx} cy={sy} r="5.5" class="skater-core" />
+    </g>
+  {/if}
 
   {#if ghost && ghostInferred}
     {@const { sx, sy } = toSvg(ghost.pos.x, ghost.pos.y, width, height)}
@@ -695,7 +793,14 @@
     {@const pos = annotationPosition(ann, doc.events)}
     {#if pos}
       {@const { sx, sy } = toSvg(pos.x, pos.y, width, height)}
-      <circle cx={sx} cy={sy} r="3.5" fill="var(--accent-coral)" />
+      <circle
+        cx={sx}
+        cy={sy}
+        r="3.5"
+        fill="var(--accent-coral)"
+        class="annotation-pin"
+        opacity={annotationRevealOpacity(ann.anchor?.atSec)}
+      />
     {/if}
   {/each}
 </svg>
@@ -832,5 +937,23 @@
     50% {
       opacity: 1;
     }
+  }
+  .skater-halo {
+    fill: rgba(4, 191, 173, 0.2);
+    stroke: rgba(4, 191, 173, 0.55);
+    stroke-width: 1.5;
+  }
+  .skater-core {
+    fill: var(--accent-teal);
+    stroke: #fff;
+    stroke-width: 1.5;
+  }
+  .map.playback-reveal path,
+  .map.playback-reveal .rink-marker,
+  .map.playback-reveal .annotation-pin {
+    transition: opacity 0.22s ease;
+  }
+  .path-revealed {
+    pointer-events: none;
   }
 </style>

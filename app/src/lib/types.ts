@@ -1,3 +1,7 @@
+import type { BeatMapEntry, MusicPhrase } from './music/types'
+
+export type { BeatMapEntry, MusicPhrase } from './music/types'
+
 export interface Point {
   x: number
   y: number
@@ -97,6 +101,7 @@ export interface IceCoverageAnalytics {
   engine: string
 }
 
+
 export interface ProgramDocument {
   formatVersion: string
   meta?: {
@@ -121,8 +126,9 @@ export interface ProgramDocument {
   music: {
     audioRef?: string
     durationSec: number
-    beatMap?: unknown[]
-    phrases?: { id: string; label: string; startSec: number }[]
+    sourceLabel?: string
+    beatMap?: BeatMapEntry[]
+    phrases?: MusicPhrase[]
   }
   events: ProgramEvent[]
   chapters?: ProgramChapter[]
@@ -159,6 +165,8 @@ export interface LoadedPackage {
   manifest: PackageManifest
   program: ProgramDocument
   audioBlob: Blob | null
+  /** True when program references audioRef but zip had no bundled audio and cache miss. */
+  musicMissing?: boolean
 }
 
 export type FindingStatus = 'PASS' | 'FAIL' | 'WARN'

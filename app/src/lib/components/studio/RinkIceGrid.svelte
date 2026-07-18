@@ -1,5 +1,4 @@
 <script lang="ts">
-  import { fade } from 'svelte/transition'
   import { RINK_LENGTH_M, RINK_WIDTH_M } from '../../rink/sheet-geometry'
   import {
     canvasRinkScale,
@@ -54,17 +53,13 @@
   style="--cross-opacity:{crossOpacity};--origin-opacity:{originOpacity}"
   aria-hidden="true"
 >
-  {#key intervalM}
-    <g in:fade={{ duration: 130 }} out:fade={{ duration: 90 }}>
-      {#each crosses as c (c.x + ',' + c.y)}
-        {@const p = toSheetPx(c.x, c.y, rinkScale)}
-        <g transform="translate({p.x},{p.y})" class:origin={c.origin}>
-          <line x1="-4" y1="0" x2="4" y2="0" class="cross" />
-          <line x1="0" y1="-4" x2="0" y2="4" class="cross" />
-        </g>
-      {/each}
+  {#each crosses as c (c.x + ',' + c.y)}
+    {@const p = toSheetPx(c.x, c.y, rinkScale)}
+    <g transform="translate({p.x},{p.y})" class:origin={c.origin}>
+      <line x1="-4" y1="0" x2="4" y2="0" class="cross" />
+      <line x1="0" y1="-4" x2="0" y2="4" class="cross" />
     </g>
-  {/key}
+  {/each}
 </svg>
 
 <style>

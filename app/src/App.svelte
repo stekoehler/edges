@@ -14,9 +14,12 @@
   import TrackTimeline from './lib/components/studio/TrackTimeline.svelte'
   import FloatingPane from './lib/components/studio/FloatingPane.svelte'
   import ExportControls from './lib/components/studio/ExportControls.svelte'
+  import MusicControls from './lib/components/studio/MusicControls.svelte'
+  import MusicBeatPanel from './lib/components/studio/MusicBeatPanel.svelte'
   import VersionHistoryPanel from './lib/components/studio/VersionHistoryPanel.svelte'
   import {
     loadPackageFile,
+    resolveLoadedPackageAudio,
     unpackPackage,
     workspaceLoadedPackage,
   } from './lib/package/edges'
@@ -68,6 +71,7 @@
     placementNotice,
     placementPhysicsHint,
     program,
+    getLoadedAudioMime,
     loaded,
     redo,
     selectedId,
@@ -76,6 +80,7 @@
     setProgramTitle,
     timelineNotice,
     undo,
+    updateProgram,
   } from './lib/store'
   import type { ProgramDocument } from './lib/types'
   import { physicsHintClass, type PlacementPhysicsHint } from './lib/studio/placementPhysics'
@@ -112,6 +117,8 @@
   let editingTitle = $state(false)
   let titleDraft = $state('')
   let titleInput = $state<HTMLInputElement | undefined>()
+  let musicBeatOpen = $state(false)
+  let scrubbing = $state(false)
 
   $effect(() => {
     if (editingTitle && titleInput) {
@@ -328,7 +335,8 @@
     const stopAutosave = initDocumentAutosave(
       program,
       () => get(loaded)?.audioBlob ?? null,
-      () => get(program)?.meta?.title,
+      () => get(program)?.music?.sourceLabel ?? get(program)?.meta?.title,
+      () => getLoadedAudioMime(),
     )
 
     void (async () => {
@@ -337,7 +345,7 @@
           const edges = await fetch('/demo/example.junior-ladies-sp.edges')
           if (edges.ok) {
             const buf = new Uint8Array(await edges.arrayBuffer())
-            setPackage(await unpackPackage(buf))
+            setPackage(await resolveLoadedPackageAudio(await unpackPackage(buf)))
             return true
           }
         } catch {
@@ -347,7 +355,7 @@
           const json = await fetch('/demo/example.junior-ladies-sp.json')
           if (json.ok) {
             const program = (await json.json()) as ProgramDocument
-            setPackage(workspaceLoadedPackage(program), { checkpointLabel: false })
+            setPackage(await workspaceLoadedPackage(program), { checkpointLabel: false })
             return true
           }
         } catch {
@@ -359,7 +367,7 @@
       try {
         const ws = await loadWorkspaceSnapshot()
         if (ws?.program) {
-          setPackage(workspaceLoadedPackage(ws.program, ws.audio), { checkpointLabel: false })
+          setPackage(await workspaceLoadedPackage(ws.program, ws.audio), { checkpointLabel: false })
           await ensureAthleteProfile()
           return
         }
@@ -421,21 +429,52 @@
   }
 
   function onTimeUpdate() {
-    if (!audioEl || !playing) return
+    if (!audioEl || !playing || scrubbing) return
     currentTime.set(audioEl.currentTime)
+  }
+
+  function onAudioLoadedMetadata() {
+    if (!audioEl || !doc) return
+    const audDur = audioEl.duration
+    if (!Number.isFinite(audDur) || audDur <= 0) return
+    const docDur = doc.music.durationSec
+    if (Math.abs(audDur - docDur) > 0.1) {
+      const nextDur = Math.round(audDur * 1000) / 1000
+      updateProgram(
+        (d) => ({
+          ...d,
+          music: { ...d.music, durationSec: nextDur },
+        }),
+        { recordHistory: true },
+      )
+      const t = get(currentTime)
+      if (t > nextDur) currentTime.set(nextDur)
+    }
   }
 
   function seek(sec: number) {
     const max = doc?.music.durationSec ?? sec
     const t = Math.max(0, Math.min(max, sec))
+    scrubbing = true
     currentTime.set(t)
-    // Only drive the audio element while playing — avoids 2s placeholder clamping scrub.
-    if (audioEl && playing) {
+    if (audioEl) {
       const audDur = audioEl.duration
       if (Number.isFinite(audDur) && audDur > 0) {
         audioEl.currentTime = Math.min(t, Math.max(0, audDur - 0.001))
+      } else {
+        audioEl.currentTime = t
       }
     }
+    window.setTimeout(() => {
+      scrubbing = false
+    }, 50)
+  }
+
+  function formatTransportTime(sec: number): string {
+    const m = Math.floor(sec / 60)
+    const s = Math.floor(sec % 60)
+    const d = Math.floor((sec % 1) * 10)
+    return `${m}:${s.toString().padStart(2, '0')}.${d}`
   }
 
   function select(id: string) {
@@ -563,6 +602,12 @@
         </button>
         <button type="button" onclick={onOpen}>Open .edges</button>
         <ExportControls onStatus={onExportStatus} />
+        <MusicControls onStatus={onExportStatus} onOpenBeatEditor={() => (musicBeatOpen = true)} />
+        {#if doc && audioSrc}
+          <span class="transport-time data">
+            {formatTransportTime(time)} / {formatTransportTime(doc.music.durationSec)}
+          </span>
+        {/if}
         <button type="button" onclick={togglePlay} disabled={!audioSrc}>
           {playing ? 'Pause' : 'Play'}
         </button>
@@ -580,6 +625,7 @@
   </header>
 
   <VersionHistoryPanel open={versionsOpen} onClose={() => (versionsOpen = false)} />
+  <MusicBeatPanel open={musicBeatOpen} onClose={() => (musicBeatOpen = false)} />
 
   {#if doc}
     {@const programDoc = doc}
@@ -590,6 +636,8 @@
             doc={programDoc}
             selected={sel}
             drawMode={drawing}
+            playheadSec={time}
+            isPlaying={playing}
             onSelect={select}
           />
         {/snippet}
@@ -691,6 +739,8 @@
         bind:this={audioEl}
         src={audioSrc}
         ontimeupdate={onTimeUpdate}
+        onloadedmetadata={onAudioLoadedMetadata}
+        ondurationchange={onAudioLoadedMetadata}
         onended={() => isPlaying.set(false)}
       ></audio>
     {/if}
@@ -832,6 +882,12 @@
     background: var(--accent);
     color: var(--palette-100);
     border-color: var(--accent);
+  }
+  .transport-time {
+    font-size: 10px;
+    opacity: 0.85;
+    padding: 0 4px;
+    white-space: nowrap;
   }
   .studio {
     position: relative;

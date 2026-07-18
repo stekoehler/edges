@@ -4,7 +4,7 @@
  */
 
 import { cubicBezierLengthM, cubicPoint, DEFAULT_GLIDE_SPEED_MPS } from './pathMetrics'
-import { eventsByTime, findEventAtAnchorPos, SNAP_THRESHOLD_M } from './pathDraw'
+import { eventsByTime } from './pathDraw'
 import { pathConnectorClips } from './pathTimeline'
 import { RINK_LENGTH_M, RINK_WIDTH_M } from '../rink/sheet-geometry'
 import type { CubicSegment, ProgramEvent } from '../types'
@@ -97,27 +97,7 @@ function anchorPos(event: ProgramEvent): { x: number; y: number } | null {
   return p ?? null
 }
 
-function extractLegSegments(
-  segments: CubicSegment[],
-  fromId: string,
-  toId: string,
-  events: ProgramEvent[],
-): CubicSegment[] {
-  const leg: CubicSegment[] = []
-  let active = false
-  for (const seg of segments) {
-    if (!active) {
-      const atStart = findEventAtAnchorPos(seg.p0, events, undefined, SNAP_THRESHOLD_M * 2)
-      if (atStart?.id === fromId) active = true
-      else if (fromId === toId && leg.length === 0) active = true
-    }
-    if (!active) continue
-    leg.push(seg)
-    const atEnd = findEventAtAnchorPos(seg.p3, events, undefined, SNAP_THRESHOLD_M * 2)
-    if (atEnd?.id === toId) break
-  }
-  return leg
-}
+import { extractLegSegments } from './skaterTrajectory'
 
 function sampleSegmentChain(segments: CubicSegment[], totalSec: number): TrajectorySample[] {
   if (!segments.length || totalSec <= 0) return []

@@ -79,6 +79,14 @@ import {
 } from './studio/chapters'
 import { grantConsent } from './governance/consent'
 import { personalizationAllowed } from './governance/featureGate'
+import { attachMusicToProgram } from './music/attachMusic'
+import { cacheAudioBlob } from './music/audioCache'
+import { snapSecToBeat } from './music/beatMap'
+import {
+  audioBytesFromBlob,
+  mimeFromLoadedAudio,
+  workspaceLoadedPackage,
+} from './package/edges'
 import { DEFAULT_ANNOTATION_ROLE, nextAnnotationId } from './studio/annotations'
 import { normalizeAthleteProfile, normalizeImportedAthleteProfile, type AthleteProfile, type RosterEntry } from './types-athlete'
 import {
@@ -532,6 +540,7 @@ export const athleteProfile = writable<AthleteProfile | null>(null)
 
 export const glideSpeedMps = derived(athleteProfile, ($p) => resolveGlideSpeedMps($p))
 export const audioUrl = writable<string | null>(null)
+export const musicNotice = writable<string | null>(null)
 export const currentTime = writable(0)
 export const placementNotice = writable<string | null>(null)
 export const timelineNotice = writable<string | null>(null)
@@ -713,6 +722,11 @@ export function setPackage(
     if (old) URL.revokeObjectURL(old)
     return pkg.audioBlob ? URL.createObjectURL(pkg.audioBlob) : null
   })
+  musicNotice.set(
+    pkg.musicMissing
+      ? 'Music not bundled — import or re-link audio'
+      : null,
+  )
   currentTime.set(0)
   isPlaying.set(false)
   resetStudioUiState()
@@ -723,6 +737,61 @@ export function setPackage(
       options?.checkpointLabel ?? `Opened ${pkg.program.meta?.title ?? 'program'}`
     void checkpointVersion(pkg.program, label)
   }
+}
+
+export async function attachMusic(file: File): Promise<void> {
+  const doc = get(program)
+  if (!doc) throw new Error('No program loaded')
+  const attached = await attachMusicToProgram(doc, file)
+  await cacheAudioBlob(attached.audioRef, attached.blob, attached.mime, attached.sourceLabel)
+  const pkg: LoadedPackage = {
+    manifest: get(loaded)?.manifest ?? {
+      packageVersion: '1.0',
+      format: 'edges',
+      createdUtc: new Date().toISOString(),
+      program: {
+        filename: 'program.json',
+        formatVersion: doc.formatVersion,
+        title: doc.meta?.title,
+      },
+      assets: [],
+    },
+    program: attached.program,
+    audioBlob: attached.blob,
+    musicMissing: false,
+  }
+  setPackage(pkg, { checkpointLabel: `Attached ${file.name}` })
+}
+
+export async function clearMusic(): Promise<void> {
+  const doc = get(program)
+  if (!doc) return
+  const durationSec = doc.music.durationSec
+  updateProgram(
+    (d) => ({
+      ...d,
+      music: {
+        durationSec,
+        beatMap: d.music.beatMap,
+        phrases: d.music.phrases,
+      },
+    }),
+    { recordHistory: true },
+  )
+  const cleared = get(program)
+  if (!cleared) return
+  const pkg = await workspaceLoadedPackage(cleared)
+  setPackage(pkg, { checkpointLabel: 'Removed music' })
+}
+
+export function getLoadedAudioBytes(): Promise<Uint8Array | undefined> {
+  const blob = get(loaded)?.audioBlob
+  if (!blob) return Promise.resolve(undefined)
+  return audioBytesFromBlob(blob)
+}
+
+export function getLoadedAudioMime(): string {
+  return mimeFromLoadedAudio(get(loaded)?.audioBlob)
 }
 
 export function setActiveChapter(id: string | null) {
@@ -1223,7 +1292,11 @@ export function moveEventStart(
   const dur = event.time.durationSec ?? 1.6
   const max = doc.music.durationSec
   const latestStart = Math.max(0, max - dur)
-  const t = Math.round(Math.max(0, Math.min(latestStart, startSec)) * 10) / 10
+  let t = Math.round(Math.max(0, Math.min(latestStart, startSec)) * 10) / 10
+  if (get(studioConfig).snapToBeat && doc.music.beatMap?.length) {
+    t = Math.round(snapSecToBeat(t, doc.music.beatMap) * 10) / 10
+    t = Math.max(0, Math.min(latestStart, t))
+  }
 
   if (Math.abs(t - event.time.startSec) < 0.05) return true
 

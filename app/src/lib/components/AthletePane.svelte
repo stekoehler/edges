@@ -45,6 +45,8 @@
   let studioPrefs = $state<StudioConfig>({
     blockPathTimeOverlap: false,
     showIceCoverageHeatmap: false,
+    snapToBeat: false,
+    showBeatGrid: false,
   })
   let fileInput: HTMLInputElement | undefined = $state()
   let statusMsg = $state('')

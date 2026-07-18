@@ -4,8 +4,9 @@ import { writable } from 'svelte/store'
 import type { ProgramDocument } from '../types'
 
 const DB_NAME = 'edges-studio'
-const DB_VERSION = 1
+const DB_VERSION = 2
 const WORKSPACE_KEY = 'current'
+const AUDIO_STORE = 'audio'
 const MAX_VERSIONS = 80
 const WORKING_DEBOUNCE_MS = 400
 const VERSION_DEBOUNCE_MS = 2000
@@ -15,6 +16,7 @@ export type AutosaveStatus = 'idle' | 'saving' | 'saved' | 'error'
 export interface WorkspaceSnapshot {
   program: ProgramDocument
   audio?: ArrayBuffer
+  audioMime?: string
   savedAt: number
   sourceLabel?: string
 }
@@ -50,6 +52,9 @@ function openDb(): Promise<IDBDatabase> {
         if (!db.objectStoreNames.contains('versions')) {
           const store = db.createObjectStore('versions', { keyPath: 'id', autoIncrement: true })
           store.createIndex('savedAt', 'savedAt')
+        }
+        if (!db.objectStoreNames.contains(AUDIO_STORE)) {
+          db.createObjectStore(AUDIO_STORE, { keyPath: 'audioRef' })
         }
       }
       req.onsuccess = () => resolve(req.result)
@@ -156,6 +161,11 @@ async function flushWorking(): Promise<void> {
 
   try {
     await writeWorkspace(snap)
+    const audioRef = snap.program.music?.audioRef
+    if (audioRef && snap.audio) {
+      const mime = snap.audioMime ?? 'audio/wav'
+      await cacheAudioBlob(audioRef, new Blob([snap.audio], { type: mime }), mime, snap.sourceLabel)
+    }
     if (pendingWorkspace?.gen === gen) pendingWorkspace = null
     autosaveAt.set(snap.savedAt)
     autosaveStatus.set('saved')
@@ -179,13 +189,14 @@ async function flushVersion(): Promise<void> {
 /** Debounced working copy — survives refresh / crash. */
 export function scheduleWorkingAutosave(
   program: ProgramDocument,
-  options?: { audio?: Blob | null; sourceLabel?: string },
+  options?: { audio?: Blob | null; sourceLabel?: string; audioMime?: string },
 ) {
   const gen = ++workspaceGen
   pendingWorkspace = {
     program: structuredClone(program),
     savedAt: Date.now(),
-    sourceLabel: options?.sourceLabel ?? program.meta?.title,
+    sourceLabel: options?.sourceLabel ?? program.music?.sourceLabel ?? program.meta?.title,
+    audioMime: options?.audioMime,
     gen,
   }
 
@@ -289,10 +300,63 @@ export function initDocumentAutosave(
   program: { subscribe: (fn: (v: ProgramDocument | null) => void) => () => void },
   getAudio: () => Blob | null,
   getSourceLabel: () => string | undefined,
+  getAudioMime: () => string | undefined,
 ) {
   return program.subscribe((doc) => {
     if (!doc) return
-    scheduleWorkingAutosave(doc, { audio: getAudio(), sourceLabel: getSourceLabel() })
+    scheduleWorkingAutosave(doc, {
+      audio: getAudio(),
+      sourceLabel: getSourceLabel(),
+      audioMime: getAudioMime(),
+    })
     scheduleVersionAutosave(doc)
   })
+}
+
+interface AudioCacheRecord {
+  audioRef: string
+  mime: string
+  sourceLabel?: string
+  savedAt: number
+  blob: Blob
+}
+
+/** Cache music blob keyed by audioRef for reference-only .edges exports. */
+export async function cacheAudioBlob(
+  audioRef: string,
+  blob: Blob,
+  mime: string,
+  sourceLabel?: string,
+): Promise<void> {
+  if (!audioRef) return
+  const db = await openDb()
+  await new Promise<void>((resolve, reject) => {
+    const tx = db.transaction(AUDIO_STORE, 'readwrite')
+    const record: AudioCacheRecord = {
+      audioRef,
+      mime,
+      sourceLabel,
+      savedAt: Date.now(),
+      blob,
+    }
+    tx.objectStore(AUDIO_STORE).put(record)
+    tx.oncomplete = () => resolve()
+    tx.onerror = () => reject(tx.error ?? new Error('audio cache write failed'))
+  })
+}
+
+export async function loadCachedAudio(audioRef: string): Promise<Blob | null> {
+  if (!audioRef) return null
+  try {
+    const db = await openDb()
+    const row = await new Promise<AudioCacheRecord | undefined>((resolve, reject) => {
+      const tx = db.transaction(AUDIO_STORE, 'readonly')
+      const req = tx.objectStore(AUDIO_STORE).get(audioRef)
+      req.onsuccess = () => resolve(req.result as AudioCacheRecord | undefined)
+      req.onerror = () => reject(req.error ?? new Error('audio cache read failed'))
+    })
+    return row?.blob ?? null
+  } catch {
+    return null
+  }
 }

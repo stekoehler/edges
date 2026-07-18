@@ -7,6 +7,10 @@ export interface StudioConfig {
   blockPathTimeOverlap: boolean
   /** Faint dwell heatmap over the rink sheet. */
   showIceCoverageHeatmap: boolean
+  /** Quantize timeline placement to nearest beat from beatMap. */
+  snapToBeat: boolean
+  /** Overlay bar/beat grid on the music waveform lane. */
+  showBeatGrid: boolean
 }
 
 const STORAGE_KEY = 'edges.studio.prefs.v2'
@@ -14,6 +18,8 @@ const STORAGE_KEY = 'edges.studio.prefs.v2'
 const DEFAULTS: StudioConfig = {
   blockPathTimeOverlap: false,
   showIceCoverageHeatmap: false,
+  snapToBeat: false,
+  showBeatGrid: false,
 }
 
 export function loadStudioConfig(): StudioConfig {

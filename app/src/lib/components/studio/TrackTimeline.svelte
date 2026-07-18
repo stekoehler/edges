@@ -25,6 +25,23 @@
     updateAnnotation,
     updateChapter,
   } from '../../store'
+  import MusicWaveformLane from './MusicWaveformLane.svelte'
+  import TimelineZoomControls from './TimelineZoomControls.svelte'
+  import { loaded, setStudioConfig, studioConfig } from '../../store'
+  import {
+    clampViewStart,
+    clientXToSec,
+    contentOffsetPx,
+    contentWidthPx,
+    panTimeline,
+    rulerTickSteps,
+    ticksInRange,
+    TIMELINE_ZOOM_MIN,
+    timelineViewStart,
+    timelineZoom,
+    visibleDuration,
+    zoomTimelineAtPlayhead,
+  } from '../../studio/timelineView'
   import type { ProgramChapter, ProgramDocument } from '../../types'
 
   interface Props {
@@ -81,6 +98,67 @@
 
   let selectedAnnotation = $state<string | null>(null)
   let movementSelected = $state<string[]>([])
+  let audioBlob = $state<Blob | null>(null)
+  let showBeatGrid = $state(false)
+  let zoom = $state(1)
+  let viewStart = $state(0)
+  let tracksEl: HTMLDivElement | undefined = $state()
+  let viewportWidth = $state(400)
+
+  loaded.subscribe((pkg) => {
+    audioBlob = pkg?.audioBlob ?? null
+  })
+  studioConfig.subscribe((cfg) => {
+    showBeatGrid = cfg.showBeatGrid
+  })
+  timelineZoom.subscribe((z) => {
+    zoom = z
+  })
+  timelineViewStart.subscribe((v) => {
+    viewStart = v
+  })
+
+  const visibleSec = $derived(visibleDuration(duration, zoom))
+  const viewEnd = $derived(Math.min(duration, viewStart + visibleSec))
+  const contentW = $derived(contentWidthPx(viewportWidth, zoom))
+  const contentOff = $derived(contentOffsetPx(viewStart, duration, viewportWidth, zoom))
+  const tickSteps = $derived(rulerTickSteps(visibleSec))
+
+  const majorTicks = $derived(ticksInRange(viewStart, viewEnd, tickSteps.major))
+  const minorTicks = $derived(
+    ticksInRange(viewStart, viewEnd, tickSteps.minor).filter(
+      (t) => Math.abs(t % tickSteps.major) > 1e-4,
+    ),
+  )
+  const microTicks = $derived(
+    ticksInRange(viewStart, viewEnd, tickSteps.micro).filter((t) => {
+      if (Math.abs(t % tickSteps.major) < 1e-4) return false
+      if (Math.abs(t % tickSteps.minor) < 1e-4) return false
+      return true
+    }),
+  )
+
+  $effect(() => {
+    if (!tracksEl) return
+    const ro = new ResizeObserver((entries) => {
+      const w = entries[0]?.contentRect.width ?? 0
+      if (w > 0) viewportWidth = Math.max(80, w - 92)
+    })
+    ro.observe(tracksEl)
+    viewportWidth = Math.max(80, tracksEl.clientWidth - 92)
+    return () => ro.disconnect()
+  })
+
+  $effect(() => {
+    const clamped = clampViewStart(viewStart, duration, zoom)
+    if (Math.abs(clamped - viewStart) > 1e-6) timelineViewStart.set(clamped)
+  })
+
+  function toggleBeatGrid() {
+    setStudioConfig({ showBeatGrid: !showBeatGrid })
+  }
+
+  const hasBeatMap = $derived((doc.music.beatMap?.length ?? 0) > 0)
 
   activeChapter.subscribe((v) => {
     filterChapter = v
@@ -113,18 +191,6 @@
   }
 
   const chapters = $derived(doc.chapters ?? [])
-
-  const majorStep = $derived(duration > 120 ? 20 : 10)
-  const minorStep = $derived(majorStep / 2)
-
-  const majorTicks = $derived(
-    Array.from({ length: Math.floor(duration / majorStep) + 1 }, (_, i) => i * majorStep),
-  )
-  const minorTicks = $derived(
-    Array.from({ length: Math.floor(duration / minorStep) + 1 }, (_, i) => i * minorStep).filter(
-      (t) => t % majorStep !== 0,
-    ),
-  )
 
   type Clip = {
     id: string
@@ -193,17 +259,6 @@
         label: e.label?.slice(0, 16) ?? e.beat?.intent?.split('.').pop() ?? 'beat',
       }))
 
-    const phraseClips = (doc.music.phrases ?? []).map((p, i) => {
-      const next = doc.music.phrases![i + 1]
-      const end = next?.startSec ?? duration
-      return {
-        id: p.id,
-        start: p.startSec,
-        dur: end - p.startSec,
-        label: p.label,
-      }
-    })
-
     const lane = (
       id: keyof typeof TRACK_LANES,
       clips: Clip[],
@@ -226,12 +281,29 @@
       lane('steps', movementClips, true, true),
       lane('theatrical', theat, true, true),
       lane('expression', expr, false, true),
-      lane('music', phraseClips),
+      lane('music', []),
     ]
   })
 
-  function pct(sec: number) {
-    return (sec / duration) * 100
+  function secPx(sec: number): number {
+    if (duration <= 0) return 0
+    return (sec / duration) * contentW
+  }
+
+  function onTracksWheel(e: WheelEvent) {
+    if (duration <= 0) return
+
+    if (e.ctrlKey || e.metaKey) {
+      e.preventDefault()
+      zoomTimelineAtPlayhead(e.deltaY > 0 ? 1 / 1.12 : 1.12, playheadSec, duration)
+      return
+    }
+
+    if (zoom > TIMELINE_ZOOM_MIN + 1e-6) {
+      e.preventDefault()
+      const delta = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY
+      panTimeline((delta / 200) * visibleSec, duration)
+    }
   }
 
   function clipInChapter(clip: Clip, chapter: ProgramChapter | null): boolean {
@@ -241,9 +313,7 @@
   }
 
   function seekAtClientX(clientX: number, laneEl: HTMLElement) {
-    const rect = laneEl.getBoundingClientRect()
-    const p = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width))
-    const sec = Math.round(p * duration * 10) / 10
+    const sec = clientXToSec(clientX, laneEl, duration, viewStart, zoom)
     scrubSec = sec
     onSeek?.(sec)
   }
@@ -321,9 +391,7 @@
 
   function onNotesLaneDoubleClick(e: MouseEvent, laneEl: HTMLElement) {
     if (e.button !== 0) return
-    const rect = laneEl.getBoundingClientRect()
-    const p = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width))
-    const sec = Math.round(p * duration * 10) / 10
+    const sec = clientXToSec(e.clientX, laneEl, duration, viewStart, zoom)
     const id = addAnnotation({ atSec: sec })
     openAnnotationMenu({ clientX: e.clientX, clientY: e.clientY, annotationId: id })
   }
@@ -392,7 +460,7 @@
   function onWindowPointerMove(e: PointerEvent) {
     if (chapterDrag) {
       const rect = chapterDrag.laneEl.getBoundingClientRect()
-      const dt = ((e.clientX - chapterDrag.startX) / rect.width) * duration
+      const dt = ((e.clientX - chapterDrag.startX) / rect.width) * visibleSec
       if (chapterDrag.edge === 'start') {
         const next = Math.max(
           0,
@@ -416,7 +484,7 @@
 
     if (interaction?.kind === 'grab') {
       const rect = interaction.laneEl.getBoundingClientRect()
-      const dt = ((e.clientX - interaction.startX) / rect.width) * duration
+      const dt = ((e.clientX - interaction.startX) / rect.width) * visibleSec
       const next = Math.max(0, Math.min(duration, interaction.origStart + dt))
       if (interaction.annotation) {
         updateAnnotation(interaction.id, { atSec: next }, { recordHistory: false })
@@ -448,13 +516,20 @@
 
 <svelte:window onpointermove={onWindowPointerMove} onpointerup={onWindowPointerUp} />
 
-<div class="tracks pane-fill" class:scrubbing={interaction?.kind === 'scrub'} class:grabbing={!!grabbingId}>
+<div
+  class="tracks pane-fill"
+  class:scrubbing={interaction?.kind === 'scrub'}
+  class:grabbing={!!grabbingId}
+  bind:this={tracksEl}
+  onwheel={onTracksWheel}
+>
   <div class="stack">
     {#each tracks as track (track.id)}
       <div
         class="row"
         class:ruler-row={track.id === 'ruler'}
         class:notes-row={track.id === 'expression'}
+        class:music-row={track.id === 'music'}
         style="--lane:{track.laneColor}"
       >
         {#if track.id === 'chapters'}
@@ -492,27 +567,70 @@
               <button type="button" class="chip" title="Add note at playhead" onclick={onAddNote}>+</button>
             </div>
           </div>
+        {:else if track.id === 'music'}
+          <div class="row-label row-label-with-tools">
+            <span class="row-label-text">{track.label}</span>
+            {#if hasBeatMap}
+              <div class="row-label-actions">
+                <button
+                  type="button"
+                  class="chip"
+                  class:active={showBeatGrid}
+                  title="Overlay bar/beat grid on waveform"
+                  onclick={toggleBeatGrid}
+                >
+                  Beats
+                </button>
+              </div>
+            {/if}
+          </div>
+        {:else if track.id === 'ruler'}
+          <div class="row-label row-label-with-tools ruler-label">
+            <span class="row-label-text">{track.label}</span>
+            <TimelineZoomControls {playheadSec} durationSec={duration} />
+          </div>
         {:else}
           <div class="row-label">{track.label}</div>
         {/if}
         <!-- svelte-ignore a11y_no_static_element_interactions -->
         <div
-          class="lane"
+          class="lane lane-viewport"
           class:axis-lane={track.id === 'ruler'}
           class:chapter-lane={track.id === 'chapters'}
           class:notes-lane={track.id === 'expression'}
+          class:music-lane={track.id === 'music'}
           class:scrub-lane={track.id === 'ruler'}
           onpointerdown={(e) => onLanePointerDown(e, e.currentTarget)}
           ondblclick={(e) => track.id === 'expression' && onNotesLaneDoubleClick(e, e.currentTarget)}
         >
+          {#if track.id === 'music'}
+            <MusicWaveformLane
+              audioBlob={audioBlob}
+              audioRef={doc.music.audioRef}
+              durationSec={duration}
+              viewStartSec={viewStart}
+              visibleSec={visibleSec}
+              {viewportWidth}
+              beatMap={doc.music.beatMap}
+              {showBeatGrid}
+            />
+          {/if}
+          <div
+            class="lane-content"
+            class:music-content={track.id === 'music'}
+            style="width:{contentW}px; transform: translateX({-contentOff}px)"
+          >
           {#if track.id === 'ruler'}
             <div class="axis">
               <div class="baseline"></div>
+              {#each microTicks as t}
+                <div class="micro-tick" style="left:{secPx(t)}px"></div>
+              {/each}
               {#each minorTicks as t}
-                <div class="minor-tick" style="left:{pct(t)}%"></div>
+                <div class="minor-tick" style="left:{secPx(t)}px"></div>
               {/each}
               {#each majorTicks as t}
-                <div class="major-tick" style="left:{pct(t)}%">
+                <div class="major-tick" style="left:{secPx(t)}px">
                   <div class="major-mark"></div>
                   <span class="major-label data">{formatTimelineSec(t)}</span>
                 </div>
@@ -520,13 +638,13 @@
               {#if nextInsertSec != null}
                 <div
                   class="insert-tick"
-                  style="left:{pct(nextInsertSec)}%"
+                  style="left:{secPx(nextInsertSec)}px"
                   title="Next placement at {formatTimelineSec(nextInsertSec)}"
                 ></div>
               {/if}
             </div>
             {#if scrubSec != null}
-              <div class="scrub-label data" style="left:{pct(scrubSec)}%">
+              <div class="scrub-label data" style="left:{secPx(scrubSec)}px">
                 {formatTimelineSec(scrubSec)}
               </div>
             {/if}
@@ -536,7 +654,7 @@
               <div
                 class="chapter-block"
                 class:active={activeChapterKey === chapter.id}
-                style="left:{pct(chapter.startSec)}%;width:{Math.max(pct(chapter.endSec - chapter.startSec), 1.5)}%"
+                style="left:{secPx(chapter.startSec)}px;width:{Math.max(secPx(chapter.endSec - chapter.startSec), 8)}px"
                 title="{chapter.label} — click to focus · drag edges to resize · right-click to edit"
                 role="button"
                 tabindex="0"
@@ -567,7 +685,7 @@
                   type="button"
                   class="clip path-clip"
                   class:sel={selected === (clip.pathOwnerEventId ?? clip.ownerEventId)}
-                  style="left:{pct(clip.start)}%;width:{pct(clip.dur)}%"
+                  style="left:{secPx(clip.start)}px;width:{secPx(clip.dur)}px"
                   title="{clip.label} glide after prior element · right-click to edit points"
                   onclick={(e) => {
                     e.stopPropagation()
@@ -588,7 +706,7 @@
                   class="note-marker"
                   class:sel={selectedAnnotation === clip.id}
                   class:grabbing={grabbingId === clip.id}
-                  style="left:{pct(clip.start)}%;--stack:{clip.markerStack ?? 0}"
+                  style="left:{secPx(clip.start)}px;--stack:{clip.markerStack ?? 0}"
                   title="{clip.bodyPreview} — drag to retime · right-click to edit"
                   role="button"
                   tabindex="0"
@@ -610,7 +728,7 @@
                   class:sel={selected === clip.id}
                   class:movement-sel={movementSelected.includes(clip.id)}
                   class:grabbing={grabbingId === clip.id}
-                  style="left:{pct(clip.start)}%;width:{Math.max(pct(clip.dur), 1.2)}%;background:{track.clipColor}"
+                  style="left:{secPx(clip.start)}px;width:{Math.max(secPx(clip.dur), 6)}px;background:{track.clipColor}"
                   title="{clip.label} — shift+click to multi-select · drag to move · right-click menu"
                   role="button"
                   tabindex="0"
@@ -630,7 +748,7 @@
                   type="button"
                   class="clip"
                   class:sel={selected === clip.id}
-                  style="left:{pct(clip.start)}%;width:{Math.max(pct(clip.dur), 1.2)}%;background:{track.clipColor}"
+                  style="left:{secPx(clip.start)}px;width:{Math.max(secPx(clip.dur), 6)}px;background:{track.clipColor}"
                   title="{clip.label} — click to edit"
                   onclick={(e) => {
                     e.stopPropagation()
@@ -649,7 +767,7 @@
                   type="button"
                   class="clip"
                   class:sel={selected === clip.id}
-                  style="left:{pct(clip.start)}%;width:{Math.max(pct(clip.dur), 1.2)}%;background:{track.clipColor}"
+                  style="left:{secPx(clip.start)}px;width:{Math.max(secPx(clip.dur), 6)}px;background:{track.clipColor}"
                   title={clip.label}
                   onclick={(e) => {
                     e.stopPropagation()
@@ -662,7 +780,8 @@
               {/if}
             {/each}
           {/if}
-          <div class="playhead" class:scrub-active={interaction?.kind === 'scrub'} style="left:{pct(playheadSec)}%"></div>
+          <div class="playhead" class:scrub-active={interaction?.kind === 'scrub'} style="left:{secPx(playheadSec)}px"></div>
+          </div>
         </div>
       </div>
     {/each}
@@ -706,6 +825,13 @@
     min-height: 28px;
     border-bottom: 1px solid rgba(100, 109, 120, 0.35);
   }
+  .music-row {
+    flex: 1.6 1 0;
+    min-height: 44px;
+  }
+  .lane.music-lane {
+    cursor: ew-resize;
+  }
   .row-label {
     padding: 4px 8px;
     color: var(--ink);
@@ -732,6 +858,21 @@
     position: relative;
     cursor: pointer;
     min-height: 100%;
+  }
+  .lane-viewport {
+    overflow: hidden;
+  }
+  .lane-content {
+    position: relative;
+    min-height: 100%;
+    height: 100%;
+  }
+  .lane-content.music-content {
+    background: transparent;
+    z-index: 1;
+  }
+  .ruler-label {
+    gap: 4px;
   }
   .lane.scrub-lane {
     cursor: ew-resize;
@@ -762,12 +903,20 @@
     height: 1px;
     background: rgba(100, 109, 120, 0.45);
   }
+  .micro-tick {
+    position: absolute;
+    bottom: 10px;
+    width: 1px;
+    height: 3px;
+    background: rgba(100, 109, 120, 0.18);
+    transform: translateX(-50%);
+  }
   .minor-tick {
     position: absolute;
     bottom: 10px;
     width: 1px;
-    height: 4px;
-    background: rgba(100, 109, 120, 0.3);
+    height: 6px;
+    background: rgba(100, 109, 120, 0.38);
     transform: translateX(-50%);
   }
   .major-tick {

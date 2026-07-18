@@ -55,5 +55,6 @@ GitHub Actions: `.github/workflows/ci.yml`.
 
 - `HOSTING.md` — delivery ladder (local → static → PWA → native shell)
 - `PACKAGE.md` — `.edges` interchange format
+- `PLAYBACK.md` — transport, rink skater, map reveal during play
 - `ARCHITECTURE.md` — product surfaces and schema decisions
 - `PLAN.md` — full handoff and backlog
