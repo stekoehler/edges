@@ -2,6 +2,7 @@
   import { CONSENT_UNLOCK_HINT } from '../../governance/consent'
   import { personalizationAllowed } from '../../governance/featureGate'
   import { physicsHintClass } from '../../studio/placementPhysics'
+  import { programElementsPlacementComplete } from '../../studio/placement'
   import {
     proposeSlotAlternatives,
     type SlotProposal,
@@ -52,6 +53,8 @@
   const proposals = $derived(proposalResult.proposals)
   const computeError = $derived(proposalResult.error)
 
+  const placementComplete = $derived(programElementsPlacementComplete(doc))
+
   const sorted = $derived.by(() => {
     const rows = [...proposals]
     if (sortKey === 'absolute') {
@@ -60,9 +63,15 @@
       const rank = (c: SlotProposal['confidence']) =>
         ({ assumption: 0, 'single-sample': 1, 'multi-sample-stale': 2, 'multi-sample': 3 })[c]
       rows.sort((a, b) => rank(b.confidence) - rank(a.confidence) || b.deltaEv - a.deltaEv)
+    } else {
+      rows.sort((a, b) => b.deltaEv - a.deltaEv || b.absoluteEv - a.absoluteEv)
     }
     return rows
   })
+
+  const complianceDeferred = $derived(
+    !placementComplete && sorted.length > 0 && sorted.some((row) => row.complianceDeferred),
+  )
 
   function deltaClass(delta: number): string {
     if (delta > 0.05) return 'gain'
@@ -134,6 +143,9 @@
   {:else if !sorted.length}
     <p class="locked">No proposals computed.</p>
   {:else}
+    {#if complianceDeferred}
+      <p class="defer-note">Place all elements on ice before compliance checks run.</p>
+    {/if}
     <ul class="proposal-list">
       {#each sorted as row (row.code)}
         <li>
@@ -210,6 +222,16 @@
     color: var(--edge);
     line-height: 1.4;
     margin: 0;
+  }
+  .defer-note {
+    font-size: 9px;
+    color: var(--edge);
+    line-height: 1.35;
+    margin: 0 0 6px;
+    padding: 4px 6px;
+    border-radius: 3px;
+    background: rgba(90, 107, 138, 0.1);
+    border: 1px solid rgba(90, 107, 138, 0.2);
   }
   .proposal-list {
     list-style: none;

@@ -1,10 +1,13 @@
 <script lang="ts">
+  import { get } from 'svelte/store'
   import {
     applyBuilderToSelected,
     beginPlacementGhost,
     deselectAll,
+    placeElementAt,
+    program,
   } from '../../store'
-  import { encodePlacementPayload, PLACEMENT_MIME, type TheatricalPlacement } from '../../studio/placement'
+  import { encodePlacementPayload, PLACEMENT_MIME, resolveStagingPosition, type TheatricalPlacement } from '../../studio/placement'
 
   const DEFAULT_INTENT = 'custom.moment'
 
@@ -56,10 +59,12 @@
 
   function stageElement() {
     if (!canAdd) return
-    staged = true
     deselectAll()
-    beginPlacementGhost(payload())
+    const doc = get(program)
+    const pos = resolveStagingPosition(doc?.events ?? [])
+    placeElementAt(payload(), pos)
     onBuilt?.({ code: built.code, theatrical: built })
+    clearEntry()
   }
 
   function replaceSelected() {

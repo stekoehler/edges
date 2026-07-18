@@ -1,18 +1,28 @@
 <script lang="ts">
   import { formatTimelineSec, TRACK_LANES } from '../../studio/colors'
   import { CHAPTER_MIN_DURATION_SEC } from '../../studio/chapters'
+  import { annotationAtSec, buildAnnotationMarkers } from '../../studio/annotations'
   import { pathConnectorClips } from '../../studio/pathTimeline'
+  import { isCompileableTurnEvent } from '../../engine/stepSequence'
   import {
     activeChapter,
     activeChapterId,
+    addAnnotation,
     addChapter,
     beginSpatialEdit,
     clearChapterFilter,
+    clearMovementSelection,
+    compileStepSequence,
     glideSpeedMps,
+    openAnnotationMenu,
     openChapterMenu,
     openElementMenu,
     reportTimelinePlacementFeedback,
+    selectedAnnotationId,
+    selectedMovementIds,
     toggleActiveChapter,
+    toggleMovementSelection,
+    updateAnnotation,
     updateChapter,
   } from '../../store'
   import type { ProgramChapter, ProgramDocument } from '../../types'
@@ -48,6 +58,7 @@
         startX: number
         origStart: number
         dur: number
+        annotation?: boolean
       }
     | null
   >(null)
@@ -68,6 +79,9 @@
   let activeChapterKey = $state<string | null>(null)
   let speedMps = $state(5.5)
 
+  let selectedAnnotation = $state<string | null>(null)
+  let movementSelected = $state<string[]>([])
+
   activeChapter.subscribe((v) => {
     filterChapter = v
   })
@@ -77,6 +91,26 @@
   glideSpeedMps.subscribe((v) => {
     speedMps = v
   })
+  selectedAnnotationId.subscribe((v) => {
+    selectedAnnotation = v
+  })
+  selectedMovementIds.subscribe((v) => {
+    movementSelected = v
+  })
+
+  const compileableSelection = $derived(
+    movementSelected.filter((id) => {
+      const ev = doc.events.find((e) => e.id === id)
+      return ev && isCompileableTurnEvent(ev)
+    }),
+  )
+
+  const canCompileSelection = $derived(compileableSelection.length >= 2)
+
+  function onCompileSelection() {
+    if (!canCompileSelection) return
+    compileStepSequence(compileableSelection)
+  }
 
   const chapters = $derived(doc.chapters ?? [])
 
@@ -97,7 +131,9 @@
     start: number
     dur: number
     label: string
-    kind?: 'event' | 'path'
+    kind?: 'event' | 'path' | 'annotation'
+    bodyPreview?: string
+    markerStack?: number
     ownerEventId?: string
     pathOwnerEventId?: string
     targetEventId?: string
@@ -108,7 +144,6 @@
     label: string
     laneColor: string
     clipColor: string
-    height: number
     draggable: boolean
     menuable: boolean
     clips: Clip[]
@@ -130,7 +165,7 @@
         id: e.id,
         start: e.time.startSec,
         dur: e.time.durationSec ?? 2,
-        label: e.label?.slice(0, 12) ?? e.kind,
+        label: (e.element?.code ?? e.label ?? e.kind).slice(0, 12),
         kind: 'event' as const,
       }))
 
@@ -145,6 +180,10 @@
       targetEventId: p.targetEventId,
     }))
 
+    const movementClips = [...pathClips, ...steps].sort((a, b) => a.start - b.start || (a.kind === 'path' ? -1 : 1))
+
+    const expr = buildAnnotationMarkers(doc.annotations ?? [], doc.events, doc.music.phrases)
+
     const theat = doc.events
       .filter((e) => e.kind === 'theatrical')
       .map((e) => ({
@@ -153,13 +192,6 @@
         dur: e.time.durationSec ?? 2,
         label: e.label?.slice(0, 16) ?? e.beat?.intent?.split('.').pop() ?? 'beat',
       }))
-
-    const expr = (doc.annotations ?? []).map((a) => ({
-      id: a.id,
-      start: a.atSec ?? 0,
-      dur: 1.5,
-      label: a.role.slice(0, 8),
-    }))
 
     const phraseClips = (doc.music.phrases ?? []).map((p, i) => {
       const next = doc.music.phrases![i + 1]
@@ -174,7 +206,6 @@
 
     const lane = (
       id: keyof typeof TRACK_LANES,
-      height: number,
       clips: Clip[],
       draggable = false,
       menuable = false,
@@ -183,21 +214,19 @@
       label: TRACK_LANES[id].label,
       laneColor: TRACK_LANES[id].color,
       clipColor: TRACK_LANES[id].clip,
-      height,
       draggable,
       menuable,
       clips,
     })
 
     return [
-      lane('ruler', 30, []),
-      lane('chapters', 28, []),
-      lane('elements', 26, el, true, true),
-      lane('paths', 18, pathClips, false, false),
-      lane('steps', 22, steps, true, true),
-      lane('theatrical', 20, theat, true, true),
-      lane('expression', 18, expr),
-      lane('music', 24, phraseClips),
+      lane('ruler', []),
+      lane('chapters', []),
+      lane('elements', el, true, true),
+      lane('steps', movementClips, true, true),
+      lane('theatrical', theat, true, true),
+      lane('expression', expr, false, true),
+      lane('music', phraseClips),
     ]
   })
 
@@ -222,7 +251,7 @@
   function onLanePointerDown(e: PointerEvent, laneEl: HTMLElement) {
     if (e.button !== 0 || interaction || chapterDrag) return
     const target = e.target as HTMLElement
-    if (target.closest('.clip, .chapter-block, .chapter-edge, .scrub-label')) return
+    if (target.closest('.clip, .chapter-block, .chapter-edge, .scrub-label, .note-marker')) return
     e.preventDefault()
     interaction = { kind: 'scrub', laneEl }
     seekAtClientX(e.clientX, laneEl)
@@ -285,6 +314,24 @@
     })
   }
 
+  function onAddNote(e: MouseEvent) {
+    const id = addAnnotation({ atSec: playheadSec })
+    openAnnotationMenu({ clientX: e.clientX, clientY: e.clientY, annotationId: id })
+  }
+
+  function onNotesLaneDoubleClick(e: MouseEvent, laneEl: HTMLElement) {
+    if (e.button !== 0) return
+    const rect = laneEl.getBoundingClientRect()
+    const p = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width))
+    const sec = Math.round(p * duration * 10) / 10
+    const id = addAnnotation({ atSec: sec })
+    openAnnotationMenu({ clientX: e.clientX, clientY: e.clientY, annotationId: id })
+  }
+
+  function openMenuForAnnotation(annotationId: string, clientX: number, clientY: number) {
+    openAnnotationMenu({ clientX, clientY, annotationId })
+  }
+
   function openMenuForClip(clipId: string, clientX: number, clientY: number, ownerEventId?: string) {
     const id = ownerEventId ?? clipId
     const ev = doc.events.find((e) => e.id === id)
@@ -293,8 +340,39 @@
     openElementMenu({ clientX, clientY, rinkPos, targetEventId: id })
   }
 
-  function startClipPointer(e: PointerEvent, clip: Clip, laneEl: HTMLElement) {
-    if (e.button !== 0 || clip.kind === 'path') return
+  function startAnnotationPointer(e: PointerEvent, clip: Clip, laneEl: HTMLElement) {
+    if (e.button !== 0) return
+    e.stopPropagation()
+    e.preventDefault()
+    beginSpatialEdit()
+    grabbingId = clip.id
+    selectedAnnotationId.set(clip.id)
+    interaction = {
+      kind: 'grab',
+      id: clip.id,
+      laneEl,
+      startX: e.clientX,
+      origStart: clip.start,
+      dur: 0,
+      annotation: true,
+    }
+    ;(e.currentTarget as HTMLElement).setPointerCapture(e.pointerId)
+  }
+
+  function startClipPointer(
+    e: PointerEvent,
+    clip: Clip,
+    laneEl: HTMLElement,
+    trackId: keyof typeof TRACK_LANES,
+  ) {
+    if (e.button !== 0 || clip.kind === 'path' || clip.kind === 'annotation') return
+    if (trackId === 'steps' && e.shiftKey) {
+      e.stopPropagation()
+      e.preventDefault()
+      toggleMovementSelection(clip.id, true)
+      return
+    }
+    if (trackId === 'steps') clearMovementSelection()
     e.stopPropagation()
     e.preventDefault()
     beginSpatialEdit()
@@ -339,9 +417,14 @@
     if (interaction?.kind === 'grab') {
       const rect = interaction.laneEl.getBoundingClientRect()
       const dt = ((e.clientX - interaction.startX) / rect.width) * duration
-      const maxStart = Math.max(0, duration - interaction.dur * 0.25)
-      const next = Math.max(0, Math.min(maxStart, interaction.origStart + dt))
-      onMoveEvent?.(interaction.id, next)
+      const next = Math.max(0, Math.min(duration, interaction.origStart + dt))
+      if (interaction.annotation) {
+        updateAnnotation(interaction.id, { atSec: next }, { recordHistory: false })
+      } else {
+        const maxStart = Math.max(0, duration - interaction.dur * 0.25)
+        const clamped = Math.max(0, Math.min(maxStart, next))
+        onMoveEvent?.(interaction.id, clamped)
+      }
     }
   }
 
@@ -351,7 +434,9 @@
       return
     }
     if (interaction?.kind === 'grab') {
-      reportTimelinePlacementFeedback(interaction.id)
+      if (!interaction.annotation) {
+        reportTimelinePlacementFeedback(interaction.id)
+      }
       grabbingId = null
     }
     if (interaction?.kind === 'scrub') {
@@ -366,17 +451,45 @@
 <div class="tracks pane-fill" class:scrubbing={interaction?.kind === 'scrub'} class:grabbing={!!grabbingId}>
   <div class="stack">
     {#each tracks as track (track.id)}
-      <div class="row" class:ruler-row={track.id === 'ruler'} style="--lane:{track.laneColor}; min-height:{track.height}px">
+      <div
+        class="row"
+        class:ruler-row={track.id === 'ruler'}
+        class:notes-row={track.id === 'expression'}
+        style="--lane:{track.laneColor}"
+      >
         {#if track.id === 'chapters'}
-          <div class="row-label chapter-label">
-            <span>{track.label}</span>
-            <div class="chapter-tools">
+          <div class="row-label row-label-with-tools">
+            <span class="row-label-text">{track.label}</span>
+            <div class="row-label-actions">
               <button type="button" class="chip" title="Add chapter at playhead" onclick={onAddChapter}>+</button>
               {#if filterChapter}
                 <button type="button" class="chip active" title="Show full program" onclick={clearChapterFilter}>
                   All
                 </button>
               {/if}
+            </div>
+          </div>
+        {:else if track.id === 'steps'}
+          <div class="row-label row-label-with-tools">
+            <span class="row-label-text">{track.label}</span>
+            {#if canCompileSelection}
+              <div class="row-label-actions">
+                <button
+                  type="button"
+                  class="chip compile"
+                  title="Compile selected turns into a step sequence"
+                  onclick={onCompileSelection}
+                >
+                  StSq ({compileableSelection.length})
+                </button>
+              </div>
+            {/if}
+          </div>
+        {:else if track.id === 'expression'}
+          <div class="row-label row-label-with-tools">
+            <span class="row-label-text">{track.label}</span>
+            <div class="row-label-actions">
+              <button type="button" class="chip" title="Add note at playhead" onclick={onAddNote}>+</button>
             </div>
           </div>
         {:else}
@@ -387,8 +500,10 @@
           class="lane"
           class:axis-lane={track.id === 'ruler'}
           class:chapter-lane={track.id === 'chapters'}
+          class:notes-lane={track.id === 'expression'}
           class:scrub-lane={track.id === 'ruler'}
           onpointerdown={(e) => onLanePointerDown(e, e.currentTarget)}
+          ondblclick={(e) => track.id === 'expression' && onNotesLaneDoubleClick(e, e.currentTarget)}
         >
           {#if track.id === 'ruler'}
             <div class="axis">
@@ -467,17 +582,40 @@
                 >
                   {clip.label}
                 </button>
+              {:else if clip.kind === 'annotation'}
+                <!-- svelte-ignore a11y_no_static_element_interactions -->
+                <div
+                  class="note-marker"
+                  class:sel={selectedAnnotation === clip.id}
+                  class:grabbing={grabbingId === clip.id}
+                  style="left:{pct(clip.start)}%;--stack:{clip.markerStack ?? 0}"
+                  title="{clip.bodyPreview} — drag to retime · right-click to edit"
+                  role="button"
+                  tabindex="0"
+                  onpointerdown={(e) => startAnnotationPointer(e, clip, e.currentTarget.parentElement as HTMLElement)}
+                  oncontextmenu={(e) => {
+                    e.preventDefault()
+                    e.stopPropagation()
+                    openMenuForAnnotation(clip.id, e.clientX, e.clientY)
+                  }}
+                  onkeydown={(e) => e.key === 'Enter' && openMenuForAnnotation(clip.id, 0, 0)}
+                >
+                  <span class="note-tick"></span>
+                  <span class="note-tag">{clip.label}</span>
+                </div>
               {:else if track.draggable}
                 <!-- svelte-ignore a11y_no_static_element_interactions -->
                 <div
                   class="clip draggable"
                   class:sel={selected === clip.id}
+                  class:movement-sel={movementSelected.includes(clip.id)}
                   class:grabbing={grabbingId === clip.id}
                   style="left:{pct(clip.start)}%;width:{Math.max(pct(clip.dur), 1.2)}%;background:{track.clipColor}"
-                  title="{clip.label} — press to grab · drag · release to drop · right-click to edit"
+                  title="{clip.label} — shift+click to multi-select · drag to move · right-click menu"
                   role="button"
                   tabindex="0"
-                  onpointerdown={(e) => startClipPointer(e, clip, e.currentTarget.parentElement as HTMLElement)}
+                  onpointerdown={(e) =>
+                    startClipPointer(e, clip, e.currentTarget.parentElement as HTMLElement, track.id)}
                   oncontextmenu={(e) => {
                     e.preventDefault()
                     e.stopPropagation()
@@ -557,20 +695,24 @@
   }
   .row {
     display: grid;
-    grid-template-columns: 72px 1fr;
+    grid-template-columns: 92px 1fr;
     border-bottom: 1px solid rgba(185, 215, 234, 0.35);
     align-items: stretch;
-    flex: 0 0 auto;
+    flex: 1 1 0;
+    min-height: 22px;
   }
   .ruler-row {
+    flex: 0 0 28px;
+    min-height: 28px;
     border-bottom: 1px solid rgba(100, 109, 120, 0.35);
   }
   .row-label {
-    padding: 2px 6px;
-    color: var(--lane);
-    font-size: 7px;
-    font-weight: 500;
-    line-height: 1.2;
+    padding: 4px 8px;
+    color: var(--ink);
+    font-size: 9px;
+    font-weight: 600;
+    line-height: 1.25;
+    letter-spacing: 0.03em;
     display: flex;
     align-items: center;
     border-right: 2px solid var(--lane);
@@ -578,6 +720,13 @@
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+  }
+  .ruler-row .row-label {
+    color: var(--edge);
+    font-size: 8px;
+    font-weight: 500;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
   }
   .lane {
     position: relative;
@@ -668,12 +817,20 @@
     outline-offset: 1px;
     z-index: 2;
   }
+  .clip.movement-sel {
+    box-shadow: inset 0 0 0 2px var(--accent-coral);
+    z-index: 3;
+  }
+  .chip.compile {
+    color: var(--accent-coral);
+    font-weight: 600;
+  }
   .clip.path-clip {
     top: 2px;
     bottom: 2px;
-    background: rgba(118, 159, 205, 0.14);
-    border: 1px dashed rgba(118, 159, 205, 0.65);
-    color: var(--edge);
+    background: rgba(61, 125, 214, 0.18);
+    border: 1px dashed rgba(61, 125, 214, 0.75);
+    color: var(--ink);
     font-size: 7px;
     font-weight: 600;
     letter-spacing: 0.2px;
@@ -681,8 +838,61 @@
     z-index: 0;
   }
   .clip.path-clip.sel {
-    background: rgba(118, 159, 205, 0.24);
-    border-color: var(--accent);
+    background: rgba(61, 125, 214, 0.32);
+    border-color: #3d7dd6;
+  }
+  .notes-lane {
+    background: rgba(204, 88, 74, 0.04);
+  }
+  .note-marker {
+    position: absolute;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    margin-top: calc(var(--stack, 0) * 7px);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    cursor: grab;
+    z-index: calc(2 + var(--stack, 0));
+    max-width: 52px;
+  }
+  .note-marker.grabbing {
+    cursor: grabbing;
+    opacity: 0.9;
+  }
+  .note-marker.sel .note-tick {
+    background: var(--ink);
+    box-shadow: 0 0 0 1px rgba(46, 74, 99, 0.35);
+  }
+  .note-marker.sel .note-tag {
+    outline: 1px solid var(--ink);
+  }
+  .note-tick {
+    width: 2px;
+    height: 14px;
+    border-radius: 1px;
+    background: var(--accent-coral);
+    flex: 0 0 auto;
+  }
+  .note-tag {
+    font-size: 7px;
+    font-weight: 600;
+    line-height: 1.1;
+    letter-spacing: 0.02em;
+    color: var(--ink);
+    background: rgba(255, 255, 255, 0.72);
+    border: 1px solid rgba(204, 88, 74, 0.45);
+    border-radius: 2px;
+    padding: 1px 3px;
+    max-width: 52px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    pointer-events: none;
   }
   .playhead {
     position: absolute;
@@ -710,17 +920,22 @@
     z-index: 2;
     box-shadow: 0 0 0 1px rgba(4, 191, 173, 0.25);
   }
-  .chapter-label {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 3px;
-    padding-top: 4px;
-    padding-bottom: 4px;
+  .row-label-with-tools {
+    justify-content: space-between;
+    gap: 4px;
   }
-  .chapter-tools {
+  .row-label-text {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .row-label-actions {
     display: flex;
     gap: 3px;
-    flex-wrap: wrap;
+    flex-shrink: 0;
+    align-items: center;
   }
   .chip {
     border: 1px solid rgba(185, 215, 234, 0.55);

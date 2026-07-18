@@ -45,6 +45,7 @@ ALLOWLIST = {
     "optimizer.py",
     "compliance_checker.py",
     "level_stsq.py",
+    "step_sequence.py",
     "scoring.py",
     "check_modularity.py",
     "ci_gate.py",
@@ -127,6 +128,8 @@ def main() -> int:
     code |= run_cmd("scratch export round-trip", ["uv", "run", "python", "scripts/scratch_export_test.py"])
     code |= run_cmd("ice coverage parity", ["uv", "run", "python", "scripts/ice_coverage_parity_test.py"])
     code |= run_cmd("placement physics", ["uv", "run", "python", "scripts/placement_physics_test.py"])
+    code |= run_cmd("step sequence", ["uv", "run", "python", "scripts/step_sequence_test.py"])
+    code |= run_cmd("staging position", ["uv", "run", "python", "scripts/staging_position_test.py"])
     code |= run_cmd("path preserve", ["uv", "run", "python", "scripts/path_preserve_test.py"])
     code |= run_cmd("roster inference", ["uv", "run", "python", "scripts/roster_inference_test.py"])
     code |= run_cmd("governance gate", ["uv", "run", "python", "scripts/governance_gate_test.py"])

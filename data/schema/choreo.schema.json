@@ -423,6 +423,10 @@
           "$ref": "#/$defs/theatricalSpec",
           "description": "Present iff kind == 'theatrical'."
         },
+        "stepSequenceRef": {
+          "type": "string",
+          "description": "Movement-lane turn/step event id of the parent step_sequence element."
+        },
         "label": {
           "type": "string"
         },

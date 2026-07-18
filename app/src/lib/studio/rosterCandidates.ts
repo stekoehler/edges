@@ -1,5 +1,6 @@
 /** Roster-legal candidate codes per program slot (incl. derived combos). */
 
+import { comboInternalLegsValid } from './placementPhysics'
 import { explicitSingleJumps, isComboJumpCode } from './jumpRoster'
 import type { AthleteProfile, RosterEntry } from '../types-athlete'
 import type { ProgramEvent } from '../types'
@@ -12,7 +13,8 @@ function combosFromSingles(singles: string[]): string[] {
   const out = new Set<string>()
   for (const a of singles) {
     for (const b of singles) {
-      out.add(`${a}+${b}`)
+      const combo = `${a}+${b}`
+      if (comboInternalLegsValid(combo)) out.add(combo)
     }
   }
   return [...out]

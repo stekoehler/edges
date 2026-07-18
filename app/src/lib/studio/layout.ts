@@ -16,7 +16,7 @@ const STORAGE_KEY = 'edges.studio.panes.v5'
 const DEFAULT: PaneLayout = {
   athlete: { x: 16, y: 72, w: 280, h: 460 },
   builder: { x: 312, y: -217, w: 640, h: 108 },
-  timeline: { x: 16, y: -1, w: -32, h: 200 },
+  timeline: { x: 16, y: -1, w: -32, h: 232 },
   protocol: { x: -1, y: 64, w: 360, h: 480 },
 }
 

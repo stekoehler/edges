@@ -1,5 +1,6 @@
 <script lang="ts">
   import { pathToSvgD, toSvg, eventColor, fromSvg } from '../rink/coords'
+  import { annotationPosition } from '../studio/annotations'
   import { addPathPoint } from '../store'
   import type { ProgramDocument } from '../types'
 
@@ -108,8 +109,9 @@
     {/if}
   {/each}
   {#each doc.annotations ?? [] as ann (ann.id)}
-    {#if ann.pos}
-      {@const { sx, sy } = toSvg(ann.pos.x, ann.pos.y, width, height)}
+    {@const pos = annotationPosition(ann, doc.events)}
+    {#if pos}
+      {@const { sx, sy } = toSvg(pos.x, pos.y, width, height)}
       <circle cx={sx} cy={sy} r="4" fill="var(--ember)" opacity="0.9" />
     {/if}
   {/each}

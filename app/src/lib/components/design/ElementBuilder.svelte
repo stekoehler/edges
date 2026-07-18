@@ -27,12 +27,14 @@
   import { hasSpinCapability } from '../../studio/spinRoster'
   import { isStepCodeKnown } from '../../studio/stepRoster'
   import { resolveTurnsCatalogue, turnStepOptions } from '../../data/registry'
-  import { athleteProfile, applyBuilderToSelected, beginPlacementGhost, deselectAll } from '../../store'
+  import { athleteProfile, applyBuilderToSelected, beginPlacementGhost, deselectAll, placeElementAt, program } from '../../store'
+  import { get } from 'svelte/store'
   import {
     encodePlacementPayload,
     inferEventFromPlacement,
     markerGlyphFromInferred,
     PLACEMENT_MIME,
+    resolveStagingPosition,
   } from '../../studio/placement'
   import type { BuilderMode as PlacementMode } from '../../studio/placement'
   import type { AthleteProfile } from '../../types-athlete'
@@ -147,11 +149,12 @@
 
   function stageElement() {
     if (!canAdd || !builtCode) return
-    stagedCode = builtCode
-    stagedMode = mode
     deselectAll()
-    beginPlacementGhost({ code: builtCode, mode })
+    const doc = get(program)
+    const pos = resolveStagingPosition(doc?.events ?? [])
+    placeElementAt({ code: builtCode, mode }, pos)
     onBuilt?.({ code: builtCode, kind: mode })
+    stagedCode = null
     clearEntry()
   }
 

@@ -93,10 +93,35 @@ def main() -> int:
                     failed += 1
 
     if failed:
-        print(f"[ERROR]: {failed} optimizer parity check(s) failed")
-        return 1
-    print(f"[OK]: optimizer parity passed ({len(py_rows)} proposals for {EVENT_ID})")
-    return 0
+        print(f"[ERROR]: {failed} optimizer parity check(s) failed before deferral check")
+    else:
+        print(f"[OK]: optimizer parity passed ({len(py_rows)} proposals for {EVENT_ID})")
+
+    # Incomplete placement: spin swaps must not inherit jump-pass failures.
+    partial = json.loads(json.dumps(doc))
+    for e in partial.get("events", []):
+        if e.get("kind") == "element":
+            e.pop("entry", None)
+            e.pop("exit", None)
+    spin_id = next(
+        e["id"]
+        for e in partial["events"]
+        if e.get("kind") == "element" and (e.get("element") or {}).get("type") == "spin"
+    )
+    partial_rows = propose_slot_alternatives(partial, athlete, spin_id)
+    if not partial_rows:
+        print("[FAIL] expected proposals for spin slot on partial program")
+        failed += 1
+    elif any(not r.get("compliant") for r in partial_rows):
+        print("[FAIL] partial program must defer compliance (no illegal spin proposals)")
+        failed += 1
+    elif not all(r.get("complianceDeferred") for r in partial_rows):
+        print("[FAIL] partial program proposals must set complianceDeferred")
+        failed += 1
+    else:
+        print("[OK]: optimizer defers compliance until all elements are on ice")
+
+    return 1 if failed else 0
 
 
 if __name__ == "__main__":

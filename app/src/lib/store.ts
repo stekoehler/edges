@@ -2,6 +2,15 @@ import { derived, get, writable } from 'svelte/store'
 
 import { elementValue } from './engine/score'
 import {
+  applyStepSequenceSync,
+  assessStSqFromEvents,
+  childTurnsForSequence,
+  isCompileableTurnEvent,
+  isCompiledStepSequence,
+  isUnlinkedCompileableTurn,
+  seqPrefixFromCode,
+} from './engine/stepSequence'
+import {
   appendBezierPoint,
   appendBezierSegment,
   appendPathDrawPoint,
@@ -25,6 +34,7 @@ import {
   nextEventId,
   placePayloadOnEvent,
   placementPayloadFromEvent,
+  resolveStagingPosition,
   type PlacementPayload,
 } from './studio/placement'
 import {
@@ -69,6 +79,7 @@ import {
 } from './studio/chapters'
 import { grantConsent } from './governance/consent'
 import { personalizationAllowed } from './governance/featureGate'
+import { DEFAULT_ANNOTATION_ROLE, nextAnnotationId } from './studio/annotations'
 import { normalizeAthleteProfile, normalizeImportedAthleteProfile, type AthleteProfile, type RosterEntry } from './types-athlete'
 import {
   nextJumpRosterAfterSuccessRate,
@@ -78,6 +89,7 @@ import {
 } from './studio/jumpRoster'
 import { resolveDefaultSuccessRate } from './studio/rosterSuccess'
 import type {
+  Annotation,
   CubicSegment,
   LoadedPackage,
   PathCurve,
@@ -97,7 +109,7 @@ export function updateProgram(
   if (options?.recordHistory !== false) pushProgramHistory(get(program))
   program.update((doc) => {
     if (!doc) return doc
-    return mutator(doc)
+    return applyStepSequenceSync(mutator(doc))
   })
 }
 
@@ -122,8 +134,9 @@ export function undo() {
   drawMode.set(false)
   rinkMenu.set(null)
   chapterMenu.set(null)
+  annotationMenu.set(null)
   const next = undoProgram(get(program))
-  if (next) program.set(next)
+  if (next) program.set(applyStepSequenceSync(next))
 }
 
 export function redo() {
@@ -131,8 +144,9 @@ export function redo() {
   drawMode.set(false)
   rinkMenu.set(null)
   chapterMenu.set(null)
+  annotationMenu.set(null)
   const next = redoProgram(get(program))
-  if (next) program.set(next)
+  if (next) program.set(applyStepSequenceSync(next))
 }
 
 export function openElementMenu(opts: {
@@ -144,6 +158,7 @@ export function openElementMenu(opts: {
   pathLegLabel?: string
 }) {
   chapterMenu.set(null)
+  annotationMenu.set(null)
   pasteRinkAnchor.set(opts.rinkPos)
   if (opts.targetEventId) selectedId.set(opts.targetEventId)
   rinkMenu.set(opts)
@@ -155,13 +170,280 @@ export function openChapterMenu(opts: {
   chapterId: string
 }) {
   rinkMenu.set(null)
+  annotationMenu.set(null)
   chapterMenu.set(opts)
+}
+
+export function openAnnotationMenu(opts: {
+  clientX: number
+  clientY: number
+  annotationId: string
+}) {
+  rinkMenu.set(null)
+  chapterMenu.set(null)
+  selectedId.set(null)
+  selectedAnnotationId.set(opts.annotationId)
+  annotationMenu.set(opts)
+}
+
+export function updateAnnotation(
+  id: string,
+  patch: Partial<Pick<Annotation, 'role' | 'body' | 'mediaRef'>> & {
+    atSec?: number
+    eventId?: string | null
+    pos?: Point | null
+  },
+  options?: { recordHistory?: boolean },
+) {
+  updateProgram(
+    (doc) => {
+      const annotations = doc.annotations ?? []
+      const idx = annotations.findIndex((a) => a.id === id)
+      if (idx < 0) return doc
+      const current = annotations[idx]
+      const nextAnchor = { ...current.anchor }
+      if (patch.atSec != null) nextAnchor.atSec = patch.atSec
+      if (patch.eventId !== undefined) {
+        if (patch.eventId) nextAnchor.eventId = patch.eventId
+        else delete nextAnchor.eventId
+      }
+      if (patch.pos !== undefined) {
+        if (patch.pos) nextAnchor.pos = patch.pos
+        else delete nextAnchor.pos
+      }
+      const next: Annotation = {
+        ...current,
+        ...(patch.role != null ? { role: patch.role } : {}),
+        ...(patch.body != null ? { body: patch.body } : {}),
+        ...(patch.mediaRef != null ? { mediaRef: patch.mediaRef } : {}),
+        anchor: nextAnchor,
+      }
+      const copy = [...annotations]
+      copy[idx] = next
+      return { ...doc, annotations: copy }
+    },
+    options,
+  )
+}
+
+export function addAnnotation(opts?: {
+  atSec?: number
+  eventId?: string
+  pos?: Point
+  role?: string
+  body?: string
+}): string {
+  let newId = ''
+  updateProgram((doc) => {
+    const annotations = doc.annotations ?? []
+    newId = nextAnnotationId(annotations)
+    const atSec = opts?.atSec ?? get(currentTime)
+    const anchor: Annotation['anchor'] = { atSec }
+    if (opts?.eventId) anchor.eventId = opts.eventId
+    if (opts?.pos) anchor.pos = opts.pos
+    const ann: Annotation = {
+      id: newId,
+      role: opts?.role ?? DEFAULT_ANNOTATION_ROLE,
+      body: opts?.body ?? '',
+      anchor,
+    }
+    return { ...doc, annotations: [...annotations, ann] }
+  })
+  selectedId.set(null)
+  selectedAnnotationId.set(newId)
+  return newId
+}
+
+export function deleteAnnotation(id: string) {
+  updateProgram((doc) => ({
+    ...doc,
+    annotations: (doc.annotations ?? []).filter((a) => a.id !== id),
+  }))
+  if (get(selectedAnnotationId) === id) selectedAnnotationId.set(null)
+  annotationMenu.set(null)
 }
 
 export function deselectAll() {
   selectedId.set(null)
+  selectedMovementIds.set([])
+  selectedAnnotationId.set(null)
   rinkMenu.set(null)
   chapterMenu.set(null)
+  annotationMenu.set(null)
+}
+
+export function toggleMovementSelection(id: string, additive = false) {
+  selectedMovementIds.update((ids) => {
+    const set = new Set(additive ? ids : [])
+    if (set.has(id)) set.delete(id)
+    else set.add(id)
+    return [...set]
+  })
+}
+
+export function clearMovementSelection() {
+  selectedMovementIds.set([])
+}
+
+export function compileStepSequence(
+  turnEventIds: string[],
+  options?: { containerId?: string; seqType?: 'StSq' | 'ChSq'; silent?: boolean },
+) {
+  const doc = get(program)
+  if (!doc || turnEventIds.length < 2) return null
+
+  const turns = turnEventIds
+    .map((id) => doc.events.find((e) => e.id === id))
+    .filter((e): e is ProgramEvent => !!e && isCompileableTurnEvent(e))
+    .sort((a, b) => a.time.startSec - b.time.startSec)
+
+  if (turns.length < 2) return null
+
+  let seqPrefix: 'StSq' | 'ChSq' | 'Cho' = options?.seqType ?? 'StSq'
+  let containerId = options?.containerId ?? null
+
+  if (!containerId) {
+    const refs = turns.map((t) => t.stepSequenceRef).filter(Boolean) as string[]
+    if (refs.length === turns.length && new Set(refs).size === 1) {
+      containerId = refs[0]
+    }
+  }
+
+  if (containerId) {
+    const existing = doc.events.find((e) => e.id === containerId)
+    if (existing?.element?.type !== 'step_sequence') {
+      containerId = null
+    } else {
+      if (existing.element.code) seqPrefix = seqPrefixFromCode(existing.element.code)
+      const mergedIds = [
+        ...new Set([
+          ...turnEventIds,
+          ...childTurnsForSequence(doc.events, containerId).map((t) => t.id),
+        ]),
+      ]
+      const mergedTurns = mergedIds
+        .map((id) => doc.events.find((e) => e.id === id))
+        .filter((e): e is ProgramEvent => !!e && isCompileableTurnEvent(e))
+        .sort((a, b) => a.time.startSec - b.time.startSec)
+      if (mergedTurns.length >= 2) {
+        turns.length = 0
+        turns.push(...mergedTurns)
+      }
+    }
+  }
+
+  const assessment = assessStSqFromEvents(turns, null, seqPrefix)
+  if (!assessment) return null
+
+  const code = assessment.code
+
+  const spanStart = turns[0].time.startSec
+  const spanEnd = Math.max(
+    ...turns.map((t) => t.time.startSec + (t.time.durationSec ?? 2)),
+  )
+  const durationSec = Math.max(1.2, Math.round((spanEnd - spanStart) * 10) / 10)
+  const turnIdSet = new Set(turns.map((t) => t.id))
+
+  updateProgram((d) => {
+    const bv = elementValue(code, d) ?? undefined
+    let events = [...d.events]
+
+    if (containerId) {
+      events = events.map((e) => {
+        if (e.id !== containerId || !e.element) return e
+        return {
+          ...e,
+          kind: 'element' as const,
+          label: code,
+          time: { ...e.time, startSec: spanStart, durationSec },
+          entry: turns[0].entry ?? e.entry,
+          exit: turns[turns.length - 1].exit ?? turns[turns.length - 1].entry ?? e.exit,
+          element: {
+            ...e.element,
+            code,
+            type: 'step_sequence',
+            plannedBaseValue: bv,
+          },
+        }
+      })
+    } else {
+      containerId = nextEventId(events)
+      const container: ProgramEvent = {
+        id: containerId,
+        kind: 'element',
+        label: code,
+        time: { startSec: spanStart, durationSec },
+        entry: turns[0].entry,
+        exit: turns[turns.length - 1].exit ?? turns[turns.length - 1].entry,
+        element: {
+          code,
+          type: 'step_sequence',
+          plannedBaseValue: bv,
+        },
+      }
+      events.push(container)
+    }
+
+    events = events.map((e) => {
+      if (e.stepSequenceRef === containerId && !turnIdSet.has(e.id)) {
+        const { stepSequenceRef: _drop, ...rest } = e
+        return rest
+      }
+      if (turnIdSet.has(e.id)) {
+        return { ...e, stepSequenceRef: containerId! }
+      }
+      return e
+    })
+
+    return {
+      ...d,
+      events: events.sort((a, b) => a.time.startSec - b.time.startSec),
+    }
+  })
+
+  if (containerId) {
+    selectedId.set(containerId)
+    clearMovementSelection()
+    if (!options?.silent) {
+      flashPlacementNotice(`Compiled ${code} from ${turns.length} turns`)
+    }
+    syncProgramIceCoverage()
+  }
+  return containerId
+}
+
+/** Link new movement turns into an existing compiled step sequence. */
+export function addTurnsToStepSequence(containerId: string, turnEventIds: string[]): boolean {
+  const doc = get(program)
+  if (!doc || !turnEventIds.length) return false
+
+  const container = doc.events.find((e) => e.id === containerId)
+  if (!container || !isCompiledStepSequence(container, doc.events)) return false
+
+  const eligible = turnEventIds.filter((id) => {
+    const e = doc.events.find((ev) => ev.id === id)
+    return e && isUnlinkedCompileableTurn(e)
+  })
+  if (!eligible.length) return false
+
+  const existing = childTurnsForSequence(doc.events, containerId)
+  const merged = [...new Set([...existing.map((t) => t.id), ...eligible])]
+  if (merged.length < 2) return false
+
+  const result = compileStepSequence(merged, { containerId, silent: true })
+  if (result) {
+    const code =
+      get(program)?.events.find((e) => e.id === containerId)?.element?.code ?? 'StSq'
+    flashPlacementNotice(
+      `Added ${eligible.length} turn${eligible.length > 1 ? 's' : ''} to ${code}`,
+    )
+  }
+  return Boolean(result)
+}
+
+/** Force re-sync of all step_sequence containers (usually automatic on edit). */
+export function refreshStepSequenceContainer(_sequenceId?: string) {
+  updateProgram((doc) => applyStepSequenceSync(doc))
 }
 
 export function clearIce() {
@@ -252,6 +534,8 @@ export const currentTime = writable(0)
 export const placementNotice = writable<string | null>(null)
 export const timelineNotice = writable<string | null>(null)
 export const selectedId = writable<string | null>(null)
+/** Shift-selected movement-lane clips for step-sequence compile. */
+export const selectedMovementIds = writable<string[]>([])
 export const drawMode = writable(false)
 export const isPlaying = writable(false)
 
@@ -359,6 +643,15 @@ export const chapterMenu = writable<{
   chapterId: string
 } | null>(null)
 
+/** Right-click menu for coach annotations (Notes track). */
+export const annotationMenu = writable<{
+  clientX: number
+  clientY: number
+  annotationId: string
+} | null>(null)
+
+export const selectedAnnotationId = writable<string | null>(null)
+
 /** Default rink position for paste (updated on context menu). */
 export const pasteRinkAnchor = writable<Point>({ x: 0, y: 0 })
 
@@ -383,10 +676,13 @@ export const pathDrawSession = writable<PathDrawSession | null>(null)
 
 function resetStudioUiState() {
   selectedId.set(null)
+  selectedMovementIds.set([])
+  selectedAnnotationId.set(null)
   pendingPlacement.set(null)
   builderPreview.set(null)
   rinkMenu.set(null)
   chapterMenu.set(null)
+  annotationMenu.set(null)
   placementGhost.set(null)
   pathDrawSession.set(null)
   drawMode.set(false)
@@ -402,7 +698,7 @@ export async function restoreProgramVersion(doc: ProgramDocument) {
   }
   resetStudioUiState()
   loaded.update((l) => (l ? { ...l, program: structuredClone(doc) } : l))
-  program.set(structuredClone(doc))
+  program.set(applyStepSequenceSync(structuredClone(doc)))
 }
 
 export function setPackage(
@@ -410,7 +706,7 @@ export function setPackage(
   options?: { checkpointLabel?: string | false },
 ) {
   loaded.set(pkg)
-  program.set(pkg.program)
+  program.set(applyStepSequenceSync(pkg.program))
   audioUrl.update((old) => {
     if (old) URL.revokeObjectURL(old)
     return pkg.audioBlob ? URL.createObjectURL(pkg.audioBlob) : null
@@ -711,24 +1007,40 @@ export function armPlacement(payload: PlacementPayload) {
   beginPlacementGhost(payload)
 }
 
-export function beginPlacementGhost(payload: PlacementPayload, pos: Point = { x: 0, y: 0 }) {
+export function beginPlacementGhost(payload: PlacementPayload, pos?: Point) {
   cancelPathDrawSession()
   const doc = get(program)
   const existing = doc ? findUnplacedEventForPayload(doc.events, payload) : null
+  const currentGhost = get(placementGhost)
+  const stagingExtra = currentGhost ? [currentGhost.pos] : []
+  const resolvedPos =
+    pos !== undefined
+      ? clampToRink(pos)
+      : resolveStagingPosition(doc?.events ?? [], { extra: stagingExtra })
   if (existing) {
-    beginPlaceExistingEvent(existing.id, pos)
+    beginPlaceExistingEvent(existing.id, resolvedPos)
     return
   }
-  placementGhost.set({ payload, pos: clampToRink(pos) })
+  placementGhost.set({ payload, pos: resolvedPos })
   pendingPlacement.set(null)
   drawMode.set(false)
   rinkMenu.set(null)
 }
 
 /** Arm drag-to-place for an existing protocol row that has no ice position yet. */
-export function beginPlaceExistingEvent(eventId: string, pos: Point = { x: 0, y: 0 }) {
+export function beginPlaceExistingEvent(eventId: string, pos?: Point) {
   cancelPathDrawSession()
-  placementGhost.set({ existingEventId: eventId, pos: clampToRink(pos) })
+  const doc = get(program)
+  const currentGhost = get(placementGhost)
+  const stagingExtra = currentGhost ? [currentGhost.pos] : []
+  const resolvedPos =
+    pos !== undefined
+      ? clampToRink(pos)
+      : resolveStagingPosition(doc?.events ?? [], {
+          excludeEventId: eventId,
+          extra: stagingExtra,
+        })
+  placementGhost.set({ existingEventId: eventId, pos: resolvedPos })
   selectedId.set(eventId)
   pendingPlacement.set(null)
   drawMode.set(false)
@@ -932,8 +1244,20 @@ export function finishRinkElementDrag() {
 }
 
 export function deleteEvent(id: string) {
-  updateProgram((doc) => ({ ...doc, events: doc.events.filter((e) => e.id !== id) }))
+  updateProgram((doc) => {
+    const victim = doc.events.find((e) => e.id === id)
+    let events = doc.events.filter((e) => e.id !== id)
+    if (victim?.element?.type === 'step_sequence') {
+      events = events.map((e) => {
+        if (e.stepSequenceRef !== id) return e
+        const { stepSequenceRef: _drop, ...rest } = e
+        return rest
+      })
+    }
+    return { ...doc, events }
+  })
   if (get(selectedId) === id) selectedId.set(null)
+  selectedMovementIds.update((ids) => ids.filter((x) => x !== id))
   rinkMenu.set(null)
   syncProgramIceCoverage()
 }

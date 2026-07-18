@@ -1,6 +1,7 @@
 /** Rink path drawing — cubic Bézier segments + anchor snap. */
 
 import { clampToRink, translateEventAnchors } from './placement'
+import { isCompiledStepSequence } from '../engine/stepSequence'
 import { toSvg } from '../rink/coords'
 import type { CubicSegment, Point, ProgramEvent } from '../types'
 
@@ -70,6 +71,7 @@ export function collectSnapAnchorsWithOwners(
   const anchors: SnapAnchor[] = []
   for (const e of events) {
     if (e.id === excludeId) continue
+    if (isCompiledStepSequence(e, events)) continue
     if (e.entry?.pos) anchors.push({ point: e.entry.pos, eventId: e.id, role: 'entry' })
     if (e.exit?.pos) anchors.push({ point: e.exit.pos, eventId: e.id, role: 'exit' })
   }

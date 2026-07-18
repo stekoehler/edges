@@ -1,6 +1,7 @@
 <script lang="ts">
   import { checkCompliance, isCompliant } from '../engine/compliance'
   import { elementValue } from '../engine/score'
+  import { childTurnsForSequence, turnCodeFromEvent } from '../engine/stepSequence'
   import {
     activeChapter,
     athleteProfile,
@@ -44,9 +45,34 @@
 
   const planItems = $derived(doc.protocolPlan?.items ?? [])
 
-  const rows = $derived.by(() => {
+  type ProtocolRow =
+    | {
+        kind: 'element'
+        id: string
+        num: number
+        pass: number | null
+        code: string
+        element: string
+        bv: number
+        goe: number | undefined
+        status: string
+        placed: boolean
+        turnCount: number
+      }
+    | {
+        kind: 'turn'
+        id: string
+        parentId: string
+        code: string
+        label: string
+        status: string
+        placed: boolean
+      }
+
+  const rows = $derived.by((): ProtocolRow[] => {
     let jp = 0
-    return elementEvents.map((e, i) => {
+    const out: ProtocolRow[] = []
+    elementEvents.forEach((e, i) => {
       const isJump = e.element!.type?.includes('jump')
       const pass = isJump ? ++jp : null
       const bv = e.element!.plannedBaseValue ?? elementValue(e.element!.code, doc) ?? 0
@@ -54,7 +80,10 @@
       const kind = formatElementKind(e)
       const elementLabel =
         pass != null ? `${kind} · pass ${pass}` : kind
-      return {
+      const children =
+        e.element?.type === 'step_sequence' ? childTurnsForSequence(doc.events, e.id) : []
+      out.push({
+        kind: 'element',
         id: e.id,
         num: i + 1,
         pass,
@@ -64,8 +93,22 @@
         goe,
         status: eventIsPlaced(e) ? 'placed' : 'unplaced',
         placed: eventIsPlaced(e),
+        turnCount: children.length,
+      })
+      for (const child of children) {
+        const code = turnCodeFromEvent(child)
+        out.push({
+          kind: 'turn',
+          id: child.id,
+          parentId: e.id,
+          code,
+          label: code,
+          status: eventIsPlaced(child) ? 'placed' : 'unplaced',
+          placed: eventIsPlaced(child),
+        })
       }
     })
+    return out
   })
 
   function formatGoeCell(goe: number | undefined): string {
@@ -149,12 +192,20 @@
     updateEvent(selectedEvent.id, { time: { ...selectedEvent.time, startSec: v } })
   }
 
+  const selectedPlaced = $derived(selectedElement ? eventIsPlaced(selectedElement) : false)
+
   function placeSelectedOnIce() {
     if (!selectedElement) return
     beginPlaceExistingEvent(selectedElement.id)
   }
 
-  const selectedPlaced = $derived(selectedElement ? eventIsPlaced(selectedElement) : false)
+  const selectedTurnChildren = $derived(
+    selectedElement?.element?.type === 'step_sequence'
+      ? childTurnsForSequence(doc.events, selectedElement.id)
+      : [],
+  )
+
+  const derivedStepSequence = $derived(selectedTurnChildren.length > 0)
 </script>
 
 <div class="protocol pane-fill">
@@ -180,10 +231,12 @@
         </tr>
       </thead>
       <tbody>
-        {#each rows as row (row.id)}
+        {#each rows as row (`${row.kind}-${row.id}`)}
+          {#if row.kind === 'element'}
           <tr
             class:sel={selected === row.id}
             class:jump-row={row.pass != null}
+            class:stsq-row={row.turnCount > 0}
             onclick={() => selectRow(row.id)}
             onkeydown={(e) => e.key === 'Enter' && selectRow(row.id)}
             role="button"
@@ -192,11 +245,34 @@
             <td class="data">{row.num}</td>
             <td class="data pass-cell">{formatPassCell(row.pass)}</td>
             <td class="data code-cell">{row.code}</td>
-            <td>{row.element}</td>
+            <td>
+              {row.element}
+              {#if row.turnCount > 0}
+                <span class="turn-count data">· {row.turnCount} turns</span>
+              {/if}
+            </td>
             <td class="data">{row.bv.toFixed(2)}</td>
             <td class="data goe" class:unset={row.goe == null}>{formatGoeCell(row.goe)}</td>
             <td class="status" class:unplaced={!row.placed}>{row.status}</td>
           </tr>
+          {:else}
+          <tr
+            class="turn-row"
+            class:sel={selected === row.id}
+            onclick={() => selectRow(row.id)}
+            onkeydown={(e) => e.key === 'Enter' && selectRow(row.id)}
+            role="button"
+            tabindex="0"
+          >
+            <td class="data nested">↳</td>
+            <td class="data pass-cell">—</td>
+            <td class="data code-cell nested">{row.code}</td>
+            <td class="nested">{row.label}</td>
+            <td class="data">—</td>
+            <td class="data goe unset">—</td>
+            <td class="status" class:unplaced={!row.placed}>{row.status}</td>
+          </tr>
+          {/if}
         {/each}
         {#each planItems as item (item.id)}
           <tr class="plan-row">
@@ -239,17 +315,26 @@
         <div class="fields">
           <label>
             <span>Code</span>
-            <input class="data" value={selectedEvent.element?.code ?? ''} oninput={onCodeInput} />
+            {#if derivedStepSequence}
+              <span class="derived-code data">{selectedEvent.element?.code ?? ''}</span>
+              <span class="derived-hint">Derived from linked turns</span>
+            {:else}
+              <input class="data" value={selectedEvent.element?.code ?? ''} oninput={onCodeInput} />
+            {/if}
           </label>
           <label>
             <span>BV</span>
-            <input
-              class="data"
-              type="number"
-              step="0.1"
-              value={selectedEvent.element?.plannedBaseValue ?? ''}
-              oninput={onBvInput}
-            />
+            {#if derivedStepSequence}
+              <span class="derived-code data">{(selectedEvent.element?.plannedBaseValue ?? elementValue(selectedEvent.element?.code ?? '', doc) ?? 0).toFixed(2)}</span>
+            {:else}
+              <input
+                class="data"
+                type="number"
+                step="0.1"
+                value={selectedEvent.element?.plannedBaseValue ?? ''}
+                oninput={onBvInput}
+              />
+            {/if}
           </label>
           <label>
             <span>GOE</span>
@@ -264,13 +349,17 @@
           </label>
           <label>
             <span>Start (s)</span>
-            <input
-              class="data"
-              type="number"
-              step="0.1"
-              value={selectedEvent.time.startSec}
-              oninput={onStartInput}
-            />
+            {#if derivedStepSequence}
+              <span class="derived-code data">{selectedEvent.time.startSec}</span>
+            {:else}
+              <input
+                class="data"
+                type="number"
+                step="0.1"
+                value={selectedEvent.time.startSec}
+                oninput={onStartInput}
+              />
+            {/if}
           </label>
           <label class="wide">
             <span>Label</span>
@@ -285,6 +374,23 @@
                 <button type="button" class="pick data" onclick={() => pickRosterCode(code)}>{code}</button>
               {/each}
             </div>
+          </div>
+        {/if}
+        {#if selectedTurnChildren.length}
+          <div class="turn-list">
+            <div class="turn-list-head">
+              <span>Turns ({selectedTurnChildren.length})</span>
+              <span class="derived-hint inline">Level auto-updates on edit</span>
+            </div>
+            <ol class="turn-ol data">
+              {#each selectedTurnChildren as turn, i (turn.id)}
+                <li>
+                  <button type="button" class="turn-pick" onclick={() => selectRow(turn.id)}>
+                    {i + 1}. {turnCodeFromEvent(turn)}
+                  </button>
+                </li>
+              {/each}
+            </ol>
           </div>
         {/if}
         {/if}
@@ -410,6 +516,86 @@
   tr.jump-row td.pass-cell {
     color: var(--ink);
     font-weight: 500;
+  }
+  tr.turn-row td {
+    font-size: 9px;
+    color: var(--edge);
+    background: rgba(90, 107, 138, 0.04);
+  }
+  tr.turn-row.sel td {
+    background: rgba(118, 159, 205, 0.14);
+  }
+  td.nested {
+    padding-left: 14px;
+  }
+  .turn-count {
+    font-size: 8px;
+    color: var(--edge);
+    font-weight: 400;
+  }
+  .turn-list {
+    margin-top: 10px;
+    padding-top: 8px;
+    border-top: 1px solid rgba(185, 215, 234, 0.35);
+  }
+  .turn-list-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 8px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: var(--edge);
+    margin-bottom: 6px;
+  }
+  .derived-code {
+    display: block;
+    padding: 5px 7px;
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--ink);
+  }
+  .derived-hint {
+    font-size: 8px;
+    color: var(--edge);
+    text-transform: none;
+    letter-spacing: 0;
+    font-weight: 400;
+  }
+  .derived-hint.inline {
+    text-transform: none;
+    letter-spacing: 0;
+  }
+  .refresh-btn {
+    border: 1px solid rgba(185, 215, 234, 0.55);
+    background: rgba(255, 255, 255, 0.35);
+    border-radius: 3px;
+    padding: 2px 6px;
+    font-size: 8px;
+    color: var(--ink);
+    cursor: pointer;
+    text-transform: none;
+    letter-spacing: 0;
+  }
+  .refresh-btn:hover {
+    background: rgba(118, 159, 205, 0.18);
+  }
+  .turn-ol {
+    margin: 0;
+    padding-left: 18px;
+    font-size: 10px;
+  }
+  .turn-pick {
+    border: none;
+    background: none;
+    padding: 0;
+    color: var(--ink);
+    cursor: pointer;
+    font: inherit;
+  }
+  .turn-pick:hover {
+    color: var(--accent-slate);
+    text-decoration: underline;
   }
   .status {
     font-size: 8px;

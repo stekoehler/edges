@@ -6,11 +6,12 @@ import copy
 import json
 from typing import Any, Literal, TypedDict
 
-from compliance import check, is_compliant
+from compliance import check
 from data_loader import load_profile_for_document
 from ev_model import element_ev, roster_entry_for_code
 from governance import require_personalization
 from paths import FIXTURES
+from placement_physics import combo_internal_legs_valid
 
 EstimateConfidence = Literal[
     "assumption", "single-sample", "multi-sample", "multi-sample-stale"
@@ -27,6 +28,7 @@ class SlotProposal(TypedDict, total=False):
     evTier: EvTier
     compliant: bool
     complianceNote: str
+    complianceDeferred: bool
     physicsSeverity: PhysicsSeverity
     physicsMessage: str
 
@@ -47,7 +49,9 @@ def _combos_from_singles(singles: list[str]) -> list[str]:
     out: set[str] = set()
     for a in singles:
         for b in singles:
-            out.add(f"{a}+{b}")
+            combo = f"{a}+{b}"
+            if combo_internal_legs_valid(combo):
+                out.add(combo)
     return sorted(out)
 
 
@@ -110,12 +114,34 @@ def _physics_hint(
     return None, None
 
 
+def _event_is_placed(event: dict[str, Any]) -> bool:
+    exit_pos = (event.get("exit") or {}).get("pos")
+    entry_pos = (event.get("entry") or {}).get("pos")
+    return exit_pos is not None or entry_pos is not None
+
+
+def _program_elements_placement_complete(doc: dict[str, Any]) -> bool:
+    elements = [
+        e for e in doc.get("events", []) if e.get("kind") == "element" and e.get("element")
+    ]
+    if not elements:
+        return False
+    return all(_event_is_placed(e) for e in elements)
+
+
+def _fail_messages(findings: list[tuple[str, str]]) -> set[str]:
+    return {msg for status, msg in findings if status == "FAIL"}
+
+
 def check_swap_compliance(
     doc: dict[str, Any],
     profile: dict[str, Any],
     event_id: str,
     candidate_code: str,
-) -> tuple[bool, str | None]:
+) -> tuple[bool, str | None, bool]:
+    if not _program_elements_placement_complete(doc):
+        return True, None, True
+
     cloned = copy.deepcopy(doc)
     target = None
     for e in cloned.get("events", []):
@@ -123,19 +149,15 @@ def check_swap_compliance(
             target = e
             break
     if not target or not target.get("element"):
-        return False, "Event not found"
-    baseline = is_compliant(check(cloned, profile))
+        return False, "Event not found", False
+
+    baseline_fails = _fail_messages(check(cloned, profile))
     target["element"]["code"] = candidate_code
     findings = check(cloned, profile)
-    compliant = is_compliant(findings)
-    if compliant:
-        return True, None
-    fails = [msg for status, msg in findings if status == "FAIL"]
-    if baseline and not compliant:
-        return False, fails[0] if fails else "Swap breaks compliance"
-    if not baseline and not compliant:
-        return False, fails[0] if fails else "Program not compliant"
-    return False, fails[0] if fails else "Swap breaks compliance"
+    new_fails = [msg for status, msg in findings if status == "FAIL" and msg not in baseline_fails]
+    if not new_fails:
+        return True, None, False
+    return False, new_fails[0], False
 
 
 def propose_slot_alternatives(
@@ -164,9 +186,11 @@ def propose_slot_alternatives(
 
     proposals: list[SlotProposal] = []
     for code in _candidates_for_event(athlete, target):
+        if "+" in code and not combo_internal_legs_valid(code) and code != current_code:
+            continue
         entry = roster_entry_for_code(athlete, code)
         abs_ev, confidence, ev_tier = element_ev(code, entry, doc, athlete)
-        compliant, note = check_swap_compliance(doc, profile, event_id, code)
+        compliant, note, deferred = check_swap_compliance(doc, profile, event_id, code)
         phys_sev, phys_msg = _physics_hint(prior, code, element_type)
 
         row: SlotProposal = {
@@ -177,6 +201,8 @@ def propose_slot_alternatives(
             "evTier": ev_tier,
             "compliant": compliant,
         }
+        if deferred:
+            row["complianceDeferred"] = True
         if note:
             row["complianceNote"] = note
         if phys_sev and phys_msg:

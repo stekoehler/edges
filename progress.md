@@ -1,6 +1,6 @@
 # EDGES — Project Status Tracker
 
-*Last updated: 2026-07-18 — Optimizer-in-UI v1 + Studio hardening (bug scan clean).*
+*Last updated: 2026-07-18 — Bug scan + step sequence hardening.*
 
 ## Current Goal
 **Highest-leverage Studio sequence (user-locked):**
@@ -28,6 +28,7 @@ Choreography is time-first; today export ships a **silent placeholder** (`prepar
 - Declarative program document is the standard; coach-to-coach = `.edges` opened in EDGES. TypeScript runtime in browser; Python reference + CI parity only.
 
 ## Ideas / Backlog
+- **UI font scale** — global density control (timeline, protocol, design bar); today fixed ~9–13px
 - Docked pane defaults (incremental on floating panes — no grid rewrite)
 - PWA service worker (offline rinkside)
 - Body-channel timeline lane
@@ -40,8 +41,8 @@ Choreography is time-first; today export ships a **silent placeholder** (`prepar
 ### Design tab — steps builder (individual units)
 - [x] **Step builder scaffold** — Seq (StSq/ChSq/Cho + level) and Turn (Br/Ro/Ch/…) inline in design bar
 - [ ] **Choreo step tokens** — named expressive steps (`kind=choreo`)
-- [ ] **Step sequence shell** — StSq / ChSq level + container code
-- [ ] **Substep ordering** inside a sequence (ordered list → path extent on canvas)
+- [x] **Step sequence shell** — StSq container + `stepSequenceRef` linking; compile from movement selection
+- [x] **Substep ordering** — ordered turns nested under StSq in protocol; level derived from catalogue rules
 - [ ] **Roster-aware gating** for steps (same grey-out rules as jumps)
 
 ### Design tab — builder refinements (from review)
@@ -57,6 +58,50 @@ Choreography is time-first; today export ships a **silent placeholder** (`prepar
 ---
 
 ---
+
+---
+
+---
+
+---
+
+## 2026-07-18 — Deep bug scan (step sequences + Studio)
+- **Why:** Session shipped compile, staging, timeline, and annotations — needed regression pass before commit.
+- **Fixes:** Stage button no longer leaves a staged chip that double-places (`ElementBuilder`, `TheatricalBuilder`). Re-compile infers shared `stepSequenceRef` and merges existing children instead of orphaning. `selectedMovementIds` cleared on package load. Legacy flat `atSec`/`text` annotations read at display time.
+- **Documented:** `docs/STEP_SEQUENCE.md` — model, compile/add, auto-sync, rink hide rule, known limits (timeline drag, optimizer, annotation migration).
+- **Open:** StSq timeline drag vs auto-sync policy; optimizer turn-aware proposals; optional annotation normalize-on-load.
+
+## 2026-07-18 — Step sequence auto-derive
+- **Why:** Coaches edit individual turns; StSq level/BV/span should track without manual re-compile.
+- **What shipped:** `applyStepSequenceSync` runs on every `updateProgram`, undo/redo, and package load. Empty containers fall back to `StSqB`; orphan `stepSequenceRef` cleaned. Derived code/BV/start read-only in Protocol + rink menu when turns are linked.
+- **Bug fixes:** ChSq prefix preserved on re-compile; movement clip labels show turn codes; entry/exit resync on rink drag.
+- **Open:** Optimizer still treats step_sequence as opaque code (not turn-derived).
+
+## 2026-07-18 — Step sequence compile (container B + selection C)
+- **Why:** Coaches place individual turns; protocol/compliance need a derived StSq level from components, not an asserted shell.
+- **What shipped:** `stepSequenceRef` links movement-lane turns to a `step_sequence` container. **Shift+click** multi-select on Movement lane → **StSq (N)** compile button or context menu. Level/BV derived via `assessStSqLevel` (Python↔TS parity). Protocol shows turns **nested** under StSq; re-derive level when turns change.
+- **Next:** ChSq rules; roster gating for steps; optional auto-derive on turn edit.
+
+## 2026-07-18 — Optimizer compliance deferral + delta checks
+- **Why:** Incomplete programs showed jump-pass failures on spin alternatives — misleading UX.
+- **What shipped:** Compliance **deferred** until every element is on ice (`programElementsPlacementComplete`). Once complete, only **swap-introduced** failures flag illegal (delta vs baseline). Advisor banner when deferred. Python↔TS parity + deferral test.
+- **Next:** Optional contextual candidate filtering (slot-aware rules) as v2.
+
+## 2026-07-18 — Equal timeline rows + Notes markers v1
+- **Why:** Uneven proportional track heights; Notes had no add/move and overlapped as blocks.
+- **What shipped:** Equal-height content rows (fixed slim ruler). Notes as **markers** (`+` at playhead, double-click lane, drag to retime, stack when clustered). **Add coach note…** on element right-click menu (anchors to event + rink pos). Role picker in note editor.
+- **Next:** Rink long-press annotate (C); Protocol notes list (optional v2).
+
+## 2026-07-18 — Movement lane merge + Notes track fix
+- **Why:** Paths + steps are one coach mental model; Notes track was broken (wrong schema field for time) and had no context menu.
+- **What shipped:** Single **Movement** lane (dashed path glides under solid step/transition clips). **Notes** = `annotations[]` coach cues (intent, carriage, warnings, etc.) with resolved anchor time + right-click editor menu.
+- **Next:** Music pipeline M1.
+
+## 2026-07-18 — Expression label + timeline track scaling
+- **Why:** User-facing “Theatrical” reads wrong for coaches; timeline felt cramped when pane was tall.
+- **What shipped:** Timeline lane + Design tab tab renamed **Expression** (`TRACK_LANES`, `BuilderPane`); internal `kind: 'theatrical'` unchanged. `TrackTimeline` uses `ResizeObserver` to grow track heights proportionally when the pane is taller than base (~188px); default timeline pane height 200→232px.
+- **Backlog filed:** global UI font scale (deferred).
+- **Next:** Music pipeline M1.
 
 ## 2026-07-18 — Optimizer-in-UI v1 + Studio hardening
 - **Why:** Roadmap #4 — per-slot EV advisor; follow-up fixes after crash on load and empty advisor panel.

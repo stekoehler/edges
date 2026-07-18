@@ -3,10 +3,11 @@
 import { requirePersonalization } from '../governance/featureGate'
 import { analyzePlacementPhysics, type PhysicsHintSeverity } from '../studio/placementPhysics'
 import { priorEventForInsert } from '../studio/placementTiming'
+import { programElementsPlacementComplete } from '../studio/placement'
 import { candidatesForSlot } from '../studio/rosterCandidates'
 import type { AthleteProfile } from '../types-athlete'
 import type { ProgramDocument, ProgramEvent } from '../types'
-import { checkCompliance, isCompliant } from './compliance'
+import { checkCompliance } from './compliance'
 import { elementEv, rosterEntryForCode, type EstimateConfidence, type EvTier } from './evModel'
 import { resolveProfile } from '../data/registry'
 
@@ -20,6 +21,8 @@ export interface SlotProposal {
   evTier: EvTier
   compliant: boolean
   complianceNote?: string
+  /** Compliance not evaluated — elements still off-ice. */
+  complianceDeferred?: boolean
   physicsSeverity?: PhysicsHintSeverity
   physicsMessage?: string
 }
@@ -28,30 +31,35 @@ function cloneDoc(doc: ProgramDocument): ProgramDocument {
   return JSON.parse(JSON.stringify(doc)) as ProgramDocument
 }
 
+function failMessages(findings: ReturnType<typeof checkCompliance>): Set<string> {
+  return new Set(findings.filter((f) => f.status === 'FAIL').map((f) => f.message))
+}
+
 export function checkSwapCompliance(
   doc: ProgramDocument,
   eventId: string,
   candidateCode: string,
-): { compliant: boolean; note?: string } {
+): { compliant: boolean; note?: string; deferred?: boolean } {
   const profile = resolveProfile(doc)
   if (!profile) return { compliant: false, note: 'No requirements profile' }
 
-  const baselineFindings = checkCompliance(doc, profile)
-  const baselineOk = isCompliant(baselineFindings)
+  if (!programElementsPlacementComplete(doc)) {
+    return { compliant: true, deferred: true }
+  }
+
+  const baselineFails = failMessages(checkCompliance(doc, profile))
 
   const cloned = cloneDoc(doc)
   const target = cloned.events.find((e) => e.id === eventId)
   if (!target?.element) return { compliant: false, note: 'Event not found' }
   target.element.code = candidateCode
 
-  const findings = checkCompliance(cloned, profile)
-  const compliant = isCompliant(findings)
-  if (compliant) return { compliant: true }
+  const newFails = checkCompliance(cloned, profile)
+    .filter((f) => f.status === 'FAIL' && !baselineFails.has(f.message))
+    .map((f) => f.message)
 
-  const fails = findings.filter((f) => f.status === 'FAIL').map((f) => f.message)
-  const note = fails[0] ?? 'Swap breaks compliance'
-  if (!baselineOk && !compliant) return { compliant: false, note }
-  return { compliant: false, note }
+  if (!newFails.length) return { compliant: true }
+  return { compliant: false, note: newFails[0] }
 }
 
 function physicsForCandidate(
@@ -84,10 +92,12 @@ export function proposeSlotAlternatives(
 
   const proposals: SlotProposal[] = []
   for (const code of candidatesForSlot(profile, target)) {
+    const physics = physicsForCandidate(prior, code, elementType)
+    if (physics.severity === 'block' && code !== currentCode) continue
+
     const entry = rosterEntryForCode(profile, code)
     const { ev, confidence, evTier } = elementEv(code, entry, doc, profile)
-    const { compliant, note } = checkSwapCompliance(doc, eventId, code)
-    const physics = physicsForCandidate(prior, code, elementType)
+    const { compliant, note, deferred } = checkSwapCompliance(doc, eventId, code)
 
     proposals.push({
       code,
@@ -96,6 +106,7 @@ export function proposeSlotAlternatives(
       confidence,
       evTier,
       compliant,
+      ...(deferred ? { complianceDeferred: true } : {}),
       ...(note ? { complianceNote: note } : {}),
       ...(physics.severity ? { physicsSeverity: physics.severity } : {}),
       ...(physics.message ? { physicsMessage: physics.message } : {}),

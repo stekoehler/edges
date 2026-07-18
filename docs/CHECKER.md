@@ -49,3 +49,9 @@ records it so the scorer and checker can enforce it together.
 Three modules now compose: catalogue (what elements are), scorer (what they're worth), checker
 (whether the program is legal). A planner or optimizer can lean on all three: build a program,
 price it, and confirm it's competition-legal before a coach ever sees it.
+
+### Per-slot advisor (optimizer-in-UI)
+
+The full checker still runs on the **whole program**, but the Studio advisor uses **defer + delta**
+semantics so incomplete sheets do not produce false illegal flags on unrelated slots. See
+`docs/OPTIMIZER_UI_PLAN.md` → *Per-slot compliance semantics*.

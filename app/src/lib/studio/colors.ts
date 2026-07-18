@@ -16,14 +16,13 @@ export const ACCENTS = {
 } as const
 
 export const TRACK_LANES = {
-  ruler: { label: 'Time', color: ACCENTS.slate, clip: 'rgba(100, 109, 120, 0.22)' },
-  elements: { label: 'Elements', color: PALETTE[400], clip: 'rgba(118, 159, 205, 0.42)' },
-  paths: { label: 'Paths', color: PALETTE[400], clip: 'rgba(118, 159, 205, 0.22)' },
-  steps: { label: 'Steps', color: ACCENTS.sage, clip: 'rgba(191, 204, 118, 0.45)' },
-  music: { label: 'Music & phrases', color: ACCENTS.slate, clip: 'rgba(100, 109, 120, 0.32)' },
-  expression: { label: 'Notes', color: ACCENTS.coral, clip: 'rgba(204, 88, 74, 0.38)' },
-  theatrical: { label: 'Theatrical', color: ACCENTS.forest, clip: 'rgba(1, 64, 58, 0.35)' },
-  chapters: { label: 'Chapters', color: '#5a6b8a', clip: 'rgba(90, 107, 138, 0.38)' },
+  ruler: { label: 'Time', color: '#4a6278', clip: 'rgba(74, 98, 120, 0.3)' },
+  elements: { label: 'Elements', color: '#3d7dd6', clip: 'rgba(61, 125, 214, 0.78)' },
+  steps: { label: 'Movement', color: '#7fa318', clip: 'rgba(127, 163, 24, 0.82)' },
+  music: { label: 'Music & phrases', color: '#5c6b7a', clip: 'rgba(92, 107, 122, 0.58)' },
+  expression: { label: 'Notes', color: '#e85d4a', clip: 'rgba(232, 93, 74, 0.75)' },
+  theatrical: { label: 'Expression', color: '#028a7d', clip: 'rgba(4, 191, 173, 0.68)' },
+  chapters: { label: 'Chapters', color: '#6b5b95', clip: 'rgba(107, 91, 149, 0.58)' },
 } as const
 
 /** Solid fills — light early in program → dark late (no in-glyph gradient). */

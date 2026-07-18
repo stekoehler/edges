@@ -11,11 +11,14 @@
   } from '../../studio/pathMetrics'
   import type { PlacementPayload } from '../../studio/placement'
   import {
+    addAnnotation,
+    addTurnsToStepSequence,
     beginPathDrawSession,
     beginPlacementGhost,
     builderPreview,
     clearEventPath,
     clearPlacement,
+    compileStepSequence,
     copyEvent,
     currentTime,
     deleteEvent,
@@ -23,14 +26,23 @@
     eventClipboard,
     glideSpeedMps,
     moveEventToPlayhead,
+    openAnnotationMenu,
     pasteEvent,
     placeElementAt,
     placementGhost,
     program,
     rinkMenu,
+    selectedMovementIds,
     updateElement,
     updateEvent,
   } from '../../store'
+  import {
+    childTurnsForSequence,
+    isCompileableTurnEvent,
+    isCompiledStepSequence,
+    isUnlinkedCompileableTurn,
+    listCompiledStepSequences,
+  } from '../../engine/stepSequence'
   import type { ProgramDocument, ProgramEvent } from '../../types'
 
   let menu = $state<{
@@ -50,6 +62,7 @@
   let clipboard = $state<ProgramEvent | null>(null)
   let playhead = $state(0)
   let speedMps = $state(5.5)
+  let movementSel = $state<string[]>([])
 
   rinkMenu.subscribe((v) => {
     menu = v
@@ -72,11 +85,58 @@
   glideSpeedMps.subscribe((v) => {
     speedMps = v
   })
+  selectedMovementIds.subscribe((v) => {
+    movementSel = v
+  })
 
   const target = $derived(
     menu?.targetEventId && doc
       ? (doc.events.find((e) => e.id === menu!.targetEventId) ?? null)
       : null,
+  )
+
+  const compileTurnIds = $derived.by(() => {
+    const ids = new Set(movementSel)
+    if (target && isCompileableTurnEvent(target)) ids.add(target.id)
+    return [...ids].filter((id) => {
+      const ev = doc?.events.find((e) => e.id === id)
+      return ev && isCompileableTurnEvent(ev)
+    })
+  })
+
+  const canCompileStSq = $derived(compileTurnIds.length >= 2)
+
+  const turnsToAdd = $derived.by(() => {
+    const ids = new Set(movementSel)
+    if (target && isUnlinkedCompileableTurn(target)) ids.add(target.id)
+    return [...ids].filter((id) => {
+      const e = doc?.events.find((ev) => ev.id === id)
+      return e && isUnlinkedCompileableTurn(e)
+    })
+  })
+
+  const addToSequenceTargets = $derived.by(() => {
+    if (!doc || turnsToAdd.length === 0) return []
+    const events = doc.events
+    let sequences = listCompiledStepSequences(events)
+    if (target?.element?.type === 'step_sequence' && isCompiledStepSequence(target, events)) {
+      sequences = sequences.filter((s) => s.id === target.id)
+    }
+    return sequences.map((seq) => ({
+      id: seq.id,
+      code: seq.element!.code,
+      childCount: childTurnsForSequence(events, seq.id).length,
+    }))
+  })
+
+  const canAddToCompiledSequence = $derived(
+    turnsToAdd.length > 0 && addToSequenceTargets.length > 0,
+  )
+
+  const derivedStepSequence = $derived(
+    target?.element?.type === 'step_sequence' && doc
+      ? childTurnsForSequence(doc.events, target.id).length > 0
+      : false,
   )
 
   const canPlace = $derived(Boolean(menu && (ghost || preview) && !target))
@@ -124,7 +184,7 @@
   }
 
   function onCodeInput(e: Event) {
-    if (!target) return
+    if (!target || derivedStepSequence) return
     const code = (e.target as HTMLInputElement).value
     updateElement(target.id, { code })
     updateEvent(target.id, { label: code })
@@ -191,6 +251,35 @@
     moveEventToPlayhead(target.id)
     close()
   }
+
+  function doAddCoachNote() {
+    if (!target || !menu) return
+    const id = addAnnotation({
+      eventId: target.id,
+      atSec: target.time.startSec,
+      pos: menu.rinkPos,
+    })
+    openAnnotationMenu({
+      clientX: menu.clientX,
+      clientY: menu.clientY,
+      annotationId: id,
+    })
+    close()
+  }
+
+  function doCompileStSq() {
+    if (!canCompileStSq) return
+    const containerId =
+      target?.element?.type === 'step_sequence' ? target.id : undefined
+    compileStepSequence(compileTurnIds, { containerId })
+    close()
+  }
+
+  function doAddToSequence(sequenceId: string) {
+    if (!turnsToAdd.length) return
+    addTurnsToStepSequence(sequenceId, turnsToAdd)
+    close()
+  }
 </script>
 
 <svelte:window onclick={close} />
@@ -216,7 +305,11 @@
         {#if target.element}
           <label>
             <span>Code</span>
-            <input class="data" value={target.element.code} oninput={onCodeInput} />
+            {#if derivedStepSequence}
+              <span class="derived-readonly data">{target.element.code}</span>
+            {:else}
+              <input class="data" value={target.element.code} oninput={onCodeInput} />
+            {/if}
           </label>
         {/if}
         <label>
@@ -225,13 +318,17 @@
         </label>
         <label>
           <span>Start</span>
-          <input
-            class="data"
-            type="number"
-            step="0.1"
-            value={target.time.startSec}
-            oninput={onStartInput}
-          />
+          {#if derivedStepSequence}
+            <span class="derived-readonly data">{target.time.startSec}</span>
+          {:else}
+            <input
+              class="data"
+              type="number"
+              step="0.1"
+              value={target.time.startSec}
+              oninput={onStartInput}
+            />
+          {/if}
           <span class="unit">s</span>
         </label>
       </div>
@@ -254,6 +351,24 @@
       <button type="button" role="menuitem" onclick={doMoveToPlayhead}>
         Move to playhead ({playhead.toFixed(1)}s)
       </button>
+      <button type="button" role="menuitem" onclick={doAddCoachNote}>Add note…</button>
+
+      {#if canAddToCompiledSequence}
+        <div class="sep"></div>
+        {#each addToSequenceTargets as seq (seq.id)}
+          <button type="button" role="menuitem" onclick={() => doAddToSequence(seq.id)}>
+            Add {turnsToAdd.length} turn{turnsToAdd.length === 1 ? '' : 's'} to {seq.code}
+            <span class="menu-hint">({seq.childCount} linked)</span>
+          </button>
+        {/each}
+      {/if}
+
+      {#if canCompileStSq}
+        <div class="sep"></div>
+        <button type="button" role="menuitem" onclick={doCompileStSq}>
+          Compile to step sequence ({compileTurnIds.length} turns)
+        </button>
+      {/if}
 
       <div class="sep"></div>
 
@@ -349,6 +464,17 @@
     border-radius: 4px;
     font-size: 11px;
     color: var(--ink);
+  }
+  .derived-readonly {
+    padding: 4px 6px;
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--ink);
+  }
+  .menu-hint {
+    font-size: 8px;
+    color: var(--edge);
+    font-weight: 400;
   }
   .unit {
     font-size: 9px;

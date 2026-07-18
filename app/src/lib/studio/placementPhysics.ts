@@ -103,18 +103,17 @@ function comboSegmentLabel(type: JumpType, rotations: number): string {
   return `${rotations}${type}`
 }
 
-/** Analyze a jump placement against the prior timeline element and internal combo legs. */
-export function analyzePlacementPhysics(
-  priorEvent: ProgramEvent | null,
-  payload: Pick<PlacementPayload, 'code' | 'mode'>,
-): PlacementPhysicsHint | null {
-  if (payload.mode !== 'jump') return null
-
-  const legs = payload.code
+function parseJumpLegs(code: string): { rotations: number; type: JumpType }[] {
+  return code
     .split('+')
     .map((s) => parseSingleJump(s.trim()))
     .filter((p): p is { rotations: number; type: JumpType } => p != null)
-  if (!legs.length) return null
+}
+
+/** Second+ jump legs must take off from the universal RBO landing of the prior leg. */
+export function validateComboInternalLegs(code: string): PlacementPhysicsHint | null {
+  const legs = parseJumpLegs(code)
+  if (legs.length < 2) return null
 
   const landing = { ...physics.universalLanding }
 
@@ -130,6 +129,25 @@ export function analyzePlacementPhysics(
       }
     }
   }
+  return null
+}
+
+export function comboInternalLegsValid(code: string): boolean {
+  return validateComboInternalLegs(code)?.severity !== 'block'
+}
+
+/** Analyze a jump placement against the prior timeline element and internal combo legs. */
+export function analyzePlacementPhysics(
+  priorEvent: ProgramEvent | null,
+  payload: Pick<PlacementPayload, 'code' | 'mode'>,
+): PlacementPhysicsHint | null {
+  if (payload.mode !== 'jump') return null
+
+  const legs = parseJumpLegs(payload.code)
+  if (!legs.length) return null
+
+  const internal = validateComboInternalLegs(payload.code)
+  if (internal) return internal
 
   const first = legs[0]
   const firstTakeoff = takeoffForJumpType(first.type)

@@ -1,12 +1,14 @@
 <script lang="ts">
   import { getContext } from 'svelte'
   import { fillForProgress } from '../../studio/colors'
+  import { annotationPosition } from '../../studio/annotations'
   import {
     decodePlacementPayload,
     inferEventFromPlacement,
     markerGlyphForEvent,
     markerGlyphFromInferred,
     PLACEMENT_MIME,
+    showEventOnRink,
     type PlacementPayload,
   } from '../../studio/placement'
   import { fromSvg, pathToSvgD, toSvg } from '../../rink/coords'
@@ -57,6 +59,10 @@
 
   const visibleEvents = $derived(filterEventsByChapter(doc.events, chapterFilter))
 
+  const rinkMarkers = $derived(
+    visibleEvents.filter((ev) => showEventOnRink(ev, doc.events)),
+  )
+
   const width = $derived(60 * scale)
   const height = $derived(30 * scale)
 
@@ -72,6 +78,8 @@
   let snapPreview = $state<{ x: number; y: number } | null>(null)
   let handleDrag = $state<{ segIdx: number; which: 'p0' | 'p1' | 'p2' | 'p3' } | null>(null)
   let elementDrag = $state<string | null>(null)
+  /** Pointer captured on selected marker; move starts on first pointermove. */
+  let elementDragPending = $state(false)
   let suppressClick = $state(false)
 
   const MARKER_HIT_PX_SQ = 400
@@ -111,7 +119,7 @@
     const loc = pt.matrixTransform(svg.getScreenCTM()?.inverse())
 
     let best: { id: string; d: number } | null = null
-    for (const ev of visibleEvents) {
+    for (const ev of rinkMarkers) {
       const pos = ev.exit?.pos ?? ev.entry?.pos
       if (!pos) continue
       const { sx, sy } = toSvg(pos.x, pos.y, width, height)
@@ -164,11 +172,14 @@
         return
       }
       if (hitId) {
-        beginSpatialEdit()
+        if (hitId !== selected) {
+          onSelect?.(hitId)
+          e.preventDefault()
+          return
+        }
         elementDrag = hitId
+        elementDragPending = true
         suppressClick = false
-        onSelect?.(hitId)
-        moveEventOnRink(hitId, clientToRink(e, svg), { recordHistory: false })
         svg.setPointerCapture(e.pointerId)
         e.preventDefault()
         return
@@ -178,6 +189,10 @@
 
   function handlePointerMove(e: PointerEvent) {
     if (elementDrag && svgEl) {
+      if (elementDragPending) {
+        beginSpatialEdit()
+        elementDragPending = false
+      }
       moveEventOnRink(elementDrag, clientToRink(e, svgEl), { recordHistory: false })
       suppressClick = true
       return
@@ -203,8 +218,11 @@
 
   function handlePointerUp(e: PointerEvent) {
     if (elementDrag) {
-      finishRinkElementDrag()
+      if (!elementDragPending) {
+        finishRinkElementDrag()
+      }
       elementDrag = null
+      elementDragPending = false
       const svg = e.currentTarget as SVGSVGElement
       try {
         svg.releasePointerCapture(e.pointerId)
@@ -499,7 +517,7 @@
     {/if}
   {/if}
 
-  {#each visibleEvents as ev (ev.id)}
+  {#each rinkMarkers as ev (ev.id)}
     {@const pos = ev.exit?.pos ?? ev.entry?.pos}
     {@const isPathAnchor =
       drawSession &&
@@ -674,8 +692,9 @@
   {/if}
 
   {#each doc.annotations ?? [] as ann (ann.id)}
-    {#if ann.pos}
-      {@const { sx, sy } = toSvg(ann.pos.x, ann.pos.y, width, height)}
+    {@const pos = annotationPosition(ann, doc.events)}
+    {#if pos}
+      {@const { sx, sy } = toSvg(pos.x, pos.y, width, height)}
       <circle cx={sx} cy={sy} r="3.5" fill="var(--accent-coral)" />
     {/if}
   {/each}
@@ -701,6 +720,7 @@
   }
   .map :global(.drag-target) {
     filter: drop-shadow(0 0 4px rgba(46, 74, 99, 0.35));
+    cursor: grab;
   }
   .map :global(.path-anchor-marker) {
     filter: drop-shadow(0 0 6px rgba(4, 191, 173, 0.55));

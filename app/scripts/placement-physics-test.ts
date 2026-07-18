@@ -1,4 +1,4 @@
-import { analyzePlacementPhysics, takeoffForJumpType } from '../src/lib/studio/placementPhysics'
+import { analyzePlacementPhysics, comboInternalLegsValid, takeoffForJumpType } from '../src/lib/studio/placementPhysics'
 import type { ProgramEvent } from '../src/lib/types'
 
 function jumpEvent(code: string, exit?: { foot: string; edge: string }): ProgramEvent {
@@ -30,6 +30,10 @@ assert('3Lz+3T allowed', comboOk?.severity !== 'block')
 
 const comboLoop = analyzePlacementPhysics(null, { code: '3F+3S', mode: 'jump' })
 assert('3F+3S blocked (salchow after flip)', comboLoop?.severity === 'block')
+
+assert('2F+2F invalid combo', !comboInternalLegsValid('2F+2F'))
+assert('2F+2Lz invalid combo', !comboInternalLegsValid('2F+2Lz'))
+assert('2Lz+2T valid combo', comboInternalLegsValid('2Lz+2T'))
 
 // sequence after prior jump
 const afterJump = analyzePlacementPhysics(jumpEvent('3Lz'), { code: '3S', mode: 'jump' })

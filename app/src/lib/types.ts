@@ -47,15 +47,25 @@ export interface ProgramEvent {
   pathCurve?: PathCurve
   element?: ElementSpec
   beat?: { intent?: string; focus?: string }
+  /** Links a movement-lane turn/step to its protocol step_sequence container. */
+  stepSequenceRef?: string
+}
+
+export interface AnnotationAnchor {
+  eventId?: string
+  atSec?: number
+  pos?: Point
+  phraseId?: string
+  channelZone?: 'head' | 'torso' | 'arms' | 'free_leg'
+  skaterId?: string
 }
 
 export interface Annotation {
   id: string
   role: string
-  text: string
-  atSec?: number
-  eventId?: string
-  pos?: Point
+  anchor: AnnotationAnchor
+  body: string
+  mediaRef?: string
 }
 
 export interface ProtocolPlanItem {

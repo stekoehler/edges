@@ -9,6 +9,7 @@
   import RinkStage from './lib/components/studio/RinkStage.svelte'
   import RinkContextMenu from './lib/components/studio/RinkContextMenu.svelte'
   import ChapterContextMenu from './lib/components/studio/ChapterContextMenu.svelte'
+  import AnnotationContextMenu from './lib/components/studio/AnnotationContextMenu.svelte'
   import RosterSuccessRateMenu from './lib/components/athlete/RosterSuccessRateMenu.svelte'
   import TrackTimeline from './lib/components/studio/TrackTimeline.svelte'
   import FloatingPane from './lib/components/studio/FloatingPane.svelte'
@@ -62,6 +63,7 @@
     loaded,
     redo,
     selectedId,
+    selectedAnnotationId,
     setPackage,
     setProgramTitle,
     timelineNotice,
@@ -384,6 +386,7 @@
   }
 
   function select(id: string) {
+    selectedAnnotationId.set(null)
     selectedId.set(id)
   }
 
@@ -603,6 +606,7 @@
 
       <RinkContextMenu />
       <ChapterContextMenu />
+      <AnnotationContextMenu />
       <RosterSuccessRateMenu />
     </div>
     {#if audioSrc}

@@ -53,14 +53,100 @@ Per proposed alternative, show:
   competition's data must NOT look identical to a big +Δ from a solid multi-sample estimate. Without
   this, color confidently points a coach at a swap built on thin data. Same false-precision discipline
   held throughout.
-- **Compliance flag:** if swapping in an option would break the profile (e.g. duplicate jump, illegal
-  repeat), mark it — a higher-EV option that makes the program illegal is not actually better. Run the
-  candidate through the existing compliance check; show legal/illegal per option.
+- **Compliance flag:** see [Per-slot compliance semantics](#per-slot-compliance-semantics) below — only
+  flags swap-introduced violations; deferred while elements are still off-ice.
 - **Physics flag (bonus, data already exists):** if an alternative can't follow the prior element's exit
   (metadata.physics.tier1 — e.g. needs a connector), note it. A suggestion that's mechanically awkward
-  is worth flagging even if scored higher.
+  is worth flagging even if scored higher. **Impossible combo legs** (e.g. `2F+2F`, `2F+2Lz` without
+  `1Eu`) are **excluded** from the advisor — not shown with a physics warning.
 
 Sort: by Δ descending by default; let the coach re-sort by absolute EV or confidence.
+
+## Per-slot compliance semantics
+
+*Shipped 2026-07-18. Documents why the advisor does not flag whole-program gaps (e.g. missing jump
+passes) on unrelated slots (e.g. spins) while the canvas is still being built.*
+
+### Problem (UX)
+
+The compliance checker is **program-level**: it evaluates the whole sheet (jump pass count, spin
+distinctness, duration, etc.). The per-slot advisor runs that checker on a **hypothetical swap** —
+clone the document, change one element code, re-check.
+
+Early builds flagged every candidate **ILLEGAL** whenever the *current* program was incomplete or
+already failing — e.g. only two jump passes placed → spin alternatives showed `"2 jumping passes;
+profile requires 3."` That is technically true of the program, but **misleading for the coach**: the
+swap did not cause the failure, and jump-pass rules are irrelevant to a spin slot.
+
+### Decision: two tiers
+
+| Tier | When | Behaviour |
+|------|------|-----------|
+| **Deferred** | Not all scored elements are on ice | Skip compliance for ranking. No `illegal` badges. Show advisor banner. |
+| **Delta** | Every element has a rink anchor | Run checker before and after swap; flag only **new** FAIL messages introduced by the swap. |
+
+**Not chosen (v2 backlog):** contextual candidate filtering — grey out roster options that are
+impossible given what is already on canvas (e.g. jump-pass slot budgeting). Deferred + delta solves
+the false-positive case without hiding valid EV comparisons.
+
+### Placement complete
+
+`programElementsPlacementComplete(doc)` — true when every `kind === 'element'` row has an `entry` or
+`exit` position on the rink (same rule as Protocol `placed` / `eventIsPlaced`).
+
+Until then, compliance is **deferred**, not “passed.”
+
+### Delta check (when placement complete)
+
+```
+baselineFails = FAIL messages from check(doc)
+swapFails     = FAIL messages from check(doc with slot code replaced)
+newFails      = swapFails − baselineFails
+```
+
+- `newFails` empty → candidate **compliant** (even if the program still has pre-existing violations).
+- `newFails` non-empty → **illegal**; surface first new message (e.g. swap would duplicate a spin
+  abbreviation, break combo structure, etc.).
+
+Rationale: the advisor answers *“does this swap make things worse?”* not *“is the whole program legal
+right now?”* Whole-program legality belongs in Protocol / a future summary strip, not per spin
+alternative.
+
+### Proposal fields (API)
+
+| Field | Meaning |
+|-------|---------|
+| `compliant` | `true` if deferred OR no new failures after swap |
+| `complianceDeferred` | `true` when placement incomplete — compliance not evaluated |
+| `complianceNote` | First **new** failure message when `compliant === false` |
+
+Python (`check_swap_compliance`) and TypeScript (`checkSwapCompliance`) return the same semantics;
+`scripts/optimizer_parity_test.py` includes a deferral case (partial program, spin slot).
+
+### Studio UI
+
+- Banner when deferred: *“Place all elements on ice before compliance checks run.”*
+- `illegal` styling only when `compliant === false` and not deferred.
+- Apply path unchanged — coach still uses existing element edit; no auto-block on illegal (coach may
+  accept a trade-off).
+
+### Code map
+
+| Piece | Location |
+|-------|----------|
+| Placement gate | `app/src/lib/studio/placement.ts` → `programElementsPlacementComplete` |
+| Delta compliance | `app/src/lib/engine/optimizerPropose.ts` → `checkSwapCompliance` |
+| Proposals | `proposeSlotAlternatives` sets `complianceDeferred` per row |
+| Python parity | `scripts/optimizer.py` → `check_swap_compliance` |
+| Advisor UI | `app/src/lib/components/studio/OptimizerAdvisor.svelte` |
+| CI | `scripts/optimizer_parity_test.py` — parity + partial-program deferral |
+
+### Future: contextual filtering (not built)
+
+Slot-aware rules could hide candidates that can never fit the remaining sheet (jump-pass budget,
+required spin types still unassigned, etc.). Separate from defer/delta; would live in
+`candidatesForSlot` or a dedicated filter before EV ranking. File when coaches ask for “don’t even
+show me illegal-by-construction options.”
 
 ## Data flow
 ```
@@ -68,7 +154,7 @@ roster + PCS baseline + ruleset profile + current program
   → consent check (entry) — refuse if not granted
   → optimizer (read-only): for the target slot, enumerate roster-legal candidates
       → EV per candidate (degrade gracefully by data quality)
-      → compliance check per candidate (reuse existing checker)
+      → compliance check per candidate (defer if off-ice; else delta vs baseline)
       → physics check per candidate (reuse tier1)
   → ranked proposals (data) → Studio panel (Δ + absolute + confidence + flags)
   → coach selects → EXISTING element-edit action applies it (undo/version/parity for free)
@@ -85,7 +171,8 @@ roster + PCS baseline + ruleset profile + current program
 2. Consent gate at entry (inherits governance). CI refusal test.
 3. EV graceful degradation + confidence surfacing.
 4. Studio panel: ranked list, Δ + absolute, color = gain, confidence = muted/solid treatment.
-5. Per-option compliance + physics flags.
+5. Per-option compliance + physics flags. *(Compliance: defer + delta semantics — see
+   [Per-slot compliance semantics](#per-slot-compliance-semantics).)*
 6. Wire "apply" to the EXISTING edit action (not a new path).
 
 ## Explicitly NOT in this feature

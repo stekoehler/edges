@@ -74,6 +74,18 @@ def load_elements_catalogue_for_document(doc: dict[str, Any]) -> dict[str, Any]:
     return load_elements_catalogue(sov_table_id_for_document(doc))
 
 
+def load_turns_catalogue(catalogue_id: str | None = None) -> dict[str, Any]:
+    manifest = load_manifest()
+    cid = catalogue_id or manifest.get("defaults", {}).get("turnsCatalogueId", "isu.turns.2025-26")
+    rel = manifest.get("catalogues", {}).get(cid)
+    if not rel:
+        raise KeyError(
+            f"No turns catalogue registered for id {cid!r}. "
+            f"Add it to data/manifest.json → catalogues."
+        )
+    return json.loads(_resolve_data_path(rel).read_text())
+
+
 def list_registered_profiles() -> list[str]:
     return sorted(load_manifest().get("profiles", {}).keys())
 

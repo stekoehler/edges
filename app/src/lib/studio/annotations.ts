@@ -1,0 +1,113 @@
+/** Coach-to-coach annotations — timeline clips + rink pins. */
+
+import type { Annotation, ProgramEvent } from '../types'
+
+/** Default schema role — not surfaced in Studio UI yet. */
+export const DEFAULT_ANNOTATION_ROLE = 'coach_cue'
+
+/** Pre-anchor schema: flat `atSec` / `text` on the annotation object. */
+type LegacyAnnotationFields = { atSec?: number; text?: string; pos?: { x: number; y: number } }
+
+function legacyBody(ann: Annotation): string {
+  const legacy = ann as Annotation & LegacyAnnotationFields
+  return ann.body?.trim() || legacy.text?.trim() || ''
+}
+
+export function annotationClipLabel(ann: Annotation): string {
+  const body = legacyBody(ann)
+  if (!body) return 'Note'
+  const snippet = body.split(/\s+/).slice(0, 3).join(' ')
+  return snippet.length > 14 ? `${snippet.slice(0, 13)}…` : snippet
+}
+
+export function annotationAtSec(
+  ann: Annotation,
+  events: ProgramEvent[],
+  phrases?: { id: string; startSec: number }[],
+): number {
+  const legacy = ann as Annotation & LegacyAnnotationFields
+  const anchor = ann.anchor
+  if (anchor?.atSec != null && Number.isFinite(anchor.atSec)) return anchor.atSec
+  if (legacy.atSec != null && Number.isFinite(legacy.atSec)) return legacy.atSec
+  if (anchor?.eventId) {
+    const ev = events.find((e) => e.id === anchor.eventId)
+    if (ev) return ev.time.startSec
+  }
+  if (anchor?.phraseId && phrases?.length) {
+    const phrase = phrases.find((p) => p.id === anchor.phraseId)
+    if (phrase) return phrase.startSec
+  }
+  return 0
+}
+
+/** Rink pin position when anchored to ice or a linked event. */
+export function annotationPosition(
+  ann: Annotation,
+  events: ProgramEvent[],
+): { x: number; y: number } | undefined {
+  if (anchorPos(ann)) return anchorPos(ann)
+  const legacy = ann as Annotation & LegacyAnnotationFields
+  if (legacy.pos && Number.isFinite(legacy.pos.x) && Number.isFinite(legacy.pos.y)) {
+    return legacy.pos
+  }
+  if (!ann.anchor?.eventId) return undefined
+  const ev = events.find((e) => e.id === ann.anchor!.eventId)
+  return ev?.exit?.pos ?? ev?.entry?.pos
+}
+
+function anchorPos(ann: Annotation): { x: number; y: number } | undefined {
+  const pos = ann.anchor?.pos
+  if (pos && Number.isFinite(pos.x) && Number.isFinite(pos.y)) return pos
+  return undefined
+}
+
+export function nextAnnotationId(annotations: Annotation[]): string {
+  const used = new Set(annotations.map((a) => a.id))
+  let n = annotations.length + 1
+  while (used.has(`a${n}`)) n++
+  return `a${n}`
+}
+
+export const ANNOTATION_STACK_THRESHOLD_SEC = 1.5
+
+export interface AnnotationMarkerClip {
+  id: string
+  start: number
+  dur: number
+  label: string
+  bodyPreview: string
+  markerStack: number
+  kind: 'annotation'
+}
+
+/** Timeline markers with vertical stack offset when times cluster. */
+export function buildAnnotationMarkers(
+  annotations: Annotation[],
+  events: ProgramEvent[],
+  phrases?: { id: string; startSec: number }[],
+): AnnotationMarkerClip[] {
+  const clips = annotations
+    .map((a) => ({
+      id: a.id,
+      start: annotationAtSec(a, events, phrases),
+      dur: 0,
+      label: annotationClipLabel(a),
+      bodyPreview: legacyBody(a) || 'Empty note',
+      markerStack: 0,
+      kind: 'annotation' as const,
+    }))
+    .sort((a, b) => a.start - b.start || a.id.localeCompare(b.id))
+
+  for (let i = 0; i < clips.length; i++) {
+    const occupied = new Set<number>()
+    for (let j = 0; j < i; j++) {
+      if (Math.abs(clips[i].start - clips[j].start) < ANNOTATION_STACK_THRESHOLD_SEC) {
+        occupied.add(clips[j].markerStack)
+      }
+    }
+    let stack = 0
+    while (occupied.has(stack)) stack++
+    clips[i].markerStack = stack
+  }
+  return clips
+}

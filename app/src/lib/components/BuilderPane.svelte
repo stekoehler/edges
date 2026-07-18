@@ -111,7 +111,7 @@
       <button type="button" class:active={tab === 'spin'} onclick={() => (tab = 'spin')}>Spins</button>
       <button type="button" class:active={tab === 'step'} onclick={() => (tab = 'step')}>Steps</button>
       <button type="button" class:active={tab === 'theatrical'} onclick={() => (tab = 'theatrical')}>
-        Theatrical
+        Expression
       </button>
       <span class="tab-sep" aria-hidden="true"></span>
       <button type="button" class:active={tab === 'pcs'} onclick={() => (tab = 'pcs')}>PCS</button>

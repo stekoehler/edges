@@ -1,6 +1,7 @@
 /** Element placement on the rink — type inference + bounds. */
 
-import type { Point, ProgramEvent } from '../types'
+import type { Point, ProgramDocument, ProgramEvent } from '../types'
+import { isCompiledStepSequence } from '../engine/stepSequence'
 
 export type BuilderMode = 'jump' | 'spin' | 'step' | 'theatrical'
 
@@ -19,6 +20,53 @@ export interface PlacementPayload {
 const RINK_X = 30
 const RINK_Y = 15
 
+/** Top-left clipboard band — staged elements land here before rink layout. */
+export const STAGING_ORIGIN: Point = { x: -25, y: 11 }
+export const STAGING_STEP_X = 3.5
+export const STAGING_STEP_Y = 3.5
+export const STAGING_MIN_SEP = 2.4
+
+export function positionsTooClose(a: Point, b: Point, minSep = STAGING_MIN_SEP): boolean {
+  return Math.hypot(a.x - b.x, a.y - b.y) < minSep
+}
+
+export function occupiedRinkPositions(
+  events: ProgramEvent[],
+  options?: { excludeEventId?: string; extra?: Point[] },
+): Point[] {
+  const out: Point[] = []
+  for (const e of events) {
+    if (options?.excludeEventId && e.id === options.excludeEventId) continue
+    const p = eventMarkerPos(e)
+    if (p) out.push(p)
+  }
+  if (options?.extra?.length) out.push(...options.extra)
+  return out
+}
+
+/** Next non-overlapping slot in the top-left staging band (left→right, then down). */
+export function resolveStagingPosition(
+  events: ProgramEvent[],
+  options?: { excludeEventId?: string; extra?: Point[] },
+): Point {
+  const occupied = occupiedRinkPositions(events, options)
+
+  for (let row = 0; row < 6; row++) {
+    for (let col = 0; col < 16; col++) {
+      const candidate = clampToRink({
+        x: STAGING_ORIGIN.x + col * STAGING_STEP_X,
+        y: STAGING_ORIGIN.y - row * STAGING_STEP_Y,
+      })
+      if (!occupied.some((p) => positionsTooClose(candidate, p))) return candidate
+    }
+  }
+
+  return clampToRink({
+    x: STAGING_ORIGIN.x,
+    y: STAGING_ORIGIN.y - 6 * STAGING_STEP_Y,
+  })
+}
+
 export function clampToRink(pos: Point): Point {
   return {
     x: Math.round(Math.max(-RINK_X, Math.min(RINK_X, pos.x)) * 10) / 10,
@@ -33,6 +81,20 @@ export function eventMarkerPos(event: ProgramEvent): Point | null {
 
 export function eventIsPlaced(event: ProgramEvent): boolean {
   return eventMarkerPos(event) != null
+}
+
+/** Whether this event should render an interactive rink marker. */
+export function showEventOnRink(event: ProgramEvent, events: ProgramEvent[]): boolean {
+  if (!eventMarkerPos(event)) return false
+  if (isCompiledStepSequence(event, events)) return false
+  return true
+}
+
+/** True when every scored element row has a rink anchor (exit or entry). */
+export function programElementsPlacementComplete(doc: ProgramDocument): boolean {
+  const elements = doc.events.filter((e) => e.kind === 'element' && e.element)
+  if (!elements.length) return false
+  return elements.every(eventIsPlaced)
 }
 
 export type MarkerGlyph = 'jump' | 'spin' | 'step_seq' | 'step' | 'element' | 'theatrical'

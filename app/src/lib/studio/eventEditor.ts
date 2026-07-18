@@ -12,6 +12,7 @@ export function cloneEventAt(
   const cloned = structuredClone(source)
   cloned.id = newId
   cloned.time = { ...cloned.time, startSec: Math.max(0, startSec) }
+  delete cloned.stepSequenceRef
   return { ...cloned, ...translateEventGeometry(cloned, anchorPos) }
 }
 
