@@ -1,7 +1,10 @@
 <script lang="ts">
   import { checkCompliance, isCompliant } from '../engine/compliance'
   import { elementValue, elementDisplayName } from '../engine/score'
+  import { childChoreoMovesForSequence } from '../engine/choreoSequence'
   import { childTurnsForSequence, turnCodeFromEvent } from '../engine/stepSequence'
+  import { eventDisplayLabel } from '../data/expressions'
+  import { formatDecimal } from '../studio/formatNumber'
   import { turnDisplayName } from '../studio/turnDisplay'
   import {
     activeChapter,
@@ -74,6 +77,15 @@
         status: string
         placed: boolean
       }
+    | {
+        kind: 'choreo_move'
+        id: string
+        parentId: string
+        code: string
+        label: string
+        status: string
+        placed: boolean
+      }
 
   const rows = $derived.by((): ProtocolRow[] => {
     let jp = 0
@@ -83,11 +95,15 @@
       const pass = isJump ? ++jp : null
       const bv = e.element!.plannedBaseValue ?? elementValue(e.element!.code, doc) ?? 0
       const goe = e.element!.plannedGOE
-      const children =
+      const stepChildren =
         e.element?.type === 'step_sequence' ? childTurnsForSequence(doc.events, e.id) : []
+      const choreoChildren =
+        e.element?.type === 'choreo_sequence' ? childChoreoMovesForSequence(doc.events, e.id) : []
       let elementLabel = elementDisplayName(e.element!.code, doc)
-      if (children.length > 0) {
-        elementLabel = `${elementLabel} · ${children.length} turns`
+      if (stepChildren.length > 0) {
+        elementLabel = `${elementLabel} · ${stepChildren.length} turns`
+      } else if (choreoChildren.length > 0) {
+        elementLabel = `${elementLabel} · ${choreoChildren.length} moves`
       }
       out.push({
         kind: 'element',
@@ -100,9 +116,9 @@
         goe,
         status: eventIsPlaced(e) ? 'placed' : 'unplaced',
         placed: eventIsPlaced(e),
-        turnCount: children.length,
+        turnCount: stepChildren.length,
       })
-      for (const child of children) {
+      for (const child of stepChildren) {
         const code = turnCodeFromEvent(child)
         out.push({
           kind: 'turn',
@@ -114,13 +130,25 @@
           placed: eventIsPlaced(child),
         })
       }
+      for (const child of choreoChildren) {
+        const label = eventDisplayLabel(child)
+        out.push({
+          kind: 'choreo_move',
+          id: child.id,
+          parentId: e.id,
+          code: child.expressionId ?? label,
+          label,
+          status: eventIsPlaced(child) ? 'placed' : 'unplaced',
+          placed: eventIsPlaced(child),
+        })
+      }
     })
     return out
   })
 
   function formatGoeCell(goe: number | undefined): string {
     if (goe == null) return '—'
-    return `${goe >= 0 ? '+' : ''}${goe.toFixed(2)}`
+    return `${goe >= 0 ? '+' : ''}${formatDecimal(goe)}`
   }
 
   function formatPassCell(pass: number | null): string {
@@ -217,7 +245,15 @@
       : [],
   )
 
+  const selectedChoreoChildren = $derived(
+    selectedElement?.element?.type === 'choreo_sequence'
+      ? childChoreoMovesForSequence(doc.events, selectedElement.id)
+      : [],
+  )
+
   const derivedStepSequence = $derived(selectedTurnChildren.length > 0)
+  const derivedChoreoSequence = $derived(selectedChoreoChildren.length > 0)
+  const derivedSequence = $derived(derivedStepSequence || derivedChoreoSequence)
 </script>
 
 <div class="protocol pane-fill">
@@ -262,7 +298,7 @@
                 <span class="turn-count data">· {row.turnCount} turns</span>
               {/if}
             </td>
-            <td class="data">{row.bv.toFixed(2)}</td>
+            <td class="data">{formatDecimal(row.bv)}</td>
             <td class="data goe" class:unset={row.goe == null}>{formatGoeCell(row.goe)}</td>
             <td class="status" class:unplaced={!row.placed}>{row.status}</td>
           </tr>
@@ -326,17 +362,19 @@
         <div class="fields">
           <label>
             <span>Code</span>
-            {#if derivedStepSequence}
+            {#if derivedSequence}
               <span class="derived-code data">{selectedEvent.element?.code ?? ''}</span>
-              <span class="derived-hint">Derived from linked turns</span>
+              <span class="derived-hint">
+                {derivedStepSequence ? 'Derived from linked turns' : 'Derived from linked moves'}
+              </span>
             {:else}
               <input class="data" value={selectedEvent.element?.code ?? ''} oninput={onCodeInput} />
             {/if}
           </label>
           <label>
             <span>BV</span>
-            {#if derivedStepSequence}
-              <span class="derived-code data">{(selectedEvent.element?.plannedBaseValue ?? elementValue(selectedEvent.element?.code ?? '', doc) ?? 0).toFixed(2)}</span>
+            {#if derivedSequence}
+              <span class="derived-code data">{formatDecimal(selectedEvent.element?.plannedBaseValue ?? elementValue(selectedEvent.element?.code ?? '', doc) ?? 0)}</span>
             {:else}
               <input
                 class="data"
@@ -360,7 +398,7 @@
           </label>
           <label>
             <span>Start (s)</span>
-            {#if derivedStepSequence}
+            {#if derivedSequence}
               <span class="derived-code data">{selectedEvent.time.startSec}</span>
             {:else}
               <input
@@ -377,7 +415,7 @@
             <input value={selectedEvent.label ?? ''} oninput={onLabelInput} />
           </label>
         </div>
-        {#if rosterPicks.length && !derivedStepSequence}
+        {#if rosterPicks.length && !derivedSequence}
           <div class="roster-picks">
             <span class="pick-label">From roster</span>
             <div class="pick-chips">

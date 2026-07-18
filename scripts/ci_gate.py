@@ -130,6 +130,7 @@ def main() -> int:
     code |= run_cmd("ice coverage parity", ["uv", "run", "python", "scripts/ice_coverage_parity_test.py"])
     code |= run_cmd("placement physics", ["uv", "run", "python", "scripts/placement_physics_test.py"])
     code |= run_cmd("step sequence", ["uv", "run", "python", "scripts/step_sequence_test.py"])
+    code |= run_cmd("choreo sequence", ["uv", "run", "python", "scripts/choreo_sequence_test.py"])
     code |= run_cmd("staging position", ["uv", "run", "python", "scripts/staging_position_test.py"])
     code |= run_cmd("path preserve", ["uv", "run", "python", "scripts/path_preserve_test.py"])
     code |= run_cmd("roster inference", ["uv", "run", "python", "scripts/roster_inference_test.py"])
@@ -151,6 +152,41 @@ def main() -> int:
     code |= run_cmd(
         "canvas grid + pane snap ts",
         ["npx", "vite-node", "scripts/canvas-grid-test.ts"],
+        cwd=ROOT / "app",
+    )
+    code |= run_cmd(
+        "program factory ts",
+        ["npx", "vite-node", "scripts/program-factory-test.ts"],
+        cwd=ROOT / "app",
+    )
+    code |= run_cmd(
+        "timeline zoom ts",
+        ["npx", "vite-node", "scripts/timeline-zoom-test.ts"],
+        cwd=ROOT / "app",
+    )
+    code |= run_cmd(
+        "placement glyph ts",
+        ["npx", "vite-node", "scripts/placement-glyph-test.ts"],
+        cwd=ROOT / "app",
+    )
+    code |= run_cmd(
+        "choreo sequence ts",
+        ["npx", "vite-node", "scripts/choreo-sequence-test.ts"],
+        cwd=ROOT / "app",
+    )
+    code |= run_cmd(
+        "expressions catalogue ts",
+        ["npx", "vite-node", "scripts/expressions-catalogue-test.ts"],
+        cwd=ROOT / "app",
+    )
+    code |= run_cmd(
+        "format number ts",
+        ["npx", "vite-node", "scripts/format-number-test.ts"],
+        cwd=ROOT / "app",
+    )
+    code |= run_cmd(
+        "ruleset resolver ts",
+        ["npx", "vite-node", "scripts/ruleset-resolver-test.ts"],
         cwd=ROOT / "app",
     )
     code |= run_cmd(

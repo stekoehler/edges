@@ -13,6 +13,7 @@
     proposeSlotAlternatives,
     type SlotProposal,
   } from '../../engine/optimizerPropose'
+  import { formatDecimal } from '../../studio/formatNumber'
   import type { AthleteProfile } from '../../types-athlete'
   import type { ProgramDocument, ProgramEvent } from '../../types'
 
@@ -114,7 +115,7 @@
 
   function formatDelta(v: number): string {
     const sign = v > 0 ? '+' : ''
-    return `${sign}${v.toFixed(2)}`
+    return `${sign}${formatDecimal(v)}`
   }
 
   function proposalLabel(row: SlotProposal): string {
@@ -188,7 +189,7 @@
         ? 'jumps'
         : selectedEvent?.element?.type === 'spin'
           ? 'spins'
-          : 'steps'} in the Athlete pane.
+          : 'steps'} in the Context pane (Skater tab).
     </p>
   {:else if !sorted.length}
     <p class="locked">No proposals computed.</p>
@@ -217,7 +218,7 @@
           >
             <span class="code data">{proposalLabel(row)}</span>
             <span class="delta data {deltaClass(row.deltaEv)}">{formatDelta(row.deltaEv)}</span>
-            <span class="abs data">{row.absoluteEv.toFixed(2)}</span>
+            <span class="abs data">{formatDecimal(row.absoluteEv)}</span>
             <span class="meta-line">
               {#if row.derivedCode && row.detail}
                 <span class="tier">{row.derivedCode}</span>

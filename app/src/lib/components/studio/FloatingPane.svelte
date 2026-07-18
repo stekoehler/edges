@@ -9,6 +9,7 @@
     h: number
     zIndex?: number
     dock?: 'bottom' | null
+    headerEnd?: Snippet
     onMove?: (x: number, y: number) => void
     onMoveEnd?: (x: number, y: number) => void
     onResize?: (w: number, h: number) => void
@@ -25,6 +26,7 @@
     h,
     zIndex = 10,
     dock = null,
+    headerEnd,
     onMove,
     onMoveEnd,
     onResize,
@@ -112,6 +114,12 @@
   <!-- svelte-ignore a11y_no_static_element_interactions -->
   <div class="header" onmousedown={onHeaderDown}>
     <span class="title">{title}</span>
+    {#if headerEnd}
+      <!-- svelte-ignore a11y_no_static_element_interactions -->
+      <div class="header-end" onmousedown={(e) => e.stopPropagation()}>
+        {@render headerEnd()}
+      </div>
+    {/if}
   </div>
   <div class="body pane-fill">
     {@render children()}
@@ -151,7 +159,11 @@
   }
   .header {
     cursor: grab;
-    padding: 9px 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 6px 10px 6px 14px;
     font-size: 10px;
     font-weight: 500;
     letter-spacing: 1.4px;
@@ -161,6 +173,36 @@
     background: var(--glass-bg-header);
     user-select: none;
     flex: 0 0 auto;
+    min-height: 34px;
+  }
+  .header:has(.header-end) {
+    container-type: inline-size;
+    container-name: pane-header;
+  }
+  .title {
+    flex: 0 0 auto;
+  }
+  @container pane-header (max-width: 340px) {
+    .header:has(.header-end) .title {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+  }
+  .header-end {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    justify-content: flex-end;
+    text-transform: none;
+    letter-spacing: normal;
+    font-weight: 400;
   }
   .header:active {
     cursor: grabbing;

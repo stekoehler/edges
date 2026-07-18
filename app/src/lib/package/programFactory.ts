@@ -1,0 +1,95 @@
+import type { ProgramDocument, RulesetMode } from '../types'
+import {
+  DEFAULT_COMPETITION_SEASON,
+  DEFAULT_SOV_TABLE_ID,
+  applyProgramContextPatch,
+  suggestCategoryFromAgeGroup,
+  suggestGenderFromDiscipline,
+  syncDocumentRuleset,
+  type ProgramContextPatch,
+} from '../studio/rulesetResolver'
+
+export interface BlankProgramOptions {
+  title?: string
+  durationSec?: number
+  discipline?: ProgramDocument['discipline']
+  segment?: ProgramDocument['segment']
+  category?: string
+  gender?: string
+  season?: string
+  rulesetMode?: RulesetMode
+  rulesetId?: string
+  sovTableId?: string
+  /** When false, keep durationSec from options instead of profile target. */
+  syncDuration?: boolean
+}
+
+/** Blank program document with Olympic rink center origin and empty events. */
+export function createBlankProgram(options?: BlankProgramOptions): ProgramDocument {
+  const discipline = options?.discipline ?? 'singles'
+  const segment = options?.segment ?? 'short'
+  const category = options?.category ?? 'junior'
+  const gender = options?.gender ?? suggestGenderFromDiscipline(discipline)
+  const season = options?.season ?? DEFAULT_COMPETITION_SEASON
+
+  let doc: ProgramDocument = {
+    formatVersion: '0.4',
+    meta: {
+      title: options?.title ?? 'Untitled program',
+    },
+    discipline,
+    segment,
+    competition: { category, gender, season },
+    ruleset: {
+      mode: options?.rulesetMode ?? 'auto',
+      id: options?.rulesetId,
+      sovTableId: options?.sovTableId ?? DEFAULT_SOV_TABLE_ID,
+    },
+    rink: {
+      standard: 'iso_60x30',
+      units: 'meters',
+      origin: 'center',
+    },
+    music: {
+      durationSec: options?.durationSec ?? 150,
+    },
+    events: [],
+  }
+
+  doc = applyProgramContextPatch(doc, {
+    discipline,
+    segment: segment as 'short' | 'free' | 'show',
+    category,
+    gender: gender as import('../studio/rulesetResolver').CompetitionGender,
+    season,
+    rulesetMode: options?.rulesetMode ?? 'auto',
+    rulesetId: options?.rulesetId,
+    syncDuration: options?.syncDuration ?? options?.durationSec == null,
+  })
+
+  if (options?.durationSec != null) {
+    doc = { ...doc, music: { ...doc.music, durationSec: options.durationSec } }
+  }
+
+  return syncDocumentRuleset(doc)
+}
+
+/** Seed competition context from athlete profile when opening a new program. */
+export function blankProgramOptionsFromAthlete(
+  athlete: {
+    discipline?: string
+    ageGroup?: string
+  } | null | undefined,
+  overrides?: BlankProgramOptions,
+): BlankProgramOptions {
+  const discipline = overrides?.discipline ?? athlete?.discipline ?? 'singles'
+  return {
+    segment: 'short',
+    discipline,
+    category: overrides?.category ?? suggestCategoryFromAgeGroup(athlete?.ageGroup),
+    gender: overrides?.gender ?? suggestGenderFromDiscipline(discipline),
+    season: overrides?.season ?? DEFAULT_COMPETITION_SEASON,
+    rulesetMode: 'auto',
+    ...overrides,
+  }
+}

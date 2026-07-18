@@ -27,11 +27,13 @@
   },
   "glyphs": {
     "jump": { "shape": "triangle_up", "fill": "pass-gradient" },
-    "spin": { "shape": "spiral_arrow", "color": "var(--spin)" },
+    "spin": { "shape": "unicode_21bb", "glyph": "↻", "badge": "circle", "color": "var(--spin)" },
     "step_sequence": { "shape": "circle_filled", "color": "var(--step)" },
+    "choreo_sequence": { "shape": "square_filled", "color": "var(--accent-forest)" },
     "blade_path": { "stroke": "blade-gradient" },
-    "theatrical": { "shape": "ring", "color": "var(--accent-forest)" },
-    "annotation": { "shape": "pin", "color": "var(--accent-coral)" }
+    "theatrical": { "shape": "square_filled", "color": "var(--accent-forest)" },
+    "pose": { "shape": "unicode_25bd", "glyph": "▽", "badge": "circle", "color": "var(--edge)" },
+    "annotation": { "shape": "unicode_asterisk", "glyph": "*", "badge": "circle", "color": "var(--accent-coral)" }
   },
   "tracks": {
     "ruler": { "label": "Time", "color": "#646D78", "clip": "rgba(100,109,120,0.22)" },

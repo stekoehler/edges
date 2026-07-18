@@ -295,6 +295,23 @@ export function audioBytesFromBlob(blob: Blob): Promise<Uint8Array> {
  * Trigger a file download. Must run synchronously inside a user click handler —
  * browsers block programmatic downloads after `await`.
  */
+/** Load the bundled demo/sample program (edges zip or legacy JSON). */
+export async function loadSampleProgramPackage(): Promise<LoadedPackage> {
+  try {
+    const edges = await fetch('/demo/example.junior-ladies-sp.edges')
+    if (edges.ok) {
+      const buf = new Uint8Array(await edges.arrayBuffer())
+      return resolveLoadedPackageAudio(await unpackPackage(buf))
+    }
+  } catch {
+    /* optional */
+  }
+  const json = await fetch('/demo/example.junior-ladies-sp.json')
+  if (!json.ok) throw new Error('Sample program not found')
+  const program = JSON.parse(await json.text()) as ProgramDocument
+  return workspaceLoadedPackage(program)
+}
+
 export function downloadPackage(blob: Uint8Array, filename: string): void {
   const url = URL.createObjectURL(new Blob([blob], { type: 'application/zip' }))
   const a = document.createElement('a')

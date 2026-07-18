@@ -1,9 +1,10 @@
 /** Element placement on the rink — type inference + bounds. */
 
 import type { Point, ProgramDocument, ProgramEvent } from '../types'
-import { isCompiledStepSequence } from '../engine/stepSequence'
+import { isCompiledStepSequence, seqPrefixFromCode } from '../engine/stepSequence'
+import { isCompiledChoreoSequence } from '../engine/choreoSequence'
 
-export type BuilderMode = 'jump' | 'spin' | 'step' | 'theatrical'
+export type BuilderMode = 'jump' | 'spin' | 'step' | 'theatrical' | 'choreo' | 'pose'
 
 export interface TheatricalPlacement {
   intent: string
@@ -15,6 +16,9 @@ export interface PlacementPayload {
   code: string
   mode: BuilderMode
   theatrical?: TheatricalPlacement
+  /** Stable id from expressions catalogue (choreo / pose / theatrical). */
+  expressionId?: string
+  durationSec?: number
 }
 
 const RINK_X = 30
@@ -87,6 +91,7 @@ export function eventIsPlaced(event: ProgramEvent): boolean {
 export function showEventOnRink(event: ProgramEvent, events: ProgramEvent[]): boolean {
   if (!eventMarkerPos(event)) return false
   if (isCompiledStepSequence(event, events)) return false
+  if (isCompiledChoreoSequence(event, events)) return false
   return true
 }
 
@@ -97,14 +102,24 @@ export function programElementsPlacementComplete(doc: ProgramDocument): boolean 
   return elements.every(eventIsPlaced)
 }
 
-export type MarkerGlyph = 'jump' | 'spin' | 'step_seq' | 'step' | 'element' | 'theatrical'
+export type MarkerGlyph = 'jump' | 'spin' | 'step' | 'expressive' | 'pose' | 'element'
+
+function isExpressiveMarker(event: Pick<ProgramEvent, 'kind' | 'element'>): boolean {
+  if (event.kind === 'theatrical' || event.kind === 'choreo') return true
+  if (event.element?.type === 'step_sequence') {
+    const prefix = seqPrefixFromCode(event.element.code ?? '')
+    return prefix === 'ChSq' || prefix === 'Cho'
+  }
+  return false
+}
 
 export function markerGlyphForEvent(event: ProgramEvent): MarkerGlyph {
-  if (event.kind === 'theatrical') return 'theatrical'
+  if (event.kind === 'pose') return 'pose'
+  if (isExpressiveMarker(event)) return 'expressive'
   if (event.element?.type?.includes('jump')) return 'jump'
   if (event.element?.type === 'spin') return 'spin'
-  if (event.element?.type === 'step_sequence' || event.element?.type?.includes('step')) return 'step_seq'
-  if (event.kind === 'step' || event.kind === 'transition' || event.kind === 'choreo') return 'step'
+  if (event.element?.type === 'step_sequence' || event.element?.type?.includes('step')) return 'step'
+  if (event.kind === 'step' || event.kind === 'transition') return 'step'
   if (event.element) return 'element'
   return 'step'
 }
@@ -112,15 +127,14 @@ export function markerGlyphForEvent(event: ProgramEvent): MarkerGlyph {
 export function markerGlyphFromInferred(
   inferred: Pick<ProgramEvent, 'kind' | 'element'>,
 ): MarkerGlyph {
-  if (inferred.kind === 'theatrical') return 'theatrical'
+  if (inferred.kind === 'pose') return 'pose'
+  if (isExpressiveMarker(inferred)) return 'expressive'
   if (inferred.element?.type?.includes('jump')) return 'jump'
   if (inferred.element?.type === 'spin') return 'spin'
   if (inferred.element?.type === 'step_sequence' || inferred.element?.type?.includes('step')) {
-    return 'step_seq'
-  }
-  if (inferred.kind === 'step' || inferred.kind === 'transition' || inferred.kind === 'choreo') {
     return 'step'
   }
+  if (inferred.kind === 'step' || inferred.kind === 'transition') return 'step'
   return 'element'
 }
 
@@ -155,9 +169,25 @@ export function findUnplacedEventForPayload(
     const code = e.element?.code ?? e.label ?? ''
     if (code !== payload.code) continue
     if (payload.mode === 'theatrical') {
-      if (e.kind !== 'theatrical' || e.label !== payload.code) continue
-      const intent = payload.theatrical?.intent
+      if (e.kind !== 'theatrical') continue
+      const intent = payload.expressionId ?? payload.theatrical?.intent
       if (intent && e.beat?.intent && e.beat.intent !== intent) continue
+      if (payload.expressionId && e.expressionId && e.expressionId !== payload.expressionId) continue
+      if (!payload.expressionId && e.label !== payload.code) continue
+      candidates.push(e)
+      continue
+    }
+    if (payload.mode === 'choreo') {
+      if (e.kind !== 'choreo') continue
+      if (payload.expressionId && e.expressionId !== payload.expressionId) continue
+      if (!payload.expressionId && e.label !== payload.code) continue
+      candidates.push(e)
+      continue
+    }
+    if (payload.mode === 'pose') {
+      if (e.kind !== 'pose') continue
+      if (payload.expressionId && e.expressionId !== payload.expressionId) continue
+      if (!payload.expressionId && e.label !== payload.code) continue
       candidates.push(e)
       continue
     }
@@ -258,17 +288,36 @@ export function translateEventGeometry(
 export function inferEventFromPlacement(
   code: string,
   mode: BuilderMode,
-  options?: { theatrical?: TheatricalPlacement },
-): Pick<ProgramEvent, 'kind' | 'element' | 'label' | 'beat'> {
+  options?: {
+    theatrical?: TheatricalPlacement
+    expressionId?: string
+    focus?: string
+  },
+): Pick<ProgramEvent, 'kind' | 'element' | 'label' | 'beat' | 'expressionId'> {
   if (mode === 'theatrical') {
-    const intent = options?.theatrical?.intent ?? 'custom.moment'
+    const intent = options?.expressionId ?? options?.theatrical?.intent ?? 'custom.moment'
     return {
       kind: 'theatrical',
       label: code,
+      expressionId: intent,
       beat: {
         intent,
-        focus: options?.theatrical?.focus,
+        focus: options?.focus ?? options?.theatrical?.focus,
       },
+    }
+  }
+  if (mode === 'choreo') {
+    return {
+      kind: 'choreo',
+      label: code,
+      expressionId: options?.expressionId,
+    }
+  }
+  if (mode === 'pose') {
+    return {
+      kind: 'pose',
+      label: code,
+      expressionId: options?.expressionId,
     }
   }
   if (mode === 'spin') {
@@ -326,7 +375,7 @@ export function decodePlacementPayload(raw: string): PlacementPayload | null {
   try {
     const p = JSON.parse(raw) as PlacementPayload
     if (p?.code && p?.mode) {
-      if (p.mode === 'theatrical' && !p.theatrical?.intent) {
+      if (p.mode === 'theatrical' && !p.expressionId && !p.theatrical?.intent) {
         return { ...p, theatrical: { intent: 'custom.moment', ...p.theatrical } }
       }
       return p

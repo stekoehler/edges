@@ -1,8 +1,12 @@
 <script lang="ts">
   import { formatTimelineSec, TRACK_LANES } from '../../studio/colors'
+  import { eventDisplayLabel } from '../../data/expressions'
   import { CHAPTER_MIN_DURATION_SEC } from '../../studio/chapters'
   import { annotationAtSec, buildAnnotationMarkers } from '../../studio/annotations'
   import { pathConnectorClips } from '../../studio/pathTimeline'
+  import {
+    isCompileableChoreoEvent,
+  } from '../../engine/choreoSequence'
   import { isCompileableTurnEvent } from '../../engine/stepSequence'
   import {
     activeChapter,
@@ -12,6 +16,7 @@
     beginSpatialEdit,
     clearChapterFilter,
     clearMovementSelection,
+    compileChoreoSequence,
     compileStepSequence,
     glideSpeedMps,
     openAnnotationMenu,
@@ -176,6 +181,20 @@
     movementSelected = v
   })
 
+  const compileableChoreoSelection = $derived(
+    movementSelected.filter((id) => {
+      const ev = doc.events.find((e) => e.id === id)
+      return ev && isCompileableChoreoEvent(ev)
+    }),
+  )
+
+  const canCompileChoreoSelection = $derived(compileableChoreoSelection.length >= 2)
+
+  function onCompileChoreoSelection() {
+    if (!canCompileChoreoSelection) return
+    compileChoreoSequence(compileableChoreoSelection)
+  }
+
   const compileableSelection = $derived(
     movementSelected.filter((id) => {
       const ev = doc.events.find((e) => e.id === id)
@@ -226,12 +245,12 @@
       }))
 
     const steps = doc.events
-      .filter((e) => ['transition', 'step', 'choreo'].includes(e.kind))
+      .filter((e) => ['transition', 'step', 'choreo', 'pose'].includes(e.kind))
       .map((e) => ({
         id: e.id,
         start: e.time.startSec,
         dur: e.time.durationSec ?? 2,
-        label: (e.element?.code ?? e.label ?? e.kind).slice(0, 12),
+        label: eventDisplayLabel(e).slice(0, 12),
         kind: 'event' as const,
       }))
 
@@ -256,7 +275,7 @@
         id: e.id,
         start: e.time.startSec,
         dur: e.time.durationSec ?? 2,
-        label: e.label?.slice(0, 16) ?? e.beat?.intent?.split('.').pop() ?? 'beat',
+        label: eventDisplayLabel(e).slice(0, 16),
       }))
 
     const lane = (
@@ -547,16 +566,28 @@
         {:else if track.id === 'steps'}
           <div class="row-label row-label-with-tools">
             <span class="row-label-text">{track.label}</span>
-            {#if canCompileSelection}
+            {#if canCompileSelection || canCompileChoreoSelection}
               <div class="row-label-actions">
-                <button
-                  type="button"
-                  class="chip compile"
-                  title="Compile selected turns into a step sequence"
-                  onclick={onCompileSelection}
-                >
-                  StSq ({compileableSelection.length})
-                </button>
+                {#if canCompileSelection}
+                  <button
+                    type="button"
+                    class="chip compile"
+                    title="Compile selected turns into a step sequence"
+                    onclick={onCompileSelection}
+                  >
+                    StSq ({compileableSelection.length})
+                  </button>
+                {/if}
+                {#if canCompileChoreoSelection}
+                  <button
+                    type="button"
+                    class="chip compile choreo"
+                    title="Compile selected choreo moves into ChSq1"
+                    onclick={onCompileChoreoSelection}
+                  >
+                    ChSq ({compileableChoreoSelection.length})
+                  </button>
+                {/if}
               </div>
             {/if}
           </div>
@@ -973,6 +1004,9 @@
   .chip.compile {
     color: var(--accent-coral);
     font-weight: 600;
+  }
+  .chip.compile.choreo {
+    color: var(--accent-forest);
   }
   .clip.path-clip {
     top: 2px;

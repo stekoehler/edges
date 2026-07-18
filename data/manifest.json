@@ -8,10 +8,12 @@
     "isu.comm2701.sov.2025-26": "catalogues/catalogue.elements.2025-26.json",
     "isu.turns.2025-26": "catalogues/catalogue.turns-steps.2025-26.json",
     "isu.pairs.2025-26": "catalogues/catalogue.pairs.2025-26.json",
-    "chorecode.physics.tier1": "catalogues/metadata.physics.tier1.json"
+    "chorecode.physics.tier1": "catalogues/metadata.physics.tier1.json",
+    "chorecode.expressions.core.v1": "catalogues/catalogue.expressions.core.v1.json"
   },
   "defaults": {
     "sovTableId": "isu.comm2701.sov.2025-26",
-    "turnsCatalogueId": "isu.turns.2025-26"
+    "turnsCatalogueId": "isu.turns.2025-26",
+    "expressionsCatalogueId": "chorecode.expressions.core.v1"
   }
 }

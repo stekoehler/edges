@@ -1,0 +1,56 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://chorecode.org/schema/v1.0/expressions.schema.json",
+  "title": "ChoreoCode Expressions Catalogue",
+  "description": "Catalogue #3 — curated skating choreo moves, body poses, and theatrical beat intents. No external closed authority; tokens are referenced by stable id from program documents.",
+  "type": "object",
+  "required": ["catalogueVersion", "catalogueId", "tokens"],
+  "properties": {
+    "catalogueVersion": { "type": "string" },
+    "catalogueId": { "type": "string" },
+    "source": {
+      "type": "object",
+      "properties": {
+        "note": { "type": "string" },
+        "authorities": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "tokens": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "family", "label"],
+        "properties": {
+          "id": { "type": "string" },
+          "family": {
+            "type": "string",
+            "enum": ["skating_choreo", "body_pose", "theatrical_intent"]
+          },
+          "label": { "type": "string" },
+          "aliases": { "type": "array", "items": { "type": "string" } },
+          "authority": {
+            "type": "string",
+            "enum": ["isu_named", "mitf", "dance_derived", "curated", "coach_slang"]
+          },
+          "zone": {
+            "type": "string",
+            "enum": ["head", "torso", "arms", "free_leg"]
+          },
+          "focus": { "type": "string" },
+          "containers": {
+            "type": "array",
+            "items": { "type": "string" }
+          },
+          "durationHintSec": {
+            "type": "object",
+            "properties": {
+              "min": { "type": "number" },
+              "max": { "type": "number" },
+              "default": { "type": "number" }
+            }
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,426 @@
+{
+  "$schema": "https://chorecode.org/schema/v1.0/expressions.schema.json",
+  "catalogueVersion": "1.0",
+  "catalogueId": "chorecode.expressions.core.v1",
+  "source": {
+    "note": "Seed pack v1 — ISU ChSq exemplars (Comm 2769), figure-skating glossary, USFS Aspire dance-on-ice bridge, fixture body poses, curated theatrical beats.",
+    "authorities": [
+      "ISU Communication 2769 (2026-27 ChSq exemplar movements)",
+      "ISU/Wikipedia figure skating glossary",
+      "USFS Aspire AIM (dance-derived on-ice)",
+      "EDGES fixture pose tokens"
+    ]
+  },
+  "tokens": [
+    {
+      "id": "choreo.spiral.arabesque",
+      "family": "skating_choreo",
+      "label": "Arabesque spiral",
+      "aliases": ["arabesque"],
+      "authority": "isu_named",
+      "containers": ["chsq", "show"],
+      "durationHintSec": { "min": 2, "max": 10, "default": 4 }
+    },
+    {
+      "id": "choreo.spiral.fan",
+      "family": "skating_choreo",
+      "label": "Fan spiral",
+      "aliases": ["fan spiral"],
+      "authority": "isu_named",
+      "containers": ["chsq", "show"],
+      "durationHintSec": { "min": 2, "max": 8, "default": 3.5 }
+    },
+    {
+      "id": "choreo.spiral.y",
+      "family": "skating_choreo",
+      "label": "Y-spiral",
+      "authority": "isu_named",
+      "containers": ["chsq", "show"],
+      "durationHintSec": { "min": 2, "max": 8, "default": 4 }
+    },
+    {
+      "id": "choreo.spiral.i",
+      "family": "skating_choreo",
+      "label": "I-spiral",
+      "authority": "isu_named",
+      "containers": ["chsq", "show"],
+      "durationHintSec": { "min": 2, "max": 8, "default": 4 }
+    },
+    {
+      "id": "choreo.spiral.charlotte",
+      "family": "skating_choreo",
+      "label": "Charlotte spiral",
+      "aliases": ["candlestick spiral"],
+      "authority": "mitf",
+      "containers": ["chsq", "show"],
+      "durationHintSec": { "min": 2, "max": 6, "default": 3 }
+    },
+    {
+      "id": "choreo.spiral.biellmann",
+      "family": "skating_choreo",
+      "label": "Biellmann spiral",
+      "authority": "isu_named",
+      "containers": ["chsq", "show"],
+      "durationHintSec": { "min": 2, "max": 6, "default": 3 }
+    },
+    {
+      "id": "choreo.spiral.skid",
+      "family": "skating_choreo",
+      "label": "Skid spiral",
+      "authority": "mitf",
+      "containers": ["chsq", "show"],
+      "durationHintSec": { "min": 2, "max": 6, "default": 3 }
+    },
+    {
+      "id": "choreo.spread_eagle.inside",
+      "family": "skating_choreo",
+      "label": "Spread eagle (inside)",
+      "authority": "isu_named",
+      "containers": ["chsq", "show"],
+      "durationHintSec": { "min": 2, "max": 10, "default": 4 }
+    },
+    {
+      "id": "choreo.spread_eagle.outside",
+      "family": "skating_choreo",
+      "label": "Spread eagle (outside)",
+      "authority": "isu_named",
+      "containers": ["chsq", "show"],
+      "durationHintSec": { "min": 2, "max": 10, "default": 4 }
+    },
+    {
+      "id": "choreo.ina_bauer.inside",
+      "family": "skating_choreo",
+      "label": "Ina Bauer (inside)",
+      "authority": "isu_named",
+      "containers": ["chsq", "show"],
+      "durationHintSec": { "min": 2, "max": 10, "default": 4 }
+    },
+    {
+      "id": "choreo.ina_bauer.outside",
+      "family": "skating_choreo",
+      "label": "Ina Bauer (outside)",
+      "authority": "isu_named",
+      "containers": ["chsq", "show"],
+      "durationHintSec": { "min": 2, "max": 10, "default": 4 }
+    },
+    {
+      "id": "choreo.ina_bauer.layback",
+      "family": "skating_choreo",
+      "label": "Layback Ina Bauer",
+      "authority": "mitf",
+      "containers": ["chsq", "show"],
+      "durationHintSec": { "min": 2, "max": 8, "default": 3.5 }
+    },
+    {
+      "id": "choreo.hydroblade",
+      "family": "skating_choreo",
+      "label": "Hydroblade",
+      "aliases": ["hydroblading"],
+      "authority": "isu_named",
+      "containers": ["chsq", "show", "ice_dance_choreo"],
+      "durationHintSec": { "min": 2, "max": 8, "default": 3 }
+    },
+    {
+      "id": "choreo.lunge",
+      "family": "skating_choreo",
+      "label": "Lunge",
+      "authority": "isu_named",
+      "containers": ["chsq", "show"],
+      "durationHintSec": { "min": 1.5, "max": 6, "default": 2.5 }
+    },
+    {
+      "id": "choreo.cantilever",
+      "family": "skating_choreo",
+      "label": "Cantilever",
+      "authority": "mitf",
+      "containers": ["chsq", "show"],
+      "durationHintSec": { "min": 2, "max": 8, "default": 3 }
+    },
+    {
+      "id": "choreo.besti_squat",
+      "family": "skating_choreo",
+      "label": "Besti squat",
+      "aliases": ["Besti"],
+      "authority": "mitf",
+      "containers": ["chsq", "show"],
+      "durationHintSec": { "min": 2, "max": 8, "default": 3 }
+    },
+    {
+      "id": "choreo.attitude",
+      "family": "skating_choreo",
+      "label": "Attitude",
+      "authority": "mitf",
+      "containers": ["chsq", "show"],
+      "durationHintSec": { "min": 1.5, "max": 6, "default": 2.5 }
+    },
+    {
+      "id": "choreo.drag",
+      "family": "skating_choreo",
+      "label": "Drag",
+      "authority": "mitf",
+      "containers": ["chsq", "show"],
+      "durationHintSec": { "min": 1, "max": 5, "default": 2 }
+    },
+    {
+      "id": "choreo.edge_pull",
+      "family": "skating_choreo",
+      "label": "Edge pull",
+      "authority": "coach_slang",
+      "containers": ["chsq", "show"],
+      "durationHintSec": { "min": 1.5, "max": 6, "default": 2.5 }
+    },
+    {
+      "id": "choreo.knee_slide",
+      "family": "skating_choreo",
+      "label": "Knee slide",
+      "authority": "coach_slang",
+      "containers": ["show", "ice_dance_choreo"],
+      "durationHintSec": { "min": 2, "max": 6, "default": 2.5 }
+    },
+    {
+      "id": "choreo.hop",
+      "family": "skating_choreo",
+      "label": "Hop",
+      "aliases": ["dance hop"],
+      "authority": "mitf",
+      "containers": ["chsq", "show"],
+      "durationHintSec": { "min": 0.5, "max": 2, "default": 1 }
+    },
+    {
+      "id": "choreo.stag_leap",
+      "family": "skating_choreo",
+      "label": "Stag leap",
+      "authority": "mitf",
+      "containers": ["chsq", "show"],
+      "durationHintSec": { "min": 0.8, "max": 2.5, "default": 1.2 }
+    },
+    {
+      "id": "choreo.split_jump",
+      "family": "skating_choreo",
+      "label": "Split jump",
+      "authority": "mitf",
+      "containers": ["chsq", "show"],
+      "durationHintSec": { "min": 0.8, "max": 2.5, "default": 1.2 }
+    },
+    {
+      "id": "choreo.fan_kick",
+      "family": "skating_choreo",
+      "label": "Fan kick",
+      "aliases": ["fan kick"],
+      "authority": "dance_derived",
+      "containers": ["chsq", "show"],
+      "durationHintSec": { "min": 1, "max": 3, "default": 1.5 }
+    },
+    {
+      "id": "choreo.hitch_kick",
+      "family": "skating_choreo",
+      "label": "Hitch kick",
+      "authority": "dance_derived",
+      "containers": ["chsq", "show"],
+      "durationHintSec": { "min": 0.8, "max": 2.5, "default": 1.2 }
+    },
+    {
+      "id": "choreo.jete",
+      "family": "skating_choreo",
+      "label": "Jeté",
+      "aliases": ["jete"],
+      "authority": "dance_derived",
+      "containers": ["chsq", "show"],
+      "durationHintSec": { "min": 0.8, "max": 2.5, "default": 1.2 }
+    },
+    {
+      "id": "choreo.grand_battement",
+      "family": "skating_choreo",
+      "label": "Grand battement",
+      "authority": "dance_derived",
+      "containers": ["chsq", "show"],
+      "durationHintSec": { "min": 1, "max": 3, "default": 1.5 }
+    },
+    {
+      "id": "choreo.rond_de_jambe",
+      "family": "skating_choreo",
+      "label": "Rond de jambe",
+      "authority": "dance_derived",
+      "containers": ["chsq", "show"],
+      "durationHintSec": { "min": 1.5, "max": 5, "default": 2.5 }
+    },
+    {
+      "id": "choreo.plie",
+      "family": "skating_choreo",
+      "label": "Plié on ice",
+      "aliases": ["plie"],
+      "authority": "dance_derived",
+      "containers": ["chsq", "show"],
+      "durationHintSec": { "min": 1, "max": 4, "default": 2 }
+    },
+    {
+      "id": "choreo.pulse",
+      "family": "skating_choreo",
+      "label": "Pulse",
+      "authority": "dance_derived",
+      "containers": ["show"],
+      "durationHintSec": { "min": 1, "max": 4, "default": 2 }
+    },
+    {
+      "id": "choreo.glissade",
+      "family": "skating_choreo",
+      "label": "Glissade",
+      "authority": "dance_derived",
+      "containers": ["show"],
+      "durationHintSec": { "min": 0.8, "max": 2.5, "default": 1.2 }
+    },
+    {
+      "id": "choreo.chain_turn",
+      "family": "skating_choreo",
+      "label": "Chainé on ice",
+      "aliases": ["chaine"],
+      "authority": "dance_derived",
+      "containers": ["show"],
+      "durationHintSec": { "min": 1.5, "max": 6, "default": 2.5 }
+    },
+    {
+      "id": "pose.wrapped_in",
+      "family": "body_pose",
+      "label": "Wrapped in",
+      "zone": "torso",
+      "authority": "curated",
+      "durationHintSec": { "min": 1, "max": 8, "default": 3 }
+    },
+    {
+      "id": "pose.reach_high",
+      "family": "body_pose",
+      "label": "Reach high",
+      "zone": "arms",
+      "authority": "curated",
+      "durationHintSec": { "min": 1, "max": 8, "default": 3 }
+    },
+    {
+      "id": "pose.extended_back",
+      "family": "body_pose",
+      "label": "Extended back",
+      "zone": "torso",
+      "authority": "curated",
+      "durationHintSec": { "min": 1, "max": 8, "default": 3 }
+    },
+    {
+      "id": "pose.turned_away",
+      "family": "body_pose",
+      "label": "Turned away",
+      "zone": "head",
+      "authority": "curated",
+      "durationHintSec": { "min": 1, "max": 8, "default": 3 }
+    },
+    {
+      "id": "pose.lifted_to_light",
+      "family": "body_pose",
+      "label": "Lifted to light",
+      "zone": "arms",
+      "authority": "curated",
+      "durationHintSec": { "min": 1, "max": 8, "default": 3 }
+    },
+    {
+      "id": "pose.cambre_deep",
+      "family": "body_pose",
+      "label": "Cambre deep",
+      "zone": "torso",
+      "authority": "curated",
+      "durationHintSec": { "min": 1, "max": 8, "default": 3 }
+    },
+    {
+      "id": "pose.arms_open",
+      "family": "body_pose",
+      "label": "Arms open",
+      "zone": "arms",
+      "authority": "curated",
+      "durationHintSec": { "min": 1, "max": 8, "default": 3 }
+    },
+    {
+      "id": "pose.head_drop",
+      "family": "body_pose",
+      "label": "Head drop",
+      "zone": "head",
+      "authority": "curated",
+      "durationHintSec": { "min": 1, "max": 6, "default": 2.5 }
+    },
+    {
+      "id": "pause.suspend",
+      "family": "theatrical_intent",
+      "label": "Pause — held breath",
+      "focus": "inward",
+      "authority": "curated",
+      "durationHintSec": { "min": 1, "max": 8, "default": 3 }
+    },
+    {
+      "id": "pause.freeze",
+      "family": "theatrical_intent",
+      "label": "Pause — freeze",
+      "focus": "inward",
+      "authority": "curated",
+      "durationHintSec": { "min": 0.5, "max": 6, "default": 2 }
+    },
+    {
+      "id": "gesture.reach_to_audience",
+      "family": "theatrical_intent",
+      "label": "Gesture — reach to audience",
+      "focus": "audience",
+      "authority": "curated",
+      "durationHintSec": { "min": 1, "max": 6, "default": 2.5 }
+    },
+    {
+      "id": "gesture.reach_upward",
+      "family": "theatrical_intent",
+      "label": "Gesture — reach upward",
+      "focus": "upward",
+      "authority": "curated",
+      "durationHintSec": { "min": 1, "max": 6, "default": 2.5 }
+    },
+    {
+      "id": "gesture.collapse",
+      "family": "theatrical_intent",
+      "label": "Gesture — collapse",
+      "focus": "downstage",
+      "authority": "curated",
+      "durationHintSec": { "min": 1, "max": 6, "default": 2.5 }
+    },
+    {
+      "id": "character.introduce",
+      "family": "theatrical_intent",
+      "label": "Character — introduce",
+      "focus": "audience",
+      "authority": "curated",
+      "durationHintSec": { "min": 2, "max": 10, "default": 4 }
+    },
+    {
+      "id": "character.turn_inward",
+      "family": "theatrical_intent",
+      "label": "Character — turn inward",
+      "focus": "inward",
+      "authority": "curated",
+      "durationHintSec": { "min": 2, "max": 10, "default": 4 }
+    },
+    {
+      "id": "staging.downstage",
+      "family": "theatrical_intent",
+      "label": "Staging — downstage moment",
+      "focus": "downstage",
+      "authority": "curated",
+      "durationHintSec": { "min": 2, "max": 10, "default": 4 }
+    },
+    {
+      "id": "partner.acknowledge",
+      "family": "theatrical_intent",
+      "label": "Partner — acknowledge",
+      "focus": "partner",
+      "authority": "curated",
+      "durationHintSec": { "min": 1, "max": 6, "default": 2.5 }
+    },
+    {
+      "id": "custom.moment",
+      "family": "theatrical_intent",
+      "label": "Custom moment",
+      "focus": "inward",
+      "authority": "curated",
+      "durationHintSec": { "min": 1, "max": 12, "default": 3 }
+    }
+  ]
+}

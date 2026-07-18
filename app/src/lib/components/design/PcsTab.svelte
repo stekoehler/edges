@@ -12,6 +12,7 @@
     ICE_ZONE_LABELS,
     meetsStretchConstraints,
   } from '../../studio/iceCoverage'
+  import { formatDecimal, parseDecimalInput } from '../../studio/formatNumber'
   import { displayPcsBaseline } from '../../studio/pcsDefaults'
   import { personalizationAllowed } from '../../governance/featureGate'
   import type { AthleteProfile, PcsBaseline } from '../../types-athlete'
@@ -54,15 +55,15 @@
 
   function updateField(field: keyof PcsBaseline, raw: string) {
     if (!profile) return
-    const value = Number.parseFloat(raw.replace(',', '.'))
-    if (Number.isNaN(value)) return
+    const value = parseDecimalInput(raw)
+    if (value == null) return
     const pcsBaseline: PcsBaseline = { ...profile.pcsBaseline, [field]: value }
     setAthleteProfile({ ...profile, pcsBaseline })
   }
 
   function fmt(n: number | undefined): string {
-    if (n == null) return '0,00'
-    return n.toFixed(2).replace('.', ',')
+    if (n == null) return formatDecimal(0)
+    return formatDecimal(n)
   }
 
   function pct(n: number): string {

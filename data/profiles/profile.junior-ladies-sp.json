@@ -1,6 +1,8 @@
 {
   "$schema": "https://chorecode.org/schema/v0.2/requirements.schema.json",
   "profileId": "isu.singles.2025-26.junior.ladies.sp",
+  "sovTableId": "isu.comm2701.sov.2025-26",
+  "season": "2025-26",
   "source": "ISU Technical Panel Handbook Single Skating 2025-26; ISU Comm 2701",
   "discipline": "singles",
   "segment": "short",

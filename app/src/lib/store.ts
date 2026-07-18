@@ -11,6 +11,15 @@ import {
   seqPrefixFromCode,
 } from './engine/stepSequence'
 import {
+  applyChoreoSequenceSync,
+  assessChSqFromMoves,
+  childChoreoMovesForSequence,
+  CHSQ_CODE,
+  isCompileableChoreoEvent,
+  isCompiledChoreoSequence,
+  isUnlinkedCompileableChoreo,
+} from './engine/choreoSequence'
+import {
   appendBezierPoint,
   appendBezierSegment,
   appendPathDrawPoint,
@@ -87,6 +96,13 @@ import {
   mimeFromLoadedAudio,
   workspaceLoadedPackage,
 } from './package/edges'
+import { createBlankProgram, blankProgramOptionsFromAthlete } from './package/programFactory'
+import {
+  applyProgramContextPatch,
+  syncDocumentRuleset,
+  type ProgramContextPatch,
+} from './studio/rulesetResolver'
+import type { ProgramSegment } from './types'
 import { DEFAULT_ANNOTATION_ROLE, nextAnnotationId } from './studio/annotations'
 import { normalizeAthleteProfile, normalizeImportedAthleteProfile, type AthleteProfile, type RosterEntry } from './types-athlete'
 import {
@@ -110,6 +126,10 @@ import type {
 
 export { canRedo, canUndo } from './studio/programHistory'
 
+function applySequenceSync(doc: ProgramDocument): ProgramDocument {
+  return applyChoreoSequenceSync(applyStepSequenceSync(doc))
+}
+
 export function updateProgram(
   mutator: (doc: ProgramDocument) => ProgramDocument,
   options?: { recordHistory?: boolean },
@@ -117,7 +137,7 @@ export function updateProgram(
   if (options?.recordHistory !== false) pushProgramHistory(get(program))
   program.update((doc) => {
     if (!doc) return doc
-    return applyStepSequenceSync(mutator(doc))
+    return applySequenceSync(mutator(doc))
   })
 }
 
@@ -132,6 +152,15 @@ export function setProgramTitle(title: string) {
   )
 }
 
+/** Update program competition context; re-derives ruleset when mode is auto. */
+export function updateProgramContext(patch: ProgramContextPatch) {
+  updateProgram((doc) => syncDocumentRuleset(applyProgramContextPatch(doc, patch)))
+}
+
+export function setProgramSegment(segment: ProgramSegment) {
+  updateProgramContext({ segment })
+}
+
 /** Snapshot before a drag gesture (rink move or timeline scrub on clip). */
 export function beginSpatialEdit() {
   pushProgramHistory(get(program))
@@ -144,7 +173,7 @@ export function undo() {
   chapterMenu.set(null)
   annotationMenu.set(null)
   const next = undoProgram(get(program))
-  if (next) program.set(applyStepSequenceSync(next))
+  if (next) program.set(applySequenceSync(next))
 }
 
 export function redo() {
@@ -154,7 +183,7 @@ export function redo() {
   chapterMenu.set(null)
   annotationMenu.set(null)
   const next = redoProgram(get(program))
-  if (next) program.set(applyStepSequenceSync(next))
+  if (next) program.set(applySequenceSync(next))
 }
 
 export function openElementMenu(opts: {
@@ -451,9 +480,172 @@ export function addTurnsToStepSequence(containerId: string, turnEventIds: string
   return Boolean(result)
 }
 
+export function compileChoreoSequence(
+  moveEventIds: string[],
+  options?: { containerId?: string; silent?: boolean },
+) {
+  const doc = get(program)
+  if (!doc || moveEventIds.length < 2) return null
+
+  const moves = moveEventIds
+    .map((id) => doc.events.find((e) => e.id === id))
+    .filter((e): e is ProgramEvent => !!e && isCompileableChoreoEvent(e))
+    .sort((a, b) => a.time.startSec - b.time.startSec)
+
+  if (moves.length < 2) return null
+
+  let containerId = options?.containerId ?? null
+
+  if (!containerId) {
+    const refs = moves.map((m) => m.choreoSequenceRef).filter(Boolean) as string[]
+    if (refs.length === moves.length && new Set(refs).size === 1) {
+      containerId = refs[0]
+    }
+  }
+
+  if (containerId) {
+    const existing = doc.events.find((e) => e.id === containerId)
+    if (existing?.element?.type !== 'choreo_sequence') {
+      containerId = null
+    } else {
+      const mergedIds = [
+        ...new Set([
+          ...moveEventIds,
+          ...childChoreoMovesForSequence(doc.events, containerId).map((m) => m.id),
+        ]),
+      ]
+      const mergedMoves = mergedIds
+        .map((id) => doc.events.find((e) => e.id === id))
+        .filter((e): e is ProgramEvent => !!e && isCompileableChoreoEvent(e))
+        .sort((a, b) => a.time.startSec - b.time.startSec)
+      if (mergedMoves.length >= 2) {
+        moves.length = 0
+        moves.push(...mergedMoves)
+      }
+    }
+  }
+
+  const assessment = assessChSqFromMoves(moves)
+  const code = CHSQ_CODE
+
+  const spanStart = moves[0].time.startSec
+  const spanEnd = Math.max(
+    ...moves.map((m) => m.time.startSec + (m.time.durationSec ?? 2)),
+  )
+  const durationSec = Math.max(1.2, Math.round((spanEnd - spanStart) * 10) / 10)
+  const moveIdSet = new Set(moves.map((m) => m.id))
+
+  updateProgram((d) => {
+    const bv = elementValue(code, d) ?? undefined
+    let events = [...d.events]
+
+    if (containerId) {
+      events = events.map((e) => {
+        if (e.id !== containerId || !e.element) return e
+        return {
+          ...e,
+          kind: 'element' as const,
+          label: code,
+          time: { ...e.time, startSec: spanStart, durationSec },
+          entry: moves[0].entry ?? e.entry,
+          exit: moves[moves.length - 1].exit ?? moves[moves.length - 1].entry ?? e.exit,
+          element: {
+            ...e.element,
+            code,
+            type: 'choreo_sequence' as const,
+            plannedBaseValue: bv,
+            plannedGOE: e.element.plannedGOE ?? DEFAULT_PLANNED_GOE,
+          },
+        }
+      })
+    } else {
+      containerId = nextEventId(events)
+      const container: ProgramEvent = {
+        id: containerId,
+        kind: 'element',
+        label: code,
+        time: { startSec: spanStart, durationSec },
+        entry: moves[0].entry,
+        exit: moves[moves.length - 1].exit ?? moves[moves.length - 1].entry,
+        element: {
+          code,
+          type: 'choreo_sequence',
+          plannedBaseValue: bv,
+          plannedGOE: DEFAULT_PLANNED_GOE,
+        },
+      }
+      events.push(container)
+    }
+
+    events = events.map((e) => {
+      if (e.choreoSequenceRef === containerId && !moveIdSet.has(e.id)) {
+        const { choreoSequenceRef: _drop, ...rest } = e
+        return rest
+      }
+      if (moveIdSet.has(e.id)) {
+        return { ...e, choreoSequenceRef: containerId! }
+      }
+      return e
+    })
+
+    return {
+      ...d,
+      events: events.sort((a, b) => a.time.startSec - b.time.startSec),
+    }
+  })
+
+  if (containerId) {
+    selectedId.set(containerId)
+    clearMovementSelection()
+    if (!options?.silent) {
+      const warn = assessment.warnings[0]
+      const distinct = assessment.distinctMovements
+      flashPlacementNotice(
+        warn
+          ? `Compiled ${code} (${moves.length} moves, ${distinct} distinct) — ${warn}`
+          : `Compiled ${code} from ${moves.length} moves (${distinct} distinct)`,
+      )
+    }
+    syncProgramIceCoverage()
+  }
+  return containerId
+}
+
+/** Link new choreo moves into an existing compiled ChSq container. */
+export function addChoreoMovesToSequence(containerId: string, moveEventIds: string[]): boolean {
+  const doc = get(program)
+  if (!doc || !moveEventIds.length) return false
+
+  const container = doc.events.find((e) => e.id === containerId)
+  if (!container || !isCompiledChoreoSequence(container, doc.events)) return false
+
+  const eligible = moveEventIds.filter((id) => {
+    const e = doc.events.find((ev) => ev.id === id)
+    return e && isUnlinkedCompileableChoreo(e)
+  })
+  if (!eligible.length) return false
+
+  const existing = childChoreoMovesForSequence(doc.events, containerId)
+  const merged = [...new Set([...existing.map((m) => m.id), ...eligible])]
+  if (merged.length < 2) return false
+
+  const result = compileChoreoSequence(merged, { containerId, silent: true })
+  if (result) {
+    flashPlacementNotice(
+      `Added ${eligible.length} move${eligible.length > 1 ? 's' : ''} to ${CHSQ_CODE}`,
+    )
+  }
+  return Boolean(result)
+}
+
+/** Force re-sync of all choreo_sequence containers (usually automatic on edit). */
+export function refreshChoreoSequenceContainer(_sequenceId?: string) {
+  updateProgram((doc) => doc)
+}
+
 /** Force re-sync of all step_sequence containers (usually automatic on edit). */
 export function refreshStepSequenceContainer(_sequenceId?: string) {
-  updateProgram((doc) => applyStepSequenceSync(doc))
+  updateProgram((doc) => doc)
 }
 
 export function clearIce() {
@@ -709,7 +901,7 @@ export async function restoreProgramVersion(doc: ProgramDocument) {
   }
   resetStudioUiState()
   loaded.update((l) => (l ? { ...l, program: structuredClone(doc) } : l))
-  program.set(applyStepSequenceSync(structuredClone(doc)))
+  program.set(applySequenceSync(structuredClone(doc)))
 }
 
 export function setPackage(
@@ -717,7 +909,7 @@ export function setPackage(
   options?: { checkpointLabel?: string | false },
 ) {
   loaded.set(pkg)
-  program.set(applyStepSequenceSync(pkg.program))
+  program.set(applySequenceSync(pkg.program))
   audioUrl.update((old) => {
     if (old) URL.revokeObjectURL(old)
     return pkg.audioBlob ? URL.createObjectURL(pkg.audioBlob) : null
@@ -737,6 +929,18 @@ export function setPackage(
       options?.checkpointLabel ?? `Opened ${pkg.program.meta?.title ?? 'program'}`
     void checkpointVersion(pkg.program, label)
   }
+}
+
+/** Replace current document with a blank program (checkpoint when replacing). */
+export async function createNewProgram(options?: { checkpointLabel?: string }) {
+  const current = get(program)
+  if (current) {
+    await checkpointVersion(current, options?.checkpointLabel ?? 'Before new program')
+  }
+  const profile = get(athleteProfile)
+  const blank = createBlankProgram(blankProgramOptionsFromAthlete(profile))
+  setPackage(await workspaceLoadedPackage(blank), { checkpointLabel: 'New program' })
+  await ensureAthleteProfile()
 }
 
 export async function attachMusic(file: File): Promise<void> {
@@ -899,8 +1103,14 @@ export function applyBuilderToSelected(
   code: string,
   mode: import('./studio/placement').BuilderMode,
   theatrical?: import('./studio/placement').TheatricalPlacement,
+  expressionId?: string,
+  durationSec?: number,
 ) {
-  const inferred = inferEventFromPlacement(code, mode, { theatrical })
+  const inferred = inferEventFromPlacement(code, mode, {
+    theatrical,
+    expressionId,
+    focus: theatrical?.focus,
+  })
   updateProgram((doc) => ({
     ...doc,
     events: doc.events
@@ -911,11 +1121,26 @@ export function applyBuilderToSelected(
             ...e,
             kind: 'theatrical' as const,
             label: inferred.label ?? code,
+            expressionId: inferred.expressionId,
             element: undefined,
             beat: inferred.beat,
             time: {
               ...e.time,
-              durationSec: theatrical?.durationSec ?? e.time.durationSec ?? 3,
+              durationSec: durationSec ?? theatrical?.durationSec ?? e.time.durationSec ?? 3,
+            },
+          }
+        }
+        if (mode === 'choreo' || mode === 'pose') {
+          return {
+            ...e,
+            kind: mode,
+            label: inferred.label ?? code,
+            expressionId: inferred.expressionId,
+            element: undefined,
+            beat: undefined,
+            time: {
+              ...e.time,
+              durationSec: durationSec ?? e.time.durationSec ?? 2.5,
             },
           }
         }
@@ -1207,16 +1432,27 @@ export function placeElementAt(
     const rinkPos = clampToRink(pos)
     const inferred = inferEventFromPlacement(payload.code, payload.mode, {
       theatrical: payload.theatrical,
+      expressionId: payload.expressionId,
+      focus: payload.theatrical?.focus,
     })
-    const idPrefix = inferred.kind === 'theatrical' ? 't' : 'e'
+    const idPrefix =
+      inferred.kind === 'theatrical'
+        ? 't'
+        : inferred.kind === 'choreo'
+          ? 'c'
+          : inferred.kind === 'pose'
+            ? 'p'
+            : 'e'
     const id = nextEventId(d.events, idPrefix)
     newId = id
     const durationSec =
       payload.mode === 'theatrical'
-        ? (payload.theatrical?.durationSec ?? 3)
-        : inferred.kind === 'element'
-          ? 1.6
-          : 2
+        ? (payload.durationSec ?? payload.theatrical?.durationSec ?? 3)
+        : payload.mode === 'choreo' || payload.mode === 'pose'
+          ? (payload.durationSec ?? 2.5)
+          : inferred.kind === 'element'
+            ? 1.6
+            : 2
     const chapter = findChapter(d.chapters, get(activeChapterId))
     const t = resolvePlacementStartSec(d.events, get(currentTime), durationSec, {
       chapter,
@@ -1231,6 +1467,7 @@ export function placeElementAt(
       id,
       kind: inferred.kind,
       label: inferred.label ?? payload.code,
+      expressionId: inferred.expressionId,
       time: { startSec: Math.max(0, t), durationSec },
       entry: { pos: rinkPos },
       exit: { pos: rinkPos },
@@ -1354,6 +1591,13 @@ export function deleteEvent(id: string) {
       events = events.map((e) => {
         if (e.stepSequenceRef !== id) return e
         const { stepSequenceRef: _drop, ...rest } = e
+        return rest
+      })
+    }
+    if (victim?.element?.type === 'choreo_sequence') {
+      events = events.map((e) => {
+        if (e.choreoSequenceRef !== id) return e
+        const { choreoSequenceRef: _drop, ...rest } = e
         return rest
       })
     }

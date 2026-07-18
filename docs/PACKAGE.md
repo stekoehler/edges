@@ -37,4 +37,4 @@ uv run python scripts/music_pack_test.py
 cd app && npm run dev
 ```
 
-**Music** (top bar) attaches audio; **Share .edges** exports reference by default; check **Include music** for a self-contained coach-to-coach file.
+**Music** attaches from the timeline transport strip; **Share .edges** lives under **Program ▾** (reference export default). Toggle **Include music** (pill) before Share for a self-contained coach-to-coach file. **New program** is on the welcome screen and Program menu first item.

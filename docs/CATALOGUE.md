@@ -5,7 +5,7 @@ The first of three catalogues that make up the "super comprehensive library":
 
 1. **Skating elements (this one)** — jumps, spins, sequences. Authority: ISU SOV tables. The scored vocabulary.
 2. Turns & steps — the ISU glossary building blocks (three-turns, brackets, rockers, counters, twizzles, mohawks…). Mostly unscored individually; the components of a step sequence. *Not yet built.*
-3. Expressions — body poses per zone, qualities, theatrical intents. No external authority; curated. *Not yet built.*
+3. **Expressions — body poses per zone, qualities, theatrical intents.** Curated data pack; no external closed authority. **v1 seed shipped** (`catalogue.expressions.core.v1.json`, 50 tokens). German overlay deferred.
 
 ## The key realisation
 The library is not reference material beside the model — it is the **controlled vocabulary the model validates against.** An element `code` in a program document is valid because it's in the catalogue; its base value, revolutions, and error-eligibility come from the catalogue; its legality-by-level comes from the ruleset. So the catalogue is simply the biggest **data pack** the "rules are data, not code" engine loads.
@@ -28,6 +28,7 @@ Discovered while building: **two SOV regimes are live.** Comm 2707 (2025-26, cur
 
 ## Files
 - `catalogue.elements.2025-26.json` — the verified catalogue (content pack).
+- `catalogue.expressions.core.v1.json` — expressions seed (moves, poses, beats).
 - `build_catalogue.py` — reproducible builder (re-run against a new SOV to produce the next edition).
 - `score_engine.py` — reference scorer proving catalogue + rules derive every value.
 

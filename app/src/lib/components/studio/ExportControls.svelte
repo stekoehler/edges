@@ -1,12 +1,8 @@
 <script lang="ts">
   import { get } from 'svelte/store'
-  import { program, loaded, getLoadedAudioBytes, getLoadedAudioMime } from '../../store'
-  import {
-    createExportDownloadUrl,
-    exportFilename,
-    prepareProgramExport,
-    revokeExportDownloadUrl,
-  } from '../../package/edges'
+  import { program } from '../../store'
+  import { revokeExportDownloadUrl } from '../../package/edges'
+  import { runShareExport } from '../../studio/shareExport'
 
   interface Props {
     onStatus?: (text: string | null, kind?: 'info' | 'error') => void
@@ -43,21 +39,12 @@
     resetDownload()
 
     try {
-      const audioBlob = get(loaded)?.audioBlob
-      const audioBytes = includeMusic && audioBlob ? await getLoadedAudioBytes() : undefined
-      if (includeMusic && doc.music.audioRef && !audioBytes) {
-        throw new Error('No local audio — attach music or uncheck Include music')
-      }
-      const blob = await prepareProgramExport(doc, {
-        embedAudio: includeMusic,
-        audioBytes,
-        audioMime: getLoadedAudioMime(),
-      })
-      downloadName = exportFilename(doc.meta?.title)
-      downloadUrl = createExportDownloadUrl(blob)
-      const kb = (blob.length / 1024).toFixed(1)
+      const result = await runShareExport(includeMusic)
+      downloadName = result.downloadName
+      downloadUrl = result.downloadUrl
+      const kb = result.kb
       phase = 'ready'
-      const mode = includeMusic ? 'with music' : 'reference'
+      const mode = result.mode
       setStatus(`Export ready (${kb} KB, ${mode}) — click Download`, 'info')
     } catch (err) {
       phase = 'error'

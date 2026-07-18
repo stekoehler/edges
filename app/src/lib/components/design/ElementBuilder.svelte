@@ -249,7 +249,8 @@
             class="staged-chip data"
             class:glyph-jump={stagedGlyph === 'jump'}
             class:glyph-spin={stagedGlyph === 'spin'}
-            class:glyph-step={stagedGlyph === 'step' || stagedGlyph === 'step_seq'}
+            class:glyph-step={stagedGlyph === 'step'}
+            class:glyph-expressive={stagedGlyph === 'expressive'}
             draggable="true"
             title="Drag onto the rink · click to pick up again"
             onclick={armStaged}

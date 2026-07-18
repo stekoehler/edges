@@ -56,11 +56,23 @@ All tools except the canvas are **panes** — semi-transparent cards over the vo
 |---------|----------|---------------|
 | `athlete` | Profile (age, club, federation, ruleset, roster) + **Config** tab (consent, import) | Vertical, left |
 | `builder` | **Jumps \| Spins \| Steps \| PCS** — modular element construction + PCS baseline | Horizontal bar (~640px), above timeline |
-| `timeline` | Multi-track timeline | Full width, bottom |
+| `timeline` | Multi-track timeline + **transport strip** (timecode, music, play/pause glyph, top-right above tracks) | Full width, bottom |
 | `protocol` | TES table + compliance + selected-element detail | Vertical, right |
-| `transport` | Play/pause, timecode, Open/Share (fixed top bar — not a pane) | — |
+| `chrome` | **Program ▾** (New, Open, Share, Versions, Clear program), **Edit ▾** (Undo, Redo, Clear ice, Deselect), undo/redo glyphs | Fixed top bar — not a pane |
 
 Coaches rearrange and resize; minimum sizes prevent unusable slivers.
+
+### Top bar vs timeline transport
+
+| Control | Home |
+|---------|------|
+| Undo / Redo | Top bar glyphs + Edit ▾ |
+| New / Open / Share / Versions / Clear program | Program ▾ |
+| Clear ice / Deselect | Edit ▾ |
+| Play / Pause, timecode, track title, **Music ▾** (attach / remove / beats) | Timeline pane **header** (right side) |
+| Draw path | Design pane toolbar (+ rink context menu) |
+
+Cold start without a workspace snapshot shows a **welcome screen** (New program · Open · optional sample) — no silent demo load.
 
 ---
 
@@ -103,13 +115,13 @@ Defined in `data/render-themes/default.studio.json`. Coaches may get alternate t
 
 | Kind | Glyph | Color token | On-ice behavior |
 |------|-------|-------------|-----------------|
-| Jump / combo | **Diamond** (rotated square) | `--jump` | At landing; code inside |
-| Spin | **Spiral arc** (¾ circle) | `--spin` | At spin center |
-| Step sequence | **Step chain** (linked dots) | `--step` | Along path |
+| Jump / combo | **▲** (triangle) | `--jump` | At landing; ISU code beside |
+| Spin | **↻** in plain circle (U+21BB) | `--spin` | At spin center |
+| Step / StSq / turn | **●** filled circle | `--step` | Movement lane + uncompiled StSq shell |
+| ChSq / choreo / Expression | **■** filled square | `--accent-forest` | `ChSq*`, `kind=choreo`, `kind=theatrical` |
+| Pose | **▽** in plain circle (U+25BD) | `--edge` | `kind=pose` |
 | Transition | *(no marker)* | — | Path only |
-| Theatrical | **Hollow ring** | `--ember` | No score |
-| Coach annotation | **Pin dot** | role-based | Tied to `annotations[]` |
-| Pose / held | **Square bracket** | `--edge` | Opening only |
+| Coach annotation | **\*** in plain circle | `--accent-coral` | `annotations[]` |
 
 Path drawing stays the **blade tracing** — the vivid layer. Markers are legible at zoom-out; paths hold the choreography.
 
@@ -121,6 +133,8 @@ Path drawing stays the **blade tracing** — the vivid layer. Markers are legibl
 ---
 
 ## 5. Implementation map
+
+See also **`docs/STUDIO_CHROME.md`** — shipped chrome layout, transport strip, Program/Edit menus, boot policy, and rink glyph table.
 
 | Piece | Location |
 |-------|----------|
@@ -153,7 +167,7 @@ Steps and StSq add a third dimension (path extent, not just a point). Defer step
 
 - **Snap:** path endpoints magnet to element anchor points (exit edge / landing position) within a tolerance in rink meters.
 - **Curve:** click-drag control handles between anchors; default tangent follows entry edge direction from `skaterState` when present.
-- **Draw mode** (top-bar) toggles canvas to path-first; element placement toggles element-first. Same document, different tool focus.
+- **Draw mode** toggles canvas to path-first; toggle lives in the **Design** pane toolbar (and rink context menu). Timeline transport stays playback-only.
 
 Not implementing placement or draw UX this session — builder + athlete profile tabs ship first.
 

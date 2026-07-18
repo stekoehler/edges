@@ -56,7 +56,7 @@ export interface AthleteProvenance {
   lastUpdated?: string
 }
 
-/** Known ruleset profile ids (from data/manifest.json). */
+/** @deprecated Program-level — use program.competition + ruleset resolver. Kept for import migration. */
 export const RULESET_OPTIONS = [
   'isu.singles.2025-26.junior.ladies.sp',
 ] as const
@@ -88,6 +88,18 @@ export interface AthletePlanning {
 }
 
 export const FEDERATION_OPTIONS = ['ISU', 'DEU', 'AUT', 'SUI', 'USA', 'CAN', 'GBR', 'FRA'] as const
+
+/** Minimum skater age (years) accepted in profile identity fields. */
+export const MIN_ATHLETE_AGE = 5
+export const MAX_ATHLETE_AGE = 99
+
+export function normalizeAthleteAge(raw: unknown): number | undefined {
+  const n = typeof raw === 'number' ? raw : Number(raw)
+  if (!Number.isFinite(n)) return undefined
+  const rounded = Math.round(n)
+  if (rounded < MIN_ATHLETE_AGE || rounded > MAX_ATHLETE_AGE) return undefined
+  return rounded
+}
 
 export interface AthleteProfile {
   athleteId: string
@@ -144,7 +156,7 @@ function normalizeProvenance(
 export function normalizeAthleteProfile(
   raw: Partial<AthleteProfile> & { roster: AthleteProfile['roster'] },
 ): AthleteProfile {
-  const age = raw.age != null && raw.age > 0 ? raw.age : undefined
+  const age = normalizeAthleteAge(raw.age)
   return {
     athleteId: raw.athleteId ?? `athlete-${Date.now()}`,
     label: raw.label ?? 'Unnamed athlete',
@@ -153,7 +165,7 @@ export function normalizeAthleteProfile(
     ageGroup: raw.ageGroup,
     club: raw.club,
     federation: raw.federation,
-    rulesetId: raw.rulesetId ?? RULESET_OPTIONS[0],
+    rulesetId: raw.rulesetId,
     planning: raw.planning,
     roster: {
       jumps: sanitizeJumpRoster((raw.roster.jumps ?? []).map(normalizeRosterEntry)),

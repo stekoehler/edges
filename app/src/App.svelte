@@ -13,14 +13,15 @@
   import RosterSuccessRateMenu from './lib/components/athlete/RosterSuccessRateMenu.svelte'
   import TrackTimeline from './lib/components/studio/TrackTimeline.svelte'
   import FloatingPane from './lib/components/studio/FloatingPane.svelte'
-  import ExportControls from './lib/components/studio/ExportControls.svelte'
-  import MusicControls from './lib/components/studio/MusicControls.svelte'
+  import StudioTopBar from './lib/components/studio/StudioTopBar.svelte'
+  import ProgramSegmentControl from './lib/components/studio/ProgramSegmentControl.svelte'
+  import TimelineTransportBar from './lib/components/studio/TimelineTransportBar.svelte'
+  import WelcomeScreen from './lib/components/studio/WelcomeScreen.svelte'
   import MusicBeatPanel from './lib/components/studio/MusicBeatPanel.svelte'
   import VersionHistoryPanel from './lib/components/studio/VersionHistoryPanel.svelte'
   import {
     loadPackageFile,
-    resolveLoadedPackageAudio,
-    unpackPackage,
+    loadSampleProgramPackage,
     workspaceLoadedPackage,
   } from './lib/package/edges'
   import {
@@ -56,6 +57,7 @@
     clearProgram,
     clearPlacement,
     copyEvent,
+    createNewProgram,
     currentTime,
     deleteEvent,
     deselectAll,
@@ -118,6 +120,10 @@
   let titleDraft = $state('')
   let titleInput = $state<HTMLInputElement | undefined>()
   let musicBeatOpen = $state(false)
+  let bootComplete = $state(false)
+  /** Blocks late workspace snapshot from clobbering an explicit New/Open during boot. */
+  let bootUserAction = $state(false)
+  let sampleBusy = $state(false)
   let scrubbing = $state(false)
 
   $effect(() => {
@@ -222,8 +228,14 @@
       return
     }
 
-    if (typing || !doc) return
     const meta = e.metaKey || e.ctrlKey
+    if (meta && e.key === 'n' && !typing) {
+      e.preventDefault()
+      void onNewProgram()
+      return
+    }
+
+    if (typing || !doc) return
 
     if (meta && e.key === 'z' && !e.shiftKey) {
       e.preventDefault()
@@ -340,42 +352,16 @@
     )
 
     void (async () => {
-      const loadDemoProgram = async (): Promise<boolean> => {
-        try {
-          const edges = await fetch('/demo/example.junior-ladies-sp.edges')
-          if (edges.ok) {
-            const buf = new Uint8Array(await edges.arrayBuffer())
-            setPackage(await resolveLoadedPackageAudio(await unpackPackage(buf)))
-            return true
-          }
-        } catch {
-          /* optional */
-        }
-        try {
-          const json = await fetch('/demo/example.junior-ladies-sp.json')
-          if (json.ok) {
-            const program = (await json.json()) as ProgramDocument
-            setPackage(await workspaceLoadedPackage(program), { checkpointLabel: false })
-            return true
-          }
-        } catch {
-          /* optional */
-        }
-        return false
-      }
-
       try {
         const ws = await loadWorkspaceSnapshot()
-        if (ws?.program) {
+        if (!bootUserAction && ws?.program) {
           setPackage(await workspaceLoadedPackage(ws.program, ws.audio), { checkpointLabel: false })
-          await ensureAthleteProfile()
-          return
         }
-        await loadDemoProgram()
       } catch {
-        await loadDemoProgram()
+        /* cold start — welcome screen */
       }
       await ensureAthleteProfile()
+      bootComplete = true
     })()
 
     return () => {
@@ -384,6 +370,7 @@
   })
 
   function onOpen() {
+    bootUserAction = true
     const input = document.createElement('input')
     input.type = 'file'
     input.accept = '.edges,application/zip'
@@ -394,8 +381,41 @@
       if (current) await checkpointVersion(current, 'Before open')
       const pkg = await loadPackageFile(file)
       setPackage(pkg, { checkpointLabel: `Opened ${file.name}` })
+      await ensureAthleteProfile()
     }
     input.click()
+  }
+
+  async function onNewProgram() {
+    bootUserAction = true
+    const current = get(program)
+    if (current) {
+      const n = current.events.filter((e) => e.kind === 'element' && e.element).length
+      if (
+        n > 0 &&
+        !window.confirm(
+          'Start a new program? Autosave keeps your work; Versions can recover earlier states.',
+        )
+      ) {
+        return
+      }
+    }
+    await createNewProgram()
+  }
+
+  async function onOpenSample() {
+    bootUserAction = true
+    sampleBusy = true
+    try {
+      const current = get(program)
+      if (current) await checkpointVersion(current, 'Before sample')
+      setPackage(await loadSampleProgramPackage(), { checkpointLabel: 'Sample program' })
+      await ensureAthleteProfile()
+    } catch (err) {
+      onExportStatus(err instanceof Error ? err.message : 'Sample load failed', 'error')
+    } finally {
+      sampleBusy = false
+    }
   }
 
   function onExportStatus(text: string | null, kind: 'info' | 'error' = 'info') {
@@ -470,13 +490,6 @@
     }, 50)
   }
 
-  function formatTransportTime(sec: number): string {
-    const m = Math.floor(sec / 60)
-    const s = Math.floor(sec % 60)
-    const d = Math.floor((sec % 1) * 10)
-    return `${m}:${s.toString().padStart(2, '0')}.${d}`
-  }
-
   function select(id: string) {
     selectedAnnotationId.set(null)
     selectedId.set(id)
@@ -517,9 +530,22 @@
 <svelte:window onkeydown={onKeydown} />
 
 <div class="app">
-  <header class="topbar">
-    <div class="brand">EDGES</div>
-    <div class="file data">
+  <StudioTopBar
+    undoOk={undoOk}
+    redoOk={redoOk}
+    hasDoc={Boolean(doc)}
+    hasSelection={Boolean(sel)}
+    onUndo={undo}
+    onRedo={redo}
+    onNewProgram={onNewProgram}
+    onOpen={onOpen}
+    onVersions={() => (versionsOpen = true)}
+    onClearProgram={onClearProgram}
+    onClearIce={clearIce}
+    onDeselect={deselectAll}
+    onStatus={onExportStatus}
+  >
+    {#snippet context()}
       {#if placing}
         <span class="place-hint">
           Drag {placeLabel} on rink to position · Esc to cancel
@@ -554,6 +580,7 @@
         <button type="button" class="title-btn data" onclick={beginTitleEdit} title="Click to rename">
           {doc.meta?.title ?? 'Untitled program'}
         </button>
+        <ProgramSegmentControl disabled={placing || pathDrawing} />
         {#if saveStatus === 'saving'}
           <span class="save-hint"> · Saving…</span>
         {:else if saveStatus === 'saved' && saveAt}
@@ -564,65 +591,8 @@
       {:else}
         No program open
       {/if}
-    </div>
-    <div class="actions">
-      <div class="tool-group">
-        <button type="button" disabled={!undoOk} onclick={undo} title="Undo (⌘Z)">Undo</button>
-        <button type="button" disabled={!redoOk} onclick={redo} title="Redo (⌘⇧Z)">Redo</button>
-      </div>
-      <div class="tool-group">
-        <button
-          type="button"
-          disabled={!doc}
-          onclick={clearIce}
-          title="Remove ice positions and blade paths. Elements stay in protocol and timeline."
-        >
-          Clear ice
-        </button>
-        <button
-          type="button"
-          disabled={!doc}
-          onclick={onClearProgram}
-          title="Remove all elements from timeline, rink, and protocol. Undo or Versions can recover."
-        >
-          Clear program
-        </button>
-        <button type="button" disabled={!sel} onclick={deselectAll} title="Deselect (Esc)">
-          Deselect
-        </button>
-      </div>
-      <div class="tool-group">
-        <button
-          type="button"
-          disabled={!doc}
-          onclick={() => (versionsOpen = true)}
-          title="Browse and restore earlier versions"
-        >
-          Versions
-        </button>
-        <button type="button" onclick={onOpen}>Open .edges</button>
-        <ExportControls onStatus={onExportStatus} />
-        <MusicControls onStatus={onExportStatus} onOpenBeatEditor={() => (musicBeatOpen = true)} />
-        {#if doc && audioSrc}
-          <span class="transport-time data">
-            {formatTransportTime(time)} / {formatTransportTime(doc.music.durationSec)}
-          </span>
-        {/if}
-        <button type="button" onclick={togglePlay} disabled={!audioSrc}>
-          {playing ? 'Pause' : 'Play'}
-        </button>
-        <button
-          type="button"
-          class:active={pathDrawing}
-          onclick={togglePathDraw}
-          disabled={!sel}
-          title="Draw blade path for selected event (draft until Save)"
-        >
-          {pathDrawing ? 'Cancel draw' : 'Draw path'}
-        </button>
-      </div>
-    </div>
-  </header>
+    {/snippet}
+  </StudioTopBar>
 
   <VersionHistoryPanel open={versionsOpen} onClose={() => (versionsOpen = false)} />
   <MusicBeatPanel open={musicBeatOpen} onClose={() => (musicBeatOpen = false)} />
@@ -670,6 +640,17 @@
         onResize={(w, h) => dragResizePane('timeline', w, h)}
         onResizeEnd={(w, h) => releaseResizePane('timeline', w, h)}
       >
+        {#snippet headerEnd()}
+          <TimelineTransportBar
+            doc={programDoc}
+            timeSec={time}
+            {playing}
+            hasAudio={Boolean(audioSrc)}
+            onTogglePlay={togglePlay}
+            onStatus={onExportStatus}
+            onOpenBeatEditor={() => (musicBeatOpen = true)}
+          />
+        {/snippet}
         <TrackTimeline
           doc={programDoc}
           playheadSec={time}
@@ -698,7 +679,7 @@
       </FloatingPane>
 
       <FloatingPane
-        title="Athlete"
+        title="Context"
         x={panes.athlete.x}
         y={panes.athlete.y}
         w={panes.athlete.w}
@@ -726,7 +707,7 @@
         onResize={(w, h) => dragResizePane('builder', w, h)}
         onResizeEnd={(w, h) => releaseResizePane('builder', w, h)}
       >
-        <BuilderPane selected={sel} />
+        <BuilderPane selected={sel} {pathDrawing} onTogglePathDraw={togglePathDraw} />
       </FloatingPane>
 
       <RinkContextMenu />
@@ -744,12 +725,13 @@
         onended={() => isPlaying.set(false)}
       ></audio>
     {/if}
-  {:else}
-    <div class="welcome">
-      <h1>EDGES</h1>
-      <p>Open a <code>.edges</code> package to view or edit a program.</p>
-      <button type="button" onclick={onOpen}>Open .edges</button>
-    </div>
+  {:else if bootComplete}
+    <WelcomeScreen
+      onNewProgram={onNewProgram}
+      onOpen={onOpen}
+      onOpenSample={onOpenSample}
+      {sampleBusy}
+    />
   {/if}
 </div>
 
@@ -760,37 +742,7 @@
     height: 100vh;
     overflow: hidden;
   }
-  .topbar {
-    display: flex;
-    align-items: center;
-    gap: 16px;
-    padding: 10px 18px;
-    border-bottom: 1px solid rgba(185, 215, 234, 0.5);
-    background: rgba(255, 255, 255, 0.14);
-    backdrop-filter: blur(18px) saturate(1.35);
-    -webkit-backdrop-filter: blur(18px) saturate(1.35);
-    box-shadow: 0 1px 0 rgba(255, 255, 255, 0.85) inset;
-    z-index: 100;
-    position: relative;
-  }
-  .brand {
-    font-weight: 500;
-    letter-spacing: 2.5px;
-    font-size: 14px;
-  }
-  .file {
-    color: var(--edge);
-    font-size: 11px;
-    flex: 1;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    display: flex;
-    align-items: center;
-    gap: 0;
-    min-width: 0;
-  }
-  .title-btn {
+  :global(.title-btn) {
     border: none;
     background: none;
     padding: 2px 4px;
@@ -804,10 +756,10 @@
     text-overflow: ellipsis;
     white-space: nowrap;
   }
-  .title-btn:hover {
+  :global(.title-btn:hover) {
     background: rgba(118, 159, 205, 0.14);
   }
-  .title-input {
+  :global(.title-input) {
     flex: 1;
     min-width: 0;
     max-width: min(420px, 100%);
@@ -818,76 +770,29 @@
     font-size: 11px;
     color: var(--ink);
   }
-  .place-hint {
+  :global(.place-hint) {
     color: var(--accent);
     font-weight: 500;
   }
-  .place-hint.warn {
+  :global(.place-hint.warn) {
     color: #9a4500;
   }
-  .physics-inline.physics-warn {
+  :global(.physics-inline.physics-warn) {
     color: #9a4500;
   }
-  .physics-inline.physics-block {
+  :global(.physics-inline.physics-block) {
     color: #9a2000;
     font-weight: 500;
   }
-  .physics-inline.physics-info {
+  :global(.physics-inline.physics-info) {
     color: var(--edge);
   }
-  .save-hint {
+  :global(.save-hint) {
     color: var(--edge);
     font-weight: 400;
   }
-  .save-hint.warn {
+  :global(.save-hint.warn) {
     color: var(--warn, #c45a00);
-  }
-  .actions {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    flex-wrap: wrap;
-    justify-content: flex-end;
-  }
-  .tool-group {
-    display: flex;
-    gap: 6px;
-    padding-right: 10px;
-    border-right: 1px solid rgba(185, 215, 234, 0.45);
-  }
-  .tool-group:last-child {
-    border-right: none;
-    padding-right: 0;
-  }
-  .actions button,
-  .actions :global(.export-controls button) {
-    border: 1px solid rgba(185, 215, 234, 0.65);
-    background: rgba(255, 255, 255, 0.45);
-    padding: 6px 12px;
-    font-size: 11px;
-    font-weight: 400;
-    letter-spacing: 0.4px;
-    color: var(--ink);
-  }
-  .actions :global(.export-controls) {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-  }
-  .actions button:disabled {
-    opacity: 0.45;
-    cursor: not-allowed;
-  }
-  .actions button.active {
-    background: var(--accent);
-    color: var(--palette-100);
-    border-color: var(--accent);
-  }
-  .transport-time {
-    font-size: 10px;
-    opacity: 0.85;
-    padding: 0 4px;
-    white-space: nowrap;
   }
   .studio {
     position: relative;
@@ -923,25 +828,5 @@
     position: absolute;
     left: 0;
     top: 0;
-  }
-  .welcome {
-    flex: 1;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 12px;
-    color: var(--edge);
-  }
-  .welcome h1 {
-    font-size: 28px;
-    letter-spacing: 4px;
-    color: var(--ink);
-  }
-  .welcome button {
-    margin-top: 8px;
-    padding: 10px 20px;
-    border: 1px solid var(--frost);
-    background: var(--ice-deep);
   }
 </style>

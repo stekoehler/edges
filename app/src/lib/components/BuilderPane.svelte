@@ -1,7 +1,8 @@
 <script lang="ts">
   import ElementBuilder from './design/ElementBuilder.svelte'
-  import TheatricalBuilder from './design/TheatricalBuilder.svelte'
+  import ExpressionBuilder from './design/ExpressionBuilder.svelte'
   import PcsTab from './design/PcsTab.svelte'
+  import type { ExpressionBuildDetail } from '../data/expressions'
   import {
     encodePlacementPayload,
     PLACEMENT_MIME,
@@ -13,15 +14,17 @@
 
   interface Props {
     selected?: string | null
+    pathDrawing?: boolean
+    onTogglePathDraw?: () => void
   }
 
-  let { selected = null }: Props = $props()
+  let { selected = null, pathDrawing = false, onTogglePathDraw }: Props = $props()
 
   type Tab = 'jump' | 'spin' | 'step' | 'theatrical' | 'pcs'
   let tab = $state<Tab>('jump')
   let statusMsg = $state('')
   let previewCode = $state('')
-  let theatricalExtra = $state<TheatricalPlacement | undefined>(undefined)
+  let expressionExtra = $state<ExpressionBuildDetail | null>(null)
   let armed = $state(false)
   let dragStarted = $state(false)
   let physicsHint = $state<PlacementPhysicsHint | null>(null)
@@ -36,18 +39,35 @@
   $effect(() => {
     if (tab === 'pcs') {
       previewCode = ''
-      theatricalExtra = undefined
+      expressionExtra = null
       setBuilderPreview(null)
     }
   })
 
-  function previewPayload(): { code: string; mode: BuilderMode; theatrical?: TheatricalPlacement } | null {
+  function previewPayload():
+    | {
+        code: string
+        mode: BuilderMode
+        theatrical?: TheatricalPlacement
+        expressionId?: string
+        durationSec?: number
+      }
+    | null {
     if (!previewCode) return null
-    if (tab === 'theatrical') {
+    if (tab === 'theatrical' && expressionExtra) {
       return {
         code: previewCode,
-        mode: 'theatrical',
-        theatrical: theatricalExtra,
+        mode: expressionExtra.mode,
+        expressionId: expressionExtra.expressionId,
+        durationSec: expressionExtra.durationSec,
+        theatrical:
+          expressionExtra.mode === 'theatrical'
+            ? {
+                intent: expressionExtra.expressionId,
+                focus: expressionExtra.focus,
+                durationSec: expressionExtra.durationSec,
+              }
+            : undefined,
       }
     }
     return { code: previewCode, mode: tab as BuilderMode }
@@ -69,18 +89,25 @@
     }
   }
 
-  function onTheatricalPreview(detail: { code: string; theatrical: TheatricalPlacement }) {
-    previewCode = detail.code
-    theatricalExtra = detail.theatrical
-    if (detail.code) {
-      setBuilderPreview({
-        code: detail.code,
-        mode: 'theatrical',
-        theatrical: detail.theatrical,
-      })
-    } else {
+  function onExpressionPreview(detail: ExpressionBuildDetail | null) {
+    if (!detail) {
+      previewCode = ''
+      expressionExtra = null
       setBuilderPreview(null)
+      return
     }
+    previewCode = detail.code
+    expressionExtra = detail
+    setBuilderPreview({
+      code: detail.code,
+      mode: detail.mode,
+      expressionId: detail.expressionId,
+      durationSec: detail.durationSec,
+      theatrical:
+        detail.mode === 'theatrical'
+          ? { intent: detail.expressionId, focus: detail.focus, durationSec: detail.durationSec }
+          : undefined,
+    })
   }
 
   function onDragStart(e: DragEvent) {
@@ -116,6 +143,18 @@
       <span class="tab-sep" aria-hidden="true"></span>
       <button type="button" class:active={tab === 'pcs'} onclick={() => (tab = 'pcs')}>PCS</button>
     </div>
+    {#if onTogglePathDraw}
+      <button
+        type="button"
+        class="draw-path"
+        class:active={pathDrawing}
+        disabled={!selected}
+        onclick={onTogglePathDraw}
+        title="Draw blade path for selected event (draft until Save)"
+      >
+        {pathDrawing ? 'Cancel draw' : 'Draw path'}
+      </button>
+    {/if}
     {#if tab !== 'pcs' && tab !== 'theatrical'}
       <!-- svelte-ignore a11y_no_static_element_interactions -->
       <div
@@ -147,7 +186,7 @@
   {#if tab === 'pcs'}
     <PcsTab compact />
   {:else if tab === 'theatrical'}
-    <TheatricalBuilder {selected} horizontal onBuilt={onBuilt} onPreview={onTheatricalPreview} />
+    <ExpressionBuilder {selected} horizontal onBuilt={onBuilt} onPreview={onExpressionPreview} />
   {:else}
     <ElementBuilder
       {selected}
@@ -208,6 +247,29 @@
     height: 18px;
     background: rgba(185, 215, 234, 0.45);
     margin: 0 4px;
+  }
+  .draw-path {
+    padding: 5px 10px;
+    font-size: 9px;
+    font-weight: 500;
+    letter-spacing: 0.6px;
+    text-transform: uppercase;
+    color: var(--edge);
+    background: transparent;
+    border: 1px solid rgba(185, 215, 234, 0.45);
+    border-radius: 4px;
+    cursor: pointer;
+    font-family: inherit;
+    flex-shrink: 0;
+  }
+  .draw-path.active {
+    color: var(--ink);
+    background: rgba(118, 159, 205, 0.28);
+    border-color: rgba(118, 159, 205, 0.85);
+  }
+  .draw-path:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
   }
   .preview {
     flex: 1;

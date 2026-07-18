@@ -39,6 +39,8 @@ export interface ProgramEvent {
   id: string
   kind: 'element' | 'transition' | 'step' | 'choreo' | 'pose' | 'theatrical'
   label?: string
+  /** Catalogue token id for choreo / pose / theatrical beats. */
+  expressionId?: string
   time: {
     startSec: number
     durationSec?: number
@@ -53,6 +55,8 @@ export interface ProgramEvent {
   beat?: { intent?: string; focus?: string }
   /** Links a movement-lane turn/step to its protocol step_sequence container. */
   stepSequenceRef?: string
+  /** Links a choreo move to its protocol choreo_sequence container. */
+  choreoSequenceRef?: string
 }
 
 export interface AnnotationAnchor {
@@ -101,6 +105,14 @@ export interface IceCoverageAnalytics {
   engine: string
 }
 
+export type ProgramSegment = 'short' | 'free' | 'show'
+export type RulesetMode = 'auto' | 'manual'
+
+export interface ProgramCompetition {
+  category?: string
+  gender?: string
+  season?: string
+}
 
 export interface ProgramDocument {
   formatVersion: string
@@ -114,9 +126,13 @@ export interface ProgramDocument {
   }
   discipline: string
   segment?: string
+  /** Competition axes used to derive requirements profiles (ISU category, gender, season). */
+  competition?: ProgramCompetition
   ruleset?: {
     id?: string
     sovTableId?: string
+    /** auto = derive id from competition context; manual = coach-picked profile id. */
+    mode?: RulesetMode
   }
   rink: {
     standard: string

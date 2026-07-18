@@ -23,7 +23,9 @@
   })
 
   const sliderVal = $derived(sliderFromZoom(zoom))
-  const zoomLabel = $derived(zoom < 10 ? `${zoom.toFixed(1)}×` : `${Math.round(zoom)}×`)
+  const zoomLabel = $derived(
+    zoom < 1 ? zoom.toFixed(2).replace(/0+$/, '').replace(/\.$/, '') + '×' : zoom < 10 ? `${zoom.toFixed(1)}×` : `${Math.round(zoom)}×`,
+  )
 
   function onZoomIn() {
     zoomTimelineAtPlayhead(1.2, playheadSec, durationSec)

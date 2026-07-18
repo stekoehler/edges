@@ -1,5 +1,6 @@
 <script lang="ts">
   import { scoreProgram } from '../../engine/programScore'
+  import { formatDecimal } from '../../studio/formatNumber'
   import type { AthleteProfile } from '../../types-athlete'
   import type { ProgramDocument } from '../../types'
 
@@ -12,9 +13,7 @@
 
   const forecast = $derived(scoreProgram(doc, profile))
 
-  function fmt(n: number): string {
-    return n.toFixed(2)
-  }
+  const fmt = formatDecimal
 
   const pcsLabel = $derived.by(() => {
     if (forecast.pcsSource === 'manual') return 'coach baseline'
@@ -45,10 +44,10 @@
     </span>
   </div>
   <p class="pcs-meta">
-    PCS ({pcsLabel}): Co {forecast.pcsComponents.composition.toFixed(2)} · Pr
-    {forecast.pcsComponents.presentation.toFixed(2)} · Sk
-    {forecast.pcsComponents.skatingSkills.toFixed(2)} × factor
-    {forecast.pcsComponents.segmentFactor.toFixed(2)}
+    PCS ({pcsLabel}): Co {formatDecimal(forecast.pcsComponents.composition)} · Pr
+    {formatDecimal(forecast.pcsComponents.presentation)} · Sk
+    {formatDecimal(forecast.pcsComponents.skatingSkills)} × factor
+    {formatDecimal(forecast.pcsComponents.segmentFactor)}
   </p>
   <p class="hint">Planned scores — BV + GOE per element; PCS from athlete baseline. No deductions.</p>
 </div>

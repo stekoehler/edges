@@ -1,6 +1,48 @@
 # EDGES — Project Status Tracker
 
-*Last updated: 2026-07-18 — Music pipeline M1–M4 + playback-linked rink map.*
+*Last updated: 2026-07-18 — Studio session: context pane, expressions, ChSq, chrome polish.*
+
+## 2026-07-18 — Studio session (context, expressions, ChSq, chrome)
+
+**Why:** Ship program foundation UX, expressions catalogue, choreo sequence compile, and chrome polish from the week's Studio workstream.
+
+**What shipped:**
+- **Program context:** top bar Short|Free; Context pane (Skater|Program|Config); `rulesetResolver.ts` auto/manual profile match; `docs/PROGRAM_CONTEXT.md`
+- **Expressions:** `catalogue.expressions.core.v1.json` (50 tokens), `ExpressionBuilder`, `expressionId` on events
+- **ChSq:** `choreoSequence.ts` + store compile; Movement lane chip; `docs/CHOREO_SEQUENCE.md`
+- **Chrome:** `StudioTopBar`, Program/Edit menus, timeline transport in pane header (title visible unless header &lt;340px), welcome/new program, glyph/zoom fixes
+- **Polish:** US `formatNumber.ts`; min athlete age 5; bug fixes (share phase race, export blob leak, Cho→expressive glyph)
+
+**Bug pass (pre-commit):** discipline change now resets gender; season edit no longer clobbers duration; stale Config copy fixed; CI green (`uv run python scripts/ci_gate.py`).
+
+**Next:** Junior ladies FS profile JSON; Protocol warning when auto-resolve misses.
+
+## 2026-07-18 — Program context & ruleset resolver (detail)
+
+**Why:** SP/FS was buried in ruleset id on athlete profile; competition context is per-program, not per-skater.
+
+**What shipped:**
+- Top bar **Short | Free** (`ProgramSegmentControl`) — sets `doc.segment`, re-derives ruleset in auto mode
+- Context pane **Program** tab (`ProgramSettingsPanel`) — discipline, category, gender, season, auto/manual profile resolution
+- `rulesetResolver.ts` — match registered `data/profiles/*.json` by axes; `updateProgramContext` in store
+- `program.competition` + `ruleset.mode` on `ProgramDocument`; blank programs seed from athlete `ageGroup`
+- `docs/PROGRAM_CONTEXT.md`; `ruleset-resolver-test.ts` in CI
+
+**Guarantee:** Auto mode picks `isu.singles.2025-26.junior.ladies.sp` for junior ladies short; switching to Free with no FS profile clears id (compliance fails loud). Manual mode pins profile id.
+
+**Next:** Seed junior ladies FS profile JSON; Protocol warning when auto resolve misses.
+
+## 2026-07-18 — Expression tab polish + US numbers
+
+**Why:** Expression picker used pill chips (off-brand vs Design pane) and stacked ~4 rows; PCS tab used European decimal commas.
+
+**What shipped:**
+- `ExpressionBuilder` horizontal mode → single inline row (section tabs + catalogue `<select>` + duration + Stage), matching Jumps/Steps height
+- Squared controls (`border-radius: 3–4px`); section hints moved to `title` tooltips
+- `formatNumber.ts` (`formatDecimal`, `formatInteger`, `parseDecimalInput`); wired through PCS, Protocol, ScoreForecast, ScorePanel, OptimizerAdvisor
+- `format-number-test.ts` in CI
+
+**Guarantee:** Design → Expression tab same vertical footprint as other builder tabs; scores display `1,234.50` not `1.234,50`.
 
 ## Current Goal
 **Highest-leverage Studio sequence (user-locked):**
@@ -23,6 +65,79 @@
 | **M5 Swap** | Deferred — retime via beatMap layer |
 
 **Not in scope:** auto-choreography from audio; video sync (filed separately).
+
+## 2026-07-18 — ChSq compile (choreo sequence)
+
+**Why:** Expressions catalogue gave named moves; coaches need ChSq as a derived container like StSq — but fixed `ChSq1` + distinct-movement rule, not turn-level math.
+
+**What shipped:**
+- `choreoSequence.ts` + `scripts/choreo_sequence.py` — assess distinct moves, `applyChoreoSequenceSync`, container patch
+- `choreoSequenceRef` on `ProgramEvent`; `compileChoreoSequence` / `addChoreoMovesToSequence` in store
+- Movement lane **ChSq (N)** compile chip; rink menu compile + add-to-sequence
+- Protocol nested choreo moves under `choreo_sequence`; derived BV/span read-only
+- `docs/CHOREO_SEQUENCE.md`; CI tests TS + Python
+
+**Guarantee:** ≥2 `kind=choreo` moves → `ChSq1` on Elements lane with `type=choreo_sequence`; compliance checker recognizes FS ChSq; warn on duplicate movement keys.
+
+**Next:** German expressions overlay; body-channel keyframe authoring from pose chips.
+
+## 2026-07-18 — Expressions catalogue v1 (O7 seed)
+
+**Why:** Expression tab was free-text only; coaches think in named moves (fan kick, lunge, hydroblade) not blank labels. ISU names exemplar ChSq movements but publishes no closed enum — catalogue #3 is curated data.
+
+**What shipped:**
+- `catalogue.expressions.core.v1.json` — 50 tokens: 32 skating choreo, 8 body poses, 10 theatrical beats (ISU ChSq exemplars + glossary + USFS Aspire dance bridge + fixture poses)
+- `expressions.ts` resolver + `ExpressionBuilder.svelte` (Moves / Beats / Poses chip picker in Design → Expression)
+- `expressionId` on `ProgramEvent`; placement modes `choreo` + `pose`
+- CI — `expressions-catalogue-test.ts`
+
+**Guarantee:** Fan kick, lunge, hydroblade stage as `kind=choreo` on Movement lane; beats as `theatrical`; poses as `kind=pose`.
+
+**Next:** German label overlay pack; body-channel keyframe authoring from pose chips; coach PDF alias harvest (`_TO_REVIEW.csv`).
+
+## 2026-07-18 — Studio chrome bug scan + polish
+
+**Why:** After chrome rehome and glyph/zoom iterations, needed a pass for logic leaks, export lifecycle bugs, and regression checks before Rinkside.
+
+**Bug scan (findings → fix):**
+| Issue | Severity | Resolution |
+|-------|----------|------------|
+| `Cho` step sequences classified as circle (step) not square (expressive) | Medium | `isExpressiveMarker()` uses `seqPrefixFromCode` — Cho + ChSq → expressive |
+| Program menu Share reset `phase` to idle immediately after setting preparing | High | `onShareClick` revokes blob without calling full `resetDownload()` mid-export |
+| Export blob URL leak on New/Open/Clear or unmount | Medium | `$effect` on doc identity + `onDestroy` revoke |
+| Spin glyph washed out at early program progress | Low | Ring stroke carries progress colour; glyph ink fixed (`ringColorForProgress`, `GLYPH_NUDGE`) |
+| Undo/redo SVG paths visually swapped | Low | Path `d` swap in `UndoRedoButtons` |
+| Timeline min zoom 1× too tight for long programs | Low | `TIMELINE_ZOOM_MIN = 0.25` |
+
+**Reviewed — no change (intentional or v1 defer):** pan disabled at min zoom; Menu Escape stops propagation (second Esc may deselect); jump still ▲ not ◆; pose kind renders but no builder tab; pairs second-skater glyph deferred.
+
+**Bugbot follow-ups (fixed):**
+| Issue | Severity | Resolution |
+|-------|----------|------------|
+| Stale Share export after doc switch mid-flight | High | `exportGeneration` + doc-key check before applying result; revoke orphan blob |
+| Boot autosave overwrites New program started before snapshot resolves | Medium | `bootUserAction` gate in `App.svelte` onMount |
+
+**What shipped:** `docs/STUDIO_CHROME.md` (chrome + glyph reference); `placement-glyph-test.ts`, `timeline-zoom-test.ts` in CI gate.
+
+**Guarantee:** `npm run check` + `uv run python scripts/ci_gate.py` pass; glyph table locked by test.
+
+**Next:** Rinkside mode.
+
+## 2026-07-18 — Studio chrome rehome
+
+**Why:** The fixed top bar had 15+ controls (playback, music, export, draw, undo) in one undifferentiated strip — playback belongs with the timeline; authoring tools belong with Design; file I/O belongs under Program.
+
+**What shipped:**
+- `programFactory.ts` — `createBlankProgram()` + `createNewProgram()` in store; welcome screen (New / Open / sample); cold start without workspace shows welcome (no silent demo)
+- Chrome components — `StudioTopBar`, `ProgramMenu`, `EditMenu`, `UndoRedoButtons`, `MenuButton`, `WelcomeScreen`
+- Timeline — `TimelineTransportBar` + `TransportPlayButton`; compact `MusicControls` `variant="transport"`
+- Design — Draw path toggle in `BuilderPane` header
+- Export — `shareExport.ts` headless module; **Include music** toggle switch + Share in Program menu
+- CI — `program-factory-test.ts`
+
+**Guarantee:** Play/pause and music attach only on timeline transport; undo glyphs + Program/Edit menus on top bar; new blank program has empty events and 150s music placeholder.
+
+**Next:** Rinkside mode.
 
 ## 2026-07-18 — Music pipeline M1–M4
 
@@ -75,7 +190,7 @@
 
 ### Design tab — steps builder (individual units)
 - [x] **Step builder scaffold** — Seq (StSq/ChSq/Cho + level) and Turn (Br/Ro/Ch/…) inline in design bar
-- [ ] **Choreo step tokens** — named expressive steps (`kind=choreo`)
+- [x] **Choreo step tokens** — `catalogue.expressions.core.v1.json` + Expression builder chip picker (`kind=choreo|pose|theatrical`)
 - [x] **Step sequence shell** — StSq container + `stepSequenceRef` linking; compile from movement selection
 - [x] **Substep ordering** — ordered turns nested under StSq in protocol; level derived from catalogue rules
 - [ ] **Roster-aware gating** for steps (same grey-out rules as jumps)

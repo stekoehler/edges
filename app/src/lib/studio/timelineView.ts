@@ -2,7 +2,7 @@
 
 import { get, writable } from 'svelte/store'
 
-export const TIMELINE_ZOOM_MIN = 1
+export const TIMELINE_ZOOM_MIN = 0.25
 export const TIMELINE_ZOOM_MAX = 32
 
 export const timelineZoom = writable(1)

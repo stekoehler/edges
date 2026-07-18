@@ -3,6 +3,14 @@ import type { ProgramDocument } from '../types'
 
 export interface RequirementsProfile {
   profileId: string
+  /** Axes for auto-matching — must align with program.competition + segment + discipline. */
+  discipline?: string
+  segment?: string
+  category?: string
+  gender?: string
+  season?: string
+  /** SOV catalogue id when this profile is selected. */
+  sovTableId?: string
   durationSec: { target: number; toleranceSec: number }
   jumps?: {
     passes?: number
@@ -56,7 +64,7 @@ export interface TurnsCatalogue {
 type Manifest = {
   profiles: Record<string, string>
   catalogues: Record<string, string>
-  defaults: { sovTableId: string; turnsCatalogueId?: string }
+  defaults: { sovTableId: string; turnsCatalogueId?: string; expressionsCatalogueId?: string }
 }
 
 const m = manifest as Manifest
@@ -106,11 +114,25 @@ export function sovTableIdForDocument(doc: ProgramDocument): string {
 export function resolveProfile(doc: ProgramDocument): RequirementsProfile | null {
   const id = rulesetIdForDocument(doc)
   if (!id) return null
+  return loadRequirementsProfile(id)
+}
+
+export function listRequirementsProfileIds(): string[] {
+  return Object.keys(m.profiles).sort()
+}
+
+export function loadRequirementsProfile(id: string): RequirementsProfile | null {
   const rel = m.profiles[id]
   if (!rel) return null
   const prof = moduleByRelativePath(rel) as RequirementsProfile | null
   if (!prof || prof.profileId !== id) return null
   return prof
+}
+
+export function listRequirementsProfiles(): RequirementsProfile[] {
+  return listRequirementsProfileIds()
+    .map((id) => loadRequirementsProfile(id))
+    .filter((p): p is RequirementsProfile => p != null)
 }
 
 export function resolveElementsCatalogue(doc: ProgramDocument): ElementsCatalogue | null {

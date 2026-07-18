@@ -1,0 +1,107 @@
+<script lang="ts">
+  import type { Snippet } from 'svelte'
+  import EditMenu from './EditMenu.svelte'
+  import ProgramMenu from './ProgramMenu.svelte'
+  import UndoRedoButtons from './UndoRedoButtons.svelte'
+
+  interface Props {
+    context: Snippet
+    undoOk: boolean
+    redoOk: boolean
+    hasDoc: boolean
+    hasSelection: boolean
+    onUndo: () => void
+    onRedo: () => void
+    onNewProgram: () => void
+    onOpen: () => void
+    onVersions: () => void
+    onClearProgram: () => void
+    onClearIce: () => void
+    onDeselect: () => void
+    onStatus?: (text: string | null, kind?: 'info' | 'error') => void
+  }
+
+  let {
+    context,
+    undoOk,
+    redoOk,
+    hasDoc,
+    hasSelection,
+    onUndo,
+    onRedo,
+    onNewProgram,
+    onOpen,
+    onVersions,
+    onClearProgram,
+    onClearIce,
+    onDeselect,
+    onStatus,
+  }: Props = $props()
+</script>
+
+<header class="topbar">
+  <div class="brand">EDGES</div>
+  <div class="file data">
+    {@render context()}
+  </div>
+  <div class="chrome-actions">
+    <UndoRedoButtons {undoOk} {redoOk} {onUndo} {onRedo} />
+    <ProgramMenu
+      {hasDoc}
+      {onNewProgram}
+      {onOpen}
+      {onVersions}
+      {onClearProgram}
+      {onStatus}
+    />
+    <EditMenu
+      {undoOk}
+      {redoOk}
+      {hasDoc}
+      {hasSelection}
+      {onUndo}
+      {onRedo}
+      {onClearIce}
+      {onDeselect}
+    />
+  </div>
+</header>
+
+<style>
+  .topbar {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 10px 18px;
+    border-bottom: 1px solid rgba(185, 215, 234, 0.5);
+    background: rgba(255, 255, 255, 0.14);
+    backdrop-filter: blur(18px) saturate(1.35);
+    -webkit-backdrop-filter: blur(18px) saturate(1.35);
+    box-shadow: 0 1px 0 rgba(255, 255, 255, 0.85) inset;
+    z-index: 100;
+    position: relative;
+  }
+  .brand {
+    font-weight: 500;
+    letter-spacing: 2.5px;
+    font-size: 14px;
+  }
+  .file {
+    color: var(--edge);
+    font-size: 11px;
+    flex: 1;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    display: flex;
+    align-items: center;
+    gap: 0;
+    min-width: 0;
+  }
+  .chrome-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+</style>

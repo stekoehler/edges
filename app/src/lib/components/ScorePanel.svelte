@@ -1,5 +1,6 @@
 <script lang="ts">
   import { checkCompliance, isCompliant } from '../engine/compliance'
+  import { formatDecimal } from '../studio/formatNumber'
   import { elementValue } from '../engine/score'
   import type { ProgramDocument } from '../types'
 
@@ -45,14 +46,14 @@
       {#each scored as row (row.id)}
         <tr>
           <td class="data">{row.code}</td>
-          <td class="data">{row.cached.toFixed(2)}</td>
-          <td class="data">{(row.engine ?? 0).toFixed(2)}</td>
+          <td class="data">{formatDecimal(row.cached)}</td>
+          <td class="data">{formatDecimal(row.engine ?? 0)}</td>
         </tr>
       {/each}
       <tr class="total">
         <td>TOTAL TES</td>
-        <td class="data">{totalCached.toFixed(2)}</td>
-        <td class="data">{totalEngine.toFixed(2)}</td>
+        <td class="data">{formatDecimal(totalCached)}</td>
+        <td class="data">{formatDecimal(totalEngine)}</td>
       </tr>
     </tbody>
   </table>

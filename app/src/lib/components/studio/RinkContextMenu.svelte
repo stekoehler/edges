@@ -12,12 +12,14 @@
   import type { PlacementPayload } from '../../studio/placement'
   import {
     addAnnotation,
+    addChoreoMovesToSequence,
     addTurnsToStepSequence,
     beginPathDrawSession,
     beginPlacementGhost,
     builderPreview,
     clearEventPath,
     clearPlacement,
+    compileChoreoSequence,
     compileStepSequence,
     copyEvent,
     currentTime,
@@ -36,6 +38,13 @@
     updateElement,
     updateEvent,
   } from '../../store'
+  import {
+    childChoreoMovesForSequence,
+    isCompileableChoreoEvent,
+    isCompiledChoreoSequence,
+    isUnlinkedCompileableChoreo,
+    listCompiledChoreoSequences,
+  } from '../../engine/choreoSequence'
   import {
     childTurnsForSequence,
     isCompileableTurnEvent,
@@ -106,6 +115,44 @@
 
   const canCompileStSq = $derived(compileTurnIds.length >= 2)
 
+  const compileChoreoMoveIds = $derived.by(() => {
+    const ids = new Set(movementSel)
+    if (target && isCompileableChoreoEvent(target)) ids.add(target.id)
+    return [...ids].filter((id) => {
+      const ev = doc?.events.find((e) => e.id === id)
+      return ev && isCompileableChoreoEvent(ev)
+    })
+  })
+
+  const canCompileChSq = $derived(compileChoreoMoveIds.length >= 2)
+
+  const choreoMovesToAdd = $derived.by(() => {
+    const ids = new Set(movementSel)
+    if (target && isUnlinkedCompileableChoreo(target)) ids.add(target.id)
+    return [...ids].filter((id) => {
+      const e = doc?.events.find((ev) => ev.id === id)
+      return e && isUnlinkedCompileableChoreo(e)
+    })
+  })
+
+  const addToChoreoSequenceTargets = $derived.by(() => {
+    if (!doc || choreoMovesToAdd.length === 0) return []
+    const events = doc.events
+    let sequences = listCompiledChoreoSequences(events)
+    if (target?.element?.type === 'choreo_sequence' && isCompiledChoreoSequence(target, events)) {
+      sequences = sequences.filter((s) => s.id === target.id)
+    }
+    return sequences.map((seq) => ({
+      id: seq.id,
+      code: seq.element!.code,
+      childCount: childChoreoMovesForSequence(events, seq.id).length,
+    }))
+  })
+
+  const canAddToCompiledChoreoSequence = $derived(
+    choreoMovesToAdd.length > 0 && addToChoreoSequenceTargets.length > 0,
+  )
+
   const turnsToAdd = $derived.by(() => {
     const ids = new Set(movementSel)
     if (target && isUnlinkedCompileableTurn(target)) ids.add(target.id)
@@ -138,6 +185,14 @@
       ? childTurnsForSequence(doc.events, target.id).length > 0
       : false,
   )
+
+  const derivedChoreoSequence = $derived(
+    target?.element?.type === 'choreo_sequence' && doc
+      ? childChoreoMovesForSequence(doc.events, target.id).length > 0
+      : false,
+  )
+
+  const derivedSequence = $derived(derivedStepSequence || derivedChoreoSequence)
 
   const canPlace = $derived(Boolean(menu && (ghost || preview) && !target))
   const canPaste = $derived(Boolean(menu && clipboard))
@@ -275,6 +330,20 @@
     close()
   }
 
+  function doCompileChSq() {
+    if (!canCompileChSq) return
+    const containerId =
+      target?.element?.type === 'choreo_sequence' ? target.id : undefined
+    compileChoreoSequence(compileChoreoMoveIds, { containerId })
+    close()
+  }
+
+  function doAddToChoreoSequence(sequenceId: string) {
+    if (!choreoMovesToAdd.length) return
+    addChoreoMovesToSequence(sequenceId, choreoMovesToAdd)
+    close()
+  }
+
   function doAddToSequence(sequenceId: string) {
     if (!turnsToAdd.length) return
     addTurnsToStepSequence(sequenceId, turnsToAdd)
@@ -305,7 +374,7 @@
         {#if target.element}
           <label>
             <span>Code</span>
-            {#if derivedStepSequence}
+            {#if derivedSequence}
               <span class="derived-readonly data">{target.element.code}</span>
             {:else}
               <input class="data" value={target.element.code} oninput={onCodeInput} />
@@ -318,7 +387,7 @@
         </label>
         <label>
           <span>Start</span>
-          {#if derivedStepSequence}
+          {#if derivedSequence}
             <span class="derived-readonly data">{target.time.startSec}</span>
           {:else}
             <input
@@ -353,6 +422,16 @@
       </button>
       <button type="button" role="menuitem" onclick={doAddCoachNote}>Add note…</button>
 
+      {#if canAddToCompiledChoreoSequence}
+        <div class="sep"></div>
+        {#each addToChoreoSequenceTargets as seq (seq.id)}
+          <button type="button" role="menuitem" onclick={() => doAddToChoreoSequence(seq.id)}>
+            Add {choreoMovesToAdd.length} move{choreoMovesToAdd.length === 1 ? '' : 's'} to {seq.code}
+            <span class="menu-hint">({seq.childCount} linked)</span>
+          </button>
+        {/each}
+      {/if}
+
       {#if canAddToCompiledSequence}
         <div class="sep"></div>
         {#each addToSequenceTargets as seq (seq.id)}
@@ -361,6 +440,13 @@
             <span class="menu-hint">({seq.childCount} linked)</span>
           </button>
         {/each}
+      {/if}
+
+      {#if canCompileChSq}
+        <div class="sep"></div>
+        <button type="button" role="menuitem" onclick={doCompileChSq}>
+          Compile to choreo sequence ({compileChoreoMoveIds.length} moves)
+        </button>
       {/if}
 
       {#if canCompileStSq}

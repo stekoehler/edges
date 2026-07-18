@@ -12,7 +12,9 @@
   import {
     AGE_GROUP_OPTIONS,
     FEDERATION_OPTIONS,
-    RULESET_OPTIONS,
+    MAX_ATHLETE_AGE,
+    MIN_ATHLETE_AGE,
+    normalizeAthleteAge,
     type AthleteProfile,
     type GlideSpeedPreset,
   } from '../types-athlete'
@@ -32,6 +34,7 @@
   } from '../governance/consent'
   import { personalizationAllowed } from '../governance/featureGate'
   import RosterEditor from './athlete/RosterEditor.svelte'
+  import ProgramSettingsPanel from './athlete/ProgramSettingsPanel.svelte'
 
   interface Props {
     selected?: string | null
@@ -39,7 +42,7 @@
 
   let { selected = null }: Props = $props()
 
-  type Tab = 'athlete' | 'config'
+  type Tab = 'athlete' | 'program' | 'config'
   let tab = $state<Tab>('athlete')
   let profile = $state<AthleteProfile | null>(null)
   let studioPrefs = $state<StudioConfig>({
@@ -77,8 +80,8 @@
       patch({ age: undefined })
       return
     }
-    const age = Number(raw)
-    patch({ age: Number.isFinite(age) && age > 0 ? age : undefined })
+    const age = normalizeAthleteAge(raw)
+    patch({ age })
   }
 
   function onSelect(field: keyof AthleteProfile, e: Event) {
@@ -185,7 +188,8 @@
 
 <div class="athlete-pane pane-fill">
   <div class="tabs">
-    <button type="button" class:active={tab === 'athlete'} onclick={() => (tab = 'athlete')}>Athlete</button>
+    <button type="button" class:active={tab === 'athlete'} onclick={() => (tab = 'athlete')}>Skater</button>
+    <button type="button" class:active={tab === 'program'} onclick={() => (tab = 'program')}>Program</button>
     <button type="button" class:active={tab === 'config'} onclick={() => (tab = 'config')}>Config</button>
   </div>
 
@@ -206,11 +210,12 @@
           <input
             class="data"
             type="number"
-            min="1"
-            max="99"
+            min={MIN_ATHLETE_AGE}
+            max={MAX_ATHLETE_AGE}
+            step="1"
             placeholder="—"
             disabled={!identityEditable}
-            value={profile.age != null && profile.age > 0 ? profile.age : ''}
+            value={profile.age != null ? profile.age : ''}
             oninput={onAge}
           />
         </label>
@@ -244,14 +249,6 @@
             {/each}
           </select>
         </label>
-        <label class="wide">
-          <span>Ruleset</span>
-          <select class="ui-select" value={profile.rulesetId ?? ''} onchange={(e) => onSelect('rulesetId', e)}>
-            {#each RULESET_OPTIONS as r}
-              <option value={r}>{r}</option>
-            {/each}
-          </select>
-        </label>
       </div>
 
       <div class="roster">
@@ -261,16 +258,10 @@
         Click toggles known / not known · right-click known cell for success rate menu · double-click
         to apply to selected element.
       </p>
+    {:else if tab === 'program'}
+      <ProgramSettingsPanel />
     {:else}
       <div class="config">
-        <label>
-          <span>Ruleset profile</span>
-          <select class="ui-select" value={profile.rulesetId ?? ''} onchange={(e) => onSelect('rulesetId', e)}>
-            {#each RULESET_OPTIONS as r}
-              <option value={r}>{r}</option>
-            {/each}
-          </select>
-        </label>
         <div class="config-section">Personalization consent</div>
         {#if consentGranted && attestation}
           <p class="consent-status granted">Personalization unlocked for {profile.label}</p>
@@ -463,7 +454,8 @@
           <p class="status">{statusMsg}</p>
         {/if}
         <p class="config-note">
-          Ruleset drives compliance checking. Personalization (land-rates, optimizer, PCS) requires logged consent.
+          Competition rules live on the Program tab. Personalization (land-rates, optimizer) requires logged
+          consent.
         </p>
       </div>
     {/if}

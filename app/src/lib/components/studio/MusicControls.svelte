@@ -1,5 +1,4 @@
 <script lang="ts">
-  import { get } from 'svelte/store'
   import {
     attachMusic,
     clearMusic,
@@ -9,11 +8,12 @@
   } from '../../store'
 
   interface Props {
+    variant?: 'default' | 'transport'
     onStatus?: (text: string | null, kind?: 'info' | 'error') => void
     onOpenBeatEditor?: () => void
   }
 
-  let { onStatus, onOpenBeatEditor }: Props = $props()
+  let { variant = 'default', onStatus, onOpenBeatEditor }: Props = $props()
 
   let fileInput: HTMLInputElement | undefined = $state()
   let busy = $state(false)
@@ -62,7 +62,7 @@
   }
 </script>
 
-<div class="music-controls">
+<div class="music-controls" class:transport={variant === 'transport'}>
   <input
     bind:this={fileInput}
     type="file"
@@ -71,7 +71,7 @@
     onchange={onFileChange}
   />
   <button type="button" disabled={!$program || busy} onclick={onAttachClick} title="Attach music file">
-    Music
+    {variant === 'transport' ? 'Attach' : 'Music'}
   </button>
   {#if music}
     <span class="music-meta data" title={music.sourceLabel ?? 'No file label'}>
@@ -103,6 +103,14 @@
     align-items: center;
     gap: 6px;
     max-width: 320px;
+  }
+  .music-controls.transport {
+    max-width: 260px;
+    gap: 4px;
+  }
+  .music-controls.transport .music-meta {
+    max-width: 120px;
+    font-size: 9px;
   }
   .music-controls button {
     border: 1px solid rgba(185, 215, 234, 0.65);

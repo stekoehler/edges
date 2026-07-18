@@ -14,6 +14,8 @@ import {
   ConsentRequiredError,
 } from '../src/lib/governance/featureGate'
 import {
+  MIN_ATHLETE_AGE,
+  normalizeAthleteAge,
   normalizeAthleteProfile,
   normalizeImportedAthleteProfile,
   type AthleteProfile,
@@ -98,6 +100,13 @@ assert('validate rejects granted without attestation', validateAthleteConsent({
 assert('validate accepts granted + attestation', validateAthleteConsent(granted).length === 0)
 
 assert('consent statement is stable shape', consentStatement('Anna').includes("Anna's data"))
+
+assert('age below minimum rejected', normalizeAthleteAge(4) === undefined)
+assert('age at minimum accepted', normalizeAthleteAge(MIN_ATHLETE_AGE) === MIN_ATHLETE_AGE)
+assert(
+  'profile load strips sub-minimum age',
+  normalizeAthleteProfile({ ...profile(), age: 3 }).age === undefined,
+)
 
 if (failed > 0) {
   console.error(`[ERROR]: ${failed} governance gate test(s) failed`)

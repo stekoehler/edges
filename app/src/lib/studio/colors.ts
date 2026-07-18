@@ -43,6 +43,14 @@ export function fillForProgress(index: number, total: number): string {
   return PROGRESS_FILLS[Math.min(Math.max(slot, 0), PROGRESS_FILLS.length - 1)]
 }
 
+const LIGHT_PROGRESS_RING = new Set<string>([PROGRESS_FILLS[0], PROGRESS_FILLS[1], PROGRESS_FILLS[2]])
+
+/** Ring stroke on unicode badges — early progress fills are too pale on white. */
+export function ringColorForProgress(index: number, total: number): string {
+  const fill = fillForProgress(index, total)
+  return LIGHT_PROGRESS_RING.has(fill) ? ACCENTS.slate : fill
+}
+
 export function strokeForProgress(index: number, total: number): string {
   return fillForProgress(index, total)
 }
