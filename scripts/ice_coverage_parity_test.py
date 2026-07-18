@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Parity: ice coverage stretch index — Python vs TypeScript on scratch fixture."""
+"""Parity: ice coverage stretch index — Python vs TypeScript on program fixtures."""
 
 from __future__ import annotations
 
@@ -13,12 +13,15 @@ from paths import FIXTURES
 
 ROOT = Path(__file__).resolve().parent.parent
 APP = ROOT / "app"
-FIXTURE = FIXTURES / "scratch.coach-built.json"
+FIXTURES_TO_TEST = [
+    FIXTURES / "scratch.coach-built.json",
+    FIXTURES / "example.junior-ladies-sp.json",
+]
 
 
-def typescript_result() -> dict:
+def typescript_result(fixture: Path) -> dict:
     proc = subprocess.run(
-        ["npx", "vite-node", "scripts/ice-coverage-parity.ts", str(FIXTURE)],
+        ["npx", "vite-node", "scripts/ice-coverage-parity.ts", str(fixture)],
         cwd=APP,
         capture_output=True,
         text=True,
@@ -30,26 +33,30 @@ def typescript_result() -> dict:
 
 
 def main() -> int:
-    doc = json.loads(FIXTURE.read_text())
-    py = compute_ice_coverage(doc.get("events") or [])
-    if not py:
-        print("[ERROR]: Python ice coverage returned null")
-        return 1
-
-    try:
-        ts = typescript_result()
-    except RuntimeError as exc:
-        print(f"[ERROR]: {exc}")
-        return 1
-
     errors: list[str] = []
-    for key in ("stretchIndex", "touchFraction", "balanceScore"):
-        pv, tv = py[key], ts[key]
-        if key == "stretchIndex":
-            if pv != tv:
-                errors.append(f"{key}: python={pv} ts={tv}")
-        elif abs(pv - tv) > 0.02:
-            errors.append(f"{key}: python={pv:.4f} ts={tv:.4f}")
+    for fixture in FIXTURES_TO_TEST:
+        if not fixture.is_file():
+            errors.append(f"missing fixture: {fixture.name}")
+            continue
+        doc = json.loads(fixture.read_text())
+        py = compute_ice_coverage(doc.get("events") or [])
+        if not py:
+            errors.append(f"{fixture.name}: Python ice coverage returned null")
+            continue
+
+        try:
+            ts = typescript_result(fixture)
+        except RuntimeError as exc:
+            errors.append(f"{fixture.name}: {exc}")
+            continue
+
+        for key in ("stretchIndex", "touchFraction", "balanceScore"):
+            pv, tv = py[key], ts[key]
+            if key == "stretchIndex":
+                if pv != tv:
+                    errors.append(f"{fixture.name} {key}: python={pv} ts={tv}")
+            elif abs(pv - tv) > 0.02:
+                errors.append(f"{fixture.name} {key}: python={pv:.4f} ts={tv:.4f}")
 
     if errors:
         print("[ERROR]: ice coverage parity failed")
@@ -57,7 +64,7 @@ def main() -> int:
             print(f"  - {e}")
         return 1
 
-    print(f"[OK]: ice coverage parity stretchIndex={py['stretchIndex']} touch={py['touchFraction']:.3f}")
+    print(f"[OK]: ice coverage parity on {len(FIXTURES_TO_TEST)} fixtures")
     return 0
 
 

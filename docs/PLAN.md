@@ -287,6 +287,23 @@ document model** — focus on hardening and intelligence layers.
 | 4 | **Optimizer-in-UI** | Roster-driven EV panel; checker validates proposed set | #3 for any import path |
 | 5 | **Rinkside** | Glanceable phone projection of selected element + cue + scrubber | renderer stable |
 
+### Edit path mode (filed — spec only, no code yet)
+
+**Problem:** Saved-path handle editing on select re-derived tangents and fought element drag. Bend editing belongs in an explicit mode, not on every selection.
+
+**Acceptance (when built):**
+
+| # | Criterion |
+|---|-----------|
+| E1 | Top-bar or context-menu **“Edit path”** arms edit mode on the path owner for the selected element (or path leg); Esc exits without saving |
+| E2 | Shows p1/p2 bend handles + p0/p3 endpoints; **element markers remain draggable** — path handles do not steal pointer on element hit |
+| E3 | Endpoint drag uses `shiftBezierEndpoint` only — never `tangentHandles` re-derive on saved curves |
+| E4 | p0/p3 snap to anchors within 1.4 m; owner exit self-link preserved on rink element drag |
+| E5 | Save commits to `pathCurve`; Cancel restores pre-edit snapshot; undo stack one gesture |
+| E6 | Draw mode unchanged — new paths still use draw session + `resyncPathEndpointPositions` |
+
+**Out of scope:** multi-owner path split, polyline legacy migration.
+
 **Insight to preserve:** Tier 1 physics metadata is the cheapest way to make manual authoring feel
 smart — data already exists, no LLM, validates the O20 investment before Tier 2+.
 

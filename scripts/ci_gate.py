@@ -128,6 +128,7 @@ def main() -> int:
     code |= run_cmd("ice coverage parity", ["uv", "run", "python", "scripts/ice_coverage_parity_test.py"])
     code |= run_cmd("placement physics", ["uv", "run", "python", "scripts/placement_physics_test.py"])
     code |= run_cmd("path preserve", ["uv", "run", "python", "scripts/path_preserve_test.py"])
+    code |= run_cmd("roster inference", ["uv", "run", "python", "scripts/roster_inference_test.py"])
     code |= run_cmd("python ↔ typescript parity", ["uv", "run", "python", "scripts/parity_check.py"])
     code |= run_cmd(
         "app typecheck",

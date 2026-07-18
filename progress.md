@@ -56,6 +56,15 @@ Choreography is time-first; today export ships a **silent placeholder** (`prepar
 
 ---
 
+## 2026-07-18 — Overnight safe tasks (tests, roster inference, edit-path spec)
+- **What shipped:**
+  - **Golden tests expanded** — path preserve (owner move + resync), placement physics (more combos), ice coverage parity on scratch + JL SP fixtures
+  - **Spin/step roster inference** — `spinRoster.ts` + `stepRoster.ts`; Design bar grey-out uses harder→easier levels (mirrors jump `expandedJumpKeys`)
+  - **Edit path mode spec** — `docs/PLAN.md` §9 acceptance E1–E6 (no code)
+  - **CI** — `roster_inference_test.py`
+- **Bugbot review** — pending synthesis from background pass on `5dad307`
+- **Guarantee / result:** `ci_gate.py` pass.
+
 ## 2026-07-18 — Bézier anchor regression fix
 - **Why:** Saved-path handle editing (2026-07-17) re-derived tangents on drag → curves straightened and detached from element anchors.
 - **What shipped:**

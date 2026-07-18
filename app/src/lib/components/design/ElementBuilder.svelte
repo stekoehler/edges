@@ -20,13 +20,12 @@
     type StepSeqType,
   } from '../../elementCode'
   import {
-    hasSpinMatch,
     isJumpTypeKnown,
     isRotationKnown,
-    isStepCodeKnown,
     rosterJumpKeys,
-    rosterSpins,
   } from '../../rosterIntel'
+  import { hasSpinCapability } from '../../studio/spinRoster'
+  import { isStepCodeKnown } from '../../studio/stepRoster'
   import { resolveTurnsCatalogue, turnStepOptions } from '../../data/registry'
   import { athleteProfile, applyBuilderToSelected, beginPlacementGhost, deselectAll } from '../../store'
   import {
@@ -36,7 +35,6 @@
     PLACEMENT_MIME,
   } from '../../studio/placement'
   import type { BuilderMode as PlacementMode } from '../../studio/placement'
-  import { enabledCodes } from '../../types-athlete'
   import type { AthleteProfile } from '../../types-athlete'
 
   type BuilderMode = 'jump' | 'spin' | 'step'
@@ -92,14 +90,14 @@
   const stepLevels: StepLevel[] = ['1', '2', '3', '4']
 
   const jumpKeys = $derived(rosterJumpKeys(profile?.roster.jumps ?? []))
-  const knownSpins = $derived(rosterSpins(profile?.roster.spins ?? []))
-  const knownSteps = $derived(enabledCodes(profile?.roster.steps ?? []))
+  const spinRoster = $derived(profile?.roster.spins ?? [])
+  const stepRoster = $derived(profile?.roster.steps ?? [])
   const turnCatalogue = resolveTurnsCatalogue()
   const turnOptions = $derived(turnCatalogue ? turnStepOptions(turnCatalogue) : [])
   const turnFamilyOptions = $derived(turnOptions.filter((t) => t.family === 'turn'))
   const stepFamilyOptions = $derived(turnOptions.filter((t) => t.family === 'step'))
   const rosterActive = $derived(
-    jumpKeys.size > 0 || knownSpins.length > 0 || knownSteps.length > 0,
+    jumpKeys.size > 0 || spinRoster.length > 0 || stepRoster.length > 0,
   )
 
   const builtCode = $derived.by(() => {
@@ -187,7 +185,7 @@
   )
 
   function spinFeatureClass(active: boolean, partial: SpinBuild): string {
-    const unknown = rosterActive && !hasSpinMatch(knownSpins, partial)
+    const unknown = rosterActive && !hasSpinCapability(spinRoster, partial)
     return [active ? 'active' : '', unknown ? 'unknown' : ''].filter(Boolean).join(' ')
   }
 
@@ -228,7 +226,7 @@
   const stepUnknown = $derived(
     rosterActive &&
       stepCodePreview !== '' &&
-      !isStepCodeKnown(stepCodePreview, knownSteps),
+      !isStepCodeKnown(stepCodePreview, stepRoster),
   )
 </script>
 

@@ -1,14 +1,14 @@
-import { analyzePlacementPhysics } from '../src/lib/studio/placementPhysics'
+import { analyzePlacementPhysics, takeoffForJumpType } from '../src/lib/studio/placementPhysics'
 import type { ProgramEvent } from '../src/lib/types'
 
-function jumpEvent(code: string): ProgramEvent {
+function jumpEvent(code: string, exit?: { foot: string; edge: string }): ProgramEvent {
   return {
     id: 'e1',
     kind: 'element',
     label: code,
     time: { startSec: 0, durationSec: 1.6 },
     element: { code, type: 'jump' },
-    exit: { pos: { x: 0, y: 0 }, foot: 'R', edge: 'BO' },
+    exit: { pos: { x: 0, y: 0 }, foot: exit?.foot ?? 'R', edge: exit?.edge ?? 'BO' },
   }
 }
 
@@ -21,17 +21,36 @@ function assert(label: string, cond: boolean) {
   }
 }
 
+// combo legs
 const comboBlock = analyzePlacementPhysics(null, { code: '3Lz+3S', mode: 'jump' })
 assert('3Lz+3S blocked', comboBlock?.severity === 'block')
 
 const comboOk = analyzePlacementPhysics(null, { code: '3Lz+3T', mode: 'jump' })
 assert('3Lz+3T allowed', comboOk?.severity !== 'block')
 
+const comboLoop = analyzePlacementPhysics(null, { code: '3F+3S', mode: 'jump' })
+assert('3F+3S blocked (salchow after flip)', comboLoop?.severity === 'block')
+
+// sequence after prior jump
 const afterJump = analyzePlacementPhysics(jumpEvent('3Lz'), { code: '3S', mode: 'jump' })
 assert('3S after 3Lz warns', afterJump?.severity === 'warn')
 
 const toeAfter = analyzePlacementPhysics(jumpEvent('3Lz'), { code: '3T', mode: 'jump' })
 assert('3T after 3Lz info', toeAfter?.severity === 'info')
+
+const axelAfter = analyzePlacementPhysics(jumpEvent('3Lz'), { code: '2A', mode: 'jump' })
+assert('2A after 3Lz warns (LFO vs RBO)', axelAfter?.severity === 'warn')
+
+// empty program hints
+const lutzAlone = analyzePlacementPhysics(null, { code: '3Lz', mode: 'jump' })
+assert('3Lz alone info', lutzAlone?.severity === 'info')
+
+// takeoff metadata sanity
+const lutzTakeoff = takeoffForJumpType('Lz')
+assert('Lutz takeoff LBO', lutzTakeoff?.foot === 'L' && lutzTakeoff?.edge === 'BO')
+
+// non-jump mode silent
+assert('spin mode null', analyzePlacementPhysics(jumpEvent('3Lz'), { code: 'CCoSp4', mode: 'spin' }) === null)
 
 if (failed) {
   console.error(`[ERROR]: ${failed} placement physics test(s) failed`)
