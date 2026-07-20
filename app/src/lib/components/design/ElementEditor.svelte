@@ -17,7 +17,15 @@
   import { formatDecimal } from '../../studio/formatNumber'
   import { formatGoeSigned, GOE_MAX, GOE_MIN, GOE_STEP, snapGoe } from '../../studio/goeEdit'
   import { turnCodeFromEvent } from '../../engine/stepSequence'
-  import { applyBuilderToSelected, updateElement, updateEvent } from '../../store'
+  import { findPathOwnerEventId } from '../../studio/pathDraw'
+  import {
+    applyBuilderToSelected,
+    beginPathDrawSession,
+    clearEventPath,
+    deleteEvent,
+    updateElement,
+    updateEvent,
+  } from '../../store'
   import type { ProgramDocument, ProgramEvent } from '../../types'
   import DecimalStepper from './DecimalStepper.svelte'
 
@@ -36,6 +44,10 @@
   const cat = resolveExpressionsCatalogue()
 
   const programEndSec = $derived(doc.music?.durationSec ?? 300)
+
+  const pathOwnerId = $derived(findPathOwnerEventId(event.id, doc.events))
+  const canEditPath = $derived(Boolean(event.pathCurve?.segments?.length || pathOwnerId))
+  const canDeletePath = $derived(canEditPath)
 
   const expressionTokens = $derived.by((): ExpressionToken[] => {
     if (!grammar || grammar.layout !== 'expressive') return []
@@ -119,6 +131,21 @@
 
   function fmtSec(n: number): string {
     return formatDecimal(n, 1)
+  }
+
+  function editPath() {
+    if (!canEditPath) return
+    beginPathDrawSession(event.id, { edit: true })
+  }
+
+  function deletePath() {
+    if (!canDeletePath) return
+    const ownerId = findPathOwnerEventId(event.id, doc.events) ?? event.id
+    clearEventPath(ownerId)
+  }
+
+  function deleteSelected() {
+    deleteEvent(event.id)
   }
 </script>
 
@@ -212,6 +239,31 @@
           <input class="cell field-input" value={event.label ?? ''} oninput={onLabelInput} />
         </div>
       {/if}
+
+      <span class="sep" aria-hidden="true"></span>
+      <div class="edit-actions">
+        <button
+          type="button"
+          class="replace inline-btn"
+          disabled={!canEditPath}
+          title={canEditPath ? 'Edit blade path points' : 'No path on this event'}
+          onclick={editPath}
+        >
+          Edit path
+        </button>
+        <button
+          type="button"
+          class="replace inline-btn"
+          disabled={!canDeletePath}
+          title={canDeletePath ? 'Remove blade path' : 'No path to remove'}
+          onclick={deletePath}
+        >
+          Delete path
+        </button>
+        <button type="button" class="clear inline-btn" title="Delete event" onclick={deleteSelected}>
+          Delete
+        </button>
+      </div>
     </div>
   </div>
 {/if}
@@ -297,5 +349,47 @@
   }
   select.field-input {
     cursor: pointer;
+  }
+  .sep {
+    width: 1px;
+    height: var(--control-height-chip);
+    background: rgba(185, 215, 234, 0.45);
+    flex: 0 0 auto;
+    margin: 0 2px;
+    align-self: center;
+  }
+  .edit-actions {
+    display: flex;
+    flex: 0 0 auto;
+    gap: var(--space-2);
+    align-items: center;
+    align-self: flex-end;
+    min-height: var(--control-height-input);
+  }
+  .inline-btn {
+    height: var(--control-height-button);
+    padding: 0 10px;
+    font-size: 10px;
+    font-weight: 500;
+    border-radius: var(--control-radius);
+    cursor: pointer;
+    flex: 0 0 auto;
+    white-space: nowrap;
+    font-family: inherit;
+  }
+  .inline-btn.clear {
+    border: 1px solid rgba(204, 88, 74, 0.65);
+    background: transparent;
+    color: var(--accent-coral, #cc584a);
+  }
+  .replace {
+    border: 1px solid rgba(185, 215, 234, 0.65);
+    background: transparent;
+    color: var(--edge);
+    font-size: 9px;
+  }
+  .replace:disabled {
+    opacity: 0.4;
+    cursor: default;
   }
 </style>

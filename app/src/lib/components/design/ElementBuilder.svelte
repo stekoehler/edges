@@ -99,6 +99,8 @@
   const turnOptions = $derived(turnCatalogue ? turnStepOptions(turnCatalogue) : [])
   const turnFamilyOptions = $derived(turnOptions.filter((t) => t.family === 'turn'))
   const stepFamilyOptions = $derived(turnOptions.filter((t) => t.family === 'step'))
+  let detailFamily = $state<'turn' | 'step'>('turn')
+  const detailOptions = $derived(detailFamily === 'turn' ? turnFamilyOptions : stepFamilyOptions)
   const rosterActive = $derived(
     jumpKeys.size > 0 || spinRoster.length > 0 || stepRoster.length > 0,
   )
@@ -138,7 +140,40 @@
   }
 
   function setStepKind(kind: StepKind) {
-    step = kind === 'sequence' ? { kind, seqType: step.seqType, level: step.level } : { kind, turn: step.turn }
+    if (kind === 'sequence') {
+      step = { kind, seqType: step.seqType, level: step.level }
+      return
+    }
+    step = { kind: 'turn', turn: step.turn }
+    syncDetailFamilyFromTurn()
+  }
+
+  function syncDetailFamilyFromTurn() {
+    if (!step.turn) return
+    const opt = turnOptions.find((o) => o.code === step.turn)
+    if (opt) detailFamily = opt.family
+  }
+
+  function setDetailFamily(family: 'turn' | 'step') {
+    detailFamily = family
+  }
+
+  function pickSeqType(seqType: StepSeqType) {
+    step = { kind: 'sequence', seqType, level: step.level }
+  }
+
+  function pickSeqLevel(level: StepLevel) {
+    step = { kind: 'sequence', seqType: step.seqType, level }
+  }
+
+  function pickDetailCode(opt: TurnOption) {
+    detailFamily = opt.family
+    step = { kind: 'turn', turn: opt.code }
+  }
+
+  function seqChipUnknown(seqType: StepSeqType, level: StepLevel): boolean {
+    if (!rosterActive) return false
+    return !isStepCodeKnown(`${seqType}${level}`, stepRoster)
   }
 
   function clearEntry() {
@@ -379,89 +414,110 @@
     </div>
   {:else}
     <div class="step-inline">
-      <button
-        type="button"
-        class="kind-btn"
-        class:active={step.kind === 'sequence'}
-        onclick={() => setStepKind('sequence')}
-      >Seq</button>
-      <button
-        type="button"
-        class="kind-btn"
-        class:active={step.kind === 'turn'}
-        onclick={() => setStepKind('turn')}
-      >Turn</button>
-      <span class="sep"></span>
-      {#if step.kind === 'sequence'}
-        <select
-          class="ui-select step-select"
-          class:unknown={stepUnknown}
-          value={step.seqType ?? ''}
-          onchange={(e) => {
-            const v = (e.target as HTMLSelectElement).value as StepSeqType | ''
-            step = { ...step, seqType: v || undefined }
-          }}
-        >
-          <option value="">Sequence</option>
-          {#each STEP_SEQ_TYPES as s}
-            <option value={s.id}>{s.label}</option>
-          {/each}
-        </select>
-        <select
-          class="ui-select lvl-select"
-          class:unknown={stepUnknown}
-          value={step.level ?? ''}
-          onchange={(e) => {
-            const v = (e.target as HTMLSelectElement).value as StepLevel | ''
-            step = { ...step, level: v || undefined }
-          }}
-        >
-          <option value="">Lvl</option>
-          {#each stepLevels as lv}
-            <option value={lv}>{lv}</option>
-          {/each}
-        </select>
-      {:else}
-        <select
-          class="ui-select step-select wide"
-          value={step.turn ?? ''}
-          onchange={(e) => {
-            const v = (e.target as HTMLSelectElement).value
-            step = { ...step, turn: v || undefined }
-          }}
-        >
-          <option value="">Turn / step</option>
-          <optgroup label="Turns">
-            {#each turnFamilyOptions as turn (turn.code)}
-              <option value={turn.code} title={turn.difficult ? 'Counts toward StSq level' : undefined}>
-                {turn.code} — {turn.name}
-              </option>
-            {/each}
-          </optgroup>
-          <optgroup label="Steps">
-            {#each stepFamilyOptions as turn (turn.code)}
-              <option value={turn.code} title={turn.difficult ? 'Counts toward StSq level' : undefined}>
-                {turn.code} — {turn.name}
-              </option>
-            {/each}
-          </optgroup>
-        </select>
-      {/if}
-      {#if horizontal && !showModeTabs}
-        <span class="sep"></span>
-        <button type="button" class="clear inline-btn" onclick={clearEntry}>Clear</button>
-        <button type="button" class="add inline-btn" disabled={!canAdd} onclick={stageElement}>Stage</button>
-        {#if selected}
-          <button type="button" class="replace inline-btn" disabled={!canAdd} onclick={replaceSelected}>
-            Replace
+      <div class="step-row">
+        <div class="design-segment-control" role="group" aria-label="Step builder mode">
+          <button
+            type="button"
+            class="design-segment-btn"
+            class:active={step.kind === 'sequence'}
+            aria-pressed={step.kind === 'sequence'}
+            onclick={() => setStepKind('sequence')}
+          >
+            Seq
           </button>
-        {/if}
-      {/if}
-    </div>
-  {/if}
+          <button
+            type="button"
+            class="design-segment-btn"
+            class:active={step.kind === 'turn'}
+            aria-pressed={step.kind === 'turn'}
+            onclick={() => setStepKind('turn')}
+          >
+            Detail
+          </button>
+        </div>
 
-  {#if rosterActive && mode !== 'step'}
-    <p class="roster-hint">Grey = not in athlete repertoire</p>
+        <span class="sep" aria-hidden="true"></span>
+
+        {#if step.kind === 'sequence'}
+          <div class="step-chips step-chips-tight" role="group" aria-label="Sequence type">
+            {#each STEP_SEQ_TYPES as seq (seq.id)}
+              <button
+                type="button"
+                class="chip data"
+                class:current={step.seqType === seq.id}
+                class:unknown={step.seqType === seq.id && stepUnknown}
+                onclick={() => pickSeqType(seq.id)}
+              >
+                {seq.id}
+              </button>
+            {/each}
+          </div>
+          <span class="sep" aria-hidden="true"></span>
+          <div class="step-chips step-chips-tight" role="group" aria-label="Sequence level">
+            {#each stepLevels as lv (lv)}
+              <button
+                type="button"
+                class="chip data"
+                class:current={step.level === lv}
+                class:unknown={step.seqType != null && seqChipUnknown(step.seqType, lv)}
+                onclick={() => pickSeqLevel(lv)}
+              >
+                {lv}
+              </button>
+            {/each}
+          </div>
+        {:else}
+          <div class="design-segment-control" role="group" aria-label="Detail family">
+            <button
+              type="button"
+              class="design-segment-btn"
+              class:active={detailFamily === 'turn'}
+              aria-pressed={detailFamily === 'turn'}
+              onclick={() => setDetailFamily('turn')}
+            >
+              Turns
+            </button>
+            <button
+              type="button"
+              class="design-segment-btn"
+              class:active={detailFamily === 'step'}
+              aria-pressed={detailFamily === 'step'}
+              onclick={() => setDetailFamily('step')}
+            >
+              Steps
+            </button>
+          </div>
+          <span class="sep" aria-hidden="true"></span>
+          <div class="step-chips" role="listbox" aria-label="Detail codes">
+            {#each detailOptions as opt (opt.code)}
+              <button
+                type="button"
+                role="option"
+                aria-selected={step.turn === opt.code}
+                class="chip data"
+                class:current={step.turn === opt.code}
+                class:difficult={opt.difficult}
+                title={opt.difficult ? `${opt.name} — counts toward StSq level` : opt.name}
+                onclick={() => pickDetailCode(opt)}
+              >
+                {opt.code}
+              </button>
+            {/each}
+          </div>
+        {/if}
+
+        {#if horizontal && !showModeTabs}
+          <span class="sep step-actions-sep" aria-hidden="true"></span>
+          <button type="button" class="clear inline-btn" onclick={clearEntry}>Clear</button>
+          <button type="button" class="add inline-btn" disabled={!canAdd} onclick={stageElement}>Stage</button>
+          {#if selected}
+            <button type="button" class="replace inline-btn" disabled={!canAdd} onclick={replaceSelected}>
+              Replace
+            </button>
+          {/if}
+        {/if}
+      </div>
+    </div>
   {/if}
 </div>
 
@@ -476,6 +532,7 @@
     justify-content: flex-start;
   }
   .builder.horizontal {
+    flex: 0 0 auto;
     padding: var(--design-tab-pad-y) var(--design-tab-pad-x);
     gap: 0;
     justify-content: flex-start;
@@ -486,7 +543,61 @@
     flex: 1;
     min-width: 0;
     min-height: var(--design-labeled-row);
-    align-items: flex-end;
+    align-items: center;
+  }
+  .step-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+    min-width: 0;
+    width: 100%;
+  }
+  .step-chips {
+    display: flex;
+    flex: 1 1 auto;
+    gap: 4px;
+    min-width: 0;
+    flex-wrap: wrap;
+    align-content: flex-start;
+    align-items: center;
+  }
+  .step-chips-tight {
+    flex: 0 0 auto;
+  }
+  .step-actions-sep {
+    margin-left: auto;
+  }
+  .step-chips .chip {
+    flex: 0 0 auto;
+    padding: 3px 7px;
+    font-size: 9px;
+    border: 1px solid rgba(185, 215, 234, 0.55);
+    border-radius: 3px;
+    background: rgba(255, 255, 255, 0.35);
+    color: var(--ink);
+    cursor: pointer;
+    font-family: inherit;
+    height: var(--control-height-chip);
+    box-sizing: border-box;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .step-chips .chip:hover {
+    background: rgba(118, 159, 205, 0.2);
+  }
+  .step-chips .chip.current {
+    border-color: rgba(118, 159, 205, 0.85);
+    background: rgba(118, 159, 205, 0.22);
+    font-weight: 600;
+  }
+  .step-chips .chip.unknown {
+    opacity: 0.42;
+    border-style: dashed;
+  }
+  .step-chips .chip.difficult:not(.current) {
+    border-color: rgba(118, 159, 205, 0.45);
   }
   .builder.horizontal .top {
     display: flex;
@@ -597,25 +708,12 @@
   .rot-stepper :global(.decimal-stepper) {
     width: 100%;
   }
-  .type-select.unknown,
-  .step-select.unknown,
-  .lvl-select.unknown {
+  .type-select.unknown {
     opacity: 0.45;
     border-style: dashed;
   }
   .type-select {
     width: 88px;
-    flex: 0 0 auto;
-  }
-  .step-select {
-    width: 100px;
-    flex: 0 0 auto;
-  }
-  .step-select.wide {
-    width: min(220px, 42vw);
-  }
-  .lvl-select {
-    width: 56px;
     flex: 0 0 auto;
   }
   .join {
@@ -625,8 +723,7 @@
     padding: 0 2px;
     flex: 0 0 auto;
   }
-  .plus-btn,
-  .kind-btn {
+  .plus-btn {
     min-width: 28px;
     height: var(--control-height-chip);
     padding: 0 6px;
@@ -640,20 +737,16 @@
     flex: 0 0 auto;
     cursor: pointer;
   }
-  .kind-btn.active {
-    border-color: var(--accent);
-    background: rgba(118, 159, 205, 0.22);
-  }
-  .plus-btn:hover,
-  .kind-btn:hover {
+  .plus-btn:hover {
     background: rgba(118, 159, 205, 0.15);
   }
   .sep {
     width: 1px;
-    height: 22px;
+    height: var(--control-height-chip);
     background: rgba(185, 215, 234, 0.45);
     flex: 0 0 auto;
     margin: 0 2px;
+    align-self: center;
   }
   .feat-btn,
   .lv-btn {
@@ -685,11 +778,6 @@
   .feat-code {
     font-weight: 500;
     font-size: 10px;
-  }
-  .roster-hint {
-    font-size: 8px;
-    color: var(--edge);
-    margin: 0;
   }
   .actions {
     display: flex;

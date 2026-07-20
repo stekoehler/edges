@@ -1,10 +1,27 @@
 # EDGES — Project Status Tracker
 
-*Last updated: 2026-07-20 — Design Roster tab + PCS/jump steppers.*
+*Last updated: 2026-07-20 — Design polish: Expression tab, ice coverage in Protocol, Edit empty state.*
 
 ## Ideas / Backlog
 
 - **Responsive pane layout (stretch)** — intra-pane reflow via `@container` + optional wide layouts (e.g. Context skater left / roster right). Phased plan in `docs/STUDIO_CHROME.md` § Stretch goals. Not started.
+
+## 2026-07-20 — Design polish (Expression, Protocol coverage, Edit chrome)
+
+**Why:** Expression tab crashed on mount (duplicate optgroup keys); ice coverage was spatially wrong under PCS; Design bar still echoed staged preview; Edit empty state and footnotes wasted vertical space; builder actions/grammar drifted from Jumps tab.
+
+**What shipped:**
+- **Expression tab** — unique `id` per optgroup in `expressionTokenGroups()`; `(group.id)` key in template; `expression-groups-test.ts` + smoke script in CI gate
+- **Ice coverage** — moved from PCS tab to Protocol collapsible section (between Optimizer advisor and Compliance); `IceCoverageSection.svelte`; stretch-index badge with warn tone on constraint fail
+- **PCS tab** — component scores only (coverage block removed)
+- **BuilderPane** — removed header preview/staging echo; always-on tab footnotes (`design-tab-foot` tokens); compact Edit empty hint (top-aligned, footer collapsed when idle); selected Edit footnote: "Changes apply to the selected event."
+- **ElementEditor** — inline Edit/Delete actions left-aligned with fields; colors match Jumps tab (`replace` / `clear`)
+- **ElementBuilder** — SEQ layout: tight step chips + `margin-left: auto` before Clear/Stage/Replace
+- **RosterTab** — uses shared `design-filter-btn` / `design-segment-control` tokens
+
+**Guarantee:** `npm run check` + `ci_gate.py` green.
+
+**Next:** Stretch — responsive pane layout (see backlog).
 
 ## 2026-07-20 — Design pane polish (batch 5 completion)
 

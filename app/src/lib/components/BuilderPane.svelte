@@ -5,22 +5,20 @@
   import PcsTab from './design/PcsTab.svelte'
   import RosterTab from './design/RosterTab.svelte'
   import type { ProgramDocument } from '../types'
-  import type { ExpressionBuildDetail } from '../data/expressions'
   import {
-    encodePlacementPayload,
-    PLACEMENT_MIME,
-    type BuilderMode,
-    type TheatricalPlacement,
-  } from '../studio/placement'
+    EXPRESSION_SECTION_HINTS,
+    type ExpressionBuildDetail,
+    type ExpressionSection,
+  } from '../data/expressions'
   import {
-    beginPlacementGhost,
-    placementGhost,
     placementPhysicsHint,
     program,
     setBuilderPreview,
   } from '../store'
   import { physicsHintClass, type PlacementPhysicsHint } from '../studio/placementPhysics'
+  import type { BuilderMode } from '../studio/placement'
   import { isDesignEditable } from '../studio/designEdit'
+  import { untrack } from 'svelte'
 
   interface Props {
     selected?: string | null
@@ -31,12 +29,19 @@
   let { selected = null, pathDrawing = false, onTogglePathDraw }: Props = $props()
 
   type Tab = 'edit' | 'roster' | 'jump' | 'spin' | 'step' | 'theatrical' | 'pcs'
-  let tab = $state<Tab>('jump')
+
+  const TAB_FOOTNOTES: Record<Tab, string> = {
+    edit: 'Changes apply to the selected event.',
+    roster: 'Athlete repertoire — click a chip to stage; with a selection, click again to apply.',
+    jump: 'Build a jump or combination, then Stage onto the rink or timeline.',
+    spin: 'Set spin features and level, then Stage or Replace.',
+    step: 'Seq — step sequences with level; Detail — turns and step movements.',
+    theatrical: '',
+    pcs: 'Program component scores — manual overrides persist in the document.',
+  }
+  let activeTab = $state<Tab>('jump')
   let statusMsg = $state('')
-  let previewCode = $state('')
-  let expressionExtra = $state<ExpressionBuildDetail | null>(null)
-  let armed = $state(false)
-  let dragStarted = $state(false)
+  let expressionSection = $state<ExpressionSection>('moves')
   let physicsHint = $state<PlacementPhysicsHint | null>(null)
   let doc = $state<ProgramDocument | null>(null)
 
@@ -52,58 +57,33 @@
   )
 
   let lastAutoEditFor = $state<string | null>(null)
+
+  function chooseTab(next: Tab) {
+    activeTab = next
+  }
+
   $effect(() => {
     const id = selected
     if (id === lastAutoEditFor) return
     lastAutoEditFor = id
-    if (!id || !doc) return
-    const ev = doc.events.find((e) => e.id === id)
-    if (ev && isDesignEditable(ev)) tab = 'edit'
+    if (!id) return
+    untrack(() => {
+      const d = doc
+      if (!d) return
+      const ev = d.events.find((e) => e.id === id)
+      if (ev && isDesignEditable(ev)) activeTab = 'edit'
+    })
   })
 
-  placementGhost.subscribe((v) => {
-    armed = !!v
-  })
   placementPhysicsHint.subscribe((v) => {
     physicsHint = v
   })
 
   $effect(() => {
-    if (tab === 'pcs' || tab === 'edit' || tab === 'roster') {
-      previewCode = ''
-      expressionExtra = null
+    if (activeTab === 'pcs' || activeTab === 'edit' || activeTab === 'roster') {
       setBuilderPreview(null)
     }
   })
-
-  function previewPayload():
-    | {
-        code: string
-        mode: BuilderMode
-        theatrical?: TheatricalPlacement
-        expressionId?: string
-        durationSec?: number
-      }
-    | null {
-    if (!previewCode) return null
-    if (tab === 'theatrical' && expressionExtra) {
-      return {
-        code: previewCode,
-        mode: expressionExtra.mode,
-        expressionId: expressionExtra.expressionId,
-        durationSec: expressionExtra.durationSec,
-        theatrical:
-          expressionExtra.mode === 'theatrical'
-            ? {
-                intent: expressionExtra.expressionId,
-                focus: expressionExtra.focus,
-                durationSec: expressionExtra.durationSec,
-              }
-            : undefined,
-      }
-    }
-    return { code: previewCode, mode: tab as BuilderMode }
-  }
 
   function onBuilt(detail: { code: string }) {
     statusMsg = detail.code ? `Built ${detail.code}` : ''
@@ -113,23 +93,18 @@
   }
 
   function onPreview(code: string) {
-    previewCode = code
-    if (tab !== 'pcs' && tab !== 'theatrical' && code) {
-      setBuilderPreview({ code, mode: tab as BuilderMode })
-    } else if (tab !== 'pcs' && tab !== 'theatrical') {
+    if (activeTab !== 'pcs' && activeTab !== 'theatrical' && code) {
+      setBuilderPreview({ code, mode: activeTab as BuilderMode })
+    } else if (activeTab !== 'pcs' && activeTab !== 'theatrical') {
       setBuilderPreview(null)
     }
   }
 
   function onExpressionPreview(detail: ExpressionBuildDetail | null) {
     if (!detail) {
-      previewCode = ''
-      expressionExtra = null
       setBuilderPreview(null)
       return
     }
-    previewCode = detail.code
-    expressionExtra = detail
     setBuilderPreview({
       code: detail.code,
       mode: detail.mode,
@@ -141,32 +116,28 @@
           : undefined,
     })
   }
-
-  function onDragStart(e: DragEvent) {
-    const payload = previewPayload()
-    if (!payload || tab === 'pcs') return
-    dragStarted = true
-    e.dataTransfer?.setData(PLACEMENT_MIME, encodePlacementPayload(payload))
-    e.dataTransfer!.effectAllowed = 'copy'
-  }
-
-  function onDragEnd() {
-    setTimeout(() => {
-      dragStarted = false
-    }, 0)
-  }
-
-  function armFromBar() {
-    const payload = previewPayload()
-    if (dragStarted || !payload || tab === 'pcs') return
-    beginPlacementGhost(payload)
-  }
   function onRosterPicked(detail: { code: string; applied: boolean }) {
     statusMsg = detail.applied ? `Applied ${detail.code}` : `Staged ${detail.code}`
     setTimeout(() => {
       statusMsg = ''
     }, 2200)
   }
+
+  const tabFootnote = $derived.by(() => {
+    if (activeTab === 'jump' && physicsHint) {
+      return {
+        message: physicsHint.message,
+        class: physicsHintClass(physicsHint.severity),
+      }
+    }
+    if (activeTab === 'theatrical') {
+      return { message: EXPRESSION_SECTION_HINTS[expressionSection], class: 'physics-info' }
+    }
+    if (activeTab === 'edit' && !editableEvent) {
+      return { message: '', class: 'physics-info' }
+    }
+    return { message: TAB_FOOTNOTES[activeTab], class: 'physics-info' }
+  })
 </script>
 
 <div class="builder-pane pane-fill">
@@ -174,28 +145,28 @@
     <div class="tabs">
       <button
         type="button"
-        class:active={tab === 'edit'}
+        class:active={activeTab === 'edit'}
         class:has-selection={!!editableEvent}
-        onclick={() => (tab = 'edit')}
+        onclick={() => chooseTab('edit')}
       >
         Edit
       </button>
       <button
         type="button"
-        class:active={tab === 'roster'}
-        onclick={() => (tab = 'roster')}
+        class:active={activeTab === 'roster'}
+        onclick={() => chooseTab('roster')}
       >
         Roster
       </button>
       <span class="tab-sep" aria-hidden="true"></span>
-      <button type="button" class:active={tab === 'jump'} onclick={() => (tab = 'jump')}>Jumps</button>
-      <button type="button" class:active={tab === 'spin'} onclick={() => (tab = 'spin')}>Spins</button>
-      <button type="button" class:active={tab === 'step'} onclick={() => (tab = 'step')}>Steps</button>
-      <button type="button" class:active={tab === 'theatrical'} onclick={() => (tab = 'theatrical')}>
+      <button type="button" class:active={activeTab === 'jump'} onclick={() => chooseTab('jump')}>Jumps</button>
+      <button type="button" class:active={activeTab === 'spin'} onclick={() => chooseTab('spin')}>Spins</button>
+      <button type="button" class:active={activeTab === 'step'} onclick={() => chooseTab('step')}>Steps</button>
+      <button type="button" class:active={activeTab === 'theatrical'} onclick={() => chooseTab('theatrical')}>
         Expression
       </button>
       <span class="tab-sep" aria-hidden="true"></span>
-      <button type="button" class:active={tab === 'pcs'} onclick={() => (tab = 'pcs')}>PCS</button>
+      <button type="button" class:active={activeTab === 'pcs'} onclick={() => chooseTab('pcs')}>PCS</button>
     </div>
     {#if onTogglePathDraw}
       <button
@@ -209,64 +180,47 @@
         {pathDrawing ? 'Cancel draw' : 'Draw path'}
       </button>
     {/if}
-    {#if tab !== 'pcs' && tab !== 'theatrical' && tab !== 'edit' && tab !== 'roster'}
-      <!-- svelte-ignore a11y_no_static_element_interactions -->
-      <div
-        class="preview data"
-        class:empty={!previewCode}
-        class:armed={armed}
-        class:draggable={!!previewCode}
-        draggable={!!previewCode}
-        title={previewCode ? 'Drag onto the rink, or click Stage in the builder' : ''}
-        ondragstart={onDragStart}
-        ondragend={onDragEnd}
-        onclick={armFromBar}
-        onkeydown={(e) => e.key === 'Enter' && armFromBar()}
-        role="button"
-        tabindex={previewCode ? 0 : -1}
-      >
-        {previewCode || '—'}
-      </div>
-    {:else if tab === 'theatrical'}
-      <div class="preview data theatrical" class:empty={!previewCode} class:armed={armed}>
-        {previewCode || '—'}
-      </div>
-    {:else}
-      <div class="preview-slot" aria-hidden="true"></div>
-    {/if}
     {#if statusMsg}
       <span class="status data">{statusMsg}</span>
     {/if}
   </div>
 
   <div class="tab-body design-tab-body">
-  {#if tab === 'edit'}
-    {#if editableEvent && doc}
-      <ElementEditor {doc} event={editableEvent} />
-    {:else}
-      <div class="edit-empty">
-        <p>Select an element, turn, or expression on the rink, timeline, or protocol table.</p>
-      </div>
-    {/if}
-  {:else if tab === 'roster'}
-    <RosterTab {selected} onPicked={onRosterPicked} />
-  {:else if tab === 'pcs'}
-    <PcsTab compact />
-  {:else if tab === 'theatrical'}
-    <ExpressionBuilder {selected} horizontal onBuilt={onBuilt} onPreview={onExpressionPreview} />
-  {:else}
-    <ElementBuilder
-      {selected}
-      mode={tab}
-      horizontal
-      showModeTabs={false}
-      onBuilt={onBuilt}
-      onPreview={onPreview}
-    />
-    {#if tab === 'jump' && physicsHint}
-      <p class="physics-hint {physicsHintClass(physicsHint.severity)}">{physicsHint.message}</p>
-    {/if}
-  {/if}
+    <div class="tab-main design-tab-main">
+      {#if activeTab === 'edit'}
+        {#if editableEvent && doc}
+          <ElementEditor {doc} event={editableEvent} />
+        {:else}
+          <p class="edit-empty-hint">
+            Select an element, turn, or expression on the rink, timeline, or protocol table.
+          </p>
+        {/if}
+      {:else if activeTab === 'roster'}
+        <RosterTab {selected} onPicked={onRosterPicked} />
+      {:else if activeTab === 'pcs'}
+        <PcsTab compact />
+      {:else if activeTab === 'theatrical'}
+        <ExpressionBuilder
+          {selected}
+          horizontal
+          bind:section={expressionSection}
+          onBuilt={onBuilt}
+          onPreview={onExpressionPreview}
+        />
+      {:else}
+        <ElementBuilder
+          {selected}
+          mode={activeTab}
+          horizontal
+          showModeTabs={false}
+          onBuilt={onBuilt}
+          onPreview={onPreview}
+        />
+      {/if}
+    </div>
+    <div class="tab-foot design-tab-foot" class:collapsed={!tabFootnote.message}>
+      <p class="tab-footnote design-tab-footnote {tabFootnote.class}">{tabFootnote.message}</p>
+    </div>
   </div>
 </div>
 
@@ -296,6 +250,8 @@
     flex: 0 0 auto;
     flex-wrap: nowrap;
     height: 100%;
+    position: relative;
+    z-index: 2;
   }
   .tabs button {
     padding: 5px 10px;
@@ -349,95 +305,25 @@
     opacity: 0.4;
     cursor: not-allowed;
   }
-  .preview,
-  .preview-slot {
-    flex: 1 1 48px;
-    min-width: 0;
-    height: var(--control-height-chip);
-    box-sizing: border-box;
-  }
-  .preview-slot {
-    flex-shrink: 1;
-    pointer-events: none;
-  }
-  .preview {
-    display: flex;
-    align-items: center;
-    justify-content: flex-end;
-    font-size: 14px;
-    font-weight: 500;
-    text-align: right;
-    color: var(--ink);
-    padding: 0 8px;
-    border-radius: 4px;
-    border: 1px solid transparent;
-    user-select: none;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-  .preview.theatrical {
-    font-size: 12px;
-    color: var(--accent-forest);
-  }
-  .preview.draggable {
-    cursor: grab;
-    border-color: rgba(185, 215, 234, 0.45);
-    background: rgba(255, 255, 255, 0.28);
-  }
-  .preview.draggable:active {
-    cursor: grabbing;
-  }
-  .preview.armed {
-    border-color: var(--accent);
-    background: rgba(118, 159, 205, 0.18);
-    box-shadow: 0 0 0 2px rgba(118, 159, 205, 0.2);
-  }
-  .preview.theatrical.armed {
-    border-color: rgba(var(--forest-rgb), 0.55);
-    background: rgba(var(--teal-rgb), 0.12);
-    box-shadow: 0 0 0 2px rgba(var(--teal-rgb), 0.16);
-  }
-  .preview.empty {
-    color: var(--edge);
-    font-size: 14px;
-  }
   .status {
     font-size: 9px;
     color: var(--accent);
     white-space: nowrap;
     flex: 0 0 auto;
+    margin-left: auto;
   }
-  .edit-empty {
-    flex: 1 1 auto;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: 16px 20px;
-    text-align: center;
-  }
-  .edit-empty p {
+  .edit-empty-hint {
     margin: 0;
-    max-width: 28ch;
-    font-size: 11px;
-    line-height: 1.45;
+    padding: var(--design-tab-pad-y) var(--design-tab-pad-x);
+    font-size: 9px;
+    line-height: 1.25;
     color: var(--edge);
   }
-  .physics-hint {
-    margin: 0;
-    padding: 6px 12px 8px;
-    font-size: 10px;
-    line-height: 1.35;
-    border-top: 1px solid rgba(185, 215, 234, 0.35);
-  }
-  .physics-hint.physics-info {
-    color: var(--ink);
-  }
-  .physics-hint.physics-warn {
-    color: #9a4500;
-  }
-  .physics-hint.physics-block {
-    color: #9a2000;
-    font-weight: 500;
+  .tab-foot.collapsed {
+    flex: 0 0 0;
+    min-height: 0;
+    padding: 0;
+    border-top: none;
+    overflow: hidden;
   }
 </style>

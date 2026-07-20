@@ -194,6 +194,11 @@ def main() -> int:
         cwd=ROOT / "app",
     )
     code |= run_cmd(
+        "expression groups ts",
+        ["npx", "vite-node", "scripts/expression-groups-test.ts"],
+        cwd=ROOT / "app",
+    )
+    code |= run_cmd(
         "format number ts",
         ["npx", "vite-node", "scripts/format-number-test.ts"],
         cwd=ROOT / "app",

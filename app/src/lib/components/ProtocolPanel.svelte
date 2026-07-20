@@ -11,6 +11,7 @@
     activeChapter,
     athleteProfile,
     beginPlaceExistingEvent,
+    glideSpeedMps,
     restorePlanItem,
     selectedId,
     updateElement,
@@ -22,6 +23,9 @@
   import OptimizerAdvisor from './studio/OptimizerAdvisor.svelte'
   import CollapsibleSection from './studio/CollapsibleSection.svelte'
   import ScoreForecast from './studio/ScoreForecast.svelte'
+  import IceCoverageSection from './studio/IceCoverageSection.svelte'
+  import { computeIceCoverage, meetsStretchConstraints } from '../studio/iceCoverage'
+  import { personalizationAllowed } from '../governance/featureGate'
   import type { SlotProposal } from '../engine/optimizerPropose'
   import type { ProgramDocument, ProgramEvent } from '../types'
 
@@ -191,6 +195,29 @@
   athleteProfile.subscribe((v) => {
     roster = v
   })
+
+  let speedMps = $state(5.5)
+  glideSpeedMps.subscribe((v) => {
+    speedMps = v
+  })
+
+  const iceCoverage = $derived(
+    doc.events?.length ? computeIceCoverage(doc.events, { speedMps }) : null,
+  )
+  const iceStretchCheck = $derived(
+    iceCoverage && personalizationAllowed('STRETCH_FLOORS', roster)
+      ? meetsStretchConstraints(iceCoverage, {
+          minStretchIndex: roster?.planning?.minStretchIndex,
+          minZoneFraction: roster?.planning?.minZoneFraction,
+        })
+      : null,
+  )
+  const iceCoverageBadge = $derived(
+    iceCoverage ? `Stretch ${iceCoverage.stretchIndex}` : undefined,
+  )
+  const iceCoverageBadgeTone = $derived<'ok' | 'warn' | 'neutral'>(
+    iceStretchCheck && !iceStretchCheck.ok ? 'warn' : iceCoverage ? 'ok' : 'neutral',
+  )
 
   function applyProposal(proposal: SlotProposal) {
     if (proposal.turnSwap) {
@@ -400,6 +427,15 @@
         selectedEvent={selectedEvent}
         onApply={applyProposal}
       />
+    </CollapsibleSection>
+
+    <CollapsibleSection
+      title="Ice coverage"
+      expanded={false}
+      badge={iceCoverageBadge}
+      badgeTone={iceCoverageBadgeTone}
+    >
+      <IceCoverageSection doc={doc} profile={roster} />
     </CollapsibleSection>
 
     <CollapsibleSection

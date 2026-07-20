@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { onDestroy, onMount, untrack } from 'svelte'
   import { get } from 'svelte/store'
   import {
     applyBuilderToSelected,
@@ -9,46 +10,58 @@
   } from '../../store'
   import {
     defaultDurationForToken,
+    expressionTokenGroups,
+    EXPRESSION_SECTION_HINTS,
     placementModeForFamily,
     resolveExpressionsCatalogue,
     tokensByFamily,
     type ExpressionBuildDetail,
     type ExpressionFamily,
+    type ExpressionSection,
     type ExpressionToken,
   } from '../../data/expressions'
+  import { snapDecimal } from '../../studio/decimalStep'
+  import { formatDecimal } from '../../studio/formatNumber'
   import { encodePlacementPayload, PLACEMENT_MIME, resolveStagingPosition } from '../../studio/placement'
+  import DecimalStepper from './DecimalStepper.svelte'
+
+  const DURATION_STEP = 0.5
+  const DURATION_MIN = 0.5
+  const DURATION_MAX = 30
 
   interface Props {
     selected?: string | null
     horizontal?: boolean
+    section?: ExpressionSection
     onPreview?: (detail: ExpressionBuildDetail | null) => void
     onBuilt?: (detail: ExpressionBuildDetail) => void
   }
 
-  let { selected = null, horizontal = false, onPreview, onBuilt }: Props = $props()
+  let {
+    selected = null,
+    horizontal = false,
+    section = $bindable('moves'),
+    onPreview,
+    onBuilt,
+  }: Props = $props()
 
-  type Section = 'moves' | 'beats' | 'poses'
-  const SECTION_FAMILY: Record<Section, ExpressionFamily> = {
+  const SECTION_FAMILY: Record<ExpressionSection, ExpressionFamily> = {
     moves: 'skating_choreo',
     beats: 'theatrical_intent',
     poses: 'body_pose',
   }
-  const SECTION_HINT: Record<Section, string> = {
-    moves: 'Skated choreo — fan kick, lunge, hydroblade, spirals. Place on the Movement lane.',
-    beats: 'Non-scored theatrical beats — pause, gesture, character moment.',
-    poses: 'Held body positions — carriage and pose tokens (v1: rink marker).',
-  }
 
   const cat = resolveExpressionsCatalogue()
-  let section = $state<Section>('moves')
   let selectedToken = $state<ExpressionToken | null>(null)
   let customLabel = $state('')
   let durationSec = $state(3)
   let staged = $state(false)
   let dragStarted = $state(false)
 
+  let dropdownId = $state('')
+
   const sectionTokens = $derived(tokensByFamily(cat, SECTION_FAMILY[section]))
-  const selectedTokenId = $derived(selectedToken?.id ?? '')
+  const tokenGroups = $derived(expressionTokenGroups(sectionTokens))
 
   const built = $derived.by((): ExpressionBuildDetail | null => {
     if (selectedToken) {
@@ -57,7 +70,7 @@
         code: selectedToken.label,
         mode,
         expressionId: selectedToken.id,
-        durationSec: Math.max(0.5, durationSec),
+        durationSec: snapDecimal(durationSec, DURATION_STEP, DURATION_MIN, DURATION_MAX),
         focus: selectedToken.focus,
       }
     }
@@ -67,7 +80,7 @@
         code: label,
         mode: 'theatrical',
         expressionId: 'custom.moment',
-        durationSec: Math.max(0.5, durationSec),
+        durationSec: snapDecimal(durationSec, DURATION_STEP, DURATION_MIN, DURATION_MAX),
         focus: 'inward',
       }
     }
@@ -76,31 +89,48 @@
 
   const canAdd = $derived(Boolean(built))
 
-  $effect(() => {
-    onPreview?.(built)
+  function emitPreview() {
+    untrack(() => onPreview?.(built))
+  }
+
+  onMount(() => {
+    emitPreview()
+  })
+
+  onDestroy(() => {
+    untrack(() => onPreview?.(null))
   })
 
   function selectToken(token: ExpressionToken | null) {
     selectedToken = token
     customLabel = ''
+    dropdownId = token?.id ?? ''
     if (token) {
       durationSec = defaultDurationForToken(token)
       staged = true
     }
+    emitPreview()
   }
 
-  function onSectionChange(next: Section) {
+  function onSectionChange(next: ExpressionSection) {
     section = next
     selectedToken = null
     customLabel = ''
+    dropdownId = ''
     durationSec = 3
     staged = false
+    emitPreview()
   }
 
   function onTokenSelect(e: Event) {
     const id = (e.target as HTMLSelectElement).value
     const token = sectionTokens.find((t) => t.id === id) ?? null
     selectToken(token)
+  }
+
+  function onDurationChange(value: number) {
+    durationSec = snapDecimal(value, DURATION_STEP, DURATION_MIN, DURATION_MAX)
+    emitPreview()
   }
 
   function payloadFromBuilt(detail: ExpressionBuildDetail) {
@@ -144,8 +174,10 @@
   function clearEntry() {
     selectedToken = null
     customLabel = ''
+    dropdownId = ''
     durationSec = 3
     staged = false
+    emitPreview()
   }
 
   function armStaged() {
@@ -165,55 +197,72 @@
       dragStarted = false
     }, 0)
   }
+
+  function fmtDur(n: number): string {
+    return formatDecimal(n, 1)
+  }
+
+  const pickPlaceholder = $derived(
+    section === 'moves' ? 'Pick move…' : section === 'beats' ? 'Pick beat…' : 'Pick pose…',
+  )
 </script>
 
 <div class="builder" class:horizontal>
   {#if horizontal}
     <div class="expr-inline">
-      <button
-        type="button"
-        class="kind-btn"
-        class:active={section === 'moves'}
-        title={SECTION_HINT.moves}
-        onclick={() => onSectionChange('moves')}
-      >
-        Moves
-      </button>
-      <button
-        type="button"
-        class="kind-btn"
-        class:active={section === 'beats'}
-        title={SECTION_HINT.beats}
-        onclick={() => onSectionChange('beats')}
-      >
-        Beats
-      </button>
-      <button
-        type="button"
-        class="kind-btn"
-        class:active={section === 'poses'}
-        title={SECTION_HINT.poses}
-        onclick={() => onSectionChange('poses')}
-      >
-        Poses
-      </button>
+      <div class="design-segment-control" role="group" aria-label="Expression type">
+        <button
+          type="button"
+          class="design-segment-btn"
+          class:active={section === 'moves'}
+          aria-pressed={section === 'moves'}
+          onclick={() => onSectionChange('moves')}
+        >
+          Moves
+        </button>
+        <button
+          type="button"
+          class="design-segment-btn"
+          class:active={section === 'beats'}
+          aria-pressed={section === 'beats'}
+          onclick={() => onSectionChange('beats')}
+        >
+          Beats
+        </button>
+        <button
+          type="button"
+          class="design-segment-btn"
+          class:active={section === 'poses'}
+          aria-pressed={section === 'poses'}
+          onclick={() => onSectionChange('poses')}
+        >
+          Poses
+        </button>
+      </div>
+
       <span class="sep" aria-hidden="true"></span>
+
       <select
         class="ui-select token-select"
-        value={selectedTokenId}
+        bind:value={dropdownId}
         onchange={onTokenSelect}
-        title={SECTION_HINT[section]}
+        aria-label="Expression catalogue"
       >
-        <option value="">Pick {section === 'moves' ? 'move' : section === 'beats' ? 'beat' : 'pose'}…</option>
-        {#each sectionTokens as token (token.id)}
-          <option
-            value={token.id}
-            title={token.aliases?.length ? `${token.label} · also: ${token.aliases.join(', ')}` : token.label}
-          >
-            {token.label}
-          </option>
+        <option value="">{pickPlaceholder}</option>
+        {#each tokenGroups as group (group.id)}
+          <optgroup label={group.label}>
+            {#each group.tokens as token (token.id)}
+              <option
+                value={token.id}
+                title={token.aliases?.length ? `${token.label} · also: ${token.aliases.join(', ')}` : token.label}
+              >
+                {token.label}
+              </option>
+            {/each}
+          </optgroup>
         {/each}
       </select>
+
       {#if section === 'beats'}
         <input
           class="custom-input"
@@ -222,37 +271,33 @@
           value={customLabel}
           oninput={(e) => {
             customLabel = (e.target as HTMLInputElement).value
-            if (customLabel.trim()) selectedToken = null
+            if (customLabel.trim()) {
+              selectedToken = null
+              dropdownId = ''
+            }
+            emitPreview()
           }}
         />
       {/if}
-      <input
-        class="data dur-input"
-        type="number"
-        min="0.5"
-        max="30"
-        step="0.5"
-        bind:value={durationSec}
-        title="Duration (seconds)"
-        aria-label="Duration (seconds)"
-      />
+
+      <span class="sep" aria-hidden="true"></span>
+
+      <div class="dur-stepper">
+        <DecimalStepper
+          value={durationSec}
+          min={DURATION_MIN}
+          max={DURATION_MAX}
+          step={DURATION_STEP}
+          format={fmtDur}
+          ariaLabel="Duration"
+          title="Duration in 0.5s steps"
+          onChange={onDurationChange}
+        />
+      </div>
       <span class="dur-suffix">s</span>
-      {#if staged && canAdd && built}
-        <!-- svelte-ignore a11y_no_static_element_interactions -->
-        <div
-          class="staged-chip data glyph-theatrical"
-          draggable="true"
-          title="Drag onto the rink"
-          onclick={armStaged}
-          ondragstart={onStagedDragStart}
-          ondragend={onStagedDragEnd}
-          role="button"
-          tabindex="0"
-          onkeydown={(e) => e.key === 'Enter' && armStaged()}
-        >
-          {built.code}
-        </div>
-      {/if}
+
+      <span class="sep" aria-hidden="true"></span>
+
       <button type="button" class="clear inline-btn" onclick={clearEntry}>Clear</button>
       <button type="button" class="add inline-btn" disabled={!canAdd} onclick={stageElement}>Stage</button>
       {#if selected}
@@ -266,7 +311,7 @@
       <button
         type="button"
         class:active={section === 'moves'}
-        title={SECTION_HINT.moves}
+        title={EXPRESSION_SECTION_HINTS.moves}
         onclick={() => onSectionChange('moves')}
       >
         Moves
@@ -274,7 +319,7 @@
       <button
         type="button"
         class:active={section === 'beats'}
-        title={SECTION_HINT.beats}
+        title={EXPRESSION_SECTION_HINTS.beats}
         onclick={() => onSectionChange('beats')}
       >
         Beats
@@ -282,7 +327,7 @@
       <button
         type="button"
         class:active={section === 'poses'}
-        title={SECTION_HINT.poses}
+        title={EXPRESSION_SECTION_HINTS.poses}
         onclick={() => onSectionChange('poses')}
       >
         Poses
@@ -313,7 +358,11 @@
           value={customLabel}
           oninput={(e) => {
             customLabel = (e.target as HTMLInputElement).value
-            if (customLabel.trim()) selectedToken = null
+            if (customLabel.trim()) {
+              selectedToken = null
+              dropdownId = ''
+            }
+            emitPreview()
           }}
         />
       </label>
@@ -321,14 +370,17 @@
 
     <div class="controls">
       <span class="label-field">Duration</span>
-      <input
-        class="data dur-input"
-        type="number"
-        min="0.5"
-        max="30"
-        step="0.5"
-        bind:value={durationSec}
-      />
+      <div class="dur-stepper">
+        <DecimalStepper
+          value={durationSec}
+          min={DURATION_MIN}
+          max={DURATION_MAX}
+          step={DURATION_STEP}
+          format={fmtDur}
+          ariaLabel="Duration"
+          onChange={onDurationChange}
+        />
+      </div>
       <span class="dur-suffix">s</span>
 
       {#if staged && canAdd && built}
@@ -369,7 +421,7 @@
     overflow: auto;
   }
   .builder.horizontal {
-    flex: 1;
+    flex: 0 0 auto;
     padding: var(--design-tab-pad-y) var(--design-tab-pad-x);
     gap: 0;
     overflow: hidden;
@@ -379,37 +431,17 @@
     flex: 1;
     min-width: 0;
     min-height: var(--design-labeled-row);
-    align-items: flex-end;
+    align-items: center;
   }
   .expr-inline {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     gap: var(--space-2);
-    padding: 2px 0;
     min-width: 0;
   }
-  .kind-btn {
-    min-width: 28px;
-    height: var(--control-height-chip);
-    padding: 0 6px;
-    font-size: 11px;
-    font-weight: 500;
-    line-height: 1;
-    border: 1px solid rgba(185, 215, 234, 0.55);
-    background: rgba(255, 255, 255, 0.35);
-    border-radius: var(--control-radius);
-    color: var(--ink);
-    flex: 0 0 auto;
-    cursor: pointer;
-    font-family: inherit;
-  }
-  .kind-btn.active {
-    border-color: var(--accent);
-    background: rgba(118, 159, 205, 0.22);
-  }
   .inline-btn {
-    height: var(--control-height-button);
+    height: var(--control-height-chip);
     padding: 0 10px;
     font-size: 10px;
     font-weight: 500;
@@ -441,15 +473,30 @@
   }
   .sep {
     width: 1px;
-    height: 22px;
+    height: var(--control-height-chip);
     background: rgba(185, 215, 234, 0.45);
     flex: 0 0 auto;
     margin: 0 2px;
+    align-self: center;
   }
   .token-select {
-    width: min(180px, 34vw);
-    flex: 1 1 120px;
-    min-width: 100px;
+    flex: 1 1 140px;
+    min-width: 120px;
+    max-width: 220px;
+    height: var(--control-height-chip);
+    box-sizing: border-box;
+  }
+  .dur-stepper {
+    flex: 0 0 68px;
+    width: 68px;
+  }
+  .dur-stepper :global(.decimal-stepper) {
+    width: 100%;
+  }
+  .dur-suffix {
+    font-size: 10px;
+    color: var(--edge);
+    flex: 0 0 auto;
   }
   .sections {
     display: flex;
@@ -509,20 +556,16 @@
     align-items: center;
     gap: 8px;
   }
-  .field-tag {
+  .label-field {
     font-size: 9px;
-    font-weight: 500;
-    letter-spacing: 0.5px;
-    text-transform: uppercase;
     color: var(--edge);
-    flex: 0 0 auto;
   }
   .custom-input {
-    width: min(140px, 28vw);
-    flex: 0 1 140px;
-    min-width: 100px;
+    width: min(120px, 22vw);
+    flex: 0 1 120px;
+    min-width: 88px;
     box-sizing: border-box;
-    height: var(--control-height-input);
+    height: var(--control-height-chip);
     padding: 0 var(--control-padding-x);
     border: 1px solid rgba(185, 215, 234, 0.55);
     background: rgba(255, 255, 255, 0.35);
@@ -541,23 +584,6 @@
     align-items: center;
     gap: 6px;
     flex-wrap: wrap;
-  }
-  .dur-input {
-    width: 44px;
-    height: var(--control-height-input);
-    padding: 0 var(--control-padding-x);
-    border: 1px solid rgba(185, 215, 234, 0.55);
-    background: rgba(255, 255, 255, 0.35);
-    border-radius: var(--control-radius);
-    font-size: 12px;
-    font-weight: 500;
-    font-family: inherit;
-    flex: 0 0 auto;
-  }
-  .dur-suffix {
-    font-size: 10px;
-    color: var(--edge);
-    flex: 0 0 auto;
   }
   .staged-chip {
     padding: 5px 8px;

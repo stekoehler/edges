@@ -96,6 +96,7 @@
       <button
         type="button"
         role="tab"
+        class="design-filter-btn"
         class:active={filter === 'jump'}
         aria-selected={filter === 'jump'}
         onclick={() => (filter = 'jump')}
@@ -105,6 +106,7 @@
       <button
         type="button"
         role="tab"
+        class="design-filter-btn"
         class:active={filter === 'spin'}
         aria-selected={filter === 'spin'}
         onclick={() => (filter = 'spin')}
@@ -114,6 +116,7 @@
       <button
         type="button"
         role="tab"
+        class="design-filter-btn"
         class:active={filter === 'step'}
         aria-selected={filter === 'step'}
         onclick={() => (filter = 'step')}
@@ -163,25 +166,7 @@
     display: flex;
     gap: 3px;
     flex-shrink: 0;
-  }
-  .filters button {
-    padding: 4px 8px;
-    font-size: 9px;
-    font-weight: 500;
-    letter-spacing: 0.6px;
-    text-transform: uppercase;
-    color: var(--edge);
-    background: transparent;
-    border: 1px solid transparent;
-    border-radius: 3px;
-    cursor: pointer;
-    font-family: inherit;
-    white-space: nowrap;
-  }
-  .filters button.active {
-    color: var(--ink);
-    border-color: rgba(185, 215, 234, 0.55);
-    background: rgba(255, 255, 255, 0.35);
+    align-items: flex-end;
   }
   .chips {
     display: flex;
