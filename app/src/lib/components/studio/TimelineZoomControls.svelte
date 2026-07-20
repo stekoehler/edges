@@ -1,12 +1,14 @@
 <script lang="ts">
   import {
+    formatZoomLevel,
+    parseZoomLevel,
     setTimelineZoomLevel,
-    sliderFromZoom,
+    stepTimelineZoomIn,
+    stepTimelineZoomOut,
     TIMELINE_ZOOM_MAX,
     TIMELINE_ZOOM_MIN,
     timelineZoom,
-    zoomFromSlider,
-    zoomTimelineAtPlayhead,
+    resetTimelineView,
   } from '../../studio/timelineView'
 
   interface Props {
@@ -17,89 +19,159 @@
   let { playheadSec, durationSec }: Props = $props()
 
   let zoom = $state(1)
+  let editing = $state(false)
+  let draft = $state('')
 
   timelineZoom.subscribe((z) => {
     zoom = z
   })
 
-  const sliderVal = $derived(sliderFromZoom(zoom))
-  const zoomLabel = $derived(
-    zoom < 1 ? zoom.toFixed(2).replace(/0+$/, '').replace(/\.$/, '') + '×' : zoom < 10 ? `${zoom.toFixed(1)}×` : `${Math.round(zoom)}×`,
-  )
+  const display = $derived(formatZoomLevel(zoom))
+  const atMin = $derived(zoom <= TIMELINE_ZOOM_MIN + 1e-6)
+  const atMax = $derived(zoom >= TIMELINE_ZOOM_MAX - 1e-6)
 
-  function onZoomIn() {
-    zoomTimelineAtPlayhead(1.2, playheadSec, durationSec)
+  $effect(() => {
+    if (!editing) draft = display
+  })
+
+  function applyZoom(level: number) {
+    setTimelineZoomLevel(level, playheadSec, durationSec)
   }
 
   function onZoomOut() {
-    zoomTimelineAtPlayhead(1 / 1.2, playheadSec, durationSec)
+    applyZoom(stepTimelineZoomOut(zoom))
   }
 
-  function onSliderInput(e: Event) {
-    const t = Number((e.currentTarget as HTMLInputElement).value)
-    setTimelineZoomLevel(zoomFromSlider(t), playheadSec, durationSec)
+  function onZoomIn() {
+    applyZoom(stepTimelineZoomIn(zoom))
+  }
+
+  function beginEdit() {
+    editing = true
+    draft = display.replace(/×$/, '')
+  }
+
+  function commitEdit() {
+    if (!editing) return
+    editing = false
+    const parsed = parseZoomLevel(draft)
+    if (parsed != null) applyZoom(parsed)
+    else draft = display
+  }
+
+  function onInputKeydown(e: KeyboardEvent) {
+    if (e.key === 'Enter') {
+      e.preventDefault()
+      ;(e.currentTarget as HTMLInputElement).blur()
+    } else if (e.key === 'Escape') {
+      e.preventDefault()
+      draft = display
+      editing = false
+      ;(e.currentTarget as HTMLInputElement).blur()
+    }
+  }
+
+  function onValueDblClick() {
+    resetTimelineView()
   }
 </script>
 
-<div class="zoom-controls">
-  <button type="button" class="chip" title="Zoom out (playhead anchored)" onclick={onZoomOut} disabled={zoom <= TIMELINE_ZOOM_MIN}>
+<div
+  class="zoom-stepper"
+  title="Timeline zoom · type any value 0.25–32 · ⌘/Ctrl+scroll · double-click value for 1×"
+>
+  <button
+    type="button"
+    class="step"
+    title="Zoom out (playhead anchored)"
+    onclick={onZoomOut}
+    disabled={atMin}
+    aria-label="Zoom out"
+  >
     −
   </button>
   <input
-    type="range"
-    class="zoom-slider"
-    min="0"
-    max="1"
-    step="0.01"
-    value={sliderVal}
-    title="Timeline zoom (⌘/Ctrl + scroll to zoom · scroll to pan when zoomed)"
-    oninput={onSliderInput}
+    class="zoom-value data"
+    type="text"
+    inputmode="decimal"
+    aria-label="Timeline zoom level"
+    value={editing ? draft : display}
+    onfocus={beginEdit}
+    oninput={(e) => {
+      editing = true
+      draft = (e.currentTarget as HTMLInputElement).value
+    }}
+    onblur={commitEdit}
+    onkeydown={onInputKeydown}
+    ondblclick={onValueDblClick}
   />
   <button
     type="button"
-    class="chip"
+    class="step"
     title="Zoom in (playhead anchored)"
     onclick={onZoomIn}
-    disabled={zoom >= TIMELINE_ZOOM_MAX}
+    disabled={atMax}
+    aria-label="Zoom in"
   >
     +
   </button>
-  <span class="zoom-readout data">{zoomLabel}</span>
 </div>
 
 <style>
-  .zoom-controls {
+  .zoom-stepper {
     display: inline-flex;
     align-items: center;
-    gap: 4px;
+    gap: 1px;
     margin-left: auto;
     flex-shrink: 0;
-  }
-  .chip {
-    border: 1px solid rgba(185, 215, 234, 0.65);
+    height: 18px;
+    min-width: 0;
+    border: 1px solid rgba(185, 215, 234, 0.55);
     background: rgba(255, 255, 255, 0.45);
-    padding: 1px 6px;
+    border-radius: 3px;
+    padding: 0 1px;
+  }
+  .zoom-stepper:focus-within {
+    border-color: rgba(118, 159, 205, 0.85);
+    box-shadow: 0 0 0 1px rgba(118, 159, 205, 0.2);
+  }
+  .step {
+    flex: 0 0 auto;
+    width: 14px;
+    height: 16px;
+    padding: 0;
+    border: none;
+    border-radius: 2px;
+    background: transparent;
+    color: var(--edge);
     font-size: 10px;
-    line-height: 1.3;
-    color: var(--ink);
-    border-radius: 0;
+    line-height: 1;
+    cursor: pointer;
     font-family: inherit;
-    cursor: pointer;
   }
-  .chip:disabled {
+  .step:hover:not(:disabled) {
+    background: rgba(118, 159, 205, 0.18);
+    color: var(--ink);
+  }
+  .step:disabled {
     opacity: 0.35;
-    cursor: not-allowed;
+    cursor: default;
   }
-  .zoom-slider {
-    width: 52px;
-    height: 12px;
-    accent-color: var(--lane, #4a6278);
-    cursor: pointer;
-  }
-  .zoom-readout {
+  .zoom-value {
+    flex: 1 1 auto;
+    width: 30px;
+    min-width: 0;
+    border: none;
+    background: transparent;
+    text-align: center;
     font-size: 8px;
-    opacity: 0.75;
-    min-width: 22px;
-    text-align: right;
+    font-weight: 500;
+    color: var(--ink);
+    padding: 0;
+    font-family: inherit;
+    cursor: text;
+  }
+  .zoom-value:focus {
+    outline: none;
   }
 </style>

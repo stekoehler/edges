@@ -55,8 +55,13 @@ export function strokeForProgress(index: number, total: number): string {
   return fillForProgress(index, total)
 }
 
-export function formatTimelineSec(sec: number): string {
+export function formatTimelineSec(sec: number, fractionDigits = 0): string {
   const m = Math.floor(sec / 60)
-  const s = Math.floor(sec % 60)
-  return `${m}:${s.toString().padStart(2, '0')}`
+  const rem = sec - m * 60
+  if (fractionDigits <= 0) {
+    return `${m}:${Math.floor(rem).toString().padStart(2, '0')}`
+  }
+  const fixed = rem.toFixed(fractionDigits)
+  const [whole, frac = ''] = fixed.split('.')
+  return frac ? `${m}:${whole.padStart(2, '0')}.${frac}` : `${m}:${whole.padStart(2, '0')}`
 }

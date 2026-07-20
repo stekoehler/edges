@@ -1,13 +1,39 @@
 # EDGES — Project Status Tracker
 
-*Last updated: 2026-07-20 — Studio control grammar, replace handoff, roster matrix fix.*
+*Last updated: 2026-07-20 — Timeline zoom stepper, ruler tiers, chapter create spec.*
 
 ## Ideas / Backlog
 
-- **Responsive pane layout (stretch)** — intra-pane reflow via `@container` + optional wide layouts (e.g. Context skater left / roster right). Phased plan in `docs/STUDIO_CHROME.md` § Stretch goals. Not started.
+- **Chapter create dialog** — spec locked in `docs/CHAPTERS.md`; ready to implement.
+- **Responsive pane layout (stretch)** — intra-pane reflow via `@container` + optional wide layouts. `docs/STUDIO_CHROME.md` § Stretch goals.
 - **Replace mode: rink highlight** — dashed/glow on target marker + timeline row while `builderReplaceTargetId` armed (deferred).
 - **Control tokens Phase 4** — CI grep for new literal heights. See `docs/DESIGN_CONTROLS.md` § Deferred.
-- **Timeline** — next session focus (user sign-off after this commit).
+
+## 2026-07-20 — Timeline zoom stepper + ruler tier remap
+
+**Why:** Log slider felt orphaned in the ruler gutter; sub-second ticks too faint; zoom home should be `1×` full program.
+
+**What shipped:**
+- **`TimelineZoomControls`** — `−` / editable `×` readout / `+` stepper (multiplicative ±, manual entry any 0.25–32, double-click → `1×`); slider removed
+- **`timelineView.ts`** — `formatZoomLevel`, `parseZoomLevel`, `stepTimelineZoomIn/Out`; `resetTimelineView()` → `1×`; contextual `rulerTickPlan` tier remap (10/5/1 s ↔ 1/0.5/0.1 s)
+- **Ruler row** — dropped truncated “Time” label; stepper fills gutter
+- **`docs/CHAPTERS.md`** — chapter create dialog spec (Start/End at `+`, post-create focus)
+- **Tests/docs** — `timeline-zoom-test.ts`, `STUDIO_CHROME.md`, `PLAYBACK.md`
+
+**Guarantee:** `npm run check` + `timeline-zoom-test` green.
+
+## 2026-07-20 — Timeline clip labels + lane chrome (T2, T4)
+
+**Why:** Zoomed-out movement clips showed ambiguous truncated numbers; colored lane left-edge ticks were noisy vs calm-ice identity.
+
+**What shipped:**
+- **`timelineClipLabels.ts`** — element/path/movement label rules; `visibleClipLabel()` = full label or empty (never a fragment)
+- **Movement events** use `movementEventClipLabel()` (code / turn code / name); paths keep `{m} m · ~{s} s`
+- **TrackTimeline** — width-gated labels; `title` retains full text on hover
+- **T4** — removed `border-right: 2px solid var(--lane)` on row labels → neutral ice divider
+- **Test** — `timeline-clip-labels-test.ts` in `ci_gate.py`; documented in `STUDIO_CHROME.md`
+
+**Guarantee:** `npm run check` + clip-label test green.
 
 ## 2026-07-20 — Studio batch: replace handoff, control grammar, roster matrices
 

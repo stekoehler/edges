@@ -47,7 +47,7 @@ Path reveal uses a dim underlay + bright dashed overlay until the leg is complet
 ## Timeline (non-playback UX)
 
 - **Music lane:** waveform from attached audio (`MusicWaveformLane`); beat grid toggle on lane label.
-- **Zoom:** GarageBand-style zoom on playhead (⌘/Ctrl+scroll); regular scroll pans when zoomed (`timelineView.ts`, `TimelineZoomControls`).
+- **Zoom:** Playhead-anchored wheel zoom (⌘/Ctrl+scroll); ruler-row stepper with editable `×` readout; scroll pans when zoomed (`timelineView.ts`, `TimelineZoomControls`).
 - Timeline clips do **not** dim during playback — reveal is rink-only.
 
 ## CI

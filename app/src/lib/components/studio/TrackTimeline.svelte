@@ -1,6 +1,5 @@
 <script lang="ts">
   import { formatTimelineSec, TRACK_LANES } from '../../studio/colors'
-  import { eventDisplayLabel } from '../../data/expressions'
   import { CHAPTER_MIN_DURATION_SEC } from '../../studio/chapters'
   import { annotationAtSec, buildAnnotationMarkers } from '../../studio/annotations'
   import { pathConnectorClips } from '../../studio/pathTimeline'
@@ -39,14 +38,21 @@
     contentOffsetPx,
     contentWidthPx,
     panTimeline,
-    rulerTickSteps,
+    rulerTickPlan,
     ticksInRange,
+    ticksOnStep,
     TIMELINE_ZOOM_MIN,
     timelineViewStart,
     timelineZoom,
     visibleDuration,
     zoomTimelineAtPlayhead,
   } from '../../studio/timelineView'
+  import {
+    clipLabelKind,
+    movementEventClipLabel,
+    theatricalClipLabel,
+    visibleClipLabel,
+  } from '../../studio/timelineClipLabels'
   import type { ProgramChapter, ProgramDocument } from '../../types'
 
   interface Props {
@@ -127,20 +133,50 @@
   const viewEnd = $derived(Math.min(duration, viewStart + visibleSec))
   const contentW = $derived(contentWidthPx(viewportWidth, zoom))
   const contentOff = $derived(contentOffsetPx(viewStart, duration, viewportWidth, zoom))
-  const tickSteps = $derived(rulerTickSteps(visibleSec))
+  const rulerPlan = $derived(rulerTickPlan(visibleSec, viewportWidth))
 
-  const majorTicks = $derived(ticksInRange(viewStart, viewEnd, tickSteps.major))
-  const minorTicks = $derived(
-    ticksInRange(viewStart, viewEnd, tickSteps.minor).filter(
-      (t) => Math.abs(t % tickSteps.major) > 1e-4,
-    ),
+  const majorTicks = $derived(ticksInRange(viewStart, viewEnd, rulerPlan.majorSec))
+  const subMajorTicks = $derived(
+    rulerPlan.subMajorSec > 0 && !rulerPlan.labelSeconds
+      ? ticksOnStep(viewStart, viewEnd, rulerPlan.subMajorSec, [rulerPlan.majorSec])
+      : [],
   )
-  const microTicks = $derived(
-    ticksInRange(viewStart, viewEnd, tickSteps.micro).filter((t) => {
-      if (Math.abs(t % tickSteps.major) < 1e-4) return false
-      if (Math.abs(t % tickSteps.minor) < 1e-4) return false
-      return true
-    }),
+  const secondTicks = $derived(
+    rulerPlan.secondSec > 0
+      ? ticksOnStep(viewStart, viewEnd, rulerPlan.secondSec, [
+          rulerPlan.majorSec,
+          rulerPlan.subMajorSec,
+        ])
+      : [],
+  )
+  const secondLabeledTicks = $derived(
+    rulerPlan.labelSeconds &&
+      rulerPlan.secondSec > 0 &&
+      rulerPlan.majorSec !== rulerPlan.secondSec
+      ? ticksOnStep(viewStart, viewEnd, rulerPlan.secondSec, [
+          rulerPlan.majorSec,
+          rulerPlan.subMajorSec,
+        ])
+      : [],
+  )
+  const halfSecondTicks = $derived(
+    rulerPlan.halfSec > 0
+      ? ticksOnStep(viewStart, viewEnd, rulerPlan.halfSec, [
+          rulerPlan.majorSec,
+          rulerPlan.subMajorSec,
+          rulerPlan.secondSec,
+        ])
+      : [],
+  )
+  const fineTicks = $derived(
+    rulerPlan.fineSec > 0
+      ? ticksOnStep(viewStart, viewEnd, rulerPlan.fineSec, [
+          rulerPlan.majorSec,
+          rulerPlan.subMajorSec,
+          rulerPlan.secondSec,
+          rulerPlan.halfSec,
+        ])
+      : [],
   )
 
   $effect(() => {
@@ -250,7 +286,7 @@
         id: e.id,
         start: e.time.startSec,
         dur: e.time.durationSec ?? 2,
-        label: eventDisplayLabel(e).slice(0, 12),
+        label: movementEventClipLabel(e),
         kind: 'event' as const,
       }))
 
@@ -275,7 +311,7 @@
         id: e.id,
         start: e.time.startSec,
         dur: e.time.durationSec ?? 2,
-        label: eventDisplayLabel(e).slice(0, 16),
+        label: theatricalClipLabel(e),
       }))
 
     const lane = (
@@ -307,6 +343,16 @@
   function secPx(sec: number): number {
     if (duration <= 0) return 0
     return (sec / duration) * contentW
+  }
+
+  function clipWidthPx(clip: Clip): number {
+    const w = secPx(clip.dur)
+    if (clip.kind === 'path') return w
+    return Math.max(w, 6)
+  }
+
+  function clipText(clip: Clip, trackId: keyof typeof TRACK_LANES): string {
+    return visibleClipLabel(clip.label, clipWidthPx(clip), clipLabelKind(trackId, clip))
   }
 
   function onTracksWheel(e: WheelEvent) {
@@ -619,8 +665,7 @@
             {/if}
           </div>
         {:else if track.id === 'ruler'}
-          <div class="row-label row-label-with-tools ruler-label">
-            <span class="row-label-text">{track.label}</span>
+          <div class="row-label ruler-label">
             <TimelineZoomControls {playheadSec} durationSec={duration} />
           </div>
         {:else}
@@ -657,15 +702,30 @@
           {#if track.id === 'ruler'}
             <div class="axis">
               <div class="baseline"></div>
-              {#each microTicks as t}
-                <div class="micro-tick" style="left:{secPx(t)}px"></div>
+              {#each fineTicks as t}
+                <div class="ruler-mark ruler-tier-c" style="left:{secPx(t)}px"></div>
               {/each}
-              {#each minorTicks as t}
-                <div class="minor-tick" style="left:{secPx(t)}px"></div>
+              {#each halfSecondTicks as t}
+                <div class="ruler-mark ruler-tier-b" style="left:{secPx(t)}px"></div>
+              {/each}
+              {#each secondTicks as t}
+                <div class="ruler-mark ruler-tier-c" style="left:{secPx(t)}px"></div>
+              {/each}
+              {#each subMajorTicks as t}
+                <div class="sub-major-tick" style="left:{secPx(t)}px">
+                  <div class="ruler-mark ruler-tier-b sub-major-mark"></div>
+                  <span class="sub-major-label data">{formatTimelineSec(t)}</span>
+                </div>
+              {/each}
+              {#each secondLabeledTicks as t}
+                <div class="second-labeled-tick" style="left:{secPx(t)}px">
+                  <div class="ruler-mark ruler-tier-c second-mark"></div>
+                  <span class="second-label data">{formatTimelineSec(t)}</span>
+                </div>
               {/each}
               {#each majorTicks as t}
                 <div class="major-tick" style="left:{secPx(t)}px">
-                  <div class="major-mark"></div>
+                  <div class="ruler-mark ruler-tier-a major-mark"></div>
                   <span class="major-label data">{formatTimelineSec(t)}</span>
                 </div>
               {/each}
@@ -714,11 +774,13 @@
           {:else}
             {#each track.clips as clip (clip.id)}
               {#if clipInChapter(clip, filterChapter)}
+              {@const clipLabel = clipText(clip, track.id)}
               {#if clip.kind === 'path'}
                 <button
                   type="button"
                   class="clip path-clip"
                   class:sel={selected === (clip.pathOwnerEventId ?? clip.ownerEventId)}
+                  class:label-hidden={!clipLabel}
                   style="left:{secPx(clip.start)}px;width:{secPx(clip.dur)}px"
                   title="{clip.label} glide after prior element · right-click to edit points"
                   onclick={(e) => {
@@ -732,7 +794,7 @@
                     openMenuForPathClip(clip, e.clientX, e.clientY)
                   }}
                 >
-                  {clip.label}
+                  {clipLabel}
                 </button>
               {:else if clip.kind === 'annotation'}
                 <!-- svelte-ignore a11y_no_static_element_interactions -->
@@ -753,7 +815,9 @@
                   onkeydown={(e) => e.key === 'Enter' && openMenuForAnnotation(clip.id, 0, 0)}
                 >
                   <span class="note-tick"></span>
-                  <span class="note-tag">{clip.label}</span>
+                  {#if clipLabel}
+                    <span class="note-tag">{clipLabel}</span>
+                  {/if}
                 </div>
               {:else if track.draggable}
                 <!-- svelte-ignore a11y_no_static_element_interactions -->
@@ -762,6 +826,7 @@
                   class:sel={selected === clip.id}
                   class:movement-sel={movementSelected.includes(clip.id)}
                   class:grabbing={grabbingId === clip.id}
+                  class:label-hidden={!clipLabel}
                   style="left:{secPx(clip.start)}px;width:{Math.max(secPx(clip.dur), 6)}px;background:{track.clipColor}"
                   title="{clip.label} — shift+click to multi-select · drag to move · right-click menu"
                   role="button"
@@ -775,13 +840,14 @@
                   }}
                   onkeydown={(e) => e.key === 'Enter' && openMenuForClip(clip.id, 0, 0)}
                 >
-                  {clip.label}
+                  {clipLabel}
                 </div>
               {:else if track.menuable}
                 <button
                   type="button"
                   class="clip"
                   class:sel={selected === clip.id}
+                  class:label-hidden={!clipLabel}
                   style="left:{secPx(clip.start)}px;width:{Math.max(secPx(clip.dur), 6)}px;background:{track.clipColor}"
                   title="{clip.label} — click to edit"
                   onclick={(e) => {
@@ -794,13 +860,14 @@
                     openMenuForClip(clip.id, e.clientX, e.clientY)
                   }}
                 >
-                  {clip.label}
+                  {clipLabel}
                 </button>
               {:else}
                 <button
                   type="button"
                   class="clip"
                   class:sel={selected === clip.id}
+                  class:label-hidden={!clipLabel}
                   style="left:{secPx(clip.start)}px;width:{Math.max(secPx(clip.dur), 6)}px;background:{track.clipColor}"
                   title={clip.label}
                   onclick={(e) => {
@@ -808,7 +875,7 @@
                     onSelect?.(clip.id)
                   }}
                 >
-                  {clip.label}
+                  {clipLabel}
                 </button>
               {/if}
               {/if}
@@ -875,7 +942,7 @@
     letter-spacing: 0.03em;
     display: flex;
     align-items: center;
-    border-right: 2px solid var(--lane);
+    border-right: 1px solid rgba(185, 215, 234, 0.35);
     background: rgba(255, 255, 255, 0.12);
     overflow: hidden;
     text-overflow: ellipsis;
@@ -906,7 +973,12 @@
     z-index: 1;
   }
   .ruler-label {
-    gap: 4px;
+    justify-content: center;
+    padding-inline: 4px;
+  }
+  .ruler-label :global(.zoom-stepper) {
+    margin-left: 0;
+    width: 100%;
   }
   .lane.scrub-lane {
     cursor: ew-resize;
@@ -937,21 +1009,57 @@
     height: 1px;
     background: rgba(100, 109, 120, 0.45);
   }
-  .micro-tick {
+  /* Three ruler tiers — grain shifts which time unit maps to A/B/C:
+     full view: 10s / 5s / 1s · high zoom: 1s / 0.5s / 0.1s */
+  .ruler-mark {
     position: absolute;
     bottom: 10px;
     width: 1px;
-    height: 3px;
-    background: rgba(100, 109, 120, 0.18);
     transform: translateX(-50%);
+    margin: 0;
   }
-  .minor-tick {
-    position: absolute;
-    bottom: 10px;
-    width: 1px;
+  .ruler-tier-a {
+    height: 13px;
+    background: rgba(100, 109, 120, 0.72);
+  }
+  .major-mark.ruler-tier-a {
+    background: var(--lane);
+  }
+  .ruler-tier-b {
+    height: 9px;
+    background: rgba(100, 109, 120, 0.58);
+  }
+  .ruler-tier-c {
     height: 6px;
-    background: rgba(100, 109, 120, 0.38);
+    background: rgba(100, 109, 120, 0.44);
+  }
+  .sub-major-tick,
+  .second-labeled-tick {
+    position: absolute;
+    bottom: 0;
     transform: translateX(-50%);
+    text-align: center;
+  }
+  .sub-major-mark,
+  .second-mark {
+    position: relative;
+    bottom: auto;
+    margin: 0 auto;
+  }
+  .sub-major-label {
+    display: block;
+    font-size: 7px;
+    font-weight: 500;
+    color: var(--edge);
+    white-space: nowrap;
+    opacity: 0.9;
+  }
+  .second-label {
+    display: block;
+    font-size: 7px;
+    font-weight: 500;
+    color: var(--edge);
+    white-space: nowrap;
   }
   .major-tick {
     position: absolute;
@@ -960,9 +1068,8 @@
     text-align: center;
   }
   .major-mark {
-    width: 1px;
-    height: 12px;
-    background: var(--lane);
+    position: relative;
+    bottom: auto;
     margin: 0 auto 2px;
   }
   .major-label {
@@ -1026,6 +1133,10 @@
   .clip.path-clip.sel {
     background: rgba(61, 125, 214, 0.32);
     border-color: #3d7dd6;
+  }
+  .clip.label-hidden {
+    color: transparent;
+    padding: 0;
   }
   .notes-lane {
     background: rgba(204, 88, 74, 0.04);

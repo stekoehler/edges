@@ -31,7 +31,32 @@ The pane title hides only when the header is narrower than ~340px (container que
 
 **Music ▾:** Attach… · Remove · Beats…
 
-Timeline zoom: **0.25×–32×** (log slider + ⌘/Ctrl+scroll). At 0.25× the visible window is 4× program duration.
+Timeline zoom: **0.25×–32×** (`−` / editable `×` readout / `+` stepper in ruler row + ⌘/Ctrl+scroll). `1×` = full program in view; double-click readout resets to `1×`. Type any value in range for fine control; ± uses multiplicative steps.
+
+### Timeline clip labels
+
+| Lane | Label | Narrow clip |
+|------|--------|-------------|
+| Elements | ISU `element.code` | hide text (color only) |
+| Movement — events | turn/step code or name | hide text |
+| Movement — paths | `{m} m · ~{s} s` | hide text (dashed path style) |
+| Theatrical | intent / label | hide text |
+| Expression | note tag | hide tag |
+
+Rule: **full label or nothing** — never a truncated fragment (e.g. lone `15`). Full text remains in `title` on hover. Lane row labels are neutral dividers (no colored left-edge ticks).
+
+**Ruler:** hierarchical grain via `rulerTickPlan` in `timelineView.ts`:
+
+| Zoom | Labels | Ticks |
+|------|--------|-------|
+| Full program | 10 s + 5 s | faint 1 s (unlabeled) |
+| Medium | 10 s + 5 s + 1 s labels | optional 0.5 s half-ticks |
+| High | 1 s labels (tier A) | 0.5 s tier B + 0.1 s tier C |
+| Extreme | 1 s labels (tier A) | + 0.05 s tier C |
+
+**Tier remap:** full view → 10 s / 5 s / 1 s use tiers A / B / C. High zoom → 1 s / 0.5 s / 0.1 s use the same three tiers (marks only below 1 s).
+
+Logic: `app/src/lib/studio/timelineClipLabels.ts` · `timeline-clip-labels-test.ts`.
 
 ## Design pane
 

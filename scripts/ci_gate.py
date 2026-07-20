@@ -179,6 +179,11 @@ def main() -> int:
         cwd=ROOT / "app",
     )
     code |= run_cmd(
+        "timeline clip labels ts",
+        ["npx", "vite-node", "scripts/timeline-clip-labels-test.ts"],
+        cwd=ROOT / "app",
+    )
+    code |= run_cmd(
         "placement glyph ts",
         ["npx", "vite-node", "scripts/placement-glyph-test.ts"],
         cwd=ROOT / "app",
