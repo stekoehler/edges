@@ -37,6 +37,29 @@ function uniqueOrdered(codes: string[], currentCode?: string): string[] {
   return out
 }
 
+export type RosterFilterKind = 'jump' | 'spin' | 'step'
+
+/** Browse roster by element family (jumps incl. derived combos). */
+export function rosterCodesForFilter(profile: AthleteProfile, kind: RosterFilterKind): string[] {
+  const singles = enabledCodes(explicitSingleJumps(profile.roster.jumps))
+  if (kind === 'jump') {
+    return uniqueOrdered([...combosFromSingles(singles), ...singles])
+  }
+  if (kind === 'spin') return uniqueOrdered(enabledCodes(profile.roster.spins))
+  return uniqueOrdered(enabledCodes(profile.roster.steps))
+}
+
+/** Default roster filter tab from the selected program event. */
+export function rosterFilterForEvent(event: ProgramEvent | null): RosterFilterKind {
+  if (!event) return 'jump'
+  if (isCompileableTurnEvent(event)) return 'step'
+  const t = event.element?.type ?? ''
+  if (t === 'jump_combo' || t === 'jump_sequence' || t.includes('jump')) return 'jump'
+  if (t.includes('spin')) return 'spin'
+  if (t === 'step_sequence' || t.includes('step')) return 'step'
+  return 'jump'
+}
+
 /** Candidate element codes for optimizer / slot advisor. */
 export function candidatesForSlot(profile: AthleteProfile, event: ProgramEvent): string[] {
   const t = event.element?.type ?? ''

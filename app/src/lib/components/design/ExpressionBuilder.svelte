@@ -370,14 +370,16 @@
   }
   .builder.horizontal {
     flex: 1;
-    padding: 2px 10px 4px;
+    padding: var(--design-tab-pad-y) var(--design-tab-pad-x);
     gap: 0;
     overflow: hidden;
-    justify-content: center;
+    justify-content: flex-start;
   }
   .builder.horizontal .expr-inline {
     flex: 1;
     min-width: 0;
+    min-height: var(--design-labeled-row);
+    align-items: flex-end;
   }
   .expr-inline {
     display: flex;

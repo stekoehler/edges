@@ -4,7 +4,7 @@
   import { childChoreoMovesForSequence } from '../engine/choreoSequence'
   import { childTurnsForSequence, turnCodeFromEvent } from '../engine/stepSequence'
   import { eventDisplayLabel } from '../data/expressions'
-  import { formatDecimal, parseDecimalInput } from '../studio/formatNumber'
+  import { formatDecimal } from '../studio/formatNumber'
   import { programContextStatus, rulesetModeForDocument } from '../studio/rulesetResolver'
   import { turnDisplayName } from '../studio/turnDisplay'
   import {
@@ -19,7 +19,6 @@
   } from '../store'
   import { eventIsPlaced } from '../studio/placement'
   import { filterEventsByChapter } from '../studio/chapters'
-  import { candidatesForSlot } from '../studio/rosterCandidates'
   import OptimizerAdvisor from './studio/OptimizerAdvisor.svelte'
   import CollapsibleSection from './studio/CollapsibleSection.svelte'
   import ScoreForecast from './studio/ScoreForecast.svelte'
@@ -193,16 +192,6 @@
     roster = v
   })
 
-  const rosterPicks = $derived.by(() => {
-    if (!roster || !selectedElement?.element) return []
-    return candidatesForSlot(roster, selectedElement)
-  })
-
-  function pickRosterCode(code: string) {
-    if (!selectedElement?.element) return
-    updateElement(selectedElement.id, { code })
-  }
-
   function applyProposal(proposal: SlotProposal) {
     if (proposal.turnSwap) {
       updateTurnCode(proposal.turnSwap.turnEventId, proposal.turnSwap.toCode)
@@ -210,61 +199,14 @@
     }
     if (!selectedElement?.element) return
     updateElement(selectedElement.id, { code: proposal.code })
+    updateEvent(selectedElement.id, { label: proposal.code })
+    const bv = elementValue(proposal.code, doc)
+    if (bv != null) updateElement(selectedElement.id, { plannedBaseValue: bv })
   }
 
   function formatElementKind(e: ProgramEvent): string {
     if (e.element?.code) return elementDisplayName(e.element.code, doc)
     return e.label ?? e.kind
-  }
-
-  function onCodeInput(e: Event) {
-    if (!selectedEvent?.element) return
-    updateElement(selectedEvent.id, { code: (e.target as HTMLInputElement).value })
-  }
-
-  function onGoeInput(e: Event) {
-    if (!selectedEvent?.element) return
-    const raw = (e.target as HTMLInputElement).value.trim()
-    if (raw === '') {
-      updateElement(selectedEvent.id, { plannedGOE: undefined })
-      return
-    }
-    const v = parseDecimalInput(raw)
-    updateElement(selectedEvent.id, { plannedGOE: v != null && Number.isFinite(v) ? v : undefined })
-  }
-
-  function onBvInput(e: Event) {
-    if (!selectedEvent?.element) return
-    const v = parseDecimalInput((e.target as HTMLInputElement).value)
-    if (v == null || !Number.isFinite(v)) return
-    updateElement(selectedEvent.id, { plannedBaseValue: v })
-  }
-
-  function onLabelInput(e: Event) {
-    if (!selectedEvent) return
-    updateEvent(selectedEvent.id, { label: (e.target as HTMLInputElement).value })
-  }
-
-  function onStartInput(e: Event) {
-    if (!selectedEvent) return
-    const v = parseDecimalInput((e.target as HTMLInputElement).value)
-    if (v == null || !Number.isFinite(v)) return
-    updateEvent(selectedEvent.id, { time: { ...selectedEvent.time, startSec: v } })
-  }
-
-  function fmtScore(n: number | undefined | null): string {
-    if (n == null || !Number.isFinite(n)) return ''
-    return formatDecimal(n)
-  }
-
-  function fmtGoe(n: number | undefined | null): string {
-    if (n == null || !Number.isFinite(n)) return ''
-    return formatDecimal(n)
-  }
-
-  function fmtSec(n: number | undefined | null): string {
-    if (n == null || !Number.isFinite(n)) return ''
-    return formatDecimal(n, 1)
   }
 
   const selectedPlaced = $derived(selectedElement ? eventIsPlaced(selectedElement) : false)
@@ -316,6 +258,7 @@
     <p class="ruleset-warn" role="status">{rulesetWarning}</p>
   {/if}
 
+  <div class="protocol-upper">
   <div class="table-wrap">
     <table>
       <thead>
@@ -393,7 +336,6 @@
   </div>
 
   <div class="detail">
-    <div class="detail-head label-section">Selected element</div>
     {#if selectedEvent}
       <div class="detail-body">
         <div class="hero data">{selectedEvent.element?.code ?? selectedEvent.label ?? selectedEvent.kind}</div>
@@ -406,80 +348,14 @@
           {#if selectedElement && !selectedPlaced}
             · <span class="unplaced-tag">not on ice</span>
           {/if}
+          {#if selectedElement && derivedSequence}
+            · <span class="derived-hint">{derivedStepSequence ? 'derived from turns' : 'derived from moves'}</span>
+          {/if}
         </div>
         {#if selectedElement && !selectedPlaced}
           <button type="button" class="place-btn" onclick={placeSelectedOnIce}>Place on ice…</button>
         {/if}
         {#if selectedElement}
-        <div class="fields">
-          <label>
-            <span>Code</span>
-            {#if derivedSequence}
-              <span class="derived-code data">{selectedEvent.element?.code ?? ''}</span>
-              <span class="derived-hint">
-                {derivedStepSequence ? 'Derived from linked turns' : 'Derived from linked moves'}
-              </span>
-            {:else}
-              <input class="data" value={selectedEvent.element?.code ?? ''} oninput={onCodeInput} />
-            {/if}
-          </label>
-          <label>
-            <span>BV</span>
-            {#if derivedSequence}
-              <span class="derived-code data">{formatDecimal(selectedEvent.element?.plannedBaseValue ?? elementValue(selectedEvent.element?.code ?? '', doc) ?? 0)}</span>
-            {:else}
-              <input
-                class="data"
-                type="text"
-                inputmode="decimal"
-                value={fmtScore(
-                  selectedEvent.element?.plannedBaseValue ??
-                    elementValue(selectedEvent.element?.code ?? '', doc),
-                )}
-                oninput={onBvInput}
-              />
-            {/if}
-          </label>
-          <label>
-            <span>GOE</span>
-            <input
-              class="data"
-              type="text"
-              inputmode="decimal"
-              placeholder="—"
-              value={fmtGoe(selectedEvent.element?.plannedGOE)}
-              oninput={onGoeInput}
-            />
-          </label>
-          <label>
-            <span>Start (s)</span>
-            {#if derivedSequence}
-              <span class="derived-code data">{selectedEvent.time.startSec}</span>
-            {:else}
-              <input
-                class="data"
-                type="text"
-                inputmode="decimal"
-                value={fmtSec(selectedEvent.time.startSec)}
-                oninput={onStartInput}
-              />
-            {/if}
-          </label>
-          <label class="wide">
-            <span>Label</span>
-            <input value={selectedEvent.label ?? ''} oninput={onLabelInput} />
-          </label>
-        </div>
-        {#if rosterPicks.length && !derivedSequence}
-          <div class="roster-picks">
-            <span class="pick-label label-section">From roster</span>
-            <div class="pick-chips">
-              {#each rosterPicks as code}
-                <button type="button" class="pick data" onclick={() => pickRosterCode(code)}>{code}</button>
-              {/each}
-            </div>
-          </div>
-        {/if}
         {#if selectedTurnChildren.length}
           <div class="turn-list">
             <div class="turn-list-head">
@@ -508,6 +384,7 @@
     {:else}
       <div class="empty">Click a protocol row to inspect and get optimizer suggestions.</div>
     {/if}
+  </div>
   </div>
 
   <div class="lower-sections">
@@ -549,6 +426,13 @@
     overflow: hidden;
     min-width: 0;
   }
+  .protocol-upper {
+    flex: 0 0 auto;
+    min-height: 0;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+  }
   .bar {
     display: flex;
     justify-content: space-between;
@@ -585,9 +469,10 @@
     flex: 0 0 auto;
   }
   .table-wrap {
-    flex: 1 1 0;
-    min-height: 72px;
+    flex: 0 0 auto;
+    max-height: min(38cqb, 260px);
     overflow: auto;
+    min-height: 0;
   }
   table {
     width: 100%;
@@ -673,14 +558,6 @@
     text-transform: uppercase;
     color: var(--edge);
     margin-bottom: 6px;
-  }
-  .derived-code {
-    display: block;
-    padding: 5px 7px;
-    font-size: 11px;
-    font-weight: 500;
-    color: var(--ink);
-    overflow-wrap: anywhere;
   }
   .derived-hint {
     font-size: 8px;
@@ -774,8 +651,7 @@
     background: rgba(118, 159, 205, 0.32);
   }
   .detail {
-    flex: 0 1 auto;
-    max-height: min(36cqi, 280px);
+    flex: 0 0 auto;
     min-height: 0;
     min-width: 0;
     display: flex;
@@ -785,7 +661,7 @@
   }
   .lower-sections {
     flex: 1 1 0;
-    min-height: 96px;
+    min-height: 64px;
     min-width: 0;
     overflow-y: auto;
     overflow-x: hidden;
@@ -819,16 +695,8 @@
     font-size: 10px;
     color: var(--edge);
   }
-  .detail-head {
-    padding: 6px 12px;
-    font-size: 8px;
-    letter-spacing: 1.2px;
-    text-transform: uppercase;
-    color: var(--edge);
-    flex: 0 0 auto;
-  }
   .detail-body {
-    padding: 0 12px 12px;
+    padding: 8px 12px 12px;
     flex: 1;
   }
   .hero {
@@ -841,66 +709,10 @@
     color: var(--edge);
     margin: 4px 0 10px;
   }
-  .fields {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 8px;
-    min-width: 0;
-  }
-  .fields label {
-    display: flex;
-    flex-direction: column;
-    gap: 3px;
-    font-size: 9px;
-    color: var(--edge);
-    min-width: 0;
-  }
-  .fields label.wide {
-    grid-column: 1 / -1;
-  }
-  .fields input {
-    width: 100%;
-    min-width: 0;
-    max-width: 100%;
-    box-sizing: border-box;
-    padding: 5px 7px;
-    border: 1px solid rgba(185, 215, 234, 0.55);
-    background: rgba(255, 255, 255, 0.35);
-    border-radius: 3px;
-    font-size: 11px;
-  }
   .meta {
     margin-top: 10px;
     font-size: 10px;
     color: var(--edge);
-  }
-  .roster-picks {
-    margin-top: 10px;
-  }
-  .pick-label {
-    display: block;
-    font-size: 8px;
-    letter-spacing: 1px;
-    text-transform: uppercase;
-    color: var(--edge);
-    margin-bottom: 6px;
-  }
-  .pick-chips {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 4px;
-  }
-  .pick {
-    padding: 3px 7px;
-    font-size: 9px;
-    border: 1px solid rgba(185, 215, 234, 0.55);
-    border-radius: 3px;
-    background: rgba(255, 255, 255, 0.35);
-    color: var(--ink);
-    cursor: pointer;
-  }
-  .pick:hover {
-    background: rgba(118, 159, 205, 0.2);
   }
   .empty {
     padding: 12px;

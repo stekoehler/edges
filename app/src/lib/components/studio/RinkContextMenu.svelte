@@ -1,10 +1,8 @@
 <script lang="ts">
   import { on } from 'svelte/events'
   import { get } from 'svelte/store'
-  import { elementValue } from '../../engine/score'
   import { eventMenuTitle } from '../../studio/eventEditor'
   import { fitMenuInViewport } from '../../studio/menuPosition'
-  import { formatDecimal, parseDecimalInput } from '../../studio/formatNumber'
   import { findPathOwnerEventId } from '../../studio/pathDraw'
   import {
     eventPathMetrics,
@@ -37,8 +35,6 @@
     program,
     rinkMenu,
     selectedMovementIds,
-    updateElement,
-    updateEvent,
   } from '../../store'
   import {
     childChoreoMovesForSequence,
@@ -182,20 +178,6 @@
     turnsToAdd.length > 0 && addToSequenceTargets.length > 0,
   )
 
-  const derivedStepSequence = $derived(
-    target?.element?.type === 'step_sequence' && doc
-      ? childTurnsForSequence(doc.events, target.id).length > 0
-      : false,
-  )
-
-  const derivedChoreoSequence = $derived(
-    target?.element?.type === 'choreo_sequence' && doc
-      ? childChoreoMovesForSequence(doc.events, target.id).length > 0
-      : false,
-  )
-
-  const derivedSequence = $derived(derivedStepSequence || derivedChoreoSequence)
-
   const canPlace = $derived(Boolean(menu && (ghost || preview) && !target))
   const canPaste = $derived(Boolean(menu && clipboard))
   const pathStat = $derived(target ? eventPathMetrics(target, speedMps) : null)
@@ -248,39 +230,6 @@
   function cancelPending() {
     clearPlacement()
     close()
-  }
-
-  function onCodeInput(e: Event) {
-    if (!target || derivedStepSequence) return
-    const code = (e.target as HTMLInputElement).value
-    updateElement(target.id, { code })
-    updateEvent(target.id, { label: code })
-    const bv = doc ? elementValue(code, doc) : null
-    if (bv != null) updateElement(target.id, { plannedBaseValue: bv })
-  }
-
-  function onLabelInput(e: Event) {
-    if (!target) return
-    updateEvent(target.id, { label: (e.target as HTMLInputElement).value })
-  }
-
-  function onStartInput(e: Event) {
-    if (!target) return
-    const v = parseDecimalInput((e.target as HTMLInputElement).value)
-    if (v == null || !Number.isFinite(v)) return
-    updateEvent(target.id, { time: { ...target.time, startSec: v } })
-  }
-
-  function onDurationInput(e: Event) {
-    if (!target) return
-    const v = parseDecimalInput((e.target as HTMLInputElement).value)
-    if (v == null || !Number.isFinite(v) || v <= 0) return
-    updateEvent(target.id, { time: { ...target.time, durationSec: v } })
-  }
-
-  function fmtSec(n: number | undefined | null): string {
-    if (n == null || !Number.isFinite(n)) return ''
-    return formatDecimal(n, 1)
   }
 
   function doCopy() {
@@ -391,53 +340,6 @@
       <div class="head">
         <span class="head-label">{menu.pathLegLabel ?? eventMenuTitle(target)}</span>
         <span class="head-kind">{menu.pathLegLabel ? 'path' : target.kind}</span>
-      </div>
-
-      <div class="fields">
-        {#if target.element}
-          <label>
-            <span>Code</span>
-            {#if derivedSequence}
-              <span class="derived-readonly data">{target.element.code}</span>
-            {:else}
-              <input class="data" value={target.element.code} oninput={onCodeInput} />
-            {/if}
-          </label>
-        {/if}
-        <label>
-          <span>Label</span>
-          <input value={target.label ?? ''} oninput={onLabelInput} />
-        </label>
-        <label>
-          <span>Start</span>
-          {#if derivedSequence}
-            <span class="derived-readonly data">{fmtSec(target.time.startSec)}</span>
-          {:else}
-            <input
-              class="data"
-              type="text"
-              inputmode="decimal"
-              value={fmtSec(target.time.startSec)}
-              oninput={onStartInput}
-            />
-          {/if}
-          <span class="unit">s</span>
-        </label>
-        <label>
-          <span>Duration</span>
-          {#if derivedSequence}
-            <span class="derived-readonly data">{target.time.durationSec != null ? fmtSec(target.time.durationSec) : '—'}</span>
-          {:else}
-            <input
-              class="data"
-              type="text"
-              inputmode="decimal"
-              value={fmtSec(target.time.durationSec ?? 1)}
-              oninput={onDurationInput}
-            />
-          {/if}
-          <span class="unit">s</span>
-        </label>
       </div>
 
       <div class="sep"></div>
@@ -567,47 +469,10 @@
     text-transform: uppercase;
     color: var(--edge);
   }
-  .fields {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-    padding: 4px 8px 6px;
-  }
-  .fields label {
-    display: grid;
-    grid-template-columns: 42px minmax(0, 1fr) auto;
-    align-items: center;
-    gap: 6px;
-    font-size: 9px;
-    color: var(--edge);
-    min-width: 0;
-  }
-  .fields input {
-    width: 100%;
-    min-width: 0;
-    max-width: 100%;
-    box-sizing: border-box;
-    padding: 4px 6px;
-    border: 1px solid rgba(185, 215, 234, 0.55);
-    background: rgba(255, 255, 255, 0.5);
-    border-radius: 4px;
-    font-size: 11px;
-    color: var(--ink);
-  }
-  .derived-readonly {
-    padding: 4px 6px;
-    font-size: 11px;
-    font-weight: 500;
-    color: var(--ink);
-  }
   .menu-hint {
     font-size: 8px;
     color: var(--edge);
     font-weight: 400;
-  }
-  .unit {
-    font-size: 9px;
-    color: var(--edge);
   }
   .sep {
     height: 1px;

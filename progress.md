@@ -1,10 +1,66 @@
 # EDGES — Project Status Tracker
 
-*Last updated: 2026-07-20 — Consistency sweep batches 1–4; pane focus fix.*
+*Last updated: 2026-07-20 — Design Roster tab + PCS/jump steppers.*
 
 ## Ideas / Backlog
 
 - **Responsive pane layout (stretch)** — intra-pane reflow via `@container` + optional wide layouts (e.g. Context skater left / roster right). Phased plan in `docs/STUDIO_CHROME.md` § Stretch goals. Not started.
+
+## 2026-07-20 — Design pane polish (batch 5 completion)
+
+**Why:** Protocol still mixed authoring with scoresheet read; Edit surface grew vertically; tab bar drifted when field labels appeared; roster picks belonged in Design not Protocol; PCS/jump numeric entry needed steppers plus exact overrides.
+
+**What shipped:**
+- **Protocol detail** — hero (code/name + description) only; redundant readonly field grid removed; optimizer/compliance unchanged
+- **`RosterTab`** — dedicated Design tab: inline Jumps/Spins/Steps filter + wrapping chips; apply to selection or stage for placement; auto-filter from selection
+- **Design bar anchoring** — fixed `--design-bar-height`, reserved preview slot, shared `--design-labeled-row` baseline across Edit/Roster/PCS/builders
+- **`ElementEditor`** — flex row with catalogue BV + `DecimalStepper` for GOE/Start/Dur; code/BV plain read-only; scored types omit Label
+- **`DecimalStepper`** — shared numeric control; `editable` mode for typed overrides (PCS) without display snap
+- **Jumps builder** — rotation via stepper (0–4); **PCS** — component steppers ±0.05 with manual entry (e.g. 2.66); Factor stays type-in only; tight field widths
+- **`designEditGrammar.ts`**, **`goeEdit.ts`**, **`bvDisplay.ts`**, grammar + GOE tests in CI gate
+- **`RinkContextMenu`** — actions-only (field grid removed)
+
+**Guarantee:** `npm run check` + `ci_gate.py` green.
+
+**Next:** Stretch — responsive pane layout (see backlog).
+
+## 2026-07-20 — Design Edit fixed grammar (P2)
+
+**Why:** Ad-hoc Edit surface wrapped fields, showed Label on scored elements, and could scroll.
+
+**What shipped:**
+- **`designEditGrammar.ts`** — canonical field vocabulary + per-type membership table; `resolveEditGrammar()` drives layout
+- **`ElementEditor`** — fixed 2-row ceiling (row 1 grid + optional Label row); scored 5-column positions with explicit `grid-column`; expressive picker row; no `overflow: auto`
+- Label row **only** for choreo / pose / theatrical; scored types never show Label
+- `design-edit-grammar-test.ts` in CI gate
+
+**Guarantee:** `npm run check` + grammar test green.
+
+## 2026-07-20 — Design Edit tab + Protocol space
+
+**Why:** Batch 5 auto-replaced the builder body and only matched `kind === 'element'`, so step turns and other lane events never edited; Protocol table flex-grew with empty space.
+
+**What shipped:**
+- **Edit tab** in Design pane (first tab) — auto-activates on selection change; Jumps/Spins/Steps/Expression/PCS stay independent
+- **`ElementEditor`** handles elements, step/transition turns (`updateTurnCode`), and expression lane events
+- **`designEdit.ts`** — shared `isDesignEditable` guard
+- **Protocol** — `protocol-upper` content-sized; table `max-height` + scroll only when many rows; advisor sections absorb remaining pane height
+
+**Guarantee:** `npm run check` green.
+
+## 2026-07-20 — Consistency sweep (batch 5)
+
+**Why:** Element fields were editable in three places (Protocol detail, rink context menu, Design builder tabs), causing label/BV drift on code swap and cluttered rink menus.
+
+**What shipped (initial):**
+- **`ElementEditor.svelte`** — single edit surface for selected events
+- **`BuilderPane`** — Edit tab; auto-switch on selection
+- **`ProtocolPanel`** — detail slimmed toward read-only scoresheet
+- **`RinkContextMenu`** — actions-only
+
+**Follow-up:** See **Design pane polish (batch 5 completion)** entry above for roster tab, steppers, grammar, and Protocol hero.
+
+**Guarantee:** `npm run check` + `ci_gate.py` green.
 
 ## 2026-07-20 — Consistency sweep (batches 1–4)
 
@@ -21,7 +77,7 @@
 
 **Guarantee:** `npm run check` + `ci_gate.py` green.
 
-**Next (Batch 5, deferred):** Design conditional element editor; Protocol read-only detail; rink menu actions-only.
+**Next:** Batch 5 shipped separately (see entry above).
 
 ## 2026-07-20 — Timeline pane focus / z-order
 

@@ -38,6 +38,7 @@
   } from '../../studio/placement'
   import type { BuilderMode as PlacementMode } from '../../studio/placement'
   import type { AthleteProfile } from '../../types-athlete'
+  import DecimalStepper from './DecimalStepper.svelte'
 
   type BuilderMode = 'jump' | 'spin' | 'step'
 
@@ -122,9 +123,8 @@
     segments = segments.map((s, i) => (i === index ? { ...s, ...patch } : s))
   }
 
-  function onRotationsInput(index: number, e: Event) {
-    const raw = (e.target as HTMLInputElement).value
-    const n = raw === '' ? undefined : clampRotations(Number(raw))
+  function onRotationsChange(index: number, value: number) {
+    const n = clampRotations(value)
     updateSegment(index, { rotations: n })
   }
 
@@ -283,18 +283,18 @@
   {#if mode === 'jump'}
     <div class="jump-inline">
       {#each segments as seg, i (i)}
-        <input
-          class="data rot-input"
-          class:unknown={rotUnknown(seg)}
-          type="number"
-          min="0"
-          max="4"
-          step="1"
-          placeholder="0–4"
-          title="Rotations"
-          value={seg.rotations ?? ''}
-          oninput={(e) => onRotationsInput(i, e)}
-        />
+        <div class="rot-stepper" class:unknown={rotUnknown(seg)}>
+          <DecimalStepper
+            value={seg.rotations ?? 0}
+            min={0}
+            max={4}
+            step={1}
+            format={(n) => String(Math.round(n))}
+            ariaLabel="Rotations"
+            title="Rotations (0–4)"
+            onChange={(v) => onRotationsChange(i, v)}
+          />
+        </div>
         <select
           class="ui-select type-select"
           class:unknown={typeUnknown(seg)}
@@ -473,17 +473,20 @@
     gap: 8px;
     flex: 1;
     min-height: 0;
-    justify-content: center;
+    justify-content: flex-start;
   }
   .builder.horizontal {
-    padding: 2px 10px 4px;
+    padding: var(--design-tab-pad-y) var(--design-tab-pad-x);
     gap: 0;
+    justify-content: flex-start;
   }
   .builder.horizontal .jump-inline,
   .builder.horizontal .spin-inline,
   .builder.horizontal .step-inline {
     flex: 1;
     min-width: 0;
+    min-height: var(--design-labeled-row);
+    align-items: flex-end;
   }
   .builder.horizontal .top {
     display: flex;
@@ -582,18 +585,18 @@
     gap: var(--space-1);
     flex: 0 0 auto;
   }
-  .rot-input {
-    width: 44px;
-    height: var(--control-height-input);
-    padding: 0 var(--control-padding-x);
-    border: 1px solid rgba(185, 215, 234, 0.55);
-    background: rgba(255, 255, 255, 0.35);
-    border-radius: var(--control-radius);
-    font-size: 12px;
-    font-weight: 500;
-    flex: 0 0 auto;
+  .rot-stepper {
+    flex: 0 0 68px;
+    width: 68px;
+    min-width: 68px;
   }
-  .rot-input.unknown,
+  .rot-stepper.unknown :global(.decimal-stepper) {
+    border-color: rgba(204, 88, 74, 0.65);
+    background: rgba(204, 88, 74, 0.08);
+  }
+  .rot-stepper :global(.decimal-stepper) {
+    width: 100%;
+  }
   .type-select.unknown,
   .step-select.unknown,
   .lvl-select.unknown {

@@ -12,11 +12,19 @@
     ICE_ZONE_LABELS,
     meetsStretchConstraints,
   } from '../../studio/iceCoverage'
-  import { formatDecimal, parseDecimalInput } from '../../studio/formatNumber'
+  import { formatNumber, parseDecimalInput } from '../../studio/formatNumber'
+  import { snapDecimal } from '../../studio/decimalStep'
   import { displayPcsBaseline } from '../../studio/pcsDefaults'
   import { personalizationAllowed } from '../../governance/featureGate'
   import type { AthleteProfile, PcsBaseline } from '../../types-athlete'
   import type { ProgramDocument } from '../../types'
+  import DecimalStepper from './DecimalStepper.svelte'
+
+  const PCS_STEP = 0.05
+  const PCS_COMPONENT_MIN = 0
+  const PCS_COMPONENT_MAX = 10
+  const PCS_FACTOR_MIN = 0.5
+  const PCS_FACTOR_MAX = 3
 
   interface Props {
     compact?: boolean
@@ -53,17 +61,48 @@
       : null,
   )
 
-  function updateField(field: keyof PcsBaseline, raw: string) {
-    if (!profile) return
-    const value = parseDecimalInput(raw)
-    if (value == null) return
-    const pcsBaseline: PcsBaseline = { ...profile.pcsBaseline, [field]: value }
+  function pcsBounds(field: keyof PcsBaseline): { min: number; max: number } {
+    if (field === 'segmentFactor') return { min: PCS_FACTOR_MIN, max: PCS_FACTOR_MAX }
+    return { min: PCS_COMPONENT_MIN, max: PCS_COMPONENT_MAX }
+  }
+
+  function clampPcs(value: number, min: number, max: number): number {
+    const clamped = Math.min(max, Math.max(min, value))
+    return Math.round(clamped * 100) / 100
+  }
+
+  function updatePcsStepped(field: keyof PcsBaseline, value: number) {
+    if (!profile || field === 'segmentFactor') return
+    const { min, max } = pcsBounds(field)
+    const snapped = snapDecimal(value, PCS_STEP, min, max)
+    const pcsBaseline: PcsBaseline = { ...profile.pcsBaseline, [field]: snapped }
     setAthleteProfile({ ...profile, pcsBaseline })
   }
 
-  function fmt(n: number | undefined): string {
-    if (n == null) return formatDecimal(0)
-    return formatDecimal(n)
+  function updatePcsManual(field: keyof PcsBaseline, value: number) {
+    if (!profile || field === 'segmentFactor') return
+    const { min, max } = pcsBounds(field)
+    const pcsBaseline: PcsBaseline = {
+      ...profile.pcsBaseline,
+      [field]: clampPcs(value, min, max),
+    }
+    setAthleteProfile({ ...profile, pcsBaseline })
+  }
+
+  function updateFactorManual(raw: string) {
+    if (!profile) return
+    const value = parseDecimalInput(raw)
+    if (value == null) return
+    const pcsBaseline: PcsBaseline = {
+      ...profile.pcsBaseline,
+      segmentFactor: clampPcs(value, PCS_FACTOR_MIN, PCS_FACTOR_MAX),
+    }
+    setAthleteProfile({ ...profile, pcsBaseline })
+  }
+
+  function fmtPcs(n: number | undefined): string {
+    if (n == null) return '0'
+    return formatNumber(n, { minimumFractionDigits: 0, maximumFractionDigits: 2 })
   }
 
   function pct(n: number): string {
@@ -86,46 +125,62 @@
       {/if}
     {/if}
     <div class="grid">
-      <label class="field">
+      <div class="field field-factor">
         <span>Factor</span>
         <input
-          class="data"
+          class="factor-input data"
           type="text"
           inputmode="decimal"
-          value={fmt(pcs.segmentFactor ?? 1.67)}
-          onchange={(e) => updateField('segmentFactor', (e.target as HTMLInputElement).value)}
+          value={fmtPcs(pcs.segmentFactor ?? 1.67)}
+          title="Segment factor — type to override"
+          onchange={(e) => updateFactorManual((e.currentTarget as HTMLInputElement).value)}
         />
-      </label>
-      <label class="field">
+      </div>
+      <div class="field field-component">
         <span>Composition</span>
-        <input
-          class="data"
-          type="text"
-          inputmode="decimal"
-          value={fmt(pcs.composition)}
-          onchange={(e) => updateField('composition', (e.target as HTMLInputElement).value)}
+        <DecimalStepper
+          value={pcs.composition ?? 0}
+          min={PCS_COMPONENT_MIN}
+          max={PCS_COMPONENT_MAX}
+          step={PCS_STEP}
+          format={fmtPcs}
+          editable
+          ariaLabel="Composition"
+          title="Step ±0.05 or type an exact value"
+          onChange={(v) => updatePcsStepped('composition', v)}
+          onManualChange={(v) => updatePcsManual('composition', v)}
         />
-      </label>
-      <label class="field">
+      </div>
+      <div class="field field-component">
         <span>Presentation</span>
-        <input
-          class="data"
-          type="text"
-          inputmode="decimal"
-          value={fmt(pcs.presentation)}
-          onchange={(e) => updateField('presentation', (e.target as HTMLInputElement).value)}
+        <DecimalStepper
+          value={pcs.presentation ?? 0}
+          min={PCS_COMPONENT_MIN}
+          max={PCS_COMPONENT_MAX}
+          step={PCS_STEP}
+          format={fmtPcs}
+          editable
+          ariaLabel="Presentation"
+          title="Step ±0.05 or type an exact value"
+          onChange={(v) => updatePcsStepped('presentation', v)}
+          onManualChange={(v) => updatePcsManual('presentation', v)}
         />
-      </label>
-      <label class="field">
+      </div>
+      <div class="field field-component">
         <span>Skating skills</span>
-        <input
-          class="data"
-          type="text"
-          inputmode="decimal"
-          value={fmt(pcs.skatingSkills)}
-          onchange={(e) => updateField('skatingSkills', (e.target as HTMLInputElement).value)}
+        <DecimalStepper
+          value={pcs.skatingSkills ?? 0}
+          min={PCS_COMPONENT_MIN}
+          max={PCS_COMPONENT_MAX}
+          step={PCS_STEP}
+          format={fmtPcs}
+          editable
+          ariaLabel="Skating skills"
+          title="Step ±0.05 or type an exact value"
+          onChange={(v) => updatePcsStepped('skatingSkills', v)}
+          onManualChange={(v) => updatePcsManual('skatingSkills', v)}
         />
-      </label>
+      </div>
     </div>
 
     {#if coverage}
@@ -183,7 +238,7 @@
     container-type: inline-size;
   }
   .pcs.compact {
-    padding: 8px 12px;
+    padding: var(--design-tab-pad-y) var(--design-tab-pad-x);
   }
   h3 {
     font-size: 12px;
@@ -198,10 +253,12 @@
     line-height: 1.35;
   }
   .grid {
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 10px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px 12px;
     min-width: 0;
+    min-height: var(--design-labeled-row);
+    align-items: end;
   }
   .field {
     display: flex;
@@ -209,14 +266,28 @@
     gap: 3px;
     font-size: 9px;
     color: var(--edge);
-    min-width: 0;
+    flex: 0 0 auto;
   }
-  .field input {
-    padding: 5px 7px;
+  .field-factor {
+    width: 52px;
+  }
+  .field-component {
+    width: 76px;
+  }
+  .factor-input {
+    box-sizing: border-box;
+    width: 100%;
+    height: var(--control-height-input);
+    padding: var(--control-padding-y) var(--control-padding-x);
     border: 1px solid rgba(185, 215, 234, 0.55);
     background: rgba(255, 255, 255, 0.35);
-    border-radius: 3px;
-    font-size: 11px;
+    border-radius: var(--control-radius);
+    font-size: 10px;
+    text-align: center;
+    color: var(--ink);
+    font-family: inherit;
+  }
+  .field-component :global(.decimal-stepper) {
     width: 100%;
   }
   .coverage {
@@ -314,7 +385,6 @@
   }
 
   @container (max-width: 360px) {
-    .grid,
     .zone-grid {
       grid-template-columns: repeat(2, minmax(0, 1fr));
     }

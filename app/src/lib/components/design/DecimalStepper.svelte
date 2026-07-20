@@ -1,0 +1,187 @@
+<script lang="ts">
+  import { parseDecimalInput } from '../../studio/formatNumber'
+  import { snapDecimal } from '../../studio/decimalStep'
+
+  interface Props {
+    value?: number | null
+    min?: number
+    max?: number
+    step?: number
+    format?: (value: number) => string
+    readonly?: boolean
+    editable?: boolean
+    ariaLabel?: string
+    title?: string
+    onChange?: (value: number) => void
+    onManualChange?: (value: number) => void
+  }
+
+  let {
+    value = 0,
+    min = 0,
+    max = 999,
+    step = 0.1,
+    format = (n) => String(n),
+    readonly = false,
+    editable = false,
+    ariaLabel = 'Adjust value',
+    title = '',
+    onChange,
+    onManualChange,
+  }: Props = $props()
+
+  const numeric = $derived(value ?? 0)
+  const snapped = $derived(snapDecimal(numeric, step, min, max))
+  const display = $derived(format(editable ? numeric : snapped))
+  const atMin = $derived((editable ? numeric : snapped) <= min)
+  const atMax = $derived((editable ? numeric : snapped) >= max)
+
+  let editing = $state(false)
+  let draft = $state('')
+
+  $effect(() => {
+    if (!editing) draft = display
+  })
+
+  function stepBy(delta: number) {
+    if (readonly || !onChange) return
+    onChange(snapDecimal(numeric + delta * step, step, min, max))
+  }
+
+  function beginEdit() {
+    if (readonly || !editable) return
+    editing = true
+    draft = display
+  }
+
+  function commitEdit() {
+    if (!editing) return
+    editing = false
+    const parsed = parseDecimalInput(draft)
+    if (parsed != null) {
+      if (onManualChange) onManualChange(parsed)
+      else if (onChange) onChange(snapDecimal(parsed, step, min, max))
+    } else {
+      draft = display
+    }
+  }
+
+  function onInputKeydown(e: KeyboardEvent) {
+    if (e.key === 'Enter') {
+      e.preventDefault()
+      ;(e.currentTarget as HTMLInputElement).blur()
+    } else if (e.key === 'Escape') {
+      e.preventDefault()
+      draft = display
+      editing = false
+      ;(e.currentTarget as HTMLInputElement).blur()
+    }
+  }
+</script>
+
+<div class="decimal-stepper" class:editable {title}>
+  <button
+    type="button"
+    class="step"
+    disabled={readonly || atMin}
+    aria-label="Decrease {ariaLabel}"
+    onclick={() => stepBy(-1)}
+  >
+    −
+  </button>
+  {#if editable && !readonly}
+    <input
+      class="value-input data"
+      type="text"
+      inputmode="decimal"
+      aria-label={ariaLabel}
+      value={editing ? draft : display}
+      onfocus={beginEdit}
+      oninput={(e) => {
+        editing = true
+        draft = (e.currentTarget as HTMLInputElement).value
+      }}
+      onblur={commitEdit}
+      onkeydown={onInputKeydown}
+    />
+  {:else}
+    <span class="value data">{display}</span>
+  {/if}
+  <button
+    type="button"
+    class="step"
+    disabled={readonly || atMax}
+    aria-label="Increase {ariaLabel}"
+    onclick={() => stepBy(1)}
+  >
+    +
+  </button>
+</div>
+
+<style>
+  .decimal-stepper {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    min-width: 0;
+    width: 100%;
+    height: var(--control-height-input);
+    border: 1px solid rgba(185, 215, 234, 0.55);
+    background: rgba(255, 255, 255, 0.5);
+    border-radius: var(--control-radius);
+    padding: 0 2px;
+  }
+  .step {
+    flex: 0 0 auto;
+    width: 18px;
+    height: calc(var(--control-height-input) - 4px);
+    padding: 0;
+    border: none;
+    border-radius: 2px;
+    background: transparent;
+    color: var(--edge);
+    font-size: 12px;
+    line-height: 1;
+    cursor: pointer;
+    font-family: inherit;
+  }
+  .step:hover:not(:disabled) {
+    background: rgba(118, 159, 205, 0.18);
+    color: var(--ink);
+  }
+  .step:disabled {
+    opacity: 0.35;
+    cursor: default;
+  }
+  .value {
+    flex: 1 1 auto;
+    min-width: 0;
+    text-align: center;
+    font-size: 10px;
+    font-weight: 500;
+    color: var(--ink);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .value-input {
+    flex: 1 1 auto;
+    min-width: 0;
+    width: 0;
+    border: none;
+    background: transparent;
+    text-align: center;
+    font-size: 10px;
+    font-weight: 500;
+    color: var(--ink);
+    padding: 0;
+    font-family: inherit;
+  }
+  .value-input:focus {
+    outline: none;
+  }
+  .decimal-stepper.editable:focus-within {
+    border-color: rgba(118, 159, 205, 0.85);
+    box-shadow: 0 0 0 1px rgba(118, 159, 205, 0.2);
+  }
+</style>

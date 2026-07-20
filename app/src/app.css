@@ -53,6 +53,16 @@
   --control-padding-y: 5px;
   --control-padding-x: 7px;
 
+  /* Design pane — shared tab bar + labeled control row */
+  --design-label-line: 9px;
+  --design-label-gap: 3px;
+  --design-labeled-row: calc(
+    var(--design-label-line) + var(--design-label-gap) + var(--control-height-input)
+  );
+  --design-tab-pad-y: var(--space-2);
+  --design-tab-pad-x: var(--space-3);
+  --design-bar-height: 36px;
+
   /* Roster matrix min gap — scales up via cqi on .roster container */
   --roster-matrix-gap-min: 2px;
   --roster-matrix-gap-max: 11px;
@@ -227,4 +237,24 @@ select.ui-select option:disabled {
   display: flex;
   flex-direction: column;
   container-type: size;
+}
+
+/* Design pane tab bodies — top-anchored, labeled-row baseline */
+.design-tab-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  overflow: hidden;
+}
+
+.design-control-row {
+  min-height: var(--design-labeled-row);
+  align-items: flex-end;
+}
+
+.design-tab-surface {
+  flex: 0 0 auto;
+  padding: var(--design-tab-pad-y) var(--design-tab-pad-x);
 }

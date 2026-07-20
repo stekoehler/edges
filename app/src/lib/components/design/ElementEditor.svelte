@@ -1,0 +1,301 @@
+<script lang="ts">
+  import {
+    placementModeForFamily,
+    resolveExpressionsCatalogue,
+    tokensByFamily,
+    type ExpressionFamily,
+    type ExpressionToken,
+  } from '../../data/expressions'
+  import { derivedBaseValue } from '../../studio/bvDisplay'
+  import { snapDecimal } from '../../studio/decimalStep'
+  import {
+    identityFieldLabel,
+    resolveEditGrammar,
+    type EditFieldId,
+    type EditGrammar,
+  } from '../../studio/designEditGrammar'
+  import { formatDecimal } from '../../studio/formatNumber'
+  import { formatGoeSigned, GOE_MAX, GOE_MIN, GOE_STEP, snapGoe } from '../../studio/goeEdit'
+  import { turnCodeFromEvent } from '../../engine/stepSequence'
+  import { applyBuilderToSelected, updateElement, updateEvent } from '../../store'
+  import type { ProgramDocument, ProgramEvent } from '../../types'
+  import DecimalStepper from './DecimalStepper.svelte'
+
+  const TIME_STEP = 0.1
+  const TIME_MIN = 0
+  const DURATION_MIN = 0.1
+
+  interface Props {
+    doc: ProgramDocument
+    event: ProgramEvent
+  }
+
+  let { doc, event }: Props = $props()
+
+  const grammar = $derived(resolveEditGrammar(doc, event))
+  const cat = resolveExpressionsCatalogue()
+
+  const programEndSec = $derived(doc.music?.durationSec ?? 300)
+
+  const expressionTokens = $derived.by((): ExpressionToken[] => {
+    if (!grammar || grammar.layout !== 'expressive') return []
+    const family: ExpressionFamily =
+      event.kind === 'choreo'
+        ? 'skating_choreo'
+        : event.kind === 'pose'
+          ? 'body_pose'
+          : 'theatrical_intent'
+    return tokensByFamily(cat, family)
+  })
+
+  function fieldActive(g: EditGrammar, id: EditFieldId): boolean {
+    return g.row1.includes(id)
+  }
+
+  function codeValue(): string {
+    if (grammar?.domain === 'step_turn') return turnCodeFromEvent(event)
+    return event.element?.code ?? ''
+  }
+
+  function bvNumeric(): number | null {
+    if (!event.element) return null
+    return derivedBaseValue(codeValue(), doc, event.element.plannedBaseValue)
+  }
+
+  function bvDisplay(): string {
+    const v = bvNumeric()
+    return v != null ? formatDecimal(v) : '—'
+  }
+
+  function startReadonly(g: EditGrammar): boolean {
+    return g.derived && fieldActive(g, 'start')
+  }
+
+  function durationReadonly(g: EditGrammar): boolean {
+    return g.derived && fieldActive(g, 'duration')
+  }
+
+  function onGoeChange(value: number) {
+    if (!event.element) return
+    updateElement(event.id, { plannedGOE: snapGoe(value) })
+  }
+
+  function onStartChange(value: number) {
+    if (grammar && startReadonly(grammar)) return
+    updateEvent(event.id, {
+      time: { ...event.time, startSec: snapDecimal(value, TIME_STEP, TIME_MIN, programEndSec) },
+    })
+  }
+
+  function onDurationChange(value: number) {
+    if (grammar && durationReadonly(grammar)) return
+    const maxDur = Math.max(DURATION_MIN, programEndSec - event.time.startSec)
+    updateEvent(event.id, {
+      time: {
+        ...event.time,
+        durationSec: snapDecimal(value, TIME_STEP, DURATION_MIN, maxDur),
+      },
+    })
+  }
+
+  function onLabelInput(e: Event) {
+    updateEvent(event.id, { label: (e.target as HTMLInputElement).value })
+  }
+
+  function onExpressionSelect(e: Event) {
+    const tokenId = (e.target as HTMLSelectElement).value
+    const token = expressionTokens.find((t) => t.id === tokenId)
+    if (!token) return
+    const mode = placementModeForFamily(token.family)
+    applyBuilderToSelected(
+      event.id,
+      token.label,
+      mode,
+      undefined,
+      token.id,
+      event.time.durationSec,
+    )
+  }
+
+  function fmtSec(n: number): string {
+    return formatDecimal(n, 1)
+  }
+</script>
+
+{#if grammar}
+  <div class="edit-surface">
+    <div class="row1">
+      {#if fieldActive(grammar, 'code')}
+        <div class="field field-code">
+          <span class="label-field">{identityFieldLabel(grammar)}</span>
+          <span
+            class="display-plain code-identity data"
+            title={grammar.domain.replaceAll('_', ' ')}
+          >{codeValue() || '—'}</span>
+        </div>
+      {:else if fieldActive(grammar, 'expression')}
+        <div class="field field-code">
+          <span class="label-field">{identityFieldLabel(grammar)}</span>
+          <select
+            class="cell field-input"
+            value={event.expressionId ?? ''}
+            onchange={onExpressionSelect}
+          >
+            <option value="">—</option>
+            {#each expressionTokens as token (token.id)}
+              <option value={token.id}>{token.label}</option>
+            {/each}
+          </select>
+        </div>
+      {/if}
+
+      {#if fieldActive(grammar, 'bv')}
+        <div class="field field-display">
+          <span class="label-field">BV</span>
+          <span class="display-plain data" title="From catalogue">{bvDisplay()}</span>
+        </div>
+      {/if}
+
+      {#if fieldActive(grammar, 'goe')}
+        <div class="field field-stepper">
+          <span class="label-field">GOE</span>
+          <DecimalStepper
+            value={event.element?.plannedGOE ?? 0}
+            min={GOE_MIN}
+            max={GOE_MAX}
+            step={GOE_STEP}
+            format={formatGoeSigned}
+            ariaLabel="GOE"
+            title="GOE in 0.25 steps from −5 to +5"
+            onChange={onGoeChange}
+          />
+        </div>
+      {/if}
+
+      {#if fieldActive(grammar, 'start')}
+        <div class="field field-stepper">
+          <span class="label-field">Start</span>
+          <DecimalStepper
+            value={event.time.startSec}
+            min={TIME_MIN}
+            max={programEndSec}
+            step={TIME_STEP}
+            format={fmtSec}
+            readonly={startReadonly(grammar)}
+            ariaLabel="Start time"
+            title="Start (seconds)"
+            onChange={onStartChange}
+          />
+        </div>
+      {/if}
+
+      {#if fieldActive(grammar, 'duration')}
+        <div class="field field-stepper">
+          <span class="label-field">Dur</span>
+          <DecimalStepper
+            value={event.time.durationSec ?? 1}
+            min={DURATION_MIN}
+            max={Math.max(DURATION_MIN, programEndSec - event.time.startSec)}
+            step={TIME_STEP}
+            format={fmtSec}
+            readonly={durationReadonly(grammar)}
+            ariaLabel="Duration"
+            title="Duration (seconds)"
+            onChange={onDurationChange}
+          />
+        </div>
+      {/if}
+
+      {#if fieldActive(grammar, 'label')}
+        <div class="field field-label">
+          <span class="label-field">Label</span>
+          <input class="cell field-input" value={event.label ?? ''} oninput={onLabelInput} />
+        </div>
+      {/if}
+    </div>
+  </div>
+{/if}
+
+<style>
+  .edit-surface {
+    flex: 0 0 auto;
+    overflow: hidden;
+    padding: var(--design-tab-pad-y) var(--design-tab-pad-x);
+  }
+  .row1 {
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: flex-end;
+    gap: var(--space-2);
+    min-width: 0;
+    min-height: var(--design-labeled-row);
+  }
+  .field {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    min-width: 0;
+  }
+  .field .label-field {
+    font-size: 8px;
+    line-height: 1.1;
+    white-space: nowrap;
+  }
+  .field-code {
+    flex: 1 1 88px;
+    min-width: 72px;
+    max-width: 128px;
+  }
+  .field-display {
+    flex: 0 0 auto;
+    min-width: 40px;
+  }
+  .field-stepper {
+    flex: 0 0 76px;
+  }
+  .field-label {
+    flex: 2 1 120px;
+    min-width: 96px;
+  }
+  .cell {
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    height: var(--control-height-input);
+  }
+  .field-input {
+    padding: var(--control-padding-y) var(--control-padding-x);
+    border: 1px solid rgba(185, 215, 234, 0.55);
+    background: rgba(255, 255, 255, 0.5);
+    border-radius: var(--control-radius);
+    font-size: 11px;
+    color: var(--ink);
+    font-family: inherit;
+  }
+  .display-plain {
+    display: flex;
+    align-items: center;
+    min-height: var(--control-height-input);
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--ink);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .code-identity {
+    font-size: 12px;
+    font-weight: 600;
+  }
+  .field-display .display-plain {
+    font-size: 10px;
+    font-weight: 500;
+    color: var(--edge);
+  }
+  .field-stepper :global(.decimal-stepper) {
+    width: 100%;
+  }
+  select.field-input {
+    cursor: pointer;
+  }
+</style>
