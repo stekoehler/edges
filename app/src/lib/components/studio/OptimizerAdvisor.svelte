@@ -374,7 +374,7 @@
     color: var(--status-success-text);
   }
   .delta.loss {
-    color: var(--fail, #b33);
+    color: var(--status-error);
   }
   .delta.even {
     color: var(--edge);
@@ -406,8 +406,8 @@
     background: rgba(90, 107, 138, 0.12);
   }
   .illegal-flag {
-    color: var(--fail, #b33);
-    background: rgba(180, 60, 60, 0.1);
+    color: var(--status-error);
+    background: var(--surface-error);
   }
   .note {
     margin: 2px 0 0;
@@ -417,13 +417,13 @@
     color: var(--edge);
   }
   .fail-note {
-    color: var(--fail, #b33);
+    color: var(--status-error);
   }
   .physics-warn {
-    color: #9a6b00;
+    color: var(--status-caution);
   }
   .physics-block {
-    color: var(--fail, #b33);
+    color: var(--status-block);
   }
   .physics-info {
     color: var(--edge);

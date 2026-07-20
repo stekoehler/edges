@@ -137,7 +137,7 @@ select.ui-select option:disabled {
 
 .btn-secondary--warn {
   color: var(--warn);
-  border-color: rgba(230, 83, 0, 0.35);
+  border-color: var(--border-warn);
 }
 
 /* Context tier — boolean switch (AthletePane, ProgramMenu, etc.) */

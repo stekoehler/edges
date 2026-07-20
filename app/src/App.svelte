@@ -789,13 +789,13 @@
     font-weight: 500;
   }
   :global(.place-hint.warn) {
-    color: #9a4500;
+    color: var(--warn);
   }
   :global(.physics-inline.physics-warn) {
-    color: #9a4500;
+    color: var(--warn);
   }
   :global(.physics-inline.physics-block) {
-    color: #9a2000;
+    color: var(--status-block);
     font-weight: 500;
   }
   :global(.physics-inline.physics-info) {
@@ -806,7 +806,7 @@
     font-weight: 400;
   }
   :global(.save-hint.warn) {
-    color: var(--warn, #c45a00);
+    color: var(--warn);
   }
   .studio {
     position: relative;

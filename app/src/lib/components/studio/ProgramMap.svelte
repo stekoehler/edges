@@ -758,7 +758,7 @@
       {#if ghostGlyph === 'jump'}
         <polygon
           points="{sx},{sy - 9} {sx + 8},{sy + 6} {sx - 8},{sy + 6}"
-          fill="rgba(118, 159, 205, 0.55)"
+          fill="var(--fill-accent-medium)"
           stroke="var(--accent)"
           stroke-width="2.2"
         />
@@ -787,7 +787,7 @@
           stroke-width="2.2"
         />
       {:else}
-        <circle cx={sx} cy={sy} r="7" fill="rgba(118, 159, 205, 0.55)" stroke="var(--accent)" stroke-width="2.2" />
+        <circle cx={sx} cy={sy} r="7" fill="var(--fill-accent-medium)" stroke="var(--accent)" stroke-width="2.2" />
       {/if}
       <text
         x={sx + 12}
@@ -837,11 +837,11 @@
     cursor: grabbing;
   }
   .map :global(.drag-target) {
-    filter: drop-shadow(0 0 4px rgba(46, 74, 99, 0.35));
+    filter: drop-shadow(0 0 4px rgba(var(--ink-rgb), 0.35));
     cursor: grab;
   }
   .map :global(.path-anchor-marker) {
-    filter: drop-shadow(0 0 6px rgba(4, 191, 173, 0.55));
+    filter: drop-shadow(0 0 6px var(--glow-teal));
   }
   .map:not(.draw-active):not(.ghost-active):not(.ghost-dragging):not(.element-dragging) {
     cursor: grab;
@@ -850,7 +850,7 @@
     cursor: crosshair;
   }
   .snap-ring {
-    fill: rgba(118, 159, 205, 0.2);
+    fill: var(--surface-accent-soft);
     stroke: var(--accent);
     stroke-width: 1.5;
     pointer-events: none;
@@ -859,7 +859,7 @@
     pointer-events: none;
   }
   .handle-arm {
-    stroke: rgba(118, 159, 205, 0.45);
+    stroke: var(--stroke-accent-muted);
     stroke-width: 1;
     pointer-events: none;
   }
@@ -932,11 +932,11 @@
     }
   }
   .map.drop-target {
-    outline: 2px dashed rgba(118, 159, 205, 0.65);
+    outline: 2px dashed var(--border-accent);
     outline-offset: -2px;
   }
   .ghost-ring {
-    fill: rgba(118, 159, 205, 0.12);
+    fill: var(--surface-accent-muted);
     stroke: var(--accent);
     stroke-width: 1.5;
     stroke-dasharray: 4 3;
@@ -952,8 +952,8 @@
     }
   }
   .skater-halo {
-    fill: rgba(4, 191, 173, 0.2);
-    stroke: rgba(4, 191, 173, 0.55);
+    fill: var(--surface-teal);
+    stroke: var(--border-teal);
     stroke-width: 1.5;
   }
   .skater-core {

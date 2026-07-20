@@ -135,7 +135,7 @@
   }
   .music-warn {
     font-size: 10px;
-    color: var(--warn, #b45309);
+    color: var(--warn);
     white-space: nowrap;
   }
   .subtle {

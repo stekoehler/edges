@@ -326,6 +326,6 @@
     color: var(--status-error);
   }
   button.danger:hover {
-    background: rgba(248, 52, 70, 0.1);
+    background: var(--status-error-hover);
   }
 </style>

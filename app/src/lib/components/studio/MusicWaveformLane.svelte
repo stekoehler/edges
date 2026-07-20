@@ -116,7 +116,9 @@
     const amp = height * 0.42
     const columns = Math.min(Math.ceil(width), 4000)
 
-    ctx.fillStyle = 'rgba(61, 125, 214, 0.55)'
+    ctx.fillStyle =
+      getComputedStyle(document.documentElement).getPropertyValue('--surface-waveform-played').trim() ||
+      'rgba(61, 125, 214, 0.55)'
     for (let col = 0; col < columns; col++) {
       const x0 = (col / columns) * width
       const x1 = ((col + 1) / columns) * width
@@ -189,7 +191,7 @@
     top: 0;
     bottom: 0;
     width: 1px;
-    background: rgba(118, 159, 205, 0.35);
+    background: var(--beat-grid);
     transform: translateX(-50%);
   }
   .bar-tick {
@@ -205,7 +207,7 @@
     top: 2px;
     left: 3px;
     font-size: 8px;
-    color: rgba(46, 74, 99, 0.85);
+    color: rgba(var(--ink-rgb), 0.85);
     font-weight: 600;
     white-space: nowrap;
   }

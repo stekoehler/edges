@@ -117,7 +117,7 @@
     background: rgba(255, 255, 255, 0.94);
     backdrop-filter: blur(16px);
     border: 1px solid rgba(185, 215, 234, 0.6);
-    box-shadow: 0 12px 36px rgba(46, 74, 99, 0.2);
+    box-shadow: var(--shadow-ink);
   }
   .head {
     display: flex;
@@ -183,10 +183,10 @@
     margin-bottom: 8px;
     padding: 6px 8px;
     border-radius: 6px;
-    background: rgba(230, 83, 0, 0.1);
-    border: 1px solid rgba(230, 83, 0, 0.35);
+    background: var(--surface-warn-medium);
+    border: 1px solid var(--border-warn);
     font-size: 10px;
-    color: #9a4500;
+    color: var(--warn);
     line-height: 1.35;
   }
   .meta {

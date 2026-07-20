@@ -304,7 +304,7 @@
     height: var(--design-bar-height);
     box-sizing: border-box;
     flex-wrap: nowrap;
-    border-bottom: 1px solid rgba(185, 215, 234, 0.35);
+    border-bottom: 1px solid var(--border-frost-subtle);
     min-width: 0;
   }
   .tabs {
@@ -331,17 +331,17 @@
   }
   .tabs button.active {
     color: var(--ink);
-    border-color: rgba(185, 215, 234, 0.55);
+    border-color: var(--border-frost);
     background: rgba(255, 255, 255, 0.35);
   }
   .tabs button.has-selection:not(.active) {
     color: var(--accent-slate);
-    border-color: rgba(118, 159, 205, 0.35);
+    border-color: rgba(var(--accent-rgb), 0.35);
   }
   .tab-sep {
     width: 1px;
     height: 18px;
-    background: rgba(185, 215, 234, 0.45);
+    background: var(--surface-frost);
     margin: 0 4px;
   }
   .draw-path {
@@ -352,14 +352,14 @@
     text-transform: uppercase;
     color: var(--edge);
     background: transparent;
-    border: 1px solid rgba(185, 215, 234, 0.45);
+    border: 1px solid var(--border-frost-medium);
     cursor: pointer;
     flex-shrink: 0;
   }
   .draw-path.active {
     color: var(--ink);
-    background: rgba(118, 159, 205, 0.28);
-    border-color: rgba(118, 159, 205, 0.85);
+    background: rgba(var(--accent-rgb), 0.28);
+    border-color: var(--active-accent-border);
   }
   .draw-path:disabled {
     opacity: 0.4;
@@ -406,8 +406,8 @@
     letter-spacing: 0.3px;
     color: var(--ink);
     padding: 0 8px;
-    border: 1px solid rgba(118, 159, 205, 0.65);
-    background: rgba(118, 159, 205, 0.16);
+    border: 1px solid var(--border-accent);
+    background: rgba(var(--accent-rgb), 0.16);
     overflow: hidden;
     text-overflow: ellipsis;
     min-width: 0;
@@ -417,7 +417,7 @@
   .cancel-replace {
     flex: 0 0 auto;
     padding: 0 8px;
-    border: 1px solid rgba(185, 215, 234, 0.55);
+    border: 1px solid var(--border-frost);
     background: rgba(255, 255, 255, 0.35);
     font-size: 9px;
     font-weight: 500;
@@ -428,8 +428,8 @@
   }
   .cancel-replace:hover {
     color: var(--ink);
-    border-color: rgba(118, 159, 205, 0.65);
-    background: rgba(118, 159, 205, 0.12);
+    border-color: var(--border-accent);
+    background: var(--hover-accent-subtle);
   }
   .status {
     font-size: 9px;

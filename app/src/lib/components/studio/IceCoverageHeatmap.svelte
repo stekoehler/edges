@@ -65,7 +65,7 @@
     z-index: 1;
   }
   .zone-line {
-    stroke: rgba(4, 191, 173, 0.22);
+    stroke: var(--border-teal-subtle);
     stroke-width: 1;
     stroke-dasharray: 4 6;
   }

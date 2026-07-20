@@ -58,6 +58,6 @@
     cursor: grab;
   }
   .glyph-badge.selected circle {
-    filter: drop-shadow(0 0 4px rgba(46, 74, 99, 0.35));
+    filter: drop-shadow(0 0 4px rgba(var(--ink-rgb), 0.35));
   }
 </style>

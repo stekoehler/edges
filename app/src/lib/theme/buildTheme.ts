@@ -49,12 +49,14 @@ function buildChromeTokens(
   const accentRgb = rgbTriplet(anchors.accent, '118, 159, 205')
   const inkRgb = rgbTriplet(ink.primary, '46, 74, 99')
   const slateRgb = rgbTriplet(semantics.spin, '100, 109, 120')
+  const warmRgb = rgbTriplet(anchors.warm, '204, 88, 74')
 
   return {
     '--frost-rgb': frostRgb,
     '--accent-rgb': accentRgb,
     '--ink-rgb': inkRgb,
     '--slate-rgb': slateRgb,
+    '--warm-rgb': warmRgb,
     '--border-frost': rgbaFromTriplet(frostRgb, 0.55),
     '--border-frost-subtle': rgbaFromTriplet(frostRgb, 0.35),
     '--border-frost-medium': rgbaFromTriplet(frostRgb, 0.45),
@@ -85,6 +87,64 @@ function buildChromeTokens(
   }
 }
 
+/** Status surfaces and borders (Phase 2b). */
+function buildStatusChrome(): Record<string, string> {
+  const warnRgb = '230, 83, 0'
+  const errorRgb = '180, 35, 24'
+  const successRgb = '45, 122, 79'
+  const errorHoverRgb = '248, 52, 70'
+
+  return {
+    '--warn-rgb': warnRgb,
+    '--status-error-rgb': errorRgb,
+    '--status-success-rgb': successRgb,
+    '--surface-warn': rgbaFromTriplet(warnRgb, 0.06),
+    '--surface-warn-medium': rgbaFromTriplet(warnRgb, 0.1),
+    '--border-warn': rgbaFromTriplet(warnRgb, 0.35),
+    '--border-warn-subtle': rgbaFromTriplet(warnRgb, 0.2),
+    '--surface-success': rgbaFromTriplet(successRgb, 0.12),
+    '--surface-error': rgbaFromTriplet(errorRgb, 0.1),
+    '--status-error-hover': rgbaFromTriplet(errorHoverRgb, 0.1),
+  }
+}
+
+/** Lane-linked semantic surfaces (Phase 2c). */
+function buildSemanticLaneChrome(
+  trackLanes: Record<string, TrackLaneOutput>,
+  anchors: ThemeInput['anchors'],
+): Record<string, string> {
+  const elementsRgb = rgbTriplet(trackLanes.elements?.color ?? '#3d7dd6', '61, 125, 214')
+  const accentRgb = rgbTriplet(anchors.accent, '118, 159, 205')
+  const warmRgb = rgbTriplet(anchors.warm, '204, 88, 74')
+  const tealRgb = rgbTriplet(anchors.teal, '4, 191, 173')
+
+  return {
+    '--lane-elements-rgb': elementsRgb,
+    '--surface-path-clip': rgbaFromTriplet(elementsRgb, 0.18),
+    '--border-path-clip': rgbaFromTriplet(elementsRgb, 0.75),
+    '--surface-path-clip-active': rgbaFromTriplet(elementsRgb, 0.32),
+    '--surface-waveform-played': rgbaFromTriplet(elementsRgb, 0.55),
+    '--surface-notes-lane': rgbaFromTriplet(warmRgb, 0.04),
+    '--surface-scrub-label': rgbaFromTriplet(warmRgb, 0.92),
+    '--ring-coral': rgbaFromTriplet(warmRgb, 0.35),
+    '--surface-coral-soft': rgbaFromTriplet(warmRgb, 0.2),
+    '--border-coral': rgbaFromTriplet(warmRgb, 0.55),
+    '--surface-coral-chip': rgbaFromTriplet(warmRgb, 0.22),
+    '--border-coral-strong': rgbaFromTriplet(warmRgb, 0.65),
+    '--inset-coral': rgbaFromTriplet(warmRgb, 0.25),
+    '--ring-teal': rgbaFromTriplet(tealRgb, 0.25),
+    '--glow-teal': rgbaFromTriplet(tealRgb, 0.55),
+    '--surface-teal': rgbaFromTriplet(tealRgb, 0.2),
+    '--border-teal': rgbaFromTriplet(tealRgb, 0.55),
+    '--border-teal-subtle': rgbaFromTriplet(tealRgb, 0.22),
+    '--surface-accent-muted': rgbaFromTriplet(accentRgb, 0.12),
+    '--surface-accent-soft': rgbaFromTriplet(accentRgb, 0.2),
+    '--stroke-accent-muted': rgbaFromTriplet(accentRgb, 0.45),
+    '--fill-accent-medium': rgbaFromTriplet(accentRgb, 0.55),
+    '--beat-grid': rgbaFromTriplet('74, 98, 120', 0.18),
+  }
+}
+
 /** Phase 1: explicit shipped values from input. Phase 3: derive from anchors. */
 export function buildTheme(input: ThemeInput): ThemeOutput {
   const { anchors, lanes, palette, surfaces, ink, semantics, status, rink, glass, progressFills } =
@@ -98,6 +158,8 @@ export function buildTheme(input: ThemeInput): ThemeOutput {
       clip: clipRgba(lane.clipColor ?? lane.color, lane.clipAlpha),
     }
   }
+
+  const semanticLane = buildSemanticLaneChrome(trackLanes, anchors)
 
   const cssVars: Record<string, string> = {
     '--palette-100': palette['100'],
@@ -149,6 +211,8 @@ export function buildTheme(input: ThemeInput): ThemeOutput {
     '--glass-edge': glass.edge,
     '--glass-highlight': glass.highlight,
     ...buildChromeTokens(surfaces, anchors, ink, semantics),
+    ...buildStatusChrome(),
+    ...semanticLane,
   }
 
   return {

@@ -91,7 +91,7 @@
     z-index: 0;
   }
   .cross {
-    stroke: rgba(118, 159, 205, var(--cross-opacity, 0.22));
+    stroke: rgba(var(--accent-rgb), var(--cross-opacity, 0.22));
     stroke-width: 1;
   }
   .origin .cross {

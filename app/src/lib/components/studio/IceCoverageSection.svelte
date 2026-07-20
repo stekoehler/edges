@@ -154,10 +154,10 @@
   .coverage-note {
     margin: 6px 0 0;
     font-size: 9px;
-    color: #9a4500;
+    color: var(--warn);
   }
   .coverage-note.constraint {
-    color: #9a2000;
+    color: var(--status-block);
     font-weight: 500;
   }
   .coverage-disclaimer {

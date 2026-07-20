@@ -81,11 +81,11 @@
   }
   .badge.ok {
     color: var(--status-success-text);
-    background: rgba(45, 122, 79, 0.12);
+    background: var(--surface-success);
   }
   .badge.warn {
-    color: var(--fail, #b33);
-    background: rgba(180, 60, 60, 0.1);
+    color: var(--status-error);
+    background: var(--surface-error);
     font-weight: 600;
   }
   .badge.neutral {

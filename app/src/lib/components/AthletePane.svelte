@@ -532,9 +532,9 @@
     padding: 8px 10px;
     font-size: 9px;
     line-height: 1.4;
-    color: #9a4500;
-    background: rgba(230, 83, 0, 0.06);
-    border: 1px solid rgba(230, 83, 0, 0.2);
+    color: var(--warn);
+    background: var(--surface-warn);
+    border: 1px solid var(--border-warn-subtle);
     border-radius: 4px;
   }
   .config label:not(.toggle-row):not(.mini-field) {

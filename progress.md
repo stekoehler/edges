@@ -1,14 +1,27 @@
 # EDGES — Project Status Tracker
 
-*Last updated: 2026-07-20 — Color Phase 2a chrome tokens.*
+*Last updated: 2026-07-20 — Color Phase 2b–2c (+ BuilderPane start).*
 
 ## Ideas / Backlog
 
-- **Color Phase 2b** — status token sweep in remaining components
-- **Color Phase 2c–2d** — rink/path literals, builders
+- **Color Phase 2d** — ElementBuilder, ExpressionBuilder, ProtocolPanel remainder
 - **Responsive pane layout (stretch)** — intra-pane reflow via `@container` + optional wide layouts. `docs/STUDIO_CHROME.md` § Stretch goals.
 - **Replace mode: rink highlight** — dashed/glow on target marker + timeline row while `builderReplaceTargetId` armed (deferred).
 - **Control tokens Phase 4** — CI grep for new literal heights. See `docs/DESIGN_CONTROLS.md` § Deferred.
+
+## 2026-07-20 — Color Phase 2b–2c: status + semantic lane tokens
+
+**Why:** Status ambers/reds and rink/path blues were still hardcoded outside the token pipeline.
+
+**What shipped:**
+- Status chrome: `--surface-warn`, `--border-warn`, `--status-error-hover`, `--surface-success`, …
+- Semantic lane: `--surface-path-clip`, `--fill-accent-medium`, `--glow-teal`, `--surface-notes-lane`, …
+- Wired App placement hints, OptimizerAdvisor, PathDrawHud, ProgramMap, TrackTimeline path/notes, grids, waveform
+- BuilderPane tab chrome (start of 2d)
+
+**Guarantee:** literals ~304 → ~240; `ci_gate.py` green.
+
+**Next:** Phase 2d — ElementBuilder, ExpressionBuilder, ProtocolPanel.
 
 ## 2026-07-20 — Color Phase 2a: chrome tokens
 

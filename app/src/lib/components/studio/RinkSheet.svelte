@@ -64,7 +64,7 @@
     display: block;
     position: relative;
     z-index: 1;
-    filter: drop-shadow(0 12px 40px rgba(46, 74, 99, 0.1))
-      drop-shadow(0 2px 8px rgba(46, 74, 99, 0.05));
+    filter: drop-shadow(0 12px 40px rgba(var(--ink-rgb), 0.1))
+      drop-shadow(0 2px 8px rgba(var(--ink-rgb), 0.05));
   }
 </style>

@@ -220,7 +220,7 @@
     margin: 0;
   }
   .empty.warn {
-    color: var(--warn, #c45a00);
+    color: var(--warn);
   }
   .foot {
     margin: 0;

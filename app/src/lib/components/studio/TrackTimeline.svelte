@@ -1000,7 +1000,7 @@
     transform: translateX(-50%);
     padding: 1px 5px;
     border-radius: 3px;
-    background: rgba(204, 88, 74, 0.92);
+    background: var(--surface-scrub-label);
     color: #fff;
     font-size: 8px;
     font-weight: 600;
@@ -1132,8 +1132,8 @@
   .clip.path-clip {
     top: 2px;
     bottom: 2px;
-    background: rgba(61, 125, 214, 0.18);
-    border: 1px dashed rgba(61, 125, 214, 0.75);
+    background: var(--surface-path-clip);
+    border: 1px dashed var(--border-path-clip);
     color: var(--ink);
     font-size: 7px;
     font-weight: 600;
@@ -1142,15 +1142,15 @@
     z-index: 0;
   }
   .clip.path-clip.sel {
-    background: rgba(61, 125, 214, 0.32);
-    border-color: #3d7dd6;
+    background: var(--surface-path-clip-active);
+    border-color: var(--track-elements);
   }
   .clip.label-hidden {
     color: transparent;
     padding: 0;
   }
   .notes-lane {
-    background: rgba(204, 88, 74, 0.04);
+    background: var(--surface-notes-lane);
   }
   .playhead {
     position: absolute;
@@ -1164,7 +1164,7 @@
   }
   .playhead.scrub-active {
     width: 3px;
-    box-shadow: 0 0 0 1px rgba(204, 88, 74, 0.35);
+    box-shadow: 0 0 0 1px var(--ring-coral);
   }
   .insert-tick {
     position: absolute;
@@ -1176,7 +1176,7 @@
     opacity: 0.85;
     pointer-events: none;
     z-index: 2;
-    box-shadow: 0 0 0 1px rgba(4, 191, 173, 0.25);
+    box-shadow: 0 0 0 1px var(--ring-teal);
   }
   .row-label-with-tools {
     justify-content: space-between;
@@ -1207,8 +1207,8 @@
     line-height: 1.4;
   }
   .chip.active {
-    background: rgba(204, 88, 74, 0.2);
-    border-color: rgba(204, 88, 74, 0.55);
+    background: var(--surface-coral-soft);
+    border-color: var(--border-coral);
     color: var(--accent-coral);
   }
   .chapter-lane {
@@ -1231,9 +1231,9 @@
     z-index: 1;
   }
   .chapter-block.active {
-    background: rgba(204, 88, 74, 0.22);
-    border-color: rgba(204, 88, 74, 0.65);
-    box-shadow: inset 0 0 0 1px rgba(204, 88, 74, 0.25);
+    background: var(--surface-coral-chip);
+    border-color: var(--border-coral-strong);
+    box-shadow: inset 0 0 0 1px var(--inset-coral);
     z-index: 2;
   }
   .chapter-name {

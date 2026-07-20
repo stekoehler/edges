@@ -140,8 +140,8 @@
     font-size: 9px;
     line-height: 1.4;
     color: var(--warn);
-    background: rgba(230, 83, 0, 0.06);
-    border: 1px solid rgba(230, 83, 0, 0.2);
+    background: var(--surface-warn);
+    border: 1px solid var(--border-warn-subtle);
     border-radius: var(--control-radius);
   }
 </style>
