@@ -94,6 +94,7 @@ import {
   defaultChapterEnd,
   findChapter,
   nextChapterId,
+  resolveChapterLabel,
   sortChapters,
 } from './studio/chapters'
 import { grantConsent } from './governance/consent'
@@ -118,7 +119,12 @@ import {
   type ProgramContextPatch,
 } from './studio/rulesetResolver'
 import type { ProgramSegment } from './types'
-import { DEFAULT_ANNOTATION_ROLE, nextAnnotationId } from './studio/annotations'
+import {
+  ANNOTATION_MIN_DURATION_SEC,
+  annotationAtSec,
+  DEFAULT_ANNOTATION_ROLE,
+  nextAnnotationId,
+} from './studio/annotations'
 import { normalizeAthleteProfile, normalizeImportedAthleteProfile, type AthleteProfile, type RosterEntry } from './types-athlete'
 import {
   nextJumpRosterAfterSuccessRate,
@@ -243,6 +249,8 @@ export function updateAnnotation(
   id: string,
   patch: Partial<Pick<Annotation, 'role' | 'body' | 'mediaRef'>> & {
     atSec?: number
+    endSec?: number
+    durationSec?: number
     eventId?: string | null
     pos?: Point | null
   },
@@ -256,6 +264,13 @@ export function updateAnnotation(
       const current = annotations[idx]
       const nextAnchor = { ...current.anchor }
       if (patch.atSec != null) nextAnchor.atSec = patch.atSec
+      if (patch.durationSec != null) {
+        nextAnchor.durationSec = Math.max(ANNOTATION_MIN_DURATION_SEC, patch.durationSec)
+      }
+      if (patch.endSec != null) {
+        const start = nextAnchor.atSec ?? annotationAtSec(current, doc.events, doc.music.phrases)
+        nextAnchor.durationSec = Math.max(ANNOTATION_MIN_DURATION_SEC, patch.endSec - start)
+      }
       if (patch.eventId !== undefined) {
         if (patch.eventId) nextAnchor.eventId = patch.eventId
         else delete nextAnchor.eventId
@@ -1066,23 +1081,54 @@ export function clearChapterFilter() {
   activeChapterId.set(null)
 }
 
-export function addChapter(label?: string) {
+export const chapterCreateDialog = writable<{
+  clientX: number
+  clientY: number
+  startSec: number
+  endSec: number
+  defaultLabel: string
+} | null>(null)
+
+export function openChapterCreateDialog(anchor: { clientX: number; clientY: number }) {
   const doc = get(program)
   if (!doc) return
   const chapters = doc.chapters ?? []
   const startSec = get(currentTime)
-  const endSec = defaultChapterEnd(chapters, startSec, doc.music.durationSec)
-  const chapter: ProgramChapter = {
-    id: nextChapterId(chapters),
-    label: label ?? `Chapter ${chapters.length + 1}`,
+  chapterCreateDialog.set({
+    clientX: anchor.clientX,
+    clientY: anchor.clientY,
     startSec,
-    endSec,
-  }
+    endSec: defaultChapterEnd(chapters, startSec, doc.music.durationSec),
+    defaultLabel: resolveChapterLabel(chapters),
+  })
+}
+
+export function closeChapterCreateDialog() {
+  chapterCreateDialog.set(null)
+}
+
+export function addChapter(opts?: { label?: string; startSec?: number; endSec?: number }) {
+  const doc = get(program)
+  if (!doc) return
+  const chapters = doc.chapters ?? []
+  const startSec = opts?.startSec ?? get(currentTime)
+  const endSec =
+    opts?.endSec ?? defaultChapterEnd(chapters, startSec, doc.music.durationSec)
+  const chapter = clampChapter(
+    {
+      id: nextChapterId(chapters),
+      label: resolveChapterLabel(chapters, opts?.label),
+      startSec,
+      endSec,
+    },
+    doc.music.durationSec,
+  )
   updateProgram((d) => ({
     ...d,
     chapters: sortChapters([...chapters, chapter]),
   }))
   activeChapterId.set(chapter.id)
+  closeChapterCreateDialog()
 }
 
 export function updateChapter(

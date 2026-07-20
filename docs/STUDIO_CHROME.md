@@ -31,6 +31,8 @@ The pane title hides only when the header is narrower than ~340px (container que
 
 **Music ▾:** Attach… · Remove · Beats…
 
+**Chapters:** `+` opens anchored popover (name · start/end steppers · `Enter`/`Escape`) → focuses new chapter.
+
 Timeline zoom: **0.25×–32×** (`−` / editable `×` readout / `+` stepper in ruler row + ⌘/Ctrl+scroll). `1×` = full program in view; double-click readout resets to `1×`. Type any value in range for fine control; ± uses multiplicative steps.
 
 ### Timeline clip labels
@@ -41,9 +43,11 @@ Timeline zoom: **0.25×–32×** (`−` / editable `×` readout / `+` stepper in
 | Movement — events | turn/step code or name | hide text |
 | Movement — paths | `{m} m · ~{s} s` | hide text (dashed path style) |
 | Theatrical | intent / label | hide text |
-| Expression | note tag | hide tag |
+| Expression | note label (snippet) | hide text — coral block |
 
 Rule: **full label or nothing** — never a truncated fragment (e.g. lone `15`). Full text remains in `title` on hover. Lane row labels are neutral dividers (no colored left-edge ticks).
+
+**Notes lane:** block clips span min **1s**; element-linked notes match element duration until End is edited. `+` / double-click lane / rink **Add note…** open the note popover (Start/End steppers).
 
 **Ruler:** hierarchical grain via `rulerTickPlan` in `timelineView.ts`:
 
@@ -55,6 +59,8 @@ Rule: **full label or nothing** — never a truncated fragment (e.g. lone `15`).
 | Extreme | 1 s labels (tier A) | + 0.05 s tier C |
 
 **Tier remap:** full view → 10 s / 5 s / 1 s use tiers A / B / C. High zoom → 1 s / 0.5 s / 0.1 s use the same three tiers (marks only below 1 s).
+
+**Lane grid:** faint vertical lines (`TimelineSecGrid`) mirror the ruler tiers through every lane — 10 s / 5 s / 1 s at full view, stepping down to 0.5 s and sub-second at high zoom. Pointer-events off; major lines slightly stronger than sub-second grain.
 
 Logic: `app/src/lib/studio/timelineClipLabels.ts` · `timeline-clip-labels-test.ts`.
 

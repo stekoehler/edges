@@ -1,13 +1,47 @@
 # EDGES — Project Status Tracker
 
-*Last updated: 2026-07-20 — Timeline zoom stepper, ruler tiers, chapter create spec.*
+*Last updated: 2026-07-20 — Timeline lane gridlines.*
 
 ## Ideas / Backlog
 
-- **Chapter create dialog** — spec locked in `docs/CHAPTERS.md`; ready to implement.
 - **Responsive pane layout (stretch)** — intra-pane reflow via `@container` + optional wide layouts. `docs/STUDIO_CHROME.md` § Stretch goals.
 - **Replace mode: rink highlight** — dashed/glow on target marker + timeline row while `builderReplaceTargetId` armed (deferred).
 - **Control tokens Phase 4** — CI grep for new literal heights. See `docs/DESIGN_CONTROLS.md` § Deferred.
+
+## 2026-07-20 — Timeline lane gridlines
+
+**Why:** Coaches need subtle time alignment cues across lanes without cluttering the ruler.
+
+**What shipped:**
+- **`TimelineSecGrid.svelte`** — vertical lines mirroring `rulerTickPlan` tiers (10 s / 5 s / 1 s at full view; finer grain at high zoom)
+- Wired into every lane except the ruler row; pointer-events off, tiered opacity
+
+**Guarantee:** `npm run check` + `ci_gate.py` green.
+
+## 2026-07-20 — Notes lane: clips, duration, menu fix
+
+**Why:** Annotation menu froze after rink create; point-in-time tick markers were incongruent; notes had no span.
+
+**What shipped:**
+- **`anchor.durationSec`** — derive min 1s; default = linked element span; explicit override on End edit
+- **Timeline** — notes render as coral `.clip` blocks (same label rules as other lanes)
+- **`AnnotationContextMenu`** — chapter-style Start/End steppers; `recordHistory: false` on live edits; fail-safe close
+- **Rink Add note…** — `stopPropagation` + close before opening note popover
+- **Test** — `annotation-duration-test.ts` in `ci_gate.py`
+
+**Guarantee:** `ci_gate.py` green.
+
+## 2026-07-20 — Chapter create dialog
+
+**Why:** Instant add gave no chance to set span; coaches need start at playhead with editable end before focusing a bracket.
+
+**What shipped:**
+- **`ChapterCreateDialog.svelte`** — modal: name (optional), start, end; `Enter`/`Escape`; start snapshotted at `+`
+- **`openChapterCreateDialog` / `addChapter({ label?, startSec?, endSec? })`** — clamp on commit; auto-focus new chapter
+- **Test** — `chapter-create-test.ts` + `resolveChapterLabel` in `chapters.ts`
+- **Docs** — `CHAPTERS.md`, `STUDIO_CHROME.md`
+
+**Guarantee:** `ci_gate.py` green.
 
 ## 2026-07-20 — Timeline zoom stepper + ruler tier remap
 

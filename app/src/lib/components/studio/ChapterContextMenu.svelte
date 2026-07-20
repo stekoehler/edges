@@ -1,5 +1,8 @@
 <script lang="ts">
+  import DecimalStepper from '../design/DecimalStepper.svelte'
+  import { CHAPTER_MIN_DURATION_SEC } from '../../studio/chapters'
   import { fitMenuInViewport } from '../../studio/menuPosition'
+  import { formatTimecodeSec, parseTimecodeSec } from '../../studio/transportTime'
   import {
     chapterMenu,
     currentTime,
@@ -30,6 +33,13 @@
       : null,
   )
 
+  const durationSec = $derived(doc?.music.durationSec ?? 0)
+  const spanSec = $derived(chapter ? Math.max(0, chapter.endSec - chapter.startSec) : 0)
+  const startMax = $derived(Math.max(0, durationSec - CHAPTER_MIN_DURATION_SEC))
+  const endMin = $derived(
+    chapter ? chapter.startSec + CHAPTER_MIN_DURATION_SEC : CHAPTER_MIN_DURATION_SEC,
+  )
+
   let menuEl = $state<HTMLDivElement | undefined>()
   let menuPos = $state({ left: 0, top: 0 })
 
@@ -45,27 +55,26 @@
 
   function onLabelInput(e: Event) {
     if (!chapter) return
-    const label = (e.target as HTMLInputElement).value
-    updateChapter(chapter.id, { label })
+    updateChapter(chapter.id, { label: (e.target as HTMLInputElement).value })
   }
 
-  function onStartInput(e: Event) {
+  function onStartChange(startSec: number) {
     if (!chapter) return
-    const v = parseFloat((e.target as HTMLInputElement).value)
-    if (!Number.isFinite(v)) return
-    updateChapter(chapter.id, { startSec: v })
+    const patch: Partial<ProgramChapter> = { startSec }
+    if (chapter.endSec < startSec + CHAPTER_MIN_DURATION_SEC) {
+      patch.endSec = Math.min(durationSec, startSec + CHAPTER_MIN_DURATION_SEC)
+    }
+    updateChapter(chapter.id, patch)
   }
 
-  function onEndInput(e: Event) {
+  function onEndChange(endSec: number) {
     if (!chapter) return
-    const v = parseFloat((e.target as HTMLInputElement).value)
-    if (!Number.isFinite(v)) return
-    updateChapter(chapter.id, { endSec: v })
+    updateChapter(chapter.id, { endSec })
   }
 
   function setStartToPlayhead() {
     if (!chapter) return
-    updateChapter(chapter.id, { startSec: playhead })
+    onStartChange(playhead)
   }
 
   function setEndToPlayhead() {
@@ -84,9 +93,17 @@
     deleteChapter(chapter.id)
     close()
   }
+
+  function onWindowKeydown(e: KeyboardEvent) {
+    if (!menu) return
+    if (e.key === 'Escape') {
+      e.preventDefault()
+      close()
+    }
+  }
 </script>
 
-<svelte:window onclick={close} />
+<svelte:window onclick={close} onkeydown={onWindowKeydown} />
 
 {#if menu && chapter}
   <!-- svelte-ignore a11y_no_static_element_interactions -->
@@ -105,43 +122,54 @@
     </div>
 
     <div class="fields">
-      <label>
-        <span>Name</span>
+      <label class="name-field">
+        <span class="field-label">Name</span>
         <input value={chapter.label} oninput={onLabelInput} />
       </label>
-      <label>
-        <span>Start</span>
-        <input
-          class="data"
-          type="number"
-          step="0.1"
-          min="0"
-          value={chapter.startSec}
-          oninput={onStartInput}
-        />
-        <span class="unit">s</span>
-      </label>
-      <label>
-        <span>End</span>
-        <input
-          class="data"
-          type="number"
-          step="0.1"
-          min="0"
-          value={chapter.endSec}
-          oninput={onEndInput}
-        />
-        <span class="unit">s</span>
-      </label>
+
+      <div class="time-row">
+        <div class="time-field">
+          <span class="field-label">Start</span>
+          <DecimalStepper
+            value={chapter.startSec}
+            min={0}
+            max={startMax}
+            step={0.1}
+            editable
+            format={formatTimecodeSec}
+            parseInput={parseTimecodeSec}
+            ariaLabel="Chapter start"
+            onChange={onStartChange}
+            onManualChange={onStartChange}
+          />
+        </div>
+        <div class="time-field">
+          <span class="field-label">End</span>
+          <DecimalStepper
+            value={chapter.endSec}
+            min={endMin}
+            max={durationSec}
+            step={0.1}
+            editable
+            format={formatTimecodeSec}
+            parseInput={parseTimecodeSec}
+            ariaLabel="Chapter end"
+            onChange={onEndChange}
+            onManualChange={onEndChange}
+          />
+        </div>
+      </div>
     </div>
+
+    <p class="hint data">Span {formatTimecodeSec(spanSec)}</p>
 
     <div class="sep"></div>
 
     <button type="button" role="menuitem" onclick={setStartToPlayhead}>
-      Start → playhead ({playhead.toFixed(1)}s)
+      Start → playhead ({formatTimecodeSec(playhead)})
     </button>
     <button type="button" role="menuitem" onclick={setEndToPlayhead}>
-      End → playhead ({playhead.toFixed(1)}s)
+      End → playhead ({formatTimecodeSec(playhead)})
     </button>
     <button type="button" role="menuitem" onclick={focusChapter}>Focus this chapter</button>
 
@@ -155,21 +183,21 @@
   .menu {
     position: fixed;
     z-index: 200;
-    min-width: 200px;
-    max-width: 240px;
-    padding: 4px;
+    width: 228px;
+    padding: 6px 8px 4px;
     border-radius: 8px;
     background: rgba(255, 255, 255, 0.94);
     backdrop-filter: blur(16px);
     border: 1px solid rgba(185, 215, 234, 0.55);
     box-shadow: 0 12px 32px rgba(46, 74, 99, 0.18);
+    --control-height-input: 22px;
   }
   .head {
     display: flex;
     justify-content: space-between;
     align-items: baseline;
     gap: 8px;
-    padding: 6px 8px 4px;
+    padding: 2px 2px 6px;
   }
   .head-label {
     font-size: 11px;
@@ -186,52 +214,75 @@
     display: flex;
     flex-direction: column;
     gap: 6px;
-    padding: 4px 8px 6px;
+    padding: 0 2px;
   }
-  .fields label {
-    display: grid;
-    grid-template-columns: 42px minmax(0, 1fr) auto;
-    align-items: center;
-    gap: 6px;
-    font-size: 9px;
+  .field-label {
+    display: block;
+    font-size: 8px;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
     color: var(--edge);
-    min-width: 0;
+    margin-bottom: 2px;
   }
-  .fields input {
+  .name-field input {
     width: 100%;
-    min-width: 0;
-    max-width: 100%;
     box-sizing: border-box;
-    padding: 4px 6px;
     border: 1px solid rgba(185, 215, 234, 0.55);
     background: rgba(255, 255, 255, 0.5);
-    border-radius: 4px;
-    font-size: 11px;
+    padding: 3px 6px;
+    font: inherit;
+    font-size: 10px;
     color: var(--ink);
+    border-radius: 4px;
+    height: var(--control-height-input);
   }
-  .unit {
-    font-size: 9px;
+  .time-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+  }
+  .time-field {
+    min-width: 0;
+  }
+  .menu :global(.decimal-stepper) {
+    padding: 0 1px;
+  }
+  .menu :global(.decimal-stepper .step) {
+    width: 12px;
+    font-size: 10px;
+  }
+  .menu :global(.decimal-stepper .value),
+  .menu :global(.decimal-stepper .value-input) {
+    font-size: 8px;
+    font-variant-numeric: tabular-nums;
+  }
+  .hint {
+    margin: 6px 2px 0;
+    font-size: 8px;
     color: var(--edge);
+    opacity: 0.85;
   }
   .sep {
     height: 1px;
-    margin: 4px 6px;
+    margin: 6px 2px 4px;
     background: rgba(185, 215, 234, 0.45);
   }
-  button {
+  button[role='menuitem'] {
     display: block;
     width: 100%;
     text-align: left;
-    padding: 8px 10px;
-    font-size: 11px;
+    padding: 6px 8px;
+    font-size: 10px;
     font-weight: 400;
     color: var(--ink);
     background: transparent;
     border: none;
     border-radius: 4px;
     cursor: pointer;
+    font-family: inherit;
   }
-  button:hover {
+  button[role='menuitem']:hover {
     background: rgba(118, 159, 205, 0.15);
   }
   button.danger {

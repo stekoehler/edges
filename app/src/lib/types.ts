@@ -62,6 +62,8 @@ export interface ProgramEvent {
 export interface AnnotationAnchor {
   eventId?: string
   atSec?: number
+  /** Explicit span override (min 1s). When unset, derives from linked element or 1s. */
+  durationSec?: number
   pos?: Point
   phraseId?: string
   channelZone?: 'head' | 'torso' | 'arms' | 'free_leg'

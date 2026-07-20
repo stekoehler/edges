@@ -640,6 +640,11 @@
               "type": "number",
               "minimum": 0
             },
+            "durationSec": {
+              "type": "number",
+              "minimum": 1,
+              "description": "Explicit note span on timeline. When omitted, derives from linked event or 1s."
+            },
             "phraseId": {
               "type": "string"
             },

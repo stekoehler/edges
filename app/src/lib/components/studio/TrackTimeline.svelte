@@ -11,7 +11,7 @@
     activeChapter,
     activeChapterId,
     addAnnotation,
-    addChapter,
+    openChapterCreateDialog,
     beginSpatialEdit,
     clearChapterFilter,
     clearMovementSelection,
@@ -30,6 +30,7 @@
     updateChapter,
   } from '../../store'
   import MusicWaveformLane from './MusicWaveformLane.svelte'
+  import TimelineSecGrid from './TimelineSecGrid.svelte'
   import TimelineZoomControls from './TimelineZoomControls.svelte'
   import { loaded, setStudioConfig, studioConfig } from '../../store'
   import {
@@ -254,7 +255,6 @@
     label: string
     kind?: 'event' | 'path' | 'annotation'
     bodyPreview?: string
-    markerStack?: number
     ownerEventId?: string
     pathOwnerEventId?: string
     targetEventId?: string
@@ -386,15 +386,17 @@
   function onLanePointerDown(e: PointerEvent, laneEl: HTMLElement) {
     if (e.button !== 0 || interaction || chapterDrag) return
     const target = e.target as HTMLElement
-    if (target.closest('.clip, .chapter-block, .chapter-edge, .scrub-label, .note-marker')) return
+    if (target.closest('.clip, .chapter-block, .chapter-edge, .scrub-label')) return
     e.preventDefault()
     interaction = { kind: 'scrub', laneEl }
     seekAtClientX(e.clientX, laneEl)
     laneEl.setPointerCapture(e.pointerId)
   }
 
-  function onAddChapter() {
-    addChapter()
+  function onAddChapter(e: MouseEvent) {
+    e.stopPropagation()
+    const rect = (e.currentTarget as HTMLElement).getBoundingClientRect()
+    openChapterCreateDialog({ clientX: rect.left, clientY: rect.bottom + 2 })
   }
 
   function onChapterClick(e: MouseEvent, chapter: ProgramChapter) {
@@ -489,7 +491,7 @@
       laneEl,
       startX: e.clientX,
       origStart: clip.start,
-      dur: 0,
+      dur: clip.dur,
       annotation: true,
     }
     ;(e.currentTarget as HTMLElement).setPointerCapture(e.pointerId)
@@ -555,7 +557,9 @@
       const dt = ((e.clientX - interaction.startX) / rect.width) * visibleSec
       const next = Math.max(0, Math.min(duration, interaction.origStart + dt))
       if (interaction.annotation) {
-        updateAnnotation(interaction.id, { atSec: next }, { recordHistory: false })
+        const maxStart = Math.max(0, duration - interaction.dur)
+        const clamped = Math.max(0, Math.min(maxStart, next))
+        updateAnnotation(interaction.id, { atSec: clamped }, { recordHistory: false })
       } else {
         const maxStart = Math.max(0, duration - interaction.dur * 0.25)
         const clamped = Math.max(0, Math.min(maxStart, next))
@@ -682,6 +686,11 @@
           onpointerdown={(e) => onLanePointerDown(e, e.currentTarget)}
           ondblclick={(e) => track.id === 'expression' && onNotesLaneDoubleClick(e, e.currentTarget)}
         >
+          <div
+            class="lane-content"
+            class:music-content={track.id === 'music'}
+            style="width:{contentW}px; transform: translateX({-contentOff}px)"
+          >
           {#if track.id === 'music'}
             <MusicWaveformLane
               audioBlob={audioBlob}
@@ -694,11 +703,17 @@
               {showBeatGrid}
             />
           {/if}
-          <div
-            class="lane-content"
-            class:music-content={track.id === 'music'}
-            style="width:{contentW}px; transform: translateX({-contentOff}px)"
-          >
+          {#if track.id !== 'ruler'}
+            <TimelineSecGrid
+              {majorTicks}
+              {subMajorTicks}
+              {secondTicks}
+              {secondLabeledTicks}
+              {halfSecondTicks}
+              {fineTicks}
+              secPx={secPx}
+            />
+          {/if}
           {#if track.id === 'ruler'}
             <div class="axis">
               <div class="baseline"></div>
@@ -797,28 +812,24 @@
                   {clipLabel}
                 </button>
               {:else if clip.kind === 'annotation'}
-                <!-- svelte-ignore a11y_no_static_element_interactions -->
-                <div
-                  class="note-marker"
+                <button
+                  type="button"
+                  class="clip draggable"
                   class:sel={selectedAnnotation === clip.id}
                   class:grabbing={grabbingId === clip.id}
-                  style="left:{secPx(clip.start)}px;--stack:{clip.markerStack ?? 0}"
+                  class:label-hidden={!clipLabel}
+                  style="left:{secPx(clip.start)}px;width:{Math.max(secPx(clip.dur), 6)}px;background:{track.clipColor}"
                   title="{clip.bodyPreview} — drag to retime · right-click to edit"
-                  role="button"
-                  tabindex="0"
-                  onpointerdown={(e) => startAnnotationPointer(e, clip, e.currentTarget.parentElement as HTMLElement)}
+                  onpointerdown={(e) =>
+                    startAnnotationPointer(e, clip, e.currentTarget.parentElement as HTMLElement)}
                   oncontextmenu={(e) => {
                     e.preventDefault()
                     e.stopPropagation()
                     openMenuForAnnotation(clip.id, e.clientX, e.clientY)
                   }}
-                  onkeydown={(e) => e.key === 'Enter' && openMenuForAnnotation(clip.id, 0, 0)}
                 >
-                  <span class="note-tick"></span>
-                  {#if clipLabel}
-                    <span class="note-tag">{clipLabel}</span>
-                  {/if}
-                </div>
+                  {clipLabel}
+                </button>
               {:else if track.draggable}
                 <!-- svelte-ignore a11y_no_static_element_interactions -->
                 <div
@@ -1140,56 +1151,6 @@
   }
   .notes-lane {
     background: rgba(204, 88, 74, 0.04);
-  }
-  .note-marker {
-    position: absolute;
-    top: 50%;
-    transform: translate(-50%, -50%);
-    margin-top: calc(var(--stack, 0) * 7px);
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 1px;
-    padding: 0;
-    border: 0;
-    background: transparent;
-    cursor: grab;
-    z-index: calc(2 + var(--stack, 0));
-    max-width: 52px;
-  }
-  .note-marker.grabbing {
-    cursor: grabbing;
-    opacity: 0.9;
-  }
-  .note-marker.sel .note-tick {
-    background: var(--ink);
-    box-shadow: 0 0 0 1px rgba(46, 74, 99, 0.35);
-  }
-  .note-marker.sel .note-tag {
-    outline: 1px solid var(--ink);
-  }
-  .note-tick {
-    width: 2px;
-    height: 14px;
-    border-radius: 1px;
-    background: var(--accent-coral);
-    flex: 0 0 auto;
-  }
-  .note-tag {
-    font-size: 7px;
-    font-weight: 600;
-    line-height: 1.1;
-    letter-spacing: 0.02em;
-    color: var(--ink);
-    background: rgba(255, 255, 255, 0.72);
-    border: 1px solid rgba(204, 88, 74, 0.45);
-    border-radius: 2px;
-    padding: 1px 3px;
-    max-width: 52px;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    pointer-events: none;
   }
   .playhead {
     position: absolute;

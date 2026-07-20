@@ -17,7 +17,7 @@ Chapters **bracket** a section of the program for focused editing.
 
 ## Create dialog — locked
 
-**Trigger:** Chapters lane **`+`** → modal (**Add** / **Cancel**). `Enter` / `Escape` same as other modals.
+**Trigger:** Chapters lane **`+`** → anchored popover below the button (**Add** / **Cancel**). `Enter` / `Escape` dismiss. Start/End use `DecimalStepper` with **M:SS.cc** timecode (same as chapter right-click menu).
 
 | Field | Default | Notes |
 |-------|---------|-------|
@@ -47,9 +47,10 @@ Omitted fields use the same defaults as today (playhead start, `defaultChapterEn
 
 ## Implementation sketch
 
-1. `ChapterCreateDialog.svelte` — Name, Start, End; modal chrome like `MusicBeatPanel`
-2. `TrackTimeline` — `+` opens dialog with draft `{ start: playhead, end: defaultChapterEnd(...) }`
-3. `addChapter({ label, startSec, endSec })` — optional args only
-4. Test: `chapter-create-test.ts` — defaults, cap, min duration, empty name, focus id set
+1. ~~`ChapterCreateDialog.svelte`~~ — shipped (anchored popover, timecode steppers)
+2. ~~`TrackTimeline` — `+` opens dialog~~ — shipped
+3. ~~`addChapter({ label, startSec, endSec })`~~ — shipped
+4. ~~`ChapterContextMenu` — Start/End steppers~~ — shipped
+5. ~~Test: `chapter-create-test.ts`~~ — in `ci_gate.py`
 
 **Out of scope v1:** export seam linter, auto-abut warnings.

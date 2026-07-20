@@ -4,6 +4,12 @@ import type { ProgramChapter, ProgramEvent } from '../types'
 
 export const CHAPTER_MIN_DURATION_SEC = 3
 
+export function resolveChapterLabel(chapters: ProgramChapter[], label?: string): string {
+  const trimmed = label?.trim()
+  if (trimmed) return trimmed
+  return `Chapter ${chapters.length + 1}`
+}
+
 export function nextChapterId(chapters: ProgramChapter[]): string {
   const used = new Set(chapters.map((c) => c.id))
   let n = chapters.length + 1

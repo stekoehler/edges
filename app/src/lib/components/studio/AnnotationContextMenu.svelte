@@ -1,9 +1,12 @@
 <script lang="ts">
-  import { on } from 'svelte/events'
-  import { get } from 'svelte/store'
-  import { annotationAtSec } from '../../studio/annotations'
-  import { formatDecimal, parseDecimalInput } from '../../studio/formatNumber'
+  import DecimalStepper from '../design/DecimalStepper.svelte'
+  import {
+    annotationAtSec,
+    annotationEndSec,
+    ANNOTATION_MIN_DURATION_SEC,
+  } from '../../studio/annotations'
   import { fitMenuInViewport } from '../../studio/menuPosition'
+  import { formatTimecodeSec, parseTimecodeSec } from '../../studio/transportTime'
   import {
     annotationMenu,
     currentTime,
@@ -27,15 +30,22 @@
     playhead = v
   })
 
-  const annotation = $derived.by(() => {
-    if (!menu?.annotationId) return null
-    const d = get(program) ?? doc
-    return d?.annotations?.find((a) => a.id === menu!.annotationId) ?? null
-  })
+  const annotation = $derived(
+    menu?.annotationId && doc
+      ? (doc.annotations?.find((a) => a.id === menu!.annotationId) ?? null)
+      : null,
+  )
 
+  const durationSec = $derived(doc?.music.durationSec ?? 0)
   const atSec = $derived(
     annotation && doc ? annotationAtSec(annotation, doc.events, doc.music.phrases) : 0,
   )
+  const endSec = $derived(
+    annotation && doc ? annotationEndSec(annotation, doc.events, doc.music.phrases) : 0,
+  )
+  const spanSec = $derived(Math.max(0, endSec - atSec))
+  const startMax = $derived(Math.max(0, durationSec - ANNOTATION_MIN_DURATION_SEC))
+  const endMin = $derived(atSec + ANNOTATION_MIN_DURATION_SEC)
 
   let menuEl = $state<HTMLDivElement | undefined>()
   let textareaEl = $state<HTMLTextAreaElement | undefined>()
@@ -48,18 +58,14 @@
   })
 
   $effect(() => {
-    if (!menu || !annotation || !textareaEl) return
-    queueMicrotask(() => textareaEl?.focus())
+    if (menu && doc && !annotation) {
+      close()
+    }
   })
 
   $effect(() => {
-    if (!menu || !menuEl) return
-    const el = menuEl
-    return on(window, 'mousedown', (e) => {
-      const t = e.target as Node | null
-      if (t && el.contains(t)) return
-      close()
-    })
+    if (!menu || !annotation || !textareaEl) return
+    queueMicrotask(() => textareaEl?.focus())
   })
 
   function close() {
@@ -68,23 +74,36 @@
 
   function onBodyInput(e: Event) {
     if (!annotation) return
-    updateAnnotation(annotation.id, { body: (e.target as HTMLTextAreaElement).value })
+    updateAnnotation(
+      annotation.id,
+      { body: (e.target as HTMLTextAreaElement).value },
+      { recordHistory: false },
+    )
   }
 
-  function onAtSecInput(e: Event) {
+  function onStartChange(startSec: number) {
+    if (!annotation || !doc) return
+    const patch: { atSec: number; endSec?: number } = { atSec: startSec }
+    const curEnd = annotationEndSec(annotation, doc.events, doc.music.phrases)
+    if (curEnd < startSec + ANNOTATION_MIN_DURATION_SEC) {
+      patch.endSec = Math.min(durationSec, startSec + ANNOTATION_MIN_DURATION_SEC)
+    }
+    updateAnnotation(annotation.id, patch, { recordHistory: false })
+  }
+
+  function onEndChange(end: number) {
     if (!annotation) return
-    const v = parseDecimalInput((e.target as HTMLInputElement).value)
-    if (v == null || !Number.isFinite(v)) return
-    updateAnnotation(annotation.id, { atSec: v })
+    updateAnnotation(annotation.id, { endSec: end }, { recordHistory: false })
   }
 
-  function fmtSec(n: number): string {
-    return formatDecimal(n, 1)
-  }
-
-  function setTimeToPlayhead() {
+  function setStartToPlayhead() {
     if (!annotation) return
-    updateAnnotation(annotation.id, { atSec: playhead })
+    onStartChange(playhead)
+  }
+
+  function setEndToPlayhead() {
+    if (!annotation) return
+    updateAnnotation(annotation.id, { endSec: playhead }, { recordHistory: false })
   }
 
   function doDelete() {
@@ -92,9 +111,19 @@
     deleteAnnotation(annotation.id)
     close()
   }
+
+  function onWindowKeydown(e: KeyboardEvent) {
+    if (!menu) return
+    if (e.key === 'Escape') {
+      e.preventDefault()
+      close()
+    }
+  }
 </script>
 
-{#if menu && annotation}
+<svelte:window onclick={close} onkeydown={onWindowKeydown} />
+
+{#if menu && annotation && doc}
   <!-- svelte-ignore a11y_no_static_element_interactions -->
   <div
     bind:this={menuEl}
@@ -111,25 +140,58 @@
 
     <div class="fields">
       <label class="body-field">
-        <span>Text</span>
+        <span class="field-label">Text</span>
         <textarea
           bind:this={textareaEl}
-          rows="4"
+          rows="3"
           value={annotation.body}
           oninput={onBodyInput}
         ></textarea>
       </label>
-      <label>
-        <span>At</span>
-        <input class="data" type="text" inputmode="decimal" value={fmtSec(atSec)} oninput={onAtSecInput} />
-        <span class="unit">s</span>
-      </label>
+
+      <div class="time-row">
+        <div class="time-field">
+          <span class="field-label">Start</span>
+          <DecimalStepper
+            value={atSec}
+            min={0}
+            max={startMax}
+            step={0.1}
+            editable
+            format={formatTimecodeSec}
+            parseInput={parseTimecodeSec}
+            ariaLabel="Note start"
+            onChange={onStartChange}
+            onManualChange={onStartChange}
+          />
+        </div>
+        <div class="time-field">
+          <span class="field-label">End</span>
+          <DecimalStepper
+            value={endSec}
+            min={endMin}
+            max={durationSec}
+            step={0.1}
+            editable
+            format={formatTimecodeSec}
+            parseInput={parseTimecodeSec}
+            ariaLabel="Note end"
+            onChange={onEndChange}
+            onManualChange={onEndChange}
+          />
+        </div>
+      </div>
     </div>
 
-    {#if annotation.anchor.eventId && doc}
+    <p class="hint data">Span {formatTimecodeSec(spanSec)}</p>
+
+    {#if annotation.anchor.eventId}
       {@const linked = doc.events.find((e) => e.id === annotation.anchor.eventId)}
       <p class="meta">
         Linked to {linked?.element?.code ?? linked?.label ?? annotation.anchor.eventId}
+        {#if annotation.anchor.durationSec == null}
+          · span follows element
+        {/if}
       </p>
     {/if}
     {#if annotation.mediaRef}
@@ -138,8 +200,11 @@
 
     <div class="sep"></div>
 
-    <button type="button" role="menuitem" onclick={setTimeToPlayhead}>
-      Time → playhead ({playhead.toFixed(1)}s)
+    <button type="button" role="menuitem" onclick={setStartToPlayhead}>
+      Start → playhead ({formatTimecodeSec(playhead)})
+    </button>
+    <button type="button" role="menuitem" onclick={setEndToPlayhead}>
+      End → playhead ({formatTimecodeSec(playhead)})
     </button>
 
     <div class="sep"></div>
@@ -152,17 +217,17 @@
   .menu {
     position: fixed;
     z-index: 200;
-    min-width: 240px;
-    max-width: 320px;
-    padding: 4px;
+    width: 228px;
+    padding: 6px 8px 4px;
     border-radius: 8px;
     background: rgba(255, 255, 255, 0.94);
     backdrop-filter: blur(16px);
     border: 1px solid rgba(185, 215, 234, 0.55);
     box-shadow: 0 12px 32px rgba(46, 74, 99, 0.18);
+    --control-height-input: 22px;
   }
   .head {
-    padding: 6px 8px 4px;
+    padding: 2px 2px 6px;
   }
   .head-label {
     font-size: 11px;
@@ -173,54 +238,60 @@
     display: flex;
     flex-direction: column;
     gap: 6px;
-    padding: 4px 8px 6px;
+    padding: 0 2px;
   }
-  .fields label {
-    display: grid;
-    grid-template-columns: 42px minmax(0, 1fr) auto;
-    align-items: start;
-    gap: 6px;
-    font-size: 9px;
-    color: var(--edge);
-    min-width: 0;
-  }
-  .body-field {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .body-field span {
-    letter-spacing: 0.5px;
+  .field-label {
+    display: block;
+    font-size: 8px;
+    font-weight: 600;
+    letter-spacing: 0.05em;
     text-transform: uppercase;
+    color: var(--edge);
+    margin-bottom: 2px;
   }
-  textarea,
-  .fields input {
+  .body-field textarea {
     width: 100%;
-    min-width: 0;
-    max-width: 100%;
     box-sizing: border-box;
-    padding: 4px 6px;
     border: 1px solid rgba(185, 215, 234, 0.55);
     background: rgba(255, 255, 255, 0.5);
     border-radius: 4px;
-    font-size: 11px;
+    padding: 4px 6px;
+    font-size: 10px;
     color: var(--ink);
     font-family: inherit;
     line-height: 1.35;
     resize: vertical;
-    min-height: 72px;
+    min-height: 52px;
   }
-  .fields label:not(.body-field) {
-    align-items: center;
+  .time-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
   }
-  .fields label:not(.body-field) input {
-    min-height: 0;
+  .time-field {
+    min-width: 0;
   }
-  .unit {
-    font-size: 9px;
+  .menu :global(.decimal-stepper) {
+    padding: 0 1px;
+  }
+  .menu :global(.decimal-stepper .step) {
+    width: 12px;
+    font-size: 10px;
+  }
+  .menu :global(.decimal-stepper .value),
+  .menu :global(.decimal-stepper .value-input) {
+    font-size: 8px;
+    font-variant-numeric: tabular-nums;
+  }
+  .hint {
+    margin: 6px 2px 0;
+    font-size: 8px;
     color: var(--edge);
+    opacity: 0.85;
   }
   .meta {
-    margin: 0 8px 4px;
-    font-size: 9px;
+    margin: 4px 2px 0;
+    font-size: 8px;
     color: var(--edge);
     line-height: 1.35;
   }
@@ -231,23 +302,24 @@
   }
   .sep {
     height: 1px;
-    margin: 4px 6px;
+    margin: 6px 2px 4px;
     background: rgba(185, 215, 234, 0.45);
   }
-  button {
+  button[role='menuitem'] {
     display: block;
     width: 100%;
     text-align: left;
-    padding: 8px 10px;
-    font-size: 11px;
+    padding: 6px 8px;
+    font-size: 10px;
     font-weight: 400;
     color: var(--ink);
     background: transparent;
     border: none;
     border-radius: 4px;
     cursor: pointer;
+    font-family: inherit;
   }
-  button:hover {
+  button[role='menuitem']:hover {
     background: rgba(118, 159, 205, 0.15);
   }
   button.danger {

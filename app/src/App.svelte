@@ -9,6 +9,7 @@
   import RinkStage from './lib/components/studio/RinkStage.svelte'
   import RinkContextMenu from './lib/components/studio/RinkContextMenu.svelte'
   import ChapterContextMenu from './lib/components/studio/ChapterContextMenu.svelte'
+  import ChapterCreateDialog from './lib/components/studio/ChapterCreateDialog.svelte'
   import AnnotationContextMenu from './lib/components/studio/AnnotationContextMenu.svelte'
   import RosterSuccessRateMenu from './lib/components/athlete/RosterSuccessRateMenu.svelte'
   import TrackTimeline from './lib/components/studio/TrackTimeline.svelte'
@@ -608,6 +609,7 @@
 
   <VersionHistoryPanel open={versionsOpen} onClose={() => (versionsOpen = false)} />
   <MusicBeatPanel open={musicBeatOpen} onClose={() => (musicBeatOpen = false)} />
+  <ChapterCreateDialog />
 
   {#if doc}
     {@const programDoc = doc}

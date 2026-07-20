@@ -16,6 +16,7 @@
     onChange?: (value: number) => void
     onManualChange?: (value: number) => void
     onClear?: () => void
+    parseInput?: (raw: string) => number | null
   }
 
   let {
@@ -32,6 +33,7 @@
     onChange,
     onManualChange,
     onClear,
+    parseInput = parseDecimalInput,
   }: Props = $props()
 
   const hasValue = $derived(value != null && Number.isFinite(value))
@@ -78,7 +80,7 @@
       onClear?.()
       return
     }
-    const parsed = parseDecimalInput(draft)
+    const parsed = parseInput(draft)
     if (parsed != null) {
       if (onManualChange) onManualChange(snapDecimal(parsed, step, min, max))
       else if (onChange) onChange(snapDecimal(parsed, step, min, max))

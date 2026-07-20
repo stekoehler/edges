@@ -184,6 +184,16 @@ def main() -> int:
         cwd=ROOT / "app",
     )
     code |= run_cmd(
+        "chapter create ts",
+        ["npx", "vite-node", "scripts/chapter-create-test.ts"],
+        cwd=ROOT / "app",
+    )
+    code |= run_cmd(
+        "annotation duration ts",
+        ["npx", "vite-node", "scripts/annotation-duration-test.ts"],
+        cwd=ROOT / "app",
+    )
+    code |= run_cmd(
         "placement glyph ts",
         ["npx", "vite-node", "scripts/placement-glyph-test.ts"],
         cwd=ROOT / "app",

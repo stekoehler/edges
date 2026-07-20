@@ -278,17 +278,19 @@
     close()
   }
 
-  function doAddCoachNote() {
+  function doAddCoachNote(e: MouseEvent) {
+    e.stopPropagation()
     const currentMenu = get(rinkMenu)
     if (!currentMenu?.targetEventId) return
     const currentDoc = get(program)
-    const event = currentDoc?.events.find((e) => e.id === currentMenu.targetEventId)
+    const event = currentDoc?.events.find((ev) => ev.id === currentMenu.targetEventId)
     if (!event) return
     const id = addAnnotation({
       eventId: event.id,
       atSec: event.time.startSec,
       pos: currentMenu.rinkPos,
     })
+    close()
     openAnnotationMenu({
       clientX: currentMenu.clientX,
       clientY: currentMenu.clientY,
@@ -360,7 +362,7 @@
       <button type="button" role="menuitem" onclick={doMoveToPlayhead}>
         Move to playhead ({playhead.toFixed(1)}s)
       </button>
-      <button type="button" role="menuitem" onclick={doAddCoachNote}>Add note…</button>
+      <button type="button" role="menuitem" onclick={(e) => doAddCoachNote(e)}>Add note…</button>
 
       {#if canAddToCompiledChoreoSequence}
         <div class="sep"></div>
