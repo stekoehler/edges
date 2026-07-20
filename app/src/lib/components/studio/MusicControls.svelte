@@ -113,8 +113,8 @@
     font-size: 9px;
   }
   .music-controls button {
-    border: 1px solid rgba(185, 215, 234, 0.65);
-    background: rgba(255, 255, 255, 0.45);
+    border: 1px solid var(--border-frost-strong);
+    background: var(--surface-input-overlay);
     padding: 6px 10px;
     font-size: 11px;
     color: var(--ink);

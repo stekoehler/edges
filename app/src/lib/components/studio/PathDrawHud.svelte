@@ -114,9 +114,9 @@
     width: min(360px, calc(100% - 32px));
     padding: 10px 12px;
     border-radius: 10px;
-    background: rgba(255, 255, 255, 0.94);
+    background: var(--surface-popover);
     backdrop-filter: blur(16px);
-    border: 1px solid rgba(185, 215, 234, 0.6);
+    border: 1px solid var(--border-frost-emphasis);
     box-shadow: var(--shadow-ink);
   }
   .head {
@@ -151,19 +151,19 @@
     letter-spacing: 0.35px;
     padding: 3px 8px;
     border-radius: 999px;
-    border: 1px solid rgba(185, 215, 234, 0.65);
-    background: rgba(255, 255, 255, 0.55);
+    border: 1px solid var(--border-frost-strong);
+    background: var(--surface-input-strong);
     color: var(--edge);
   }
   .anchor-pill.start {
-    border-color: rgba(1, 64, 58, 0.45);
+    border-color: var(--border-forest-muted);
     color: var(--accent-forest);
-    background: rgba(1, 64, 58, 0.08);
+    background: var(--surface-forest-muted);
   }
   .anchor-pill.active {
-    border-color: rgba(4, 191, 173, 0.55);
+    border-color: var(--border-teal);
     color: var(--accent-teal);
-    background: rgba(4, 191, 173, 0.12);
+    background: var(--surface-teal-light);
   }
   .anchor-pill.solo {
     margin-left: 0;
@@ -209,9 +209,9 @@
     padding: 7px 10px;
     font-size: 10px;
     font-weight: 500;
-    border: 1px solid rgba(185, 215, 234, 0.55);
+    border: 1px solid var(--border-frost);
     border-radius: 6px;
-    background: rgba(255, 255, 255, 0.5);
+    background: var(--surface-input-muted);
     color: var(--ink);
     cursor: pointer;
   }
@@ -220,13 +220,13 @@
     cursor: default;
   }
   button.primary {
-    background: rgba(118, 159, 205, 0.28);
-    border-color: rgba(118, 159, 205, 0.65);
+    background: var(--surface-accent-emphasis);
+    border-color: var(--border-accent);
   }
   button.muted {
     color: var(--edge);
   }
   button:not(:disabled):hover {
-    background: rgba(118, 159, 205, 0.18);
+    background: var(--hover-accent);
   }
 </style>

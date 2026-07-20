@@ -212,8 +212,8 @@
     width: 100%;
     height: var(--control-height-input);
     padding: var(--control-padding-y) var(--control-padding-x);
-    border: 1px solid rgba(185, 215, 234, 0.55);
-    background: rgba(255, 255, 255, 0.35);
+    border: 1px solid var(--border-frost);
+    background: var(--surface-input);
     border-radius: var(--control-radius);
     font-size: 10px;
     text-align: center;

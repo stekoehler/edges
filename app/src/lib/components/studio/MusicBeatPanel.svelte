@@ -176,7 +176,7 @@
   .backdrop {
     position: fixed;
     inset: 0;
-    background: rgba(12, 24, 36, 0.25);
+    background: var(--surface-overlay-dark);
     z-index: 1200;
   }
   .panel {
@@ -188,10 +188,10 @@
     max-height: 76vh;
     overflow: auto;
     z-index: 1201;
-    background: var(--ice, #f2f6f9);
-    border: 1px solid rgba(118, 159, 205, 0.55);
+    background: var(--ice);
+    border: 1px solid var(--border-accent-medium);
     padding: 14px 16px;
-    box-shadow: 0 12px 40px rgba(20, 40, 60, 0.18);
+    box-shadow: var(--shadow-panel-deep);
   }
   header {
     display: flex;
@@ -226,28 +226,28 @@
   }
   th,
   td {
-    border-bottom: 1px solid rgba(185, 215, 234, 0.45);
+    border-bottom: 1px solid var(--border-frost-medium);
     padding: 4px;
     text-align: left;
   }
   input {
     width: 100%;
-    border: 1px solid rgba(185, 215, 234, 0.65);
-    background: rgba(255, 255, 255, 0.7);
+    border: 1px solid var(--border-frost-strong);
+    background: var(--surface-input-frosted);
     padding: 4px 6px;
     font: inherit;
     font-size: 11px;
   }
   button {
-    border: 1px solid rgba(185, 215, 234, 0.65);
-    background: rgba(255, 255, 255, 0.45);
+    border: 1px solid var(--border-frost-strong);
+    background: var(--surface-input-overlay);
     padding: 5px 10px;
     font-size: 11px;
     font-family: inherit;
   }
   .primary {
-    background: rgba(118, 159, 205, 0.22);
-    border-color: rgba(118, 159, 205, 0.85);
+    background: var(--hover-accent-medium);
+    border-color: var(--active-accent-border);
     font-weight: 600;
   }
   footer {

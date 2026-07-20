@@ -338,8 +338,8 @@
   }
   .field-input {
     padding: var(--control-padding-y) var(--control-padding-x);
-    border: 1px solid rgba(185, 215, 234, 0.55);
-    background: rgba(255, 255, 255, 0.5);
+    border: 1px solid var(--border-frost);
+    background: var(--surface-input-muted);
     border-radius: var(--control-radius);
     font-size: 11px;
     color: var(--ink);
@@ -374,7 +374,7 @@
   .sep {
     width: 1px;
     height: var(--control-height-chip);
-    background: rgba(185, 215, 234, 0.45);
+    background: var(--border-frost-medium);
     flex: 0 0 auto;
     margin: 0 2px;
     align-self: center;
@@ -399,12 +399,12 @@
     font-family: inherit;
   }
   .inline-btn.clear {
-    border: 1px solid rgba(204, 88, 74, 0.65);
+    border: 1px solid var(--border-coral-strong);
     background: transparent;
-    color: var(--accent-coral, #cc584a);
+    color: var(--accent-coral);
   }
   .replace {
-    border: 1px solid rgba(185, 215, 234, 0.65);
+    border: 1px solid var(--border-frost-strong);
     background: transparent;
     color: var(--edge);
     font-size: 9px;
@@ -414,7 +414,7 @@
     cursor: default;
   }
   .path-btn {
-    border: 1px solid rgba(185, 215, 234, 0.65);
+    border: 1px solid var(--border-frost-strong);
     background: transparent;
     color: var(--edge);
     font-size: 9px;

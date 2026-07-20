@@ -478,7 +478,7 @@
     letter-spacing: 1.2px;
     text-transform: uppercase;
     color: var(--edge);
-    border-bottom: 1px solid rgba(185, 215, 234, 0.4);
+    border-bottom: 1px solid var(--border-frost-row);
     flex: 0 0 auto;
   }
   .profile {
@@ -499,9 +499,9 @@
     padding: 8px 12px;
     font-size: 10px;
     line-height: 1.35;
-    color: var(--accent-coral, #cc584a);
-    background: rgba(204, 88, 74, 0.06);
-    border-bottom: 1px solid rgba(204, 88, 74, 0.25);
+    color: var(--accent-coral);
+    background: var(--surface-coral-muted);
+    border-bottom: 1px solid var(--inset-coral);
     flex: 0 0 auto;
   }
   .table-wrap {
@@ -518,7 +518,7 @@
   th {
     position: sticky;
     top: 0;
-    background: rgba(247, 251, 252, 0.85);
+    background: var(--surface-ice-sticky);
     backdrop-filter: blur(8px);
     text-align: left;
     font-weight: 500;
@@ -527,7 +527,7 @@
     letter-spacing: 0.8px;
     text-transform: uppercase;
     padding: 6px 8px;
-    border-bottom: 1px solid rgba(185, 215, 234, 0.45);
+    border-bottom: 1px solid var(--border-frost-medium);
   }
   th.num-col,
   td.num-col {
@@ -535,16 +535,16 @@
   }
   td {
     padding: 5px 8px;
-    border-bottom: 1px solid rgba(185, 215, 234, 0.3);
+    border-bottom: 1px solid var(--border-frost-divider);
   }
   tr {
     cursor: pointer;
   }
   tr.sel td {
-    background: rgba(118, 159, 205, 0.18);
+    background: var(--hover-accent);
   }
   tr:hover td {
-    background: rgba(118, 159, 205, 0.08);
+    background: var(--surface-accent-row);
   }
   .code-cell {
     font-weight: 500;
@@ -567,10 +567,10 @@
   tr.turn-row td {
     font-size: 9px;
     color: var(--edge);
-    background: rgba(90, 107, 138, 0.04);
+    background: var(--surface-neutral);
   }
   tr.turn-row.sel td {
-    background: rgba(118, 159, 205, 0.14);
+    background: var(--hover-accent-row);
   }
   td.nested {
     padding-left: 14px;
@@ -583,7 +583,7 @@
   .turn-list {
     margin-top: 10px;
     padding-top: 8px;
-    border-top: 1px solid rgba(185, 215, 234, 0.35);
+    border-top: 1px solid var(--border-frost-subtle);
   }
   .turn-list-head {
     display: flex;
@@ -607,8 +607,8 @@
     letter-spacing: 0;
   }
   .refresh-btn {
-    border: 1px solid rgba(185, 215, 234, 0.55);
-    background: rgba(255, 255, 255, 0.35);
+    border: 1px solid var(--border-frost);
+    background: var(--surface-input);
     border-radius: 3px;
     padding: 2px 6px;
     font-size: 8px;
@@ -618,7 +618,7 @@
     letter-spacing: 0;
   }
   .refresh-btn:hover {
-    background: rgba(118, 159, 205, 0.18);
+    background: var(--hover-accent);
   }
   .turn-ol {
     margin: 0;
@@ -649,11 +649,11 @@
   }
   tr.plan-row {
     opacity: 0.82;
-    background: rgba(90, 107, 138, 0.06);
+    background: var(--surface-neutral-medium);
   }
   .restore-btn {
-    border: 1px solid rgba(185, 215, 234, 0.55);
-    background: rgba(255, 255, 255, 0.5);
+    border: 1px solid var(--border-frost);
+    background: var(--surface-input-muted);
     border-radius: 4px;
     padding: 2px 6px;
     font-size: 8px;
@@ -664,7 +664,7 @@
     letter-spacing: 0;
   }
   .restore-btn:hover {
-    background: rgba(118, 159, 205, 0.18);
+    background: var(--hover-accent);
   }
   .unplaced-tag {
     color: var(--accent-coral);
@@ -675,16 +675,16 @@
     width: 100%;
     margin-bottom: 10px;
     padding: 7px 10px;
-    border: 1px solid rgba(118, 159, 205, 0.65);
+    border: 1px solid var(--border-accent);
     border-radius: 6px;
-    background: rgba(118, 159, 205, 0.2);
+    background: var(--surface-accent-soft);
     font-size: 10px;
     font-weight: 500;
     color: var(--ink);
     cursor: pointer;
   }
   .place-btn:hover {
-    background: rgba(118, 159, 205, 0.32);
+    background: var(--surface-accent-chip);
   }
   .detail {
     flex: 0 0 auto;
@@ -692,7 +692,7 @@
     min-width: 0;
     display: flex;
     flex-direction: column;
-    border-top: 1px solid rgba(185, 215, 234, 0.45);
+    border-top: 1px solid var(--border-frost-medium);
     overflow: auto;
   }
   .lower-sections {
@@ -701,7 +701,7 @@
     min-width: 0;
     overflow-y: auto;
     overflow-x: hidden;
-    background: rgba(255, 255, 255, 0.08);
+    background: var(--surface-glass-faint);
   }
   .compliance-list {
     list-style: none;
@@ -713,7 +713,7 @@
   .compliance-list .finding {
     padding: 4px 0;
     line-height: 1.35;
-    border-bottom: 0.5px solid rgba(185, 215, 234, 0.25);
+    border-bottom: 0.5px solid var(--border-frost-light);
   }
   .compliance-list .finding:last-child {
     border-bottom: none;

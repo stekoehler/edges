@@ -26,7 +26,7 @@
 
 <style>
   .acc {
-    border-bottom: 1px solid rgba(185, 215, 234, 0.35);
+    border-bottom: 1px solid var(--border-frost-subtle);
     min-width: 0;
   }
   .acc-head {

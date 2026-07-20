@@ -475,23 +475,23 @@
     font-family: inherit;
   }
   .inline-btn.clear {
-    border: 1px solid rgba(204, 88, 74, 0.65);
+    border: 1px solid var(--border-coral-strong);
     background: transparent;
-    color: var(--accent-coral, #cc584a);
+    color: var(--accent-coral);
   }
   .inline-btn.add {
     border: 1px solid rgba(var(--forest-rgb), 0.55);
-    background: rgba(var(--teal-rgb), 0.1);
+    background: var(--surface-teal-muted);
     color: var(--accent-forest);
   }
   .inline-btn.replace {
-    border: 1px solid rgba(185, 215, 234, 0.55);
-    background: rgba(255, 255, 255, 0.35);
+    border: 1px solid var(--border-frost);
+    background: var(--surface-input);
     color: var(--ink);
   }
   .inline-btn.replace.armed {
-    border-color: rgba(118, 159, 205, 0.85);
-    background: rgba(118, 159, 205, 0.16);
+    border-color: var(--active-accent-border);
+    background: var(--surface-accent-focused);
   }
   .inline-btn.add:disabled,
   .inline-btn.replace:disabled {
@@ -501,7 +501,7 @@
   .sep {
     width: 1px;
     height: var(--control-height-chip);
-    background: rgba(185, 215, 234, 0.45);
+    background: var(--border-frost-medium);
     flex: 0 0 auto;
     margin: 0 2px;
     align-self: center;
@@ -546,8 +546,8 @@
   }
   .sections button.active {
     color: var(--ink);
-    border-color: rgba(185, 215, 234, 0.55);
-    background: rgba(255, 255, 255, 0.35);
+    border-color: var(--border-frost);
+    background: var(--surface-input);
   }
   .count {
     font-size: 9px;
@@ -565,8 +565,8 @@
   .chip {
     padding: 4px 8px;
     font-size: 10px;
-    border: 1px solid rgba(185, 215, 234, 0.5);
-    background: rgba(255, 255, 255, 0.32);
+    border: 1px solid var(--border-frost-chip);
+    background: var(--surface-input-soft);
     border-radius: 3px;
     color: var(--ink);
     cursor: pointer;
@@ -575,7 +575,7 @@
   }
   .chip.selected {
     border-color: rgba(var(--forest-rgb), 0.55);
-    background: rgba(var(--teal-rgb), 0.16);
+    background: var(--surface-teal-selected);
     font-weight: 600;
   }
   .custom-row {
@@ -594,8 +594,8 @@
     box-sizing: border-box;
     height: var(--control-height-chip);
     padding: 0 var(--control-padding-x);
-    border: 1px solid rgba(185, 215, 234, 0.55);
-    background: rgba(255, 255, 255, 0.35);
+    border: 1px solid var(--border-frost);
+    background: var(--surface-input);
     border-radius: var(--control-radius);
     font-size: 11px;
     font-family: inherit;
@@ -615,8 +615,8 @@
   .staged-chip {
     padding: 5px 8px;
     border-radius: 4px;
-    border: 1px solid rgba(var(--teal-rgb), 0.5);
-    background: rgba(var(--teal-rgb), 0.14);
+    border: 1px solid var(--border-teal-muted);
+    background: var(--surface-teal-chip);
     font-size: 11px;
     font-weight: 600;
     cursor: grab;

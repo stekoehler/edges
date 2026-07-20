@@ -107,7 +107,7 @@
     font-weight: 600;
   }
   .part.total .part-value {
-    color: var(--accent-teal, #2a7a6e);
+    color: var(--accent-teal);
   }
   .op {
     font-size: 12px;

@@ -141,7 +141,7 @@
   }
   .zone-bar {
     height: 4px;
-    background: rgba(185, 215, 234, 0.35);
+    background: var(--border-frost-subtle);
     border-radius: 2px;
     overflow: hidden;
   }

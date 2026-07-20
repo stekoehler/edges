@@ -118,7 +118,7 @@
   .backdrop {
     position: fixed;
     inset: 0;
-    background: rgba(46, 74, 99, 0.18);
+    background: var(--surface-ink-muted);
     z-index: 200;
   }
   .panel {
@@ -129,10 +129,10 @@
     max-height: min(480px, calc(100vh - 80px));
     display: flex;
     flex-direction: column;
-    background: rgba(255, 255, 255, 0.97);
-    border: 1px solid rgba(185, 215, 234, 0.65);
+    background: var(--surface-popover-solid);
+    border: 1px solid var(--border-frost-strong);
     border-radius: 10px;
-    box-shadow: 0 16px 40px rgba(46, 74, 99, 0.18);
+    box-shadow: 0 16px 40px var(--surface-ink-muted);
     z-index: 201;
     overflow: hidden;
   }
@@ -141,7 +141,7 @@
     justify-content: space-between;
     gap: 12px;
     padding: 12px 14px 10px;
-    border-bottom: 1px solid rgba(185, 215, 234, 0.45);
+    border-bottom: 1px solid var(--border-frost-medium);
   }
   h2 {
     margin: 0;
@@ -174,10 +174,10 @@
     justify-content: space-between;
     gap: 10px;
     padding: 8px 14px;
-    border-bottom: 1px solid rgba(185, 215, 234, 0.25);
+    border-bottom: 1px solid var(--border-frost-light);
   }
   .row:hover {
-    background: rgba(118, 159, 205, 0.08);
+    background: var(--surface-accent-row);
   }
   .meta {
     display: flex;
@@ -205,13 +205,13 @@
     flex: 0 0 auto;
     padding: 4px 10px;
     font-size: 10px;
-    border: 1px solid rgba(185, 215, 234, 0.55);
+    border: 1px solid var(--border-frost);
     border-radius: 4px;
-    background: rgba(255, 255, 255, 0.5);
+    background: var(--surface-input-muted);
     cursor: pointer;
   }
   .restore:hover {
-    background: rgba(118, 159, 205, 0.18);
+    background: var(--hover-accent);
   }
   .empty {
     padding: 20px 14px;
@@ -228,6 +228,6 @@
     font-size: 9px;
     color: var(--edge);
     line-height: 1.4;
-    border-top: 1px solid rgba(185, 215, 234, 0.35);
+    border-top: 1px solid var(--border-frost-subtle);
   }
 </style>

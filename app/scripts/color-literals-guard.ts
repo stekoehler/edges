@@ -1,9 +1,10 @@
-/** Report hardcoded color literals in Svelte components (report-only in Phase 0). */
+/** Fail CI when hardcoded color literals exceed cap (Phase 2d). */
 
 import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 
 const COMPONENTS = join(import.meta.dirname, '../src/lib/components')
+const LITERAL_CAP = 50
 const HEX = /#[0-9a-fA-F]{3,8}\b/g
 const RGBA = /rgba?\(\s*[\d.,\s%]+\s*\)/g
 
@@ -41,4 +42,9 @@ for (const { file, count } of byFile.slice(0, 15)) {
 }
 if (byFile.length > 15) console.log(`  ... +${byFile.length - 15} more files`)
 
-console.log('[SUCCESS]: color-literals-guard (report-only)')
+if (total > LITERAL_CAP) {
+  console.error(`[ERROR]: ${total} color literals exceeds cap of ${LITERAL_CAP}`)
+  process.exit(1)
+}
+
+console.log(`[SUCCESS]: color-literals-guard passed (${total}/${LITERAL_CAP})`)

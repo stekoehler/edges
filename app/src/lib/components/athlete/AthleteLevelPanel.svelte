@@ -139,7 +139,7 @@
     margin-top: 4px;
   }
   .pcs-hint strong {
-    color: var(--blade, #1a2a33);
+    color: var(--blade);
     font-weight: 500;
   }
 

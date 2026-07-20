@@ -41,6 +41,11 @@
     return ((sec - viewStartSec) / visibleSec) * viewportWidth
   }
 
+  function themeColor(name: string): string {
+    if (typeof document === 'undefined') return ''
+    return getComputedStyle(document.documentElement).getPropertyValue(name).trim()
+  }
+
   $effect(() => {
     const blob = audioBlob
     const ref = audioRef
@@ -89,7 +94,7 @@
     ctx.clearRect(0, 0, width, height)
 
     const mid = height * 0.5
-    ctx.strokeStyle = 'rgba(74, 98, 120, 0.18)'
+    ctx.strokeStyle = themeColor('--beat-grid')
     ctx.lineWidth = 1
     ctx.beginPath()
     ctx.moveTo(0, mid)
@@ -98,12 +103,12 @@
 
     if (!peaks?.peaks.length) {
       if (!hasAudio) {
-        ctx.fillStyle = 'rgba(100, 109, 120, 0.35)'
+        ctx.fillStyle = themeColor('--fill-slate-medium')
         ctx.font = '10px system-ui, sans-serif'
         ctx.textAlign = 'center'
         ctx.fillText('Attach music to show waveform', width / 2, mid + 4)
       } else if (decoding) {
-        ctx.fillStyle = 'rgba(100, 109, 120, 0.45)'
+        ctx.fillStyle = themeColor('--fill-slate-strong')
         ctx.font = '10px system-ui, sans-serif'
         ctx.textAlign = 'center'
         ctx.fillText('Decoding waveform…', width / 2, mid + 4)
@@ -116,9 +121,7 @@
     const amp = height * 0.42
     const columns = Math.min(Math.ceil(width), 4000)
 
-    ctx.fillStyle =
-      getComputedStyle(document.documentElement).getPropertyValue('--surface-waveform-played').trim() ||
-      'rgba(61, 125, 214, 0.55)'
+    ctx.fillStyle = themeColor('--surface-waveform-played')
     for (let col = 0; col < columns; col++) {
       const x0 = (col / columns) * width
       const x1 = ((col + 1) / columns) * width
@@ -170,8 +173,8 @@
     pointer-events: none;
     background: linear-gradient(
       180deg,
-      rgba(255, 255, 255, 0.22) 0%,
-      rgba(214, 230, 242, 0.35) 100%
+      var(--surface-waveform-shine-start) 0%,
+      var(--surface-waveform-shine-end) 100%
     );
   }
   .wave-canvas {
@@ -199,7 +202,7 @@
     top: 0;
     bottom: 0;
     width: 1px;
-    background: rgba(70, 110, 150, 0.55);
+    background: var(--surface-scrub-handle);
     transform: translateX(-50%);
   }
   .bar-label {

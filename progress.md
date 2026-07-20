@@ -1,13 +1,27 @@
 # EDGES — Project Status Tracker
 
-*Last updated: 2026-07-20 — Color Phase 2b–2c (+ BuilderPane start).*
+*Last updated: 2026-07-20 — Color Phase 2d complete (builders + guard enforce).*
 
 ## Ideas / Backlog
 
-- **Color Phase 2d** — ElementBuilder, ExpressionBuilder, ProtocolPanel remainder
+- **Color Phase 3** — OKLCH derivation; clip computation from anchors; contrast tests
 - **Responsive pane layout (stretch)** — intra-pane reflow via `@container` + optional wide layouts. `docs/STUDIO_CHROME.md` § Stretch goals.
 - **Replace mode: rink highlight** — dashed/glow on target marker + timeline row while `builderReplaceTargetId` armed (deferred).
 - **Control tokens Phase 4** — CI grep for new literal heights. See `docs/DESIGN_CONTROLS.md` § Deferred.
+
+## 2026-07-20 — Color Phase 2d: builders + literal guard enforce
+
+**Why:** Dense builder/protocol panels and scattered chrome still hardcoded frost/accent/coral literals; guard needed a fail threshold.
+
+**What shipped:**
+- Builder chrome tokens: input overlays, neutral rows, sage/coral/teal chips, popover shadows, waveform canvas reads `themeColor()`
+- Migrated ElementBuilder, ExpressionBuilder, ProtocolPanel, OptimizerAdvisor, PathDrawHud, MusicBeatPanel, ProgramMap, MusicWaveformLane, +27 files via bulk pass
+- `color-literals-guard.ts` now **fails CI above 50** literals; `sync-theme-baseline.ts` helper
+- 179 CSS vars in generated theme
+
+**Guarantee:** component color literals **580 → 0**; `ci_gate.py` green.
+
+**Next:** Phase 3 — OKLCH derivation formulas + `theme-derivation-test.ts`.
 
 ## 2026-07-20 — Color Phase 2b–2c: status + semantic lane tokens
 

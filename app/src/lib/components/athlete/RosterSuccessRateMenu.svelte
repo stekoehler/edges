@@ -129,10 +129,10 @@
     max-width: 220px;
     padding: 4px;
     border-radius: 8px;
-    background: rgba(255, 255, 255, 0.96);
+    background: var(--surface-popover-strong);
     backdrop-filter: blur(16px);
-    border: 1px solid rgba(185, 215, 234, 0.55);
-    box-shadow: 0 12px 32px rgba(46, 74, 99, 0.18);
+    border: 1px solid var(--border-frost);
+    box-shadow: 0 12px 32px var(--surface-ink-muted);
   }
   .head {
     display: flex;
@@ -164,9 +164,9 @@
     padding: 5px 4px;
     font-size: 10px;
     font-weight: 500;
-    border: 1px solid rgba(185, 215, 234, 0.55);
+    border: 1px solid var(--border-frost);
     border-radius: 4px;
-    background: rgba(255, 255, 255, 0.45);
+    background: var(--surface-input-overlay);
     color: var(--ink);
     cursor: pointer;
   }
@@ -175,7 +175,7 @@
     border-color: rgba(var(--teal-rgb), 0.45);
   }
   .preset.current {
-    background: rgba(var(--teal-rgb), 0.16);
+    background: var(--surface-teal-selected);
     border-color: rgba(var(--forest-rgb), 0.55);
     color: var(--accent-forest);
   }
@@ -201,8 +201,8 @@
     max-width: 100%;
     box-sizing: border-box;
     padding: 4px 6px;
-    border: 1px solid rgba(185, 215, 234, 0.55);
-    background: rgba(255, 255, 255, 0.5);
+    border: 1px solid var(--border-frost);
+    background: var(--surface-input-muted);
     border-radius: 4px;
     font-size: 11px;
     color: var(--ink);
@@ -217,7 +217,7 @@
     font-weight: 500;
     border: 1px solid rgba(var(--forest-rgb), 0.45);
     border-radius: 4px;
-    background: rgba(var(--teal-rgb), 0.14);
+    background: var(--surface-teal-chip);
     color: var(--accent-forest);
     cursor: pointer;
     white-space: nowrap;

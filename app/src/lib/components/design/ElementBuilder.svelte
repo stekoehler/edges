@@ -599,9 +599,9 @@
     flex: 0 0 auto;
     padding: 3px 7px;
     font-size: 9px;
-    border: 1px solid rgba(185, 215, 234, 0.55);
+    border: 1px solid var(--border-frost);
     border-radius: 3px;
-    background: rgba(255, 255, 255, 0.35);
+    background: var(--surface-input);
     color: var(--ink);
     cursor: pointer;
     font-family: inherit;
@@ -612,11 +612,11 @@
     justify-content: center;
   }
   .step-chips .chip:hover {
-    background: rgba(118, 159, 205, 0.2);
+    background: var(--surface-accent-soft);
   }
   .step-chips .chip.current {
-    border-color: rgba(118, 159, 205, 0.85);
-    background: rgba(118, 159, 205, 0.22);
+    border-color: var(--active-accent-border);
+    background: var(--hover-accent-medium);
     font-weight: 600;
   }
   .step-chips .chip.unknown {
@@ -624,7 +624,7 @@
     border-style: dashed;
   }
   .step-chips .chip.difficult:not(.current) {
-    border-color: rgba(118, 159, 205, 0.45);
+    border-color: var(--border-accent-subtle);
   }
   .builder.horizontal .top {
     display: flex;
@@ -660,13 +660,13 @@
     white-space: nowrap;
   }
   .inline-btn.clear {
-    border: 1px solid rgba(204, 88, 74, 0.65);
+    border: 1px solid var(--border-coral-strong);
     background: transparent;
-    color: var(--accent-coral, #cc584a);
+    color: var(--accent-coral);
   }
   .inline-btn.add {
     border: 1px solid rgba(var(--forest-rgb), 0.55);
-    background: rgba(var(--teal-rgb), 0.1);
+    background: var(--surface-teal-muted);
     color: var(--accent-forest);
   }
   .inline-btn.add:disabled {
@@ -687,15 +687,15 @@
     font-weight: 500;
     letter-spacing: 0.5px;
     text-transform: uppercase;
-    border: 1px solid rgba(185, 215, 234, 0.55);
-    background: rgba(255, 255, 255, 0.25);
+    border: 1px solid var(--border-frost);
+    background: var(--surface-input-light);
     border-radius: 4px;
     color: var(--ink);
     cursor: pointer;
   }
   .mode-tabs button.active {
     border-color: var(--accent);
-    background: rgba(118, 159, 205, 0.2);
+    background: var(--surface-accent-soft);
   }
   .preview {
     font-size: 20px;
@@ -729,8 +729,8 @@
     min-width: 68px;
   }
   .rot-stepper.unknown :global(.decimal-stepper) {
-    border-color: rgba(204, 88, 74, 0.65);
-    background: rgba(204, 88, 74, 0.08);
+    border-color: var(--border-coral-strong);
+    background: var(--surface-coral-select);
   }
   .rot-stepper :global(.decimal-stepper) {
     width: 100%;
@@ -759,20 +759,20 @@
     font-size: 11px;
     font-weight: 500;
     line-height: 1;
-    border: 1px solid rgba(185, 215, 234, 0.55);
-    background: rgba(255, 255, 255, 0.35);
+    border: 1px solid var(--border-frost);
+    background: var(--surface-input);
     border-radius: var(--control-radius);
     color: var(--ink);
     flex: 0 0 auto;
     cursor: pointer;
   }
   .plus-btn:hover {
-    background: rgba(118, 159, 205, 0.15);
+    background: var(--hover-accent-subtle);
   }
   .sep {
     width: 1px;
     height: var(--control-height-chip);
-    background: rgba(185, 215, 234, 0.45);
+    background: var(--border-frost-medium);
     flex: 0 0 auto;
     margin: 0 2px;
     align-self: center;
@@ -784,8 +784,8 @@
     padding: 0 var(--space-2);
     font-size: 10px;
     font-weight: 500;
-    border: 1px solid rgba(185, 215, 234, 0.55);
-    background: rgba(255, 255, 255, 0.35);
+    border: 1px solid var(--border-frost);
+    background: var(--surface-input);
     border-radius: var(--control-radius);
     color: var(--ink);
     cursor: pointer;
@@ -797,7 +797,7 @@
   .feat-btn.active,
   .lv-btn.active {
     border-color: var(--accent);
-    background: rgba(118, 159, 205, 0.22);
+    background: var(--hover-accent-medium);
   }
   .feat-btn.unknown,
   .lv-btn.unknown {
@@ -821,13 +821,13 @@
     cursor: pointer;
   }
   .clear {
-    border: 1px solid rgba(204, 88, 74, 0.65);
+    border: 1px solid var(--border-coral-strong);
     background: transparent;
-    color: var(--accent-coral, #cc584a);
+    color: var(--accent-coral);
   }
   .add {
     border: 1px solid rgba(var(--forest-rgb), 0.55);
-    background: rgba(var(--teal-rgb), 0.1);
+    background: var(--surface-teal-muted);
     color: var(--accent-forest);
   }
   .add:disabled {
@@ -835,15 +835,15 @@
     cursor: default;
   }
   .replace {
-    border: 1px solid rgba(185, 215, 234, 0.65);
+    border: 1px solid var(--border-frost-strong);
     background: transparent;
     color: var(--edge);
     font-size: 9px;
   }
   .replace.armed,
   .inline-btn.replace.armed {
-    border-color: rgba(118, 159, 205, 0.85);
-    background: rgba(118, 159, 205, 0.16);
+    border-color: var(--active-accent-border);
+    background: var(--surface-accent-focused);
     color: var(--ink);
   }
   .staged-chip {
@@ -853,8 +853,8 @@
     font-size: 11px;
     font-weight: 600;
     border-radius: 4px;
-    border: 1px solid rgba(118, 159, 205, 0.65);
-    background: rgba(118, 159, 205, 0.16);
+    border: 1px solid var(--border-accent);
+    background: var(--surface-accent-focused);
     color: var(--ink);
     cursor: grab;
     text-align: center;
@@ -863,8 +863,8 @@
     white-space: nowrap;
   }
   .staged-chip.glyph-step {
-    border-color: rgba(191, 204, 118, 0.75);
-    background: rgba(191, 204, 118, 0.22);
+    border-color: var(--border-sage);
+    background: var(--surface-sage);
   }
   .staged-chip:active {
     cursor: grabbing;

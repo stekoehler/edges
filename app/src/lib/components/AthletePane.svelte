@@ -474,7 +474,7 @@
   }
   .tabs {
     display: flex;
-    border-bottom: 1px solid rgba(185, 215, 234, 0.4);
+    border-bottom: 1px solid var(--border-frost-row);
     flex: 0 0 auto;
   }
   .tabs button {
@@ -500,7 +500,7 @@
     gap: 8px;
     padding: 10px 12px;
     flex: 0 0 auto;
-    border-bottom: 1px solid rgba(185, 215, 234, 0.3);
+    border-bottom: 1px solid var(--border-frost-divider);
     max-height: 42%;
     overflow-x: hidden;
     overflow-y: auto;
@@ -552,8 +552,8 @@
     max-width: 100%;
     box-sizing: border-box;
     padding: 5px 7px;
-    border: 1px solid rgba(185, 215, 234, 0.55);
-    background: rgba(255, 255, 255, 0.3);
+    border: 1px solid var(--border-frost);
+    background: var(--surface-pane-muted);
     border-radius: 3px;
     font-size: 11px;
   }
@@ -574,8 +574,8 @@
     max-width: 100%;
     box-sizing: border-box;
     padding: 5px 7px;
-    border: 1px solid rgba(185, 215, 234, 0.55);
-    background: rgba(255, 255, 255, 0.3);
+    border: 1px solid var(--border-frost);
+    background: var(--surface-pane-muted);
     border-radius: 3px;
     font-size: 11px;
   }
@@ -613,8 +613,8 @@
     align-self: flex-start;
     padding: 5px 10px;
     font-size: 10px;
-    border: 1px solid rgba(185, 215, 234, 0.55);
-    background: rgba(255, 255, 255, 0.35);
+    border: 1px solid var(--border-frost);
+    background: var(--surface-input);
     border-radius: 4px;
     cursor: pointer;
   }
@@ -707,7 +707,7 @@
     padding: 6px 12px 10px;
     font-size: 9px;
     color: var(--edge);
-    border-top: 1px solid rgba(185, 215, 234, 0.3);
+    border-top: 1px solid var(--border-frost-divider);
   }
   .empty {
     padding: 16px 12px;

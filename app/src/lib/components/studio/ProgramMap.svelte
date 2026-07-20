@@ -686,7 +686,7 @@
           cy={sy}
           r="5"
           {fill}
-          stroke={selected === ev.id ? 'var(--ink)' : 'var(--accent-sage, #bfcc76)'}
+          stroke={selected === ev.id ? 'var(--ink)' : 'var(--accent-sage)'}
           stroke-width={selected === ev.id ? 1.8 : 1.2}
           class:drag-target={selected === ev.id || elementDrag === ev.id}
           class:path-anchor-marker={isPathAnchor}
@@ -706,8 +706,8 @@
           width="10"
           height="10"
           rx="1"
-          fill={selected === ev.id ? 'var(--ink)' : 'var(--accent-forest, #2e4d0c)'}
-          stroke={selected === ev.id ? 'var(--ink)' : 'var(--accent-forest, #2e4d0c)'}
+          fill={selected === ev.id ? 'var(--ink)' : 'var(--accent-forest)'}
+          stroke={selected === ev.id ? 'var(--ink)' : 'var(--accent-forest)'}
           stroke-width={selected === ev.id ? 1.8 : 0}
           opacity={selected === ev.id ? 1 : 0.82}
           class:drag-target={selected === ev.id || elementDrag === ev.id}
@@ -771,8 +771,8 @@
           cx={sx}
           cy={sy}
           r="6"
-          fill="rgba(191, 204, 118, 0.55)"
-          stroke="var(--accent-sage, #bfcc76)"
+          fill="var(--fill-sage-medium)"
+          stroke="var(--accent-sage)"
           stroke-width="2.2"
         />
       {:else if ghostGlyph === 'expressive'}
@@ -782,7 +782,7 @@
           width="14"
           height="14"
           rx="1.5"
-          fill="rgba(46, 77, 12, 0.55)"
+          fill="var(--fill-forest-deep)"
           stroke="var(--accent-forest)"
           stroke-width="2.2"
         />
@@ -809,7 +809,7 @@
           x={sx}
           y={sy}
           glyph={ANNOTATION_MARK}
-          glyphFill="var(--accent-coral, #cc584a)"
+          glyphFill="var(--accent-coral)"
           r={6}
           fontSize={12}
         />
@@ -864,7 +864,7 @@
     pointer-events: none;
   }
   .path-handle {
-    fill: rgba(255, 255, 255, 0.9);
+    fill: var(--surface-marker);
     stroke: var(--accent);
     stroke-width: 1.5;
     cursor: grab;
@@ -875,13 +875,13 @@
     cursor: grabbing;
   }
   .path-endpoint {
-    fill: rgba(var(--teal-rgb), 0.35);
+    fill: var(--fill-teal-soft);
     stroke: var(--accent-forest);
     stroke-width: 1.8;
     cursor: grab;
   }
   .path-endpoint.path-start {
-    fill: rgba(var(--forest-rgb), 0.2);
+    fill: var(--surface-forest-soft);
   }
   .path-endpoint.active {
     fill: var(--accent-teal);
@@ -889,14 +889,14 @@
     cursor: grabbing;
   }
   .anchor-ring {
-    fill: rgba(var(--forest-rgb), 0.1);
+    fill: var(--surface-forest-faint);
     stroke: var(--accent-forest);
     stroke-width: 1.5;
     stroke-dasharray: 5 4;
     animation: anchor-pulse 1.4s ease-in-out infinite;
   }
   .anchor-ring.active {
-    fill: rgba(var(--teal-rgb), 0.14);
+    fill: var(--surface-teal-chip);
     stroke: var(--accent-teal);
   }
   .anchor-dot {

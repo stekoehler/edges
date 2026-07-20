@@ -64,8 +64,8 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    border: 1px solid rgba(185, 215, 234, 0.55);
-    background: rgba(255, 255, 255, 0.4);
+    border: 1px solid var(--border-frost);
+    background: var(--surface-control-bg);
     color: var(--ink);
     border-radius: 0;
     font-family: inherit;
@@ -73,8 +73,8 @@
     padding: 0;
   }
   .icon-btn:hover:not(:disabled) {
-    background: rgba(118, 159, 205, 0.14);
-    border-color: rgba(118, 159, 205, 0.65);
+    background: var(--hover-accent-row);
+    border-color: var(--border-accent);
     color: var(--accent);
   }
   .icon-btn:disabled {

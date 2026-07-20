@@ -46,7 +46,7 @@
 
 <style>
   .collapse-section {
-    border-top: 1px solid rgba(185, 215, 234, 0.45);
+    border-top: 1px solid var(--border-frost-medium);
     min-width: 0;
   }
   .collapse-head {
@@ -56,12 +56,12 @@
     width: 100%;
     padding: 7px 12px;
     border: none;
-    background: rgba(255, 255, 255, 0.2);
+    background: var(--surface-pane-faint);
     cursor: pointer;
     text-align: left;
   }
   .collapse-head:hover {
-    background: rgba(118, 159, 205, 0.1);
+    background: var(--surface-accent-faint);
   }
   .collapse-title {
     flex: 1;
@@ -90,7 +90,7 @@
   }
   .badge.neutral {
     color: var(--edge);
-    background: rgba(90, 107, 138, 0.1);
+    background: var(--surface-neutral-strong);
   }
   .chevron {
     font-size: 10px;

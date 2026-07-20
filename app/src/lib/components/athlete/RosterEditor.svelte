@@ -123,8 +123,8 @@
     font-weight: 500;
     letter-spacing: 0.4px;
     text-transform: uppercase;
-    border: 1px solid rgba(185, 215, 234, 0.55);
-    background: rgba(255, 255, 255, 0.25);
+    border: 1px solid var(--border-frost);
+    background: var(--surface-input-light);
     border-radius: var(--control-radius);
     color: var(--edge);
     cursor: pointer;
@@ -132,7 +132,7 @@
   .view-toggle button.active {
     color: var(--ink);
     border-color: var(--accent);
-    background: rgba(118, 159, 205, 0.18);
+    background: var(--hover-accent);
   }
   .consent-gate {
     margin: 0 0 4px;

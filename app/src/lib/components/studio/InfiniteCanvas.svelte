@@ -158,8 +158,8 @@
     overflow: hidden;
     background: var(--canvas-void);
     background-image:
-      radial-gradient(ellipse 120% 80% at 50% 0%, rgba(247, 251, 252, 0.9) 0%, transparent 55%),
-      radial-gradient(circle at 1px 1px, rgba(118, 159, 205, 0.12) 1px, transparent 0);
+      radial-gradient(ellipse 120% 80% at 50% 0%, var(--surface-ice-spotlight) 0%, transparent 55%),
+      radial-gradient(circle at 1px 1px, var(--surface-accent-muted) 1px, transparent 0);
     background-size: 100% 100%, 28px 28px;
     cursor: grab;
   }

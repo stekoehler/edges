@@ -62,7 +62,7 @@
     min-width: 48px;
     max-width: min(180px, 28vw);
     flex: 0 1 auto;
-    mask-image: linear-gradient(90deg, transparent, #000 6px, #000 calc(100% - 6px), transparent);
+    mask-image: linear-gradient(90deg, transparent, black 6px, black calc(100% - 6px), transparent);
   }
   .track-scroll {
     display: inline-block;

@@ -66,8 +66,8 @@
     display: inline-flex;
     align-items: center;
     gap: 4px;
-    border: 1px solid rgba(185, 215, 234, 0.65);
-    background: rgba(255, 255, 255, 0.45);
+    border: 1px solid var(--border-frost-strong);
+    background: var(--surface-input-overlay);
     padding: 6px 12px;
     font-size: 11px;
     font-weight: 500;
@@ -84,8 +84,8 @@
   }
   .menu-trigger.open,
   .menu-trigger:hover:not(:disabled) {
-    background: rgba(118, 159, 205, 0.14);
-    border-color: rgba(118, 159, 205, 0.65);
+    background: var(--hover-accent-row);
+    border-color: var(--border-accent);
   }
   .menu-trigger.compact {
     padding: 3px 8px;
@@ -102,9 +102,9 @@
     right: 0;
     min-width: 200px;
     padding: 4px 0;
-    background: rgba(255, 255, 255, 0.96);
-    border: 1px solid rgba(185, 215, 234, 0.75);
-    box-shadow: 0 8px 24px rgba(40, 70, 100, 0.12);
+    background: var(--surface-popover-strong);
+    border: 1px solid var(--border-frost-popover);
+    box-shadow: var(--shadow-menu-subtle);
     backdrop-filter: blur(12px);
     z-index: 200;
   }
@@ -121,7 +121,7 @@
     cursor: pointer;
   }
   :global(.menu-item:hover:not(:disabled)) {
-    background: rgba(118, 159, 205, 0.12);
+    background: var(--surface-accent-muted);
   }
   :global(.menu-item:disabled) {
     opacity: 0.45;
@@ -130,7 +130,7 @@
   :global(.menu-sep) {
     height: 1px;
     margin: 4px 0;
-    background: rgba(185, 215, 234, 0.45);
+    background: var(--border-frost-medium);
   }
   :global(.menu-block) {
     padding: 8px 14px 10px;

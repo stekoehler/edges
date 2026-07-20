@@ -100,9 +100,9 @@
     min-width: 0;
     min-height: var(--control-height-chip);
     padding: 0 var(--space-1);
-    border: 1px solid rgba(185, 215, 234, 0.45);
+    border: 1px solid var(--border-frost-medium);
     border-radius: var(--control-radius);
-    background: rgba(255, 255, 255, 0.25);
+    background: var(--surface-input-light);
     color: var(--edge);
     font-size: 9px;
     line-height: 1.1;
@@ -115,12 +115,12 @@
     font-size: 8px;
   }
   .cell:hover {
-    background: rgba(var(--teal-rgb), 0.1);
+    background: var(--surface-teal-muted);
     border-color: rgba(var(--teal-rgb), 0.55);
   }
   .cell.active,
   .rate-cell.active {
-    background: rgba(var(--teal-rgb), 0.16);
+    background: var(--surface-teal-selected);
     border-color: rgba(var(--forest-rgb), 0.65);
     color: var(--accent-forest);
   }

@@ -29,7 +29,7 @@
 
   const nudge = $derived(GLYPH_NUDGE[glyph] ?? { dx: 0, dy: 0 })
   const size = $derived(fontSize ?? nudge.size ?? 11)
-  const stroke = $derived(selected ? 'var(--ink)' : (ringColor ?? 'rgba(100, 109, 120, 0.62)'))
+  const stroke = $derived(selected ? 'var(--ink)' : (ringColor ?? 'var(--ring-slate)'))
 </script>
 
 <g class="glyph-badge {className}" class:selected class:interactive={interactive}>
@@ -37,7 +37,7 @@
     cx={x}
     cy={y}
     {r}
-    fill="rgba(255, 255, 255, 0.94)"
+    fill="var(--surface-popover)"
     stroke={stroke}
     stroke-width={selected ? 1.9 : 1.35}
   />

@@ -279,14 +279,14 @@
   .sorts button {
     padding: 2px 5px;
     font-size: 8px;
-    border: 1px solid rgba(185, 215, 234, 0.45);
-    background: rgba(255, 255, 255, 0.25);
+    border: 1px solid var(--border-frost-medium);
+    background: var(--surface-input-light);
     border-radius: 3px;
     color: var(--edge);
     cursor: pointer;
   }
   .sorts button.active {
-    background: rgba(118, 159, 205, 0.25);
+    background: var(--surface-accent-highlight);
     color: var(--ink);
   }
   .locked {
@@ -302,8 +302,8 @@
     margin: 0 0 6px;
     padding: 4px 6px;
     border-radius: 3px;
-    background: rgba(90, 107, 138, 0.1);
-    border: 1px solid rgba(90, 107, 138, 0.2);
+    background: var(--surface-neutral-strong);
+    border: 1px solid var(--border-neutral);
   }
   .proposal-list {
     list-style: none;
@@ -322,33 +322,33 @@
     min-width: 0;
     text-align: left;
     padding: 6px 8px;
-    border: 1px solid rgba(185, 215, 234, 0.55);
+    border: 1px solid var(--border-frost);
     border-radius: 4px;
-    background: rgba(255, 255, 255, 0.45);
+    background: var(--surface-input-overlay);
     cursor: pointer;
   }
   .proposal:hover {
-    background: rgba(118, 159, 205, 0.14);
+    background: var(--hover-accent-row);
   }
   .proposal.current {
-    border-color: rgba(118, 159, 205, 0.85);
-    background: rgba(118, 159, 205, 0.12);
+    border-color: var(--active-accent-border);
+    background: var(--surface-accent-muted);
   }
   .proposal.illegal {
     opacity: 0.72;
   }
   .proposal.conf-low {
     border-style: dashed;
-    background: rgba(255, 255, 255, 0.28);
+    background: var(--surface-input-glass);
   }
   .proposal.conf-stale {
     border-style: dotted;
     background: repeating-linear-gradient(
       -45deg,
-      rgba(255, 255, 255, 0.35),
-      rgba(255, 255, 255, 0.35) 4px,
-      rgba(185, 215, 234, 0.12) 4px,
-      rgba(185, 215, 234, 0.12) 8px
+      var(--surface-input),
+      var(--surface-input) 4px,
+      var(--stripe-frost) 4px,
+      var(--stripe-frost) 8px
     );
   }
   .proposal.conf-base-only {
@@ -403,7 +403,7 @@
     text-transform: uppercase;
     padding: 1px 4px;
     border-radius: 2px;
-    background: rgba(90, 107, 138, 0.12);
+    background: var(--surface-neutral-muted);
   }
   .illegal-flag {
     color: var(--status-error);

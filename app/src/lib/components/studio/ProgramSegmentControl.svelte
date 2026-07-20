@@ -67,9 +67,9 @@
     gap: 2px;
     margin-left: 10px;
     padding: 2px;
-    border: 1px solid rgba(185, 215, 234, 0.45);
+    border: 1px solid var(--border-frost-medium);
     border-radius: 4px;
-    background: rgba(255, 255, 255, 0.2);
+    background: var(--surface-pane-faint);
     flex-shrink: 0;
   }
   .seg-btn {
@@ -87,14 +87,14 @@
   }
   .seg-btn.active {
     color: var(--ink);
-    border-color: rgba(118, 159, 205, 0.55);
-    background: rgba(255, 255, 255, 0.55);
+    border-color: var(--border-accent-medium);
+    background: var(--surface-segment-active);
   }
   .seg-btn.unavailable {
     opacity: 0.35;
     cursor: not-allowed;
     text-decoration: line-through;
-    text-decoration-color: rgba(120, 130, 140, 0.55);
+    text-decoration-color: var(--text-decoration-muted);
   }
   .seg-btn:disabled:not(.unavailable) {
     opacity: 0.45;

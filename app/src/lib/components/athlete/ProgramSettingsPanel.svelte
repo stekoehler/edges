@@ -243,8 +243,8 @@
     padding: 4px 10px;
     font-size: 10px;
     font-weight: 500;
-    border: 1px solid rgba(185, 215, 234, 0.55);
-    background: rgba(255, 255, 255, 0.35);
+    border: 1px solid var(--border-frost);
+    background: var(--surface-input);
     border-radius: 3px;
     color: var(--ink);
     cursor: pointer;
@@ -252,13 +252,13 @@
   }
   .seg-btn.active {
     border-color: var(--accent);
-    background: rgba(118, 159, 205, 0.22);
+    background: var(--hover-accent-medium);
   }
   .seg-btn.unavailable {
     opacity: 0.35;
     cursor: not-allowed;
     text-decoration: line-through;
-    text-decoration-color: rgba(120, 130, 140, 0.55);
+    text-decoration-color: var(--text-decoration-muted);
   }
   .context-row {
     display: grid;
@@ -295,16 +295,16 @@
   .readonly-value {
     margin: 0;
     padding: 5px 7px;
-    border: 1px solid rgba(185, 215, 234, 0.35);
-    background: rgba(255, 255, 255, 0.2);
+    border: 1px solid var(--border-frost-subtle);
+    background: var(--surface-pane-faint);
     border-radius: 3px;
     font-size: 11px;
     color: var(--ink);
   }
   .context-row input.data {
     padding: 5px 7px;
-    border: 1px solid rgba(185, 215, 234, 0.55);
-    background: rgba(255, 255, 255, 0.35);
+    border: 1px solid var(--border-frost);
+    background: var(--surface-input);
     border-radius: 3px;
     font-size: 11px;
     font-family: inherit;
@@ -316,7 +316,7 @@
     letter-spacing: 0.6px;
     text-transform: uppercase;
     color: var(--edge);
-    border-top: 1px solid rgba(185, 215, 234, 0.35);
+    border-top: 1px solid var(--border-frost-subtle);
     padding-top: 8px;
   }
   .resolved {
@@ -330,17 +330,17 @@
     font-size: 9px;
   }
   .warn {
-    color: var(--accent-coral, #cc584a);
+    color: var(--accent-coral);
   }
   .warn-block {
     margin: 0;
     padding: 8px;
     font-size: 10px;
     line-height: 1.35;
-    color: var(--accent-coral, #cc584a);
-    border: 1px solid rgba(204, 88, 74, 0.45);
+    color: var(--accent-coral);
+    border: 1px solid var(--border-coral-medium);
     border-radius: 3px;
-    background: rgba(204, 88, 74, 0.06);
+    background: var(--surface-coral-muted);
   }
   .hint {
     color: var(--edge);

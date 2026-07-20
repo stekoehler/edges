@@ -53,7 +53,7 @@
   }
   .primary,
   .secondary {
-    border: 1px solid rgba(185, 215, 234, 0.65);
+    border: 1px solid var(--border-frost-strong);
     padding: 10px 20px;
     font-size: 12px;
     font-family: inherit;
@@ -61,18 +61,18 @@
     border-radius: 0;
   }
   .primary {
-    background: rgba(118, 159, 205, 0.28);
-    border-color: rgba(118, 159, 205, 0.85);
+    background: var(--surface-accent-emphasis);
+    border-color: var(--active-accent-border);
     color: var(--ink);
     font-weight: 600;
   }
   .secondary {
-    background: rgba(255, 255, 255, 0.45);
+    background: var(--surface-input-overlay);
     color: var(--ink);
   }
   .primary:hover,
   .secondary:hover {
-    background: rgba(118, 159, 205, 0.18);
+    background: var(--hover-accent);
   }
   .sample-link {
     margin-top: 8px;

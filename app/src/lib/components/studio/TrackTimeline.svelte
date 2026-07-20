@@ -1212,15 +1212,15 @@
     color: var(--accent-coral);
   }
   .chapter-lane {
-    background: rgba(90, 107, 138, 0.06);
+    background: var(--surface-neutral-medium);
   }
   .chapter-block {
     position: absolute;
     top: 4px;
     bottom: 4px;
     border-radius: 4px;
-    background: rgba(90, 107, 138, 0.28);
-    border: 1px solid rgba(90, 107, 138, 0.45);
+    background: var(--surface-neutral-overlay);
+    border: 1px solid var(--border-neutral-medium);
     color: var(--ink);
     font-size: 8px;
     font-weight: 600;

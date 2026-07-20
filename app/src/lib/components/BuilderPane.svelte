@@ -332,7 +332,7 @@
   .tabs button.active {
     color: var(--ink);
     border-color: var(--border-frost);
-    background: rgba(255, 255, 255, 0.35);
+    background: var(--surface-input);
   }
   .tabs button.has-selection:not(.active) {
     color: var(--accent-slate);
@@ -418,7 +418,7 @@
     flex: 0 0 auto;
     padding: 0 8px;
     border: 1px solid var(--border-frost);
-    background: rgba(255, 255, 255, 0.35);
+    background: var(--surface-input);
     font-size: 9px;
     font-weight: 500;
     letter-spacing: 0.4px;

@@ -153,8 +153,8 @@
   }
   .share-btn,
   .download-link {
-    border: 1px solid rgba(185, 215, 234, 0.65);
-    background: rgba(255, 255, 255, 0.45);
+    border: 1px solid var(--border-frost-strong);
+    background: var(--surface-input-overlay);
     padding: 6px 12px;
     font-size: 11px;
     color: var(--ink);
@@ -169,18 +169,18 @@
     cursor: not-allowed;
   }
   .download-link {
-    background: rgba(118, 159, 205, 0.22);
-    border-color: rgba(118, 159, 205, 0.85);
+    background: var(--hover-accent-medium);
+    border-color: var(--active-accent-border);
     font-weight: 600;
     animation: export-pulse 1.2s ease-in-out infinite;
   }
   @keyframes export-pulse {
     0%,
     100% {
-      box-shadow: 0 0 0 0 rgba(118, 159, 205, 0.35);
+      box-shadow: 0 0 0 0 var(--ring-accent-pulse);
     }
     50% {
-      box-shadow: 0 0 0 4px rgba(118, 159, 205, 0.12);
+      box-shadow: 0 0 0 4px var(--surface-accent-muted);
     }
   }
 </style>

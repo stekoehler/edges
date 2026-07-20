@@ -126,20 +126,20 @@
     height: var(--control-height-chip);
     padding: 0 var(--space-2);
     font-size: 9px;
-    border: 1px solid rgba(185, 215, 234, 0.55);
+    border: 1px solid var(--border-frost);
     border-radius: var(--control-radius);
-    background: rgba(255, 255, 255, 0.35);
+    background: var(--surface-input);
     cursor: pointer;
     color: var(--ink);
     opacity: 0.45;
   }
   .variant.known {
     opacity: 1;
-    background: rgba(var(--teal-rgb), 0.14);
+    background: var(--surface-teal-chip);
     border-color: rgba(var(--forest-rgb), 0.55);
     color: var(--accent-forest);
   }
   .variant:hover {
-    background: rgba(118, 159, 205, 0.15);
+    background: var(--hover-accent-subtle);
   }
 </style>

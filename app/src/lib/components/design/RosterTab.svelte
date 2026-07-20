@@ -185,23 +185,23 @@
     flex: 0 0 auto;
     padding: 3px 7px;
     font-size: 9px;
-    border: 1px solid rgba(185, 215, 234, 0.55);
+    border: 1px solid var(--border-frost);
     border-radius: 3px;
-    background: rgba(255, 255, 255, 0.35);
+    background: var(--surface-input);
     color: var(--ink);
     cursor: pointer;
     font-family: inherit;
   }
   .chip:hover {
-    background: rgba(118, 159, 205, 0.2);
+    background: var(--surface-accent-soft);
   }
   .chip.current {
-    border-color: rgba(118, 159, 205, 0.85);
-    background: rgba(118, 159, 205, 0.22);
+    border-color: var(--active-accent-border);
+    background: var(--hover-accent-medium);
     font-weight: 600;
   }
   .chip.legal:not(.current) {
-    border-color: rgba(118, 159, 205, 0.45);
+    border-color: var(--border-accent-subtle);
   }
   .hint {
     font-size: 10px;
