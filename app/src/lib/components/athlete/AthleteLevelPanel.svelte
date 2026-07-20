@@ -104,9 +104,10 @@
 <style>
   .level-grid {
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 8px;
     grid-column: 1 / -1;
+    min-width: 0;
   }
   .level-grid label {
     display: flex;
@@ -114,6 +115,13 @@
     gap: 3px;
     font-size: 9px;
     color: var(--edge);
+    min-width: 0;
+  }
+  .level-grid :global(select.ui-select) {
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
   }
   .level-grid label.wide {
     grid-column: 1 / -1;
@@ -133,5 +141,11 @@
   .pcs-hint strong {
     color: var(--blade, #1a2a33);
     font-weight: 500;
+  }
+
+  @container (max-width: 280px) {
+    .level-grid {
+      grid-template-columns: minmax(0, 1fr);
+    }
   }
 </style>

@@ -47,6 +47,7 @@
 <style>
   .collapse-section {
     border-top: 1px solid rgba(185, 215, 234, 0.45);
+    min-width: 0;
   }
   .collapse-head {
     display: flex;
@@ -64,6 +65,7 @@
   }
   .collapse-title {
     flex: 1;
+    min-width: 0;
     font-size: 8px;
     letter-spacing: 1px;
     text-transform: uppercase;
@@ -98,5 +100,7 @@
   }
   .collapse-body {
     padding: 0 12px 10px;
+    min-width: 0;
+    overflow-x: hidden;
   }
 </style>

@@ -1,6 +1,39 @@
 # EDGES — Project Status Tracker
 
-*Last updated: 2026-07-18 — Color token inventory documented.*
+*Last updated: 2026-07-20 — Consistency sweep batches 1–4; pane focus fix.*
+
+## Ideas / Backlog
+
+- **Responsive pane layout (stretch)** — intra-pane reflow via `@container` + optional wide layouts (e.g. Context skater left / roster right). Phased plan in `docs/STUDIO_CHROME.md` § Stretch goals. Not started.
+
+## 2026-07-20 — Consistency sweep (batches 1–4)
+
+**Why:** Mechanical UI drift, locale decimal mismatch, roster density, and context-menu fragility under Svelte 5.
+
+**What shipped:**
+- **Prereq** — rink/annotation context menus dismiss on `mousedown` (not delegated `onclick`); Add note opens editor synchronously
+- **Batch 1** — control/spacing/label tokens in `app.css`; `--track-*` aligned to `colors.ts` `TRACK_LANES`; `uiTokens.ts` reference
+- **Batch 2** — spins builder clusters + tooltips; roster Known/Rates dual-view; label tier audit (`.label-section` / `.label-field`); builder row heights
+- **Batch 3** — score inputs use `formatDecimal` / `parseDecimalInput` (US period, 2dp); Config data source labelled select; `format-number-test` cross-surface parity
+- **Batch 4** — ruleset id truncation on segment boundary + `title`; compliance duration 1dp; `.btn-secondary` for Load demo / Import / Revoke consent; duplicate roster hint removed (Batch 2)
+
+**Optimizer verify:** `OptimizerAdvisor` already applies `.conf-low` (dashed/muted) for assumption/single-sample confidence — no change needed.
+
+**Guarantee:** `npm run check` + `ci_gate.py` green.
+
+**Next (Batch 5, deferred):** Design conditional element editor; Protocol read-only detail; rink menu actions-only.
+
+## 2026-07-20 — Timeline pane focus / z-order
+
+**Why:** Timeline did not come to front on click; hard to recover when other panes overlapped it. TrackTimeline (and transport header) called `stopPropagation` on `mousedown`, so `FloatingPane` never ran `onFocus` → `paneStack` unchanged.
+
+**What shipped:**
+- `FloatingPane`: `onmousedowncapture` for focus (runs before child `stopPropagation`)
+- Header drag: skip interactive controls; removed `header-end` `stopPropagation` so narrow Timeline headers (title hidden, transport only) remain draggable from chrome gaps
+
+**Guarantee:** click anywhere on Timeline body or transport brings pane to front; drag from header chrome still works when title is collapsed.
+
+**Next:** Stretch — responsive pane layout (see `docs/STUDIO_CHROME.md` § Stretch goals).
 
 ## 2026-07-18 — Color token inventory
 

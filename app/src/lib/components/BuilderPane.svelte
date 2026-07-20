@@ -207,6 +207,7 @@
     overflow: hidden;
     display: flex;
     flex-direction: column;
+    min-width: 0;
   }
   .bar {
     display: flex;
@@ -217,6 +218,7 @@
     flex-wrap: wrap;
     border-bottom: 1px solid rgba(185, 215, 234, 0.35);
     min-height: 30px;
+    min-width: 0;
   }
   .tabs {
     display: flex;
@@ -272,16 +274,19 @@
     cursor: not-allowed;
   }
   .preview {
-    flex: 1;
+    flex: 1 1 48px;
     font-size: 16px;
     font-weight: 500;
-    min-width: 48px;
+    min-width: 0;
     text-align: right;
     color: var(--ink);
     padding: 4px 8px;
     border-radius: 4px;
     border: 1px solid transparent;
     user-select: none;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
   .preview.theatrical {
     font-size: 12px;

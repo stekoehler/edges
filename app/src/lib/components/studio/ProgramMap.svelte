@@ -530,21 +530,21 @@
           cy={p1.sy}
           r="5"
           class="path-handle"
-          class:active={handleDrag?.segIdx === i && handleDrag.which === 'p1'}
+          class:active={handleDrag != null && handleDrag.segIdx === i && handleDrag.which === 'p1'}
         />
         <circle
           cx={p2.sx}
           cy={p2.sy}
           r="5"
           class="path-handle"
-          class:active={handleDrag?.segIdx === i && handleDrag.which === 'p2'}
+          class:active={handleDrag != null && handleDrag.segIdx === i && handleDrag.which === 'p2'}
         />
         <circle
           cx={p3.sx}
           cy={p3.sy}
           r="6"
           class="path-endpoint"
-          class:active={handleDrag?.segIdx === i && handleDrag.which === 'p3'}
+          class:active={handleDrag != null && handleDrag.segIdx === i && handleDrag.which === 'p3'}
         />
         {#if i === 0}
           <circle
@@ -552,7 +552,7 @@
             cy={p0.sy}
             r="6"
             class="path-endpoint path-start"
-            class:active={handleDrag?.segIdx === 0 && handleDrag.which === 'p0'}
+            class:active={handleDrag != null && handleDrag.segIdx === 0 && handleDrag.which === 'p0'}
           />
         {/if}
       {/each}

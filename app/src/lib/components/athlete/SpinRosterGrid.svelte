@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { toggleRosterKnown } from '../../store'
+  import { setRosterSuccessRate, toggleRosterKnown } from '../../store'
   import type { RosterEntry } from '../../types-athlete'
   import { isRosterCodeKnown } from '../../studio/jumpRoster'
   import { DEFAULT_SUCCESS_RATE, entrySuccessRate } from '../../studio/rosterSuccess'
@@ -12,7 +12,7 @@
     defaultSuccessRate?: number
     onapply?: (code: string) => void
     disabled?: boolean
-    showRates?: boolean
+    view?: 'known' | 'rates'
   }
 
   let {
@@ -20,13 +20,13 @@
     defaultSuccessRate = DEFAULT_SUCCESS_RATE,
     onapply,
     disabled = false,
-    showRates = true,
+    view = 'known',
   }: Props = $props()
 
   const others = $derived(otherSpinEntries(entries))
 
   function openMenu(code: string, e: MouseEvent, current?: number) {
-    if (!showRates) return
+    if (view === 'rates') return
     e.preventDefault()
     if (!isRosterCodeKnown(entries, code)) return
     openRosterSuccessMenu({
@@ -44,8 +44,8 @@
   }
 </script>
 
-<div class:disabled>
-<table class="matrix">
+<div class="spin-grid-wrap" class:disabled>
+<table class="roster-matrix">
   <thead>
     <tr>
       <th class="corner" aria-hidden="true"></th>
@@ -57,7 +57,7 @@
   <tbody>
     {#each SPIN_TYPES as type}
       <tr>
-        <th class="row-head data">{type}</th>
+        <th class="row-head wide data">{type}</th>
         {#each SPIN_LEVELS as level}
           {@const code = spinCode(type, level)}
           {@const state = rosterCellState(entries, code)}
@@ -66,11 +66,13 @@
             <RosterMatrixCell
               {code}
               {state}
-              successRate={showRates ? entrySuccessRate(entry) : undefined}
+              successRate={entrySuccessRate(entry) ?? defaultSuccessRate}
+              {view}
               compact
               onclick={() => onCellClick(code)}
               oncontextmenu={(e) => openMenu(code, e, entrySuccessRate(entry))}
               ondblclick={() => state === 'active' && onapply?.(code)}
+              onRateChange={(rate) => setRosterSuccessRate('spins', code, rate)}
             />
           </td>
         {/each}
@@ -79,9 +81,9 @@
   </tbody>
 </table>
 
-{#if others.length > 0}
+{#if others.length > 0 && view === 'known'}
   <div class="variants">
-    <div class="variant-label">Variants (F/C)</div>
+    <div class="variant-label label-section">Variants (F/C)</div>
     <div class="variant-chips">
       {#each others as entry (entry.code)}
         <button
@@ -93,9 +95,6 @@
           ondblclick={() => onapply?.(entry.code)}
         >
           {entry.code}
-          {#if showRates && entrySuccessRate(entry) != null && isRosterCodeKnown(entries, entry.code)}
-            <span class="pct">{Math.round((entrySuccessRate(entry) ?? 0) * 100)}%</span>
-          {/if}
         </button>
       {/each}
     </div>
@@ -104,45 +103,19 @@
 </div>
 
 <style>
-  div.disabled {
+  .spin-grid-wrap.disabled {
     opacity: 0.5;
     pointer-events: none;
   }
-  .matrix {
+  .spin-grid-wrap {
     width: 100%;
-    border-collapse: separate;
-    border-spacing: 3px;
-    table-layout: fixed;
-  }
-  .corner,
-  .row-head,
-  .col-head {
-    font-size: 8px;
-    font-weight: 500;
-    color: var(--edge);
-    text-align: center;
-    padding: 0;
-  }
-  .row-head {
-    width: 34px;
-    text-align: left;
-    padding-right: 4px;
-  }
-  td {
-    padding: 0;
-    vertical-align: middle;
+    min-width: 0;
   }
   .variants {
-    margin-top: 10px;
+    margin-top: var(--space-2);
     display: flex;
     flex-direction: column;
-    gap: 4px;
-  }
-  .variant-label {
-    font-size: 8px;
-    letter-spacing: 0.5px;
-    text-transform: uppercase;
-    color: var(--edge);
+    gap: var(--space-1);
   }
   .variant-chips {
     display: flex;
@@ -150,16 +123,14 @@
     gap: 5px;
   }
   .variant {
-    padding: 4px 7px;
+    height: var(--control-height-chip);
+    padding: 0 var(--space-2);
     font-size: 9px;
     border: 1px solid rgba(185, 215, 234, 0.55);
-    border-radius: 4px;
+    border-radius: var(--control-radius);
     background: rgba(255, 255, 255, 0.35);
     cursor: pointer;
     color: var(--ink);
-    display: flex;
-    gap: 4px;
-    align-items: center;
     opacity: 0.45;
   }
   .variant.known {
@@ -167,10 +138,6 @@
     background: rgba(var(--teal-rgb), 0.14);
     border-color: rgba(var(--forest-rgb), 0.55);
     color: var(--accent-forest);
-  }
-  .pct {
-    font-size: 8px;
-    color: var(--edge);
   }
   .variant:hover {
     background: rgba(118, 159, 205, 0.15);

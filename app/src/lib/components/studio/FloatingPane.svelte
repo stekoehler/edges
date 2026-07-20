@@ -50,7 +50,13 @@
     onFocus?.()
   }
 
+  function isPaneDragTarget(target: EventTarget | null): boolean {
+    if (!(target instanceof HTMLElement)) return false
+    return !target.closest('button, a, input, select, textarea, [role="slider"], .resize')
+  }
+
   function onHeaderDown(e: MouseEvent) {
+    if (!isPaneDragTarget(e.target)) return
     focusPane()
     dragging = true
     dragOx = e.clientX - x
@@ -93,7 +99,7 @@
     resizing = false
   }
   function onPaneDown(e: MouseEvent) {
-    if ((e.target as HTMLElement).closest('.resize')) return
+    if (!isPaneDragTarget(e.target)) return
     focusPane()
   }
 </script>
@@ -109,14 +115,13 @@
   style="left:{x}px;top:{y}px;width:{w}px;height:{h}px;z-index:{zIndex}"
   role="region"
   aria-label={title}
-  onmousedown={onPaneDown}
+  onmousedowncapture={onPaneDown}
 >
   <!-- svelte-ignore a11y_no_static_element_interactions -->
   <div class="header" onmousedown={onHeaderDown}>
     <span class="title">{title}</span>
     {#if headerEnd}
-      <!-- svelte-ignore a11y_no_static_element_interactions -->
-      <div class="header-end" onmousedown={(e) => e.stopPropagation()}>
+      <div class="header-end">
         {@render headerEnd()}
       </div>
     {/if}

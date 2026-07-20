@@ -315,10 +315,11 @@
   }
   .proposal {
     display: grid;
-    grid-template-columns: 1fr auto auto;
+    grid-template-columns: minmax(0, 1fr) auto auto;
     grid-template-rows: auto auto;
     gap: 2px 8px;
     width: 100%;
+    min-width: 0;
     text-align: left;
     padding: 6px 8px;
     border: 1px solid rgba(185, 215, 234, 0.55);
@@ -359,6 +360,10 @@
     font-weight: 500;
     grid-row: 1 / 3;
     align-self: center;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
   .delta {
     font-size: 11px;

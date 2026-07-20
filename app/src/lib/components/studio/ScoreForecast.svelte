@@ -58,6 +58,7 @@
 <style>
   .score-forecast {
     padding: 4px 0 2px;
+    min-width: 0;
   }
   .tss-hero {
     display: flex;
@@ -118,6 +119,7 @@
     font-size: 9px;
     color: var(--edge);
     line-height: 1.35;
+    overflow-wrap: anywhere;
   }
   .hint {
     margin: 0;

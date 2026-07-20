@@ -1,8 +1,10 @@
 <script lang="ts">
+  import { on } from 'svelte/events'
   import { get } from 'svelte/store'
   import { elementValue } from '../../engine/score'
   import { eventMenuTitle } from '../../studio/eventEditor'
   import { fitMenuInViewport } from '../../studio/menuPosition'
+  import { formatDecimal, parseDecimalInput } from '../../studio/formatNumber'
   import { findPathOwnerEventId } from '../../studio/pathDraw'
   import {
     eventPathMetrics,
@@ -215,6 +217,16 @@
     }
   })
 
+  $effect(() => {
+    if (!menu || !menuEl) return
+    const el = menuEl
+    return on(window, 'mousedown', (e) => {
+      const t = e.target as Node | null
+      if (t && el.contains(t)) return
+      close()
+    })
+  })
+
   function close() {
     rinkMenu.set(null)
   }
@@ -254,9 +266,21 @@
 
   function onStartInput(e: Event) {
     if (!target) return
-    const v = parseFloat((e.target as HTMLInputElement).value)
-    if (!Number.isFinite(v)) return
+    const v = parseDecimalInput((e.target as HTMLInputElement).value)
+    if (v == null || !Number.isFinite(v)) return
     updateEvent(target.id, { time: { ...target.time, startSec: v } })
+  }
+
+  function onDurationInput(e: Event) {
+    if (!target) return
+    const v = parseDecimalInput((e.target as HTMLInputElement).value)
+    if (v == null || !Number.isFinite(v) || v <= 0) return
+    updateEvent(target.id, { time: { ...target.time, durationSec: v } })
+  }
+
+  function fmtSec(n: number | undefined | null): string {
+    if (n == null || !Number.isFinite(n)) return ''
+    return formatDecimal(n, 1)
   }
 
   function doCopy() {
@@ -306,18 +330,21 @@
   }
 
   function doAddCoachNote() {
-    if (!target || !menu) return
+    const currentMenu = get(rinkMenu)
+    if (!currentMenu?.targetEventId) return
+    const currentDoc = get(program)
+    const event = currentDoc?.events.find((e) => e.id === currentMenu.targetEventId)
+    if (!event) return
     const id = addAnnotation({
-      eventId: target.id,
-      atSec: target.time.startSec,
-      pos: menu.rinkPos,
+      eventId: event.id,
+      atSec: event.time.startSec,
+      pos: currentMenu.rinkPos,
     })
     openAnnotationMenu({
-      clientX: menu.clientX,
-      clientY: menu.clientY,
+      clientX: currentMenu.clientX,
+      clientY: currentMenu.clientY,
       annotationId: id,
     })
-    close()
   }
 
   function doCompileStSq() {
@@ -348,8 +375,6 @@
     close()
   }
 </script>
-
-<svelte:window onclick={close} />
 
 {#if menu}
   <!-- svelte-ignore a11y_no_static_element_interactions -->
@@ -386,14 +411,29 @@
         <label>
           <span>Start</span>
           {#if derivedSequence}
-            <span class="derived-readonly data">{target.time.startSec}</span>
+            <span class="derived-readonly data">{fmtSec(target.time.startSec)}</span>
           {:else}
             <input
               class="data"
-              type="number"
-              step="0.1"
-              value={target.time.startSec}
+              type="text"
+              inputmode="decimal"
+              value={fmtSec(target.time.startSec)}
               oninput={onStartInput}
+            />
+          {/if}
+          <span class="unit">s</span>
+        </label>
+        <label>
+          <span>Duration</span>
+          {#if derivedSequence}
+            <span class="derived-readonly data">{target.time.durationSec != null ? fmtSec(target.time.durationSec) : '—'}</span>
+          {:else}
+            <input
+              class="data"
+              type="text"
+              inputmode="decimal"
+              value={fmtSec(target.time.durationSec ?? 1)}
+              oninput={onDurationInput}
             />
           {/if}
           <span class="unit">s</span>
@@ -535,13 +575,18 @@
   }
   .fields label {
     display: grid;
-    grid-template-columns: 42px 1fr auto;
+    grid-template-columns: 42px minmax(0, 1fr) auto;
     align-items: center;
     gap: 6px;
     font-size: 9px;
     color: var(--edge);
+    min-width: 0;
   }
   .fields input {
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
     padding: 4px 6px;
     border: 1px solid rgba(185, 215, 234, 0.55);
     background: rgba(255, 255, 255, 0.5);

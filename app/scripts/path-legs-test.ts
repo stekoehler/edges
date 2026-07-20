@@ -1,5 +1,6 @@
 import {
   appendPathDrawPoint,
+  hitTestPathControl,
   normalizePathStorage,
   outgoingPathOwnerId,
   pathStartsAtOwner,
@@ -181,6 +182,28 @@ assert(
   'repairPathLegs restores Ch→Mo clip from stale Tw storage',
   repairedClips.some((c) => c.ownerEventId === 'ch5' && c.targetEventId === 'mo5'),
 )
+
+// Neighbours without drawn paths must not get auto straight-line legs.
+const tw6 = step('tw6', 80, 0, 0)
+const ch6 = step('ch6', 82, 5, 0)
+const mo6 = step('mo6', 84, 10, 0)
+const noAuto = repairPathLegs([tw6, ch6, mo6])
+assert('repair does not auto-draw Tw→Ch', !noAuto.find((e) => e.id === 'tw6')?.pathCurve?.segments?.length)
+assert('repair does not auto-draw Ch→Mo', !noAuto.find((e) => e.id === 'ch6')?.pathCurve?.segments?.length)
+
+// Bend handle closer than endpoint wins hit test.
+const bendHit = hitTestPathControl(
+  [
+    {
+      p0: { x: 0, y: 0 },
+      p1: { x: 2, y: 0.2 },
+      p2: { x: 4, y: 0.2 },
+      p3: { x: 5, y: 0 },
+    },
+  ],
+  { x: 2.05, y: 0.15 },
+)
+assert('hit test prefers closer bend handle', bendHit?.which === 'p1')
 
 if (failed) {
   console.error(`[ERROR]: ${failed} path legs test(s) failed`)

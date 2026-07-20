@@ -98,3 +98,26 @@ Targeted TS checks: `program-factory-test.ts`, `timeline-zoom-test.ts`, `placeme
 - Pan wheel on timeline only when zoom > 0.25×.
 - `kind=pose` renders when placed; no builder tab yet.
 - Pairs second-skater glyph deferred.
+
+## Stretch goals (AI / future sessions)
+
+### Responsive pane layout
+
+**Problem:** Floating panes are manually positioned; inside a pane, form grids can clip (narrow) or waste height (wide). Roster matrix gaps now scale with pane width (`cqi` on `.roster`); field grids use `minmax(0, 1fr)` + container breakpoints.
+
+**Not in scope:** Auto rearranging *inter-pane* positions on the canvas (would fight saved layouts and muscle memory).
+
+**Phased approach:**
+
+| Phase | Scope | Effort | Outcome |
+|-------|--------|--------|---------|
+| **A — Density contract** | Shared `@container` recipes on `.pane-fill` / `.pane-responsive` | ~½ day | Context, Program, PCS, Protocol detail reflow at 1/2/3/4 columns without clipping |
+| **B — Context wide mode** | Structural split: skater column + roster column when pane inline size > ~480px | ~1 day | Shorter Context on ultrawide; validate with choreographer |
+| **C — Protocol / Design wide** | Protocol: table + detail side-by-side; Design: builder tabs + preview row | ~1–2 days | Only if B proves useful |
+
+**Implementation notes:**
+- Use `container-type: inline-size` on pane body (not window breakpoints).
+- Keep HTML stable in Phase A (CSS only); Phase B needs optional wrapper skeletons per pane.
+- Do not auto-change user's saved `paneLayout` JSON — layout mode follows **measured pane size** only.
+
+**Acceptance (Phase A):** resize Context to 240px / 400px / 600px — no horizontal clip; grids step down columns; no regression to pane drag/z-index stack.

@@ -325,39 +325,47 @@
     </div>
   {:else if mode === 'spin'}
     <div class="spin-inline">
-      <button
-        type="button"
-        class="feat-btn {spinFeatureClass(!!spin.flyIn, { flyIn: true, changeFoot: spin.changeFoot, type: spin.type, level: spin.level })}"
-        onclick={() => (spin = { ...spin, flyIn: !spin.flyIn })}
-      >
-        <span class="feat-code">F</span><span class="feat-hint">Fly-in</span>
-      </button>
-      <button
-        type="button"
-        class="feat-btn {spinFeatureClass(!!spin.changeFoot, { flyIn: spin.flyIn, changeFoot: true, type: spin.type, level: spin.level })}"
-        onclick={() => (spin = { ...spin, changeFoot: !spin.changeFoot })}
-      >
-        <span class="feat-code">C</span><span class="feat-hint">Chg foot</span>
-      </button>
-      <span class="sep"></span>
-      {#each spinTypes as t}
+      <div class="spin-cluster">
         <button
           type="button"
-          class="feat-btn {spinTypeClass(t.id)}"
-          title={t.hint}
-          onclick={() => (spin = { ...spin, type: t.id })}
+          class="feat-btn {spinFeatureClass(!!spin.flyIn, { flyIn: true, changeFoot: spin.changeFoot, type: spin.type, level: spin.level })}"
+          title="Fly-in"
+          onclick={() => (spin = { ...spin, flyIn: !spin.flyIn })}
         >
-          <span class="feat-code">{t.label}</span>
+          <span class="feat-code">F</span>
         </button>
-      {/each}
-      <span class="sep"></span>
-      {#each spinLevels as lv}
         <button
           type="button"
-          class="lv-btn {spinLevelClass(lv)}"
-          onclick={() => (spin = { ...spin, level: lv })}
-        >{lv}</button>
-      {/each}
+          class="feat-btn {spinFeatureClass(!!spin.changeFoot, { flyIn: spin.flyIn, changeFoot: true, type: spin.type, level: spin.level })}"
+          title="Change foot"
+          onclick={() => (spin = { ...spin, changeFoot: !spin.changeFoot })}
+        >
+          <span class="feat-code">C</span>
+        </button>
+      </div>
+      <span class="sep"></span>
+      <div class="spin-cluster">
+        {#each spinTypes as t}
+          <button
+            type="button"
+            class="feat-btn {spinTypeClass(t.id)}"
+            title={t.hint}
+            onclick={() => (spin = { ...spin, type: t.id })}
+          >
+            <span class="feat-code">{t.label}</span>
+          </button>
+        {/each}
+      </div>
+      <span class="sep"></span>
+      <div class="spin-cluster">
+        {#each spinLevels as lv}
+          <button
+            type="button"
+            class="lv-btn {spinLevelClass(lv)}"
+            onclick={() => (spin = { ...spin, level: lv })}
+          >{lv}</button>
+        {/each}
+      </div>
       {#if horizontal && !showModeTabs}
         <span class="sep"></span>
         <button type="button" class="clear inline-btn" onclick={clearEntry}>Clear</button>
@@ -501,11 +509,11 @@
     justify-content: flex-end;
   }
   .inline-btn {
-    height: 28px;
+    height: var(--control-height-button);
     padding: 0 10px;
     font-size: 10px;
     font-weight: 500;
-    border-radius: 3px;
+    border-radius: var(--control-radius);
     cursor: pointer;
     flex: 0 0 auto;
     white-space: nowrap;
@@ -564,16 +572,23 @@
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 6px;
+    gap: var(--space-2);
     padding: 2px 0;
     min-width: 0;
   }
+  .spin-cluster {
+    display: flex;
+    align-items: center;
+    gap: var(--space-1);
+    flex: 0 0 auto;
+  }
   .rot-input {
     width: 44px;
-    padding: 5px 4px;
+    height: var(--control-height-input);
+    padding: 0 var(--control-padding-x);
     border: 1px solid rgba(185, 215, 234, 0.55);
     background: rgba(255, 255, 255, 0.35);
-    border-radius: 3px;
+    border-radius: var(--control-radius);
     font-size: 12px;
     font-weight: 500;
     flex: 0 0 auto;
@@ -610,14 +625,14 @@
   .plus-btn,
   .kind-btn {
     min-width: 28px;
-    height: 28px;
+    height: var(--control-height-chip);
     padding: 0 6px;
     font-size: 11px;
     font-weight: 500;
     line-height: 1;
     border: 1px solid rgba(185, 215, 234, 0.55);
     background: rgba(255, 255, 255, 0.35);
-    border-radius: 3px;
+    border-radius: var(--control-radius);
     color: var(--ink);
     flex: 0 0 auto;
     cursor: pointer;
@@ -639,22 +654,20 @@
   }
   .feat-btn,
   .lv-btn {
-    padding: 4px 8px;
+    height: var(--control-height-chip);
+    min-width: var(--control-height-chip);
+    padding: 0 var(--space-2);
     font-size: 10px;
     font-weight: 500;
     border: 1px solid rgba(185, 215, 234, 0.55);
     background: rgba(255, 255, 255, 0.35);
-    border-radius: 3px;
+    border-radius: var(--control-radius);
     color: var(--ink);
     cursor: pointer;
     flex: 0 0 auto;
-  }
-  .feat-btn {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 0;
-    padding: 3px 7px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
   }
   .feat-btn.active,
   .lv-btn.active {
@@ -669,12 +682,6 @@
   .feat-code {
     font-weight: 500;
     font-size: 10px;
-  }
-  .feat-hint {
-    font-size: 7px;
-    color: var(--edge);
-    text-transform: uppercase;
-    letter-spacing: 0.3px;
   }
   .roster-hint {
     font-size: 8px;

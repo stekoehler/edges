@@ -2,6 +2,7 @@
   import { athleteProfile, program, updateProgramContext } from '../../store'
   import { resolveComplianceCategory } from '../../studio/ageGroupResolver'
   import {
+    COMPETITION_SEASON_OPTIONS,
     DEFAULT_COMPETITION_SEASON,
     listProfileIdsForDiscipline,
     programContextStatus,
@@ -66,7 +67,7 @@
 
   function onSeason(e: Event) {
     patch({
-      season: (e.target as HTMLInputElement).value.trim() || DEFAULT_COMPETITION_SEASON,
+      season: (e.target as HTMLSelectElement).value || DEFAULT_COMPETITION_SEASON,
       syncDuration: false,
     })
   }
@@ -89,7 +90,7 @@
     </p>
 
     <div class="segment-row" aria-label="Program segment">
-      <span class="field-tag">Segment</span>
+      <span class="label-field">Segment</span>
       {#each ['short', 'free'] as seg (seg)}
         {@const segDisabled = seg === 'short' && !shortEnabled}
         <button
@@ -115,7 +116,7 @@
 
     <div class="context-row">
       <label>
-        <span>Discipline</span>
+        <span class="label-field">Discipline</span>
         <select class="ui-select" value={doc.discipline} onchange={onDiscipline}>
           <option value="singles">Singles</option>
           <option
@@ -136,7 +137,7 @@
       </label>
 
       <label>
-        <span>Gender</span>
+        <span class="label-field">Gender</span>
         {#if genderLocked}
           <p class="readonly-value data">mixed</p>
         {:else}
@@ -149,15 +150,22 @@
       </label>
 
       <label>
-        <span>Season</span>
-        <input class="data" value={ctx.season} onchange={onSeason} placeholder={DEFAULT_COMPETITION_SEASON} />
+        <span class="label-field">Season</span>
+        <select class="ui-select season-select" value={ctx.season} onchange={onSeason}>
+          {#each COMPETITION_SEASON_OPTIONS as opt (opt.value)}
+            <option value={opt.value}>{opt.label}</option>
+          {/each}
+          {#if ctx.season && !COMPETITION_SEASON_OPTIONS.some((o) => o.value === ctx.season)}
+            <option value={ctx.season}>{ctx.season}</option>
+          {/if}
+        </select>
       </label>
     </div>
 
-    <div class="config-section">Requirements profile</div>
+    <div class="label-section">Requirements profile</div>
 
     <label>
-      <span>Resolution</span>
+      <span class="label-field">Resolution</span>
       <select class="ui-select" value={mode} onchange={onRulesetMode}>
         <option value="auto">Auto (from skater level + context above)</option>
         <option value="manual">Manual profile pick</option>
@@ -166,7 +174,7 @@
 
     {#if mode === 'manual'}
       <label class="wide">
-        <span>Profile ({doc.discipline})</span>
+        <span class="label-field">Profile ({doc.discipline})</span>
         <select class="ui-select" value={doc.ruleset?.id ?? ''} onchange={onManualRuleset}>
           <option value="">—</option>
           {#each profileIds as id}
@@ -209,6 +217,7 @@
     padding: 8px 12px 12px;
     overflow: auto;
     min-height: 0;
+    min-width: 0;
   }
   .lead {
     margin: 0;
@@ -253,8 +262,12 @@
   }
   .context-row {
     display: grid;
-    grid-template-columns: 1fr 1fr 1fr;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 8px;
+  }
+  .season-select {
+    min-width: 0;
+    width: 100%;
   }
   label {
     display: flex;
@@ -262,6 +275,7 @@
     gap: 4px;
     font-size: 10px;
     color: var(--edge);
+    min-width: 0;
   }
   label.wide {
     grid-column: 1 / -1;
@@ -271,6 +285,12 @@
     font-weight: 500;
     letter-spacing: 0.5px;
     text-transform: uppercase;
+  }
+  label :global(select.ui-select) {
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
   }
   .readonly-value {
     margin: 0;
@@ -303,6 +323,7 @@
     margin: 0;
     font-size: 10px;
     color: var(--ink);
+    overflow-wrap: anywhere;
   }
   .resolved code,
   .warn-block code {

@@ -1,5 +1,6 @@
 import type { Finding, ProgramDocument } from '../types'
 import { resolveProfile, type RequirementsProfile } from '../data/registry'
+import { formatDecimal } from '../studio/formatNumber'
 
 function stripSigns(code: string): string {
   return ['<<', '<', 'e', '!', 'q'].reduce((c, s) => c.replaceAll(s, ''), code)
@@ -46,10 +47,13 @@ export function checkCompliance(
 
   const d = doc.music.durationSec
   const tgt = resolved.durationSec
+  const dLabel = formatDecimal(d, 1)
+  const tgtLabel = formatDecimal(tgt.target, 1)
+  const tolLabel = formatDecimal(tgt.toleranceSec, 1)
   if (Math.abs(d - tgt.target) <= tgt.toleranceSec) {
-    ok(`Duration ${d}s within ${tgt.target}±${tgt.toleranceSec}s.`)
+    ok(`Duration ${dLabel}s within ${tgtLabel}±${tolLabel}s.`)
   } else {
-    err(`Duration ${d}s outside ${tgt.target}±${tgt.toleranceSec}s.`)
+    err(`Duration ${dLabel}s outside ${tgtLabel}±${tolLabel}s.`)
   }
 
   const jp = resolved.jumps ?? {}

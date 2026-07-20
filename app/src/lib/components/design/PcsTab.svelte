@@ -179,6 +179,8 @@
     justify-content: flex-start;
     gap: 10px;
     overflow: auto;
+    min-width: 0;
+    container-type: inline-size;
   }
   .pcs.compact {
     padding: 8px 12px;
@@ -197,8 +199,9 @@
   }
   .grid {
     display: grid;
-    grid-template-columns: repeat(4, 1fr);
+    grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 10px;
+    min-width: 0;
   }
   .field {
     display: flex;
@@ -254,8 +257,9 @@
   }
   .zone-grid {
     display: grid;
-    grid-template-columns: repeat(4, 1fr);
+    grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 4px 6px;
+    min-width: 0;
   }
   .zone {
     display: flex;
@@ -307,5 +311,12 @@
     font-size: 11px;
     color: var(--edge);
     margin: 0;
+  }
+
+  @container (max-width: 360px) {
+    .grid,
+    .zone-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
   }
 </style>

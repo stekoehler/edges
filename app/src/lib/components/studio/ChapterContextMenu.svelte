@@ -190,13 +190,18 @@
   }
   .fields label {
     display: grid;
-    grid-template-columns: 42px 1fr auto;
+    grid-template-columns: 42px minmax(0, 1fr) auto;
     align-items: center;
     gap: 6px;
     font-size: 9px;
     color: var(--edge);
+    min-width: 0;
   }
   .fields input {
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
     padding: 4px 6px;
     border: 1px solid rgba(185, 215, 234, 0.55);
     background: rgba(255, 255, 255, 0.5);

@@ -333,24 +333,6 @@ function findStoredLeg(
   return null
 }
 
-function pathEvidenceBetween(from: ProgramEvent, to: ProgramEvent, events: ProgramEvent[]): boolean {
-  const fromPos = anchorPoint(from)
-  const toPos = anchorPoint(to)
-  if (!fromPos || !toPos) return false
-  if (Math.hypot(toPos.x - fromPos.x, toPos.y - fromPos.y) < 0.4) return false
-
-  for (const e of events) {
-    const segs = e.pathCurve?.segments
-    if (!segs?.length) continue
-    for (const seg of segs) {
-      const nearFrom = Math.hypot(seg.p0.x - fromPos.x, seg.p0.y - fromPos.y) <= PATH_EVIDENCE_M
-      const nearTo = Math.hypot(seg.p3.x - toPos.x, seg.p3.y - toPos.y) <= PATH_EVIDENCE_M
-      if (nearFrom && nearTo) return true
-    }
-  }
-  return false
-}
-
 /** Pull a drawn sub-chain from any storage owner when endpoints aim at from→to. */
 function harvestLegBetween(
   from: ProgramEvent,
@@ -382,16 +364,6 @@ function harvestLegBetween(
     }
   }
   return best?.segs ?? null
-}
-
-function buildLegBetween(from: ProgramEvent, to: ProgramEvent): CubicSegment[] {
-  const fromPos = anchorPoint(from)
-  const toPos = anchorPoint(to)
-  if (!fromPos || !toPos) return []
-  return appendBezierSegment([], fromPos, toPos, {
-    startFacing: from.exit?.facing ?? from.entry?.facing,
-    endFacing: to.entry?.facing ?? to.exit?.facing,
-  })
 }
 
 function snapLegToTarget(
@@ -466,19 +438,7 @@ export function repairPathLegs(events: ProgramEvent[]): ProgramEvent[] {
     const harvested = harvestLegBetween(from, to, result)
     if (harvested) {
       result = assignLegTo(from.id, to.id, harvested, result)
-      continue
     }
-
-    const fromEv = result.find((e) => e.id === from.id)!
-    const hasEvidence =
-      pathEvidenceBetween(from, to, result) ||
-      Boolean(fromEv.pathCurve?.segments?.length) ||
-      movementTimeSuccessor(from.id, result)?.id === to.id
-
-    if (!hasEvidence) continue
-
-    const rebuilt = buildLegBetween(from, to)
-    if (rebuilt.length) result = assignLegTo(from.id, to.id, rebuilt, result)
   }
 
   return normalizePathStorage(result)
@@ -759,27 +719,33 @@ export function hitTestPathHandle(
   return null
 }
 
-/** Endpoints (p3, and p0 on first segment) take priority over bend handles. */
+/** Nearest control within threshold — bend handles win when closer than endpoints. */
 export function hitTestPathControl(
   segments: CubicSegment[],
   pos: Point,
   thresholdM = HANDLE_HIT_M,
 ): { segIdx: number; which: 'p0' | 'p1' | 'p2' | 'p3' } | null {
-  for (let i = segments.length - 1; i >= 0; i--) {
-    const p3 = segments[i].p3
-    if (Math.hypot(pos.x - p3.x, pos.y - p3.y) <= thresholdM) {
-      return { segIdx: i, which: 'p3' }
+  type Hit = { segIdx: number; which: 'p0' | 'p1' | 'p2' | 'p3'; d: number }
+  let best: Hit | undefined
+
+  for (let i = 0; i < segments.length; i++) {
+    const seg = segments[i]
+    const candidates: Array<[number, Hit['which'], Point]> = [
+      [i, 'p1', seg.p1],
+      [i, 'p2', seg.p2],
+      [i, 'p3', seg.p3],
+    ]
+    if (i === 0) candidates.unshift([0, 'p0', seg.p0])
+    for (const [segIdx, which, point] of candidates) {
+      const d = Math.hypot(pos.x - point.x, pos.y - point.y)
+      if (d <= thresholdM && (best === undefined || d < best.d)) {
+        best = { segIdx, which, d }
+      }
     }
   }
-  const bend = hitTestPathHandle(segments, pos, thresholdM)
-  if (bend) return bend
-  if (segments.length > 0) {
-    const p0 = segments[0].p0
-    if (Math.hypot(pos.x - p0.x, pos.y - p0.y) <= thresholdM) {
-      return { segIdx: 0, which: 'p0' }
-    }
-  }
-  return null
+
+  if (best === undefined) return null
+  return { segIdx: best.segIdx, which: best.which }
 }
 
 function cloneSegments(segments: CubicSegment[]): CubicSegment[] {

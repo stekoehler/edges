@@ -25,6 +25,13 @@ assert(formatNumber(3.5, { minimumFractionDigits: 1, maximumFractionDigits: 1 })
 assert(parseDecimalInput('1,234.56') === 1234.56, 'parse US input')
 assert(parseDecimalInput('7,25') === 7.25, 'parse EU decimal comma')
 
+/** Cross-surface: protocol table + inspector must show the same BV string. */
+const sampleBv = 10.3
+const tableBv = formatDecimal(sampleBv)
+const inspectorBv = formatDecimal(sampleBv, 2)
+assert(tableBv === inspectorBv, 'BV renders identically in table and inspector')
+assert(formatDecimal(1.3) === '1.30', 'BV uses period decimal not locale comma')
+
 if (failed > 0) {
   process.exit(1)
 }

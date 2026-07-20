@@ -4,7 +4,7 @@
   import { childChoreoMovesForSequence } from '../engine/choreoSequence'
   import { childTurnsForSequence, turnCodeFromEvent } from '../engine/stepSequence'
   import { eventDisplayLabel } from '../data/expressions'
-  import { formatDecimal } from '../studio/formatNumber'
+  import { formatDecimal, parseDecimalInput } from '../studio/formatNumber'
   import { programContextStatus, rulesetModeForDocument } from '../studio/rulesetResolver'
   import { turnDisplayName } from '../studio/turnDisplay'
   import {
@@ -229,14 +229,15 @@
       updateElement(selectedEvent.id, { plannedGOE: undefined })
       return
     }
-    const v = parseFloat(raw)
-    updateElement(selectedEvent.id, { plannedGOE: Number.isFinite(v) ? v : undefined })
+    const v = parseDecimalInput(raw)
+    updateElement(selectedEvent.id, { plannedGOE: v != null && Number.isFinite(v) ? v : undefined })
   }
 
   function onBvInput(e: Event) {
     if (!selectedEvent?.element) return
-    const v = parseFloat((e.target as HTMLInputElement).value)
-    updateElement(selectedEvent.id, { plannedBaseValue: Number.isFinite(v) ? v : 0 })
+    const v = parseDecimalInput((e.target as HTMLInputElement).value)
+    if (v == null || !Number.isFinite(v)) return
+    updateElement(selectedEvent.id, { plannedBaseValue: v })
   }
 
   function onLabelInput(e: Event) {
@@ -246,9 +247,24 @@
 
   function onStartInput(e: Event) {
     if (!selectedEvent) return
-    const v = parseFloat((e.target as HTMLInputElement).value)
-    if (!Number.isFinite(v)) return
+    const v = parseDecimalInput((e.target as HTMLInputElement).value)
+    if (v == null || !Number.isFinite(v)) return
     updateEvent(selectedEvent.id, { time: { ...selectedEvent.time, startSec: v } })
+  }
+
+  function fmtScore(n: number | undefined | null): string {
+    if (n == null || !Number.isFinite(n)) return ''
+    return formatDecimal(n)
+  }
+
+  function fmtGoe(n: number | undefined | null): string {
+    if (n == null || !Number.isFinite(n)) return ''
+    return formatDecimal(n)
+  }
+
+  function fmtSec(n: number | undefined | null): string {
+    if (n == null || !Number.isFinite(n)) return ''
+    return formatDecimal(n, 1)
   }
 
   const selectedPlaced = $derived(selectedElement ? eventIsPlaced(selectedElement) : false)
@@ -273,11 +289,24 @@
   const derivedStepSequence = $derived(selectedTurnChildren.length > 0)
   const derivedChoreoSequence = $derived(selectedChoreoChildren.length > 0)
   const derivedSequence = $derived(derivedStepSequence || derivedChoreoSequence)
+
+  function displayRulesetId(id: string, maxLen = 36): string {
+    if (id.length <= maxLen) return id
+    const segments = id.split('.')
+    let out = ''
+    for (const seg of segments) {
+      const next = out ? `${out}.${seg}` : seg
+      if (next.length > maxLen) break
+      out = next
+    }
+    if (out && out.length < id.length) return `${out}…`
+    return `${id.slice(0, maxLen)}…`
+  }
 </script>
 
 <div class="protocol pane-fill">
   <div class="bar">
-    <span class="profile data">{profileId}</span>
+    <span class="profile data" title={profileId}>{displayRulesetId(profileId)}</span>
     {#if chapterFilter}
       <span class="chapter-view">Chapter · {chapterFilter.label}</span>
     {/if}
@@ -291,12 +320,12 @@
     <table>
       <thead>
         <tr>
-          <th>#</th>
-          <th>Pass</th>
+          <th class="num-col">#</th>
+          <th class="num-col">Pass</th>
           <th>Code</th>
           <th>Element</th>
-          <th>BV</th>
-          <th>GOE</th>
+          <th class="num-col">BV</th>
+          <th class="num-col">GOE</th>
           <th>Status</th>
         </tr>
       </thead>
@@ -312,8 +341,8 @@
             role="button"
             tabindex="0"
           >
-            <td class="data">{row.num}</td>
-            <td class="data pass-cell">{formatPassCell(row.pass)}</td>
+            <td class="data num-col">{row.num}</td>
+            <td class="data pass-cell num-col">{formatPassCell(row.pass)}</td>
             <td class="data code-cell">{row.code}</td>
             <td>
               {row.element}
@@ -321,8 +350,8 @@
                 <span class="turn-count data">· {row.turnCount} turns</span>
               {/if}
             </td>
-            <td class="data">{formatDecimal(row.bv)}</td>
-            <td class="data goe" class:unset={row.goe == null}>{formatGoeCell(row.goe)}</td>
+            <td class="data num-col">{formatDecimal(row.bv)}</td>
+            <td class="data goe num-col" class:unset={row.goe == null}>{formatGoeCell(row.goe)}</td>
             <td class="status" class:unplaced={!row.placed}>{row.status}</td>
           </tr>
           {:else}
@@ -364,7 +393,7 @@
   </div>
 
   <div class="detail">
-    <div class="detail-head">Selected element</div>
+    <div class="detail-head label-section">Selected element</div>
     {#if selectedEvent}
       <div class="detail-body">
         <div class="hero data">{selectedEvent.element?.code ?? selectedEvent.label ?? selectedEvent.kind}</div>
@@ -401,9 +430,12 @@
             {:else}
               <input
                 class="data"
-                type="number"
-                step="0.1"
-                value={selectedEvent.element?.plannedBaseValue ?? ''}
+                type="text"
+                inputmode="decimal"
+                value={fmtScore(
+                  selectedEvent.element?.plannedBaseValue ??
+                    elementValue(selectedEvent.element?.code ?? '', doc),
+                )}
                 oninput={onBvInput}
               />
             {/if}
@@ -412,10 +444,10 @@
             <span>GOE</span>
             <input
               class="data"
-              type="number"
-              step="0.25"
+              type="text"
+              inputmode="decimal"
               placeholder="—"
-              value={selectedEvent.element?.plannedGOE ?? ''}
+              value={fmtGoe(selectedEvent.element?.plannedGOE)}
               oninput={onGoeInput}
             />
           </label>
@@ -426,9 +458,9 @@
             {:else}
               <input
                 class="data"
-                type="number"
-                step="0.1"
-                value={selectedEvent.time.startSec}
+                type="text"
+                inputmode="decimal"
+                value={fmtSec(selectedEvent.time.startSec)}
                 oninput={onStartInput}
               />
             {/if}
@@ -440,7 +472,7 @@
         </div>
         {#if rosterPicks.length && !derivedSequence}
           <div class="roster-picks">
-            <span class="pick-label">From roster</span>
+            <span class="pick-label label-section">From roster</span>
             <div class="pick-chips">
               {#each rosterPicks as code}
                 <button type="button" class="pick data" onclick={() => pickRosterCode(code)}>{code}</button>
@@ -515,6 +547,7 @@
 <style>
   .protocol {
     overflow: hidden;
+    min-width: 0;
   }
   .bar {
     display: flex;
@@ -552,8 +585,7 @@
     flex: 0 0 auto;
   }
   .table-wrap {
-    flex: 0 1 auto;
-    max-height: 38%;
+    flex: 1 1 0;
     min-height: 72px;
     overflow: auto;
   }
@@ -575,6 +607,10 @@
     text-transform: uppercase;
     padding: 6px 8px;
     border-bottom: 1px solid rgba(185, 215, 234, 0.45);
+  }
+  th.num-col,
+  td.num-col {
+    text-align: center;
   }
   td {
     padding: 5px 8px;
@@ -644,6 +680,7 @@
     font-size: 11px;
     font-weight: 500;
     color: var(--ink);
+    overflow-wrap: anywhere;
   }
   .derived-hint {
     font-size: 8px;
@@ -738,17 +775,20 @@
   }
   .detail {
     flex: 0 1 auto;
-    max-height: 32%;
-    min-height: 72px;
+    max-height: min(36cqi, 280px);
+    min-height: 0;
+    min-width: 0;
     display: flex;
     flex-direction: column;
     border-top: 1px solid rgba(185, 215, 234, 0.45);
     overflow: auto;
   }
   .lower-sections {
-    flex: 0 0 auto;
-    max-height: 42%;
+    flex: 1 1 0;
+    min-height: 96px;
+    min-width: 0;
     overflow-y: auto;
+    overflow-x: hidden;
     background: rgba(255, 255, 255, 0.08);
   }
   .compliance-list {
@@ -803,8 +843,9 @@
   }
   .fields {
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 8px;
+    min-width: 0;
   }
   .fields label {
     display: flex;
@@ -812,11 +853,16 @@
     gap: 3px;
     font-size: 9px;
     color: var(--edge);
+    min-width: 0;
   }
   .fields label.wide {
     grid-column: 1 / -1;
   }
   .fields input {
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
     padding: 5px 7px;
     border: 1px solid rgba(185, 215, 234, 0.55);
     background: rgba(255, 255, 255, 0.35);

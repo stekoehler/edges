@@ -1,5 +1,8 @@
 <script lang="ts">
+  import { on } from 'svelte/events'
+  import { get } from 'svelte/store'
   import { annotationAtSec } from '../../studio/annotations'
+  import { formatDecimal, parseDecimalInput } from '../../studio/formatNumber'
   import { fitMenuInViewport } from '../../studio/menuPosition'
   import {
     annotationMenu,
@@ -24,23 +27,39 @@
     playhead = v
   })
 
-  const annotation = $derived(
-    menu?.annotationId && doc
-      ? (doc.annotations?.find((a) => a.id === menu!.annotationId) ?? null)
-      : null,
-  )
+  const annotation = $derived.by(() => {
+    if (!menu?.annotationId) return null
+    const d = get(program) ?? doc
+    return d?.annotations?.find((a) => a.id === menu!.annotationId) ?? null
+  })
 
   const atSec = $derived(
     annotation && doc ? annotationAtSec(annotation, doc.events, doc.music.phrases) : 0,
   )
 
   let menuEl = $state<HTMLDivElement | undefined>()
+  let textareaEl = $state<HTMLTextAreaElement | undefined>()
   let menuPos = $state({ left: 0, top: 0 })
 
   $effect(() => {
     if (menu && menuEl) {
       menuPos = fitMenuInViewport(menu.clientX, menu.clientY, menuEl)
     }
+  })
+
+  $effect(() => {
+    if (!menu || !annotation || !textareaEl) return
+    queueMicrotask(() => textareaEl?.focus())
+  })
+
+  $effect(() => {
+    if (!menu || !menuEl) return
+    const el = menuEl
+    return on(window, 'mousedown', (e) => {
+      const t = e.target as Node | null
+      if (t && el.contains(t)) return
+      close()
+    })
   })
 
   function close() {
@@ -54,9 +73,13 @@
 
   function onAtSecInput(e: Event) {
     if (!annotation) return
-    const v = parseFloat((e.target as HTMLInputElement).value)
-    if (!Number.isFinite(v)) return
+    const v = parseDecimalInput((e.target as HTMLInputElement).value)
+    if (v == null || !Number.isFinite(v)) return
     updateAnnotation(annotation.id, { atSec: v })
+  }
+
+  function fmtSec(n: number): string {
+    return formatDecimal(n, 1)
   }
 
   function setTimeToPlayhead() {
@@ -70,8 +93,6 @@
     close()
   }
 </script>
-
-<svelte:window onclick={close} />
 
 {#if menu && annotation}
   <!-- svelte-ignore a11y_no_static_element_interactions -->
@@ -91,11 +112,16 @@
     <div class="fields">
       <label class="body-field">
         <span>Text</span>
-        <textarea rows="4" value={annotation.body} oninput={onBodyInput}></textarea>
+        <textarea
+          bind:this={textareaEl}
+          rows="4"
+          value={annotation.body}
+          oninput={onBodyInput}
+        ></textarea>
       </label>
       <label>
         <span>At</span>
-        <input class="data" type="number" step="0.1" min="0" value={atSec} oninput={onAtSecInput} />
+        <input class="data" type="text" inputmode="decimal" value={fmtSec(atSec)} oninput={onAtSecInput} />
         <span class="unit">s</span>
       </label>
     </div>
@@ -151,14 +177,15 @@
   }
   .fields label {
     display: grid;
-    grid-template-columns: 42px 1fr auto;
+    grid-template-columns: 42px minmax(0, 1fr) auto;
     align-items: start;
     gap: 6px;
     font-size: 9px;
     color: var(--edge);
+    min-width: 0;
   }
   .body-field {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
   .body-field span {
     letter-spacing: 0.5px;
@@ -166,6 +193,10 @@
   }
   textarea,
   .fields input {
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
     padding: 4px 6px;
     border: 1px solid rgba(185, 215, 234, 0.55);
     background: rgba(255, 255, 255, 0.5);

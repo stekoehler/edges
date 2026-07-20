@@ -404,12 +404,15 @@
   }
 
   function onAddNote(e: MouseEvent) {
+    e.stopPropagation()
+    const { clientX, clientY } = e
     const id = addAnnotation({ atSec: playheadSec })
-    openAnnotationMenu({ clientX: e.clientX, clientY: e.clientY, annotationId: id })
+    openAnnotationMenu({ clientX, clientY, annotationId: id })
   }
 
   function onNotesLaneDoubleClick(e: MouseEvent, laneEl: HTMLElement) {
     if (e.button !== 0) return
+    e.stopPropagation()
     const sec = clientXToSec(e.clientX, laneEl, duration, viewStart, zoom)
     const id = addAnnotation({ atSec: sec })
     openAnnotationMenu({ clientX: e.clientX, clientY: e.clientY, annotationId: id })

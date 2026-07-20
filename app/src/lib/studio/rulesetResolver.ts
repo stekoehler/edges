@@ -14,6 +14,18 @@ import type { AgeGroup } from '../types-athlete'
 export const DEFAULT_COMPETITION_SEASON = '2026-27'
 export const DEFAULT_SOV_TABLE_ID = 'isu.comm2786.sov.2026-27'
 
+/** Coach-facing season picker — stored value stays `YYYY-YY` for profile matching. */
+export const COMPETITION_SEASON_OPTIONS = [
+  { value: '2026-27', label: '26/27' },
+  { value: '2025-26', label: '25/26' },
+] as const
+
+export function formatSeasonShort(season: string): string {
+  const m = season.match(/^(\d{4})-(\d{2})$/)
+  if (m) return `${m[1].slice(-2)}/${m[2]}`
+  return season
+}
+
 export const PROGRAM_SEGMENT_OPTIONS = ['short', 'free', 'show'] as const
 export const PROGRAM_CATEGORY_OPTIONS = [
   'grassroots',

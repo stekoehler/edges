@@ -34,6 +34,9 @@
   let jumpsOpen = $state(true)
   let spinsOpen = $state(false)
   let stepsOpen = $state(false)
+  let rosterView = $state<'known' | 'rates'>('known')
+
+  const gridView = $derived(rosterPersonalized ? rosterView : 'known')
 
   const jumpTotal = JUMP_ROTATIONS.length * JUMP_COLUMNS.length
   const jumpActive = $derived(
@@ -72,6 +75,16 @@
       Land-rates are locked. {CONSENT_UNLOCK_HINT}
     </p>
   {/if}
+  {#if rosterPersonalized}
+    <div class="view-toggle" role="group" aria-label="Roster view">
+      <button type="button" class:active={rosterView === 'known'} onclick={() => (rosterView = 'known')}>
+        Known
+      </button>
+      <button type="button" class:active={rosterView === 'rates'} onclick={() => (rosterView = 'rates')}>
+        Rates
+      </button>
+    </div>
+  {/if}
   <RosterAccordionSection title="Jumps" badge="{jumpActive}/{jumpTotal}" bind:open={jumpsOpen}>
     <JumpRosterGrid
       entries={profile.roster.jumps}
@@ -79,16 +92,16 @@
       {selected}
       {onapply}
       disabled={!repertoireEditable}
-      showRates={rosterPersonalized}
+      view={gridView}
     />
   </RosterAccordionSection>
 
   <RosterAccordionSection title="Spins" badge="{spinActive}/{spinTotal}" bind:open={spinsOpen}>
-    <SpinRosterGrid entries={profile.roster.spins} {defaultSuccessRate} {onapply} disabled={!repertoireEditable} showRates={rosterPersonalized} />
+    <SpinRosterGrid entries={profile.roster.spins} {defaultSuccessRate} {onapply} disabled={!repertoireEditable} view={gridView} />
   </RosterAccordionSection>
 
   <RosterAccordionSection title="Steps" badge="{stepActive}/{stepTotal}" bind:open={stepsOpen}>
-    <StepRosterGrid entries={profile.roster.steps} {defaultSuccessRate} {onapply} disabled={!repertoireEditable} showRates={rosterPersonalized} />
+    <StepRosterGrid entries={profile.roster.steps} {defaultSuccessRate} {onapply} disabled={!repertoireEditable} view={gridView} />
   </RosterAccordionSection>
 </div>
 
@@ -96,16 +109,39 @@
   .roster-editor {
     display: flex;
     flex-direction: column;
-    gap: 6px;
+    gap: var(--space-2);
+  }
+  .view-toggle {
+    display: flex;
+    gap: var(--space-1);
+    margin-bottom: var(--space-1);
+  }
+  .view-toggle button {
+    height: var(--control-height-chip);
+    padding: 0 var(--space-2);
+    font-size: 9px;
+    font-weight: 500;
+    letter-spacing: 0.4px;
+    text-transform: uppercase;
+    border: 1px solid rgba(185, 215, 234, 0.55);
+    background: rgba(255, 255, 255, 0.25);
+    border-radius: var(--control-radius);
+    color: var(--edge);
+    cursor: pointer;
+  }
+  .view-toggle button.active {
+    color: var(--ink);
+    border-color: var(--accent);
+    background: rgba(118, 159, 205, 0.18);
   }
   .consent-gate {
     margin: 0 0 4px;
-    padding: 8px 10px;
+    padding: var(--space-2) 10px;
     font-size: 9px;
     line-height: 1.4;
-    color: #9a4500;
+    color: var(--warn);
     background: rgba(230, 83, 0, 0.06);
     border: 1px solid rgba(230, 83, 0, 0.2);
-    border-radius: 4px;
+    border-radius: var(--control-radius);
   }
 </style>

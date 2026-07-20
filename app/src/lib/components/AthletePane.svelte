@@ -37,6 +37,12 @@
   import ProgramSettingsPanel from './athlete/ProgramSettingsPanel.svelte'
   import AthleteLevelPanel from './athlete/AthleteLevelPanel.svelte'
 
+  const DATA_SOURCE_OPTIONS = [
+    { id: 'coach-manual', label: 'Coach (manual entry)' },
+    { id: 'protocol:DM2026', label: 'Protocol import' },
+    { id: 'deu-s.de', label: 'DEU-S registry' },
+  ] as const
+
   interface Props {
     selected?: string | null
   }
@@ -231,21 +237,21 @@
         <RosterEditor {profile} {selected} onapply={applyCode} />
       </div>
       <p class="hint">
-        Click toggles known / not known · right-click known cell for success rate menu · double-click
-        to apply to selected element.
+        Known view: click toggles repertoire · right-click known cell for success rate · double-click to
+        apply to selected element. Rates view: edit all success rates in the grid.
       </p>
     {:else if tab === 'program'}
       <ProgramSettingsPanel />
     {:else}
       <div class="config">
-        <div class="config-section">Personalization consent</div>
+        <div class="label-section">Personalization consent</div>
         {#if consentGranted && attestation}
           <p class="consent-status granted">Personalization unlocked for {profile.label}</p>
           <p class="consent-log">{attestation.statement}</p>
           <p class="consent-log data">
             Attested {new Date(attestation.timestampUtc).toLocaleString()} · {attestation.attestedBy}
           </p>
-          <button type="button" class="consent-revoke" onclick={onRevokeConsent}>Revoke consent</button>
+          <button type="button" class="btn-secondary btn-secondary--warn" onclick={onRevokeConsent}>Revoke consent</button>
         {:else}
           <p class="consent-status">
             Program construction, design, and PCS work without consent. To unlock identity, repertoire,
@@ -264,7 +270,7 @@
             Log consent attestation
           </button>
         {/if}
-        <div class="config-section">Path & roster</div>
+        <div class="label-section">Path & roster</div>
         <label>
           <span>Glide speed (path estimates)</span>
           <select class="ui-select" value={glidePreset} onchange={onGlidePreset}>
@@ -313,7 +319,7 @@
             Locked until consent is attested on Config → Personalization consent.
           {/if}
         </p>
-        <div class="config-section">Studio timeline</div>
+        <div class="label-section">Studio timeline</div>
         <label class="toggle-row">
           <span class="switch">
             <input
@@ -330,7 +336,7 @@
           When off, overlapping a glide path or another element shows a gentle warning. When on,
           timeline drags that cut into path time are rejected.
         </p>
-        <div class="config-section">Ice coverage</div>
+        <div class="label-section">Ice coverage</div>
         <label class="toggle-row">
           <span class="switch">
             <input
@@ -401,18 +407,26 @@
           {/if}
         </p>
         <label>
-          <span>Data source</span>
-          <input
+          <span class="label-field">Data source</span>
+          <select
+            class="ui-select"
             value={profile.provenance?.primarySource ?? 'coach-manual'}
-            oninput={(e) =>
+            onchange={(e) =>
               setAthleteProfile({
                 ...profile!,
                 provenance: {
                   ...profile!.provenance,
-                  primarySource: (e.target as HTMLInputElement).value,
+                  primarySource: (e.target as HTMLSelectElement).value,
                 },
               })}
-          />
+          >
+            {#each DATA_SOURCE_OPTIONS as opt (opt.id)}
+              <option value={opt.id}>{opt.label}</option>
+            {/each}
+            {#if profile.provenance?.primarySource && !DATA_SOURCE_OPTIONS.some((o) => o.id === profile!.provenance?.primarySource)}
+              <option value={profile.provenance.primarySource}>{profile.provenance.primarySource}</option>
+            {/if}
+          </select>
         </label>
         <label class="toggle-row import-consent">
           <span class="switch">
@@ -422,8 +436,8 @@
           <span class="toggle-label">Attest consent when importing profile (otherwise personalization stays gated)</span>
         </label>
         <div class="load-row">
-          <button type="button" onclick={loadDemo}>Load demo</button>
-          <button type="button" onclick={triggerImport}>Import profile…</button>
+          <button type="button" class="btn-secondary" onclick={loadDemo}>Load demo</button>
+          <button type="button" class="btn-secondary" onclick={triggerImport}>Import profile…</button>
           <input bind:this={fileInput} type="file" accept=".json,application/json" class="sr-only" onchange={onFilePick} />
         </div>
         {#if statusMsg}
@@ -439,8 +453,8 @@
     <div class="empty">
       <p>Capture athlete info and known repertoire — or import a profile JSON.</p>
       <div class="load-row">
-        <button type="button" onclick={loadDemo}>Load demo roster</button>
-        <button type="button" onclick={triggerImport}>Import profile…</button>
+        <button type="button" class="btn-secondary" onclick={loadDemo}>Load demo roster</button>
+        <button type="button" class="btn-secondary" onclick={triggerImport}>Import profile…</button>
         <input bind:this={fileInput} type="file" accept=".json,application/json" class="sr-only" onchange={onFilePick} />
       </div>
     </div>
@@ -450,6 +464,7 @@
 <style>
   .athlete-pane {
     overflow: hidden;
+    min-width: 0;
   }
   .tabs {
     display: flex;
@@ -475,13 +490,16 @@
   }
   .profile {
     display: grid;
-    grid-template-columns: 1fr 1fr 1fr;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 8px;
     padding: 10px 12px;
     flex: 0 0 auto;
     border-bottom: 1px solid rgba(185, 215, 234, 0.3);
     max-height: 42%;
+    overflow-x: hidden;
     overflow-y: auto;
+    min-width: 0;
+    container-type: inline-size;
   }
   .profile label {
     display: flex;
@@ -489,6 +507,7 @@
     gap: 3px;
     font-size: 9px;
     color: var(--edge);
+    min-width: 0;
   }
   .profile label.wide {
     grid-column: 1 / -1;
@@ -515,8 +534,14 @@
     gap: 3px;
     font-size: 9px;
     color: var(--edge);
+    min-width: 0;
   }
-  .profile input {
+  .profile input,
+  .profile :global(select.ui-select) {
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
     padding: 5px 7px;
     border: 1px solid rgba(185, 215, 234, 0.55);
     background: rgba(255, 255, 255, 0.3);
@@ -530,9 +555,15 @@
     gap: 10px;
     flex: 1;
     min-height: 0;
+    min-width: 0;
     overflow: auto;
   }
-  .config input {
+  .config input,
+  .config :global(select.ui-select) {
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
     padding: 5px 7px;
     border: 1px solid rgba(185, 215, 234, 0.55);
     background: rgba(255, 255, 255, 0.3);
@@ -569,8 +600,7 @@
     color: var(--ink);
     line-height: 1.35;
   }
-  .consent-grant,
-  .consent-revoke {
+  .consent-grant {
     align-self: flex-start;
     padding: 5px 10px;
     font-size: 10px;
@@ -582,10 +612,6 @@
   .consent-grant:disabled {
     opacity: 0.45;
     cursor: not-allowed;
-  }
-  .consent-revoke {
-    color: #9a4500;
-    border-color: rgba(230, 83, 0, 0.35);
   }
   .consent-row {
     margin-top: 8px;
@@ -660,7 +686,7 @@
   }
   .stretch-floor-row {
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 8px;
   }
   .mini-field {
@@ -682,14 +708,6 @@
     gap: 8px;
     flex: 0 0 auto;
   }
-  .load-row button {
-    padding: 5px 10px;
-    font-size: 10px;
-    border: 1px solid rgba(185, 215, 234, 0.55);
-    background: rgba(255, 255, 255, 0.35);
-    border-radius: 4px;
-    cursor: pointer;
-  }
   .status {
     font-size: 9px;
     color: var(--accent);
@@ -698,8 +716,10 @@
   .roster {
     flex: 1;
     min-height: 0;
+    min-width: 0;
     overflow: auto;
     padding: 4px 12px 10px;
+    container-type: inline-size;
   }
   .hint {
     flex: 0 0 auto;
@@ -725,5 +745,11 @@
     overflow: hidden;
     clip: rect(0, 0, 0, 0);
     border: 0;
+  }
+
+  @container (max-width: 340px) {
+    .profile {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
   }
 </style>

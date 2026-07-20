@@ -172,7 +172,7 @@
     <div class="expr-inline">
       <button
         type="button"
-        class="section-btn"
+        class="kind-btn"
         class:active={section === 'moves'}
         title={SECTION_HINT.moves}
         onclick={() => onSectionChange('moves')}
@@ -181,7 +181,7 @@
       </button>
       <button
         type="button"
-        class="section-btn"
+        class="kind-btn"
         class:active={section === 'beats'}
         title={SECTION_HINT.beats}
         onclick={() => onSectionChange('beats')}
@@ -190,7 +190,7 @@
       </button>
       <button
         type="button"
-        class="section-btn"
+        class="kind-btn"
         class:active={section === 'poses'}
         title={SECTION_HINT.poses}
         onclick={() => onSectionChange('poses')}
@@ -226,7 +226,6 @@
           }}
         />
       {/if}
-      <span class="field-tag">Duration</span>
       <input
         class="data dur-input"
         type="number"
@@ -234,6 +233,8 @@
         max="30"
         step="0.5"
         bind:value={durationSec}
+        title="Duration (seconds)"
+        aria-label="Duration (seconds)"
       />
       <span class="dur-suffix">s</span>
       {#if staged && canAdd && built}
@@ -252,10 +253,10 @@
           {built.code}
         </div>
       {/if}
-      <button type="button" class="clear" onclick={clearEntry}>Clear</button>
-      <button type="button" class="add" disabled={!canAdd} onclick={stageElement}>Stage</button>
+      <button type="button" class="clear inline-btn" onclick={clearEntry}>Clear</button>
+      <button type="button" class="add inline-btn" disabled={!canAdd} onclick={stageElement}>Stage</button>
       {#if selected}
-        <button type="button" class="replace" disabled={!canAdd} onclick={replaceSelected}>
+        <button type="button" class="replace inline-btn" disabled={!canAdd} onclick={replaceSelected}>
           Replace
         </button>
       {/if}
@@ -305,7 +306,7 @@
 
     {#if section === 'beats'}
       <label class="custom-row">
-        <span class="field-tag">Custom label</span>
+        <span class="label-field">Custom label</span>
         <input
           class="custom-input"
           placeholder="e.g. Opening suspension"
@@ -319,7 +320,7 @@
     {/if}
 
     <div class="controls">
-      <span class="field-tag">Duration</span>
+      <span class="label-field">Duration</span>
       <input
         class="data dur-input"
         type="number"
@@ -347,10 +348,10 @@
         </div>
       {/if}
 
-      <button type="button" class="clear" onclick={clearEntry}>Clear</button>
-      <button type="button" class="add" disabled={!canAdd} onclick={stageElement}>Stage</button>
+      <button type="button" class="clear inline-btn" onclick={clearEntry}>Clear</button>
+      <button type="button" class="add inline-btn" disabled={!canAdd} onclick={stageElement}>Stage</button>
       {#if selected}
-        <button type="button" class="replace" disabled={!canAdd} onclick={replaceSelected}>
+        <button type="button" class="replace inline-btn" disabled={!canAdd} onclick={replaceSelected}>
           Replace
         </button>
       {/if}
@@ -372,33 +373,69 @@
     padding: 2px 10px 4px;
     gap: 0;
     overflow: hidden;
+    justify-content: center;
+  }
+  .builder.horizontal .expr-inline {
+    flex: 1;
+    min-width: 0;
   }
   .expr-inline {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 6px;
+    gap: var(--space-2);
     padding: 2px 0;
     min-width: 0;
   }
-  .section-btn {
-    padding: 4px 8px;
-    font-size: 9px;
+  .kind-btn {
+    min-width: 28px;
+    height: var(--control-height-chip);
+    padding: 0 6px;
+    font-size: 11px;
     font-weight: 500;
-    letter-spacing: 0.5px;
-    text-transform: uppercase;
-    color: var(--edge);
-    background: rgba(255, 255, 255, 0.35);
+    line-height: 1;
     border: 1px solid rgba(185, 215, 234, 0.55);
-    border-radius: 3px;
+    background: rgba(255, 255, 255, 0.35);
+    border-radius: var(--control-radius);
+    color: var(--ink);
+    flex: 0 0 auto;
     cursor: pointer;
     font-family: inherit;
-    flex: 0 0 auto;
   }
-  .section-btn.active {
-    color: var(--ink);
+  .kind-btn.active {
     border-color: var(--accent);
     background: rgba(118, 159, 205, 0.22);
+  }
+  .inline-btn {
+    height: var(--control-height-button);
+    padding: 0 10px;
+    font-size: 10px;
+    font-weight: 500;
+    border-radius: var(--control-radius);
+    cursor: pointer;
+    flex: 0 0 auto;
+    white-space: nowrap;
+    font-family: inherit;
+  }
+  .inline-btn.clear {
+    border: 1px solid rgba(204, 88, 74, 0.65);
+    background: transparent;
+    color: var(--accent-coral, #cc584a);
+  }
+  .inline-btn.add {
+    border: 1px solid rgba(var(--forest-rgb), 0.55);
+    background: rgba(var(--teal-rgb), 0.1);
+    color: var(--accent-forest);
+  }
+  .inline-btn.replace {
+    border: 1px solid rgba(185, 215, 234, 0.55);
+    background: rgba(255, 255, 255, 0.35);
+    color: var(--ink);
+  }
+  .inline-btn.add:disabled,
+  .inline-btn.replace:disabled {
+    opacity: 0.4;
+    cursor: default;
   }
   .sep {
     width: 1px;
@@ -408,9 +445,9 @@
     margin: 0 2px;
   }
   .token-select {
-    width: min(200px, 34vw);
-    flex: 1 1 140px;
-    min-width: 120px;
+    width: min(180px, 34vw);
+    flex: 1 1 120px;
+    min-width: 100px;
   }
   .sections {
     display: flex;
@@ -479,15 +516,23 @@
     flex: 0 0 auto;
   }
   .custom-input {
-    flex: 1;
+    width: min(140px, 28vw);
+    flex: 0 1 140px;
     min-width: 100px;
-    max-width: 160px;
-    padding: 5px 7px;
+    box-sizing: border-box;
+    height: var(--control-height-input);
+    padding: 0 var(--control-padding-x);
     border: 1px solid rgba(185, 215, 234, 0.55);
     background: rgba(255, 255, 255, 0.35);
-    border-radius: 3px;
+    border-radius: var(--control-radius);
     font-size: 11px;
     font-family: inherit;
+  }
+  .custom-row .custom-input {
+    flex: 1 1 160px;
+    min-width: 120px;
+    max-width: 240px;
+    width: auto;
   }
   .controls {
     display: flex;
@@ -496,11 +541,12 @@
     flex-wrap: wrap;
   }
   .dur-input {
-    width: 52px;
-    padding: 5px 4px;
+    width: 44px;
+    height: var(--control-height-input);
+    padding: 0 var(--control-padding-x);
     border: 1px solid rgba(185, 215, 234, 0.55);
     background: rgba(255, 255, 255, 0.35);
-    border-radius: 3px;
+    border-radius: var(--control-radius);
     font-size: 12px;
     font-weight: 500;
     font-family: inherit;
@@ -528,39 +574,5 @@
   }
   .staged-chip:active {
     cursor: grabbing;
-  }
-  .clear,
-  .add,
-  .replace {
-    height: 28px;
-    padding: 0 10px;
-    font-size: 10px;
-    font-weight: 500;
-    border-radius: 3px;
-    cursor: pointer;
-    font-family: inherit;
-    white-space: nowrap;
-    flex: 0 0 auto;
-  }
-  .clear {
-    border: 1px solid rgba(204, 88, 74, 0.65);
-    background: transparent;
-    color: var(--accent-coral, #cc584a);
-  }
-  .add {
-    border: 1px solid rgba(var(--forest-rgb), 0.55);
-    background: rgba(var(--teal-rgb), 0.1);
-    color: var(--accent-forest);
-  }
-  .replace {
-    border: 1px solid rgba(185, 215, 234, 0.55);
-    background: rgba(255, 255, 255, 0.35);
-    color: var(--ink);
-  }
-  .clear:disabled,
-  .add:disabled,
-  .replace:disabled {
-    opacity: 0.45;
-    cursor: default;
   }
 </style>

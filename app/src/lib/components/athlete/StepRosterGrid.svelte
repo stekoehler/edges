@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { toggleRosterKnown } from '../../store'
+  import { setRosterSuccessRate, toggleRosterKnown } from '../../store'
   import type { RosterEntry } from '../../types-athlete'
   import { isRosterCodeKnown } from '../../studio/jumpRoster'
   import { DEFAULT_SUCCESS_RATE, entrySuccessRate } from '../../studio/rosterSuccess'
@@ -12,7 +12,7 @@
     defaultSuccessRate?: number
     onapply?: (code: string) => void
     disabled?: boolean
-    showRates?: boolean
+    view?: 'known' | 'rates'
   }
 
   let {
@@ -20,7 +20,7 @@
     defaultSuccessRate = DEFAULT_SUCCESS_RATE,
     onapply,
     disabled = false,
-    showRates = true,
+    view = 'known',
   }: Props = $props()
 
   function onCellClick(code: string) {
@@ -29,7 +29,7 @@
   }
 
   function onCellContextMenu(code: string, e: MouseEvent) {
-    if (!showRates) return
+    if (view === 'rates') return
     e.preventDefault()
     if (!isRosterCodeKnown(entries, code)) return
     const entry = entries.find((x) => x.code === code)
@@ -43,8 +43,8 @@
   }
 </script>
 
-<div class:disabled>
-<table class="matrix">
+<div class="step-grid-wrap" class:disabled>
+<table class="roster-matrix">
   <thead>
     <tr>
       <th class="corner" aria-hidden="true"></th>
@@ -56,7 +56,7 @@
   <tbody>
     {#each STEP_SEQ_TYPES as seqType}
       <tr>
-        <th class="row-head data">{seqType.label}</th>
+        <th class="row-head wide data">{seqType.label}</th>
         {#each STEP_LEVELS as level}
           {@const code = stepCode(seqType.id, level)}
           {@const state = rosterCellState(entries, code)}
@@ -65,11 +65,13 @@
             <RosterMatrixCell
               {code}
               {state}
-              successRate={showRates ? entrySuccessRate(entry) : undefined}
+              successRate={entrySuccessRate(entry) ?? defaultSuccessRate}
+              {view}
               compact
               onclick={() => onCellClick(code)}
               oncontextmenu={(e) => onCellContextMenu(code, e)}
               ondblclick={() => state === 'active' && onapply?.(code)}
+              onRateChange={(rate) => setRosterSuccessRate('steps', code, rate)}
             />
           </td>
         {/each}
@@ -80,32 +82,12 @@
 </div>
 
 <style>
-  div.disabled {
+  .step-grid-wrap.disabled {
     opacity: 0.5;
     pointer-events: none;
   }
-  .matrix {
+  .step-grid-wrap {
     width: 100%;
-    border-collapse: separate;
-    border-spacing: 3px;
-    table-layout: fixed;
-  }
-  .corner,
-  .row-head,
-  .col-head {
-    font-size: 8px;
-    font-weight: 500;
-    color: var(--edge);
-    text-align: center;
-    padding: 0;
-  }
-  .row-head {
-    width: 34px;
-    text-align: left;
-    padding-right: 4px;
-  }
-  td {
-    padding: 0;
-    vertical-align: middle;
+    min-width: 0;
   }
 </style>

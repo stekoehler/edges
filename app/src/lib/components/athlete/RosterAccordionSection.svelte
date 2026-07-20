@@ -27,6 +27,7 @@
 <style>
   .acc {
     border-bottom: 1px solid rgba(185, 215, 234, 0.35);
+    min-width: 0;
   }
   .acc-head {
     display: flex;
@@ -53,6 +54,7 @@
   }
   .title {
     flex: 1;
+    min-width: 0;
     font-size: 8px;
     letter-spacing: 1px;
     text-transform: uppercase;
@@ -66,5 +68,7 @@
   }
   .acc-body {
     padding-bottom: 10px;
+    min-width: 0;
+    overflow-x: hidden;
   }
 </style>
