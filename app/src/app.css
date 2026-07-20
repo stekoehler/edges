@@ -140,6 +140,36 @@ select.ui-select option:disabled {
   border-color: var(--border-warn);
 }
 
+/* Affirmative actions — Stage, Save, granted */
+.btn-affirm {
+  border: 1px solid var(--border-success);
+  background: var(--surface-success-medium);
+  color: var(--status-success-text);
+  font-weight: 500;
+}
+.btn-affirm:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.btn-affirm:not(:disabled):hover {
+  background: var(--surface-success);
+}
+
+/* Caution / clear / soft danger — shares warn picker */
+.btn-warn-outline {
+  border: 1px solid var(--border-warn);
+  background: transparent;
+  color: var(--warn);
+  font-weight: 500;
+}
+.btn-warn-outline:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.btn-warn-outline:not(:disabled):hover {
+  background: var(--surface-warn);
+}
+
 /* Context tier — boolean switch (AthletePane, ProgramMenu, etc.) */
 .switch {
   position: relative;
@@ -165,8 +195,8 @@ select.ui-select option:disabled {
   position: absolute;
   inset: 0;
   border-radius: 999px;
-  background: rgba(185, 215, 234, 0.45);
-  border: 1px solid rgba(185, 215, 234, 0.65);
+  background: var(--surface-neutral-muted);
+  border: 1px solid var(--border-neutral);
   transition: background 0.15s ease, border-color 0.15s ease;
   pointer-events: none;
 }
@@ -179,12 +209,12 @@ select.ui-select option:disabled {
   height: var(--control-switch-knob);
   border-radius: 50%;
   background: #fff;
-  box-shadow: 0 1px 2px rgba(46, 74, 99, 0.18);
+  box-shadow: 0 1px 2px rgba(var(--ink-rgb), 0.18);
   transition: transform 0.15s ease;
 }
 .switch input:checked + .switch-track {
-  background: rgba(4, 191, 173, 0.45);
-  border-color: var(--accent-teal);
+  background: var(--surface-success-medium);
+  border-color: var(--border-success);
 }
 .switch input:checked + .switch-track::after {
   transform: translateX(var(--control-switch-travel));
@@ -260,9 +290,11 @@ select.ui-select option:disabled {
 }
 
 .design-tab-main {
-  flex: 0 0 auto;
+  flex: 1 1 0;
   min-height: 0;
-  overflow: hidden;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
 }
 
 .design-tab-foot {
@@ -271,7 +303,7 @@ select.ui-select option:disabled {
   box-sizing: border-box;
   padding: 4px var(--design-tab-pad-x) 6px;
   overflow: hidden;
-  border-top: 1px solid rgba(185, 215, 234, 0.35);
+  border-top: 1px solid var(--border-frost-subtle);
 }
 
 .design-tab-footnote {
@@ -316,8 +348,8 @@ select.ui-select option:disabled {
 
 .design-filter-btn.active {
   color: var(--ink);
-  border-color: rgba(185, 215, 234, 0.55);
-  background: rgba(255, 255, 255, 0.35);
+  border-color: var(--border-frost);
+  background: var(--surface-input);
 }
 
 /* Segmented toggle — matches program Short/Free control; outer height = chip height */
@@ -330,9 +362,9 @@ select.ui-select option:disabled {
   min-height: var(--control-height-chip);
   max-height: var(--control-height-chip);
   box-sizing: border-box;
-  border: 1px solid rgba(185, 215, 234, 0.45);
+  border: 1px solid var(--border-frost-medium);
   border-radius: var(--control-radius);
-  background: rgba(255, 255, 255, 0.2);
+  background: var(--surface-input-glass);
   flex-shrink: 0;
   align-self: center;
 }
@@ -358,6 +390,6 @@ select.ui-select option:disabled {
 
 .design-segment-btn.active {
   color: var(--ink);
-  border-color: rgba(118, 159, 205, 0.55);
-  background: rgba(255, 255, 255, 0.55);
+  border-color: var(--border-accent-medium);
+  background: var(--surface-input-strong);
 }

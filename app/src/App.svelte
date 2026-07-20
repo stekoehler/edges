@@ -771,14 +771,14 @@
     white-space: nowrap;
   }
   :global(.title-btn:hover) {
-    background: rgba(118, 159, 205, 0.14);
+    background: var(--hover-accent-row);
   }
   :global(.title-input) {
     flex: 1;
     min-width: 0;
     max-width: min(420px, 100%);
     padding: 3px 6px;
-    border: 1px solid rgba(118, 159, 205, 0.65);
+    border: 1px solid var(--border-accent);
     border-radius: 4px;
     background: rgba(255, 255, 255, 0.85);
     font-size: 11px;
@@ -822,7 +822,7 @@
   }
   .snap-guide {
     position: absolute;
-    background: rgba(118, 159, 205, 0.55);
+    background: var(--fill-accent-medium);
   }
   .snap-guide.v {
     top: 0;

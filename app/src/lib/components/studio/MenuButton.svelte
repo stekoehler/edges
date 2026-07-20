@@ -105,7 +105,8 @@
     background: var(--surface-popover-strong);
     border: 1px solid var(--border-frost-popover);
     box-shadow: var(--shadow-menu-subtle);
-    backdrop-filter: blur(12px);
+    backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturation));
+    -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturation));
     z-index: 200;
   }
   :global(.menu-item) {

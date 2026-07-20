@@ -115,20 +115,20 @@
     font-size: 8px;
   }
   .cell:hover {
-    background: var(--surface-teal-muted);
-    border-color: rgba(var(--teal-rgb), 0.55);
+    background: var(--surface-success);
+    border-color: var(--border-success-subtle);
   }
   .cell.active,
   .rate-cell.active {
-    background: var(--surface-teal-selected);
-    border-color: rgba(var(--forest-rgb), 0.65);
-    color: var(--accent-forest);
+    background: var(--surface-success-medium);
+    border-color: var(--border-success);
+    color: var(--status-success-text);
   }
   .cell.implied,
   .rate-cell.implied {
-    background: rgba(var(--teal-rgb), 0.09);
-    border-color: rgba(var(--teal-rgb), 0.55);
-    color: var(--accent-forest);
+    background: var(--surface-success);
+    border-color: var(--border-success-subtle);
+    color: var(--status-success-text);
     border-style: dashed;
   }
   .code {

@@ -48,10 +48,10 @@ function buildChromeTokens(
   glass: DerivedThemeSpec['glass'],
 ): Record<string, string> {
   const frostRgb = rgbTriplet(surfaces.frost, '185, 215, 234')
-  const accentRgb = rgbTriplet(anchors.accent, '118, 159, 205')
+  const accentRgb = rgbTriplet(anchors.chrome, '118, 159, 205')
   const inkRgb = rgbTriplet(ink.primary, '46, 74, 99')
   const slateRgb = rgbTriplet(semantics.spin, '100, 109, 120')
-  const warmRgb = rgbTriplet(anchors.warm, '204, 88, 74')
+  const warmRgb = rgbTriplet(anchors.annotations, '204, 88, 74')
 
   return {
     '--frost-rgb': frostRgb,
@@ -102,7 +102,7 @@ function buildChromeTokens(
     '--fill-slate-strong': rgbaFromTriplet(slateRgb, 0.45),
     '--ring-slate': rgbaFromTriplet(slateRgb, 0.62),
     '--text-decoration-muted': rgbaFromTriplet(slateRgb, 0.55),
-    '--surface-scrub-handle': rgbaFromTriplet('70, 110, 150', 0.55),
+    '--surface-scrub-handle': rgbaFromTriplet(accentRgb, 0.55),
     '--surface-waveform-shine-start': 'rgba(255, 255, 255, 0.22)',
     '--surface-waveform-shine-end': rgbaFromTriplet(rgbTriplet(surfaces.iceDeep, '214, 230, 242'), 0.35),
     '--surface-popover': 'rgba(255, 255, 255, 0.94)',
@@ -140,12 +140,10 @@ function buildChromeTokens(
   }
 }
 
-/** Status surfaces and borders (Phase 2b). */
-function buildStatusChrome(): Record<string, string> {
-  const warnRgb = '230, 83, 0'
-  const errorRgb = '180, 35, 24'
-  const successRgb = '45, 122, 79'
-  const errorHoverRgb = '248, 52, 70'
+function buildStatusChrome(status: ThemeInput['status']): Record<string, string> {
+  const warnRgb = rgbTriplet(status.warn, '154, 69, 0')
+  const errorRgb = rgbTriplet(status.error, '180, 35, 24')
+  const successRgb = rgbTriplet(status.successText, '45, 122, 79')
 
   return {
     '--warn-rgb': warnRgb,
@@ -156,32 +154,36 @@ function buildStatusChrome(): Record<string, string> {
     '--border-warn': rgbaFromTriplet(warnRgb, 0.35),
     '--border-warn-subtle': rgbaFromTriplet(warnRgb, 0.2),
     '--surface-success': rgbaFromTriplet(successRgb, 0.12),
+    '--surface-success-medium': rgbaFromTriplet(successRgb, 0.18),
+    '--border-success': rgbaFromTriplet(successRgb, 0.45),
+    '--border-success-subtle': rgbaFromTriplet(successRgb, 0.28),
     '--surface-error': rgbaFromTriplet(errorRgb, 0.1),
-    '--status-error-hover': rgbaFromTriplet(errorHoverRgb, 0.1),
+    '--status-error-hover': rgbaFromTriplet(errorRgb, 0.14),
   }
 }
 
 /** Lane-linked semantic surfaces (Phase 2c). */
 function buildSemanticLaneChrome(
   trackLanes: Record<string, TrackLaneOutput>,
-  anchors: ThemeInput['anchors'],
+  derived: DerivedThemeSpec,
+  chromeHex: string,
 ): Record<string, string> {
   const elementsRgb = rgbTriplet(trackLanes.elements?.color ?? '#3d7dd6', '61, 125, 214')
-  const accentRgb = rgbTriplet(anchors.accent, '118, 159, 205')
-  const warmRgb = rgbTriplet(anchors.warm, '204, 88, 74')
-  const tealRgb = rgbTriplet(anchors.teal, '4, 191, 173')
-  const forestRgbTriplet = rgbTriplet(anchors.depth, '1, 64, 58')
-  const sageRgb = rgbTriplet(anchors.movement, '191, 204, 118')
-  const slateRgb = rgbTriplet(anchors.slate, '100, 109, 120')
+  const accentRgb = rgbTriplet(chromeHex, '118, 159, 205')
+  const warmRgb = rgbTriplet(derived.annotations.annotations, '204, 88, 74')
+  const tealRgb = rgbTriplet(derived.blade.path, '4, 191, 173')
+  const forestRgbTriplet = rgbTriplet(derived.blade.depth, '1, 64, 58')
+  const sageRgb = rgbTriplet(derived.blade.movement, '191, 204, 118')
+  const slateRgb = rgbTriplet(derived.semantics.spin, '100, 109, 120')
 
   return {
     '--lane-elements-rgb': elementsRgb,
-    '--surface-path-clip': rgbaFromTriplet(elementsRgb, 0.18),
-    '--border-path-clip': rgbaFromTriplet(elementsRgb, 0.75),
-    '--surface-path-clip-active': rgbaFromTriplet(elementsRgb, 0.32),
+    '--surface-path-clip': rgbaFromTriplet(tealRgb, 0.18),
+    '--border-path-clip': rgbaFromTriplet(tealRgb, 0.75),
+    '--surface-path-clip-active': rgbaFromTriplet(tealRgb, 0.32),
     '--surface-waveform-played': rgbaFromTriplet(elementsRgb, 0.55),
     '--surface-notes-lane': rgbaFromTriplet(warmRgb, 0.04),
-    '--surface-scrub-label': rgbaFromTriplet(warmRgb, 0.92),
+    '--surface-scrub-label': rgbaFromTriplet(accentRgb, 0.92),
     '--ring-coral': rgbaFromTriplet(warmRgb, 0.35),
     '--surface-coral-soft': rgbaFromTriplet(warmRgb, 0.2),
     '--border-coral': rgbaFromTriplet(warmRgb, 0.55),
@@ -237,7 +239,7 @@ export function buildTheme(input: ThemeInput): ThemeOutput {
       lane.color ?? resolveLaneColor(lane.anchor, derived.laneColors, anchors)
     const clipSource =
       lane.clipColor ??
-      (lane.anchor === 'theatrical' ? anchors.teal : color)
+      (lane.anchor === 'theatrical' ? derived.blade.path : color)
     trackLanes[id] = {
       label: lane.label,
       color,
@@ -245,27 +247,29 @@ export function buildTheme(input: ThemeInput): ThemeOutput {
     }
   }
 
-  const semanticLane = buildSemanticLaneChrome(trackLanes, anchors)
+  const semanticLane = buildSemanticLaneChrome(trackLanes, derived, anchors.chrome)
+
+  const { blade, annotations: ann } = derived
 
   const cssVars: Record<string, string> = {
     '--palette-100': palette['100'],
     '--palette-200': palette['200'],
     '--palette-300': palette['300'],
     '--palette-400': palette['400'],
-    '--accent-sage': anchors.movement,
-    '--accent-coral': anchors.warm,
+    '--accent-sage': blade.movement,
+    '--accent-coral': ann.annotations,
     '--accent-slate': semantics.spin,
-    '--forest-rgb': forestRgb(anchors.depth),
-    '--teal-rgb': tealRgb(anchors.teal),
-    '--accent-forest': anchors.depth,
-    '--accent-teal': anchors.teal,
+    '--forest-rgb': forestRgb(blade.depth),
+    '--teal-rgb': tealRgb(blade.path),
+    '--accent-forest': blade.depth,
+    '--accent-teal': blade.path,
     '--canvas-void': surfaces.canvasVoid,
     '--ice': surfaces.ice,
     '--ice-surface': surfaces.iceSurface,
     '--ice-deep': surfaces.iceDeep,
     '--ice-shadow': surfaces.iceShadow,
     '--frost': surfaces.frost,
-    '--accent': anchors.accent,
+    '--accent': anchors.chrome,
     '--ink': ink.primary,
     '--blade': ink.blade,
     '--edge': ink.edge,
@@ -273,8 +277,8 @@ export function buildTheme(input: ThemeInput): ThemeOutput {
     '--spin': semantics.spin,
     '--step': semantics.step,
     '--ember': semantics.ember,
-    '--status-info': status.info,
-    '--success': status.info,
+    '--status-info': anchors.chrome,
+    '--success': status.successText,
     '--fail': status.fail,
     '--warn': status.warn,
     '--status-block': status.block,
@@ -296,8 +300,10 @@ export function buildTheme(input: ThemeInput): ThemeOutput {
     '--glass-border': glass.border,
     '--glass-edge': glass.edge,
     '--glass-highlight': glass.highlight,
+    '--glass-blur': `${glassConfig.blur}px`,
+    '--glass-saturation': String(glassConfig.saturation),
     ...buildChromeTokens(surfaces, anchors, ink, semantics, glass),
-    ...buildStatusChrome(),
+    ...buildStatusChrome(status),
     ...semanticLane,
   }
 
@@ -306,11 +312,11 @@ export function buildTheme(input: ThemeInput): ThemeOutput {
     trackLanes,
     palette: { ...palette },
     accents: {
-      sage: anchors.movement,
-      coral: anchors.warm,
+      sage: blade.movement,
+      coral: ann.annotations,
       slate: semantics.spin,
-      forest: anchors.depth,
-      teal: anchors.teal,
+      forest: blade.depth,
+      teal: blade.path,
     },
     progressFills: [...progressFills],
   }
@@ -354,11 +360,11 @@ export function themeToRenderJson(output: ThemeOutput, anchors: ThemeInput['anch
       400: output.palette['400'].toUpperCase(),
     },
     accents: {
-      sage: anchors.movement.toUpperCase(),
-      coral: anchors.warm.toUpperCase(),
+      sage: output.accents.sage.toUpperCase(),
+      coral: output.accents.coral.toUpperCase(),
       slate: output.accents.slate.toUpperCase(),
-      forest: anchors.depth.toUpperCase(),
-      teal: anchors.teal.toUpperCase(),
+      forest: output.accents.forest.toUpperCase(),
+      teal: output.accents.teal.toUpperCase(),
     },
     tracks: Object.fromEntries(
       Object.entries(output.trackLanes).map(([id, lane]) => [

@@ -499,9 +499,9 @@
     padding: 8px 12px;
     font-size: 10px;
     line-height: 1.35;
-    color: var(--accent-coral);
-    background: var(--surface-coral-muted);
-    border-bottom: 1px solid var(--inset-coral);
+    color: var(--warn);
+    background: var(--surface-warn);
+    border-bottom: 1px solid var(--border-warn-subtle);
     flex: 0 0 auto;
   }
   .table-wrap {
@@ -519,7 +519,8 @@
     position: sticky;
     top: 0;
     background: var(--surface-ice-sticky);
-    backdrop-filter: blur(8px);
+    backdrop-filter: blur(calc(var(--glass-blur) * 0.67)) saturate(var(--glass-saturation));
+    -webkit-backdrop-filter: blur(calc(var(--glass-blur) * 0.67)) saturate(var(--glass-saturation));
     text-align: left;
     font-weight: 500;
     color: var(--edge);

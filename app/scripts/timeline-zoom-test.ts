@@ -4,6 +4,7 @@ import {
   TIMELINE_ZOOM_MAX,
   TIMELINE_ZOOM_MIN,
   clampZoom,
+  clientXToSec,
   formatZoomLevel,
   isOnTickGrid,
   parseZoomLevel,
@@ -64,5 +65,15 @@ assert(!subFives.includes(10), 'exclude major grid')
 
 assert(isOnTickGrid(10, 10), 'on grid')
 assert(!isOnTickGrid(7, 5), 'off 5 s grid')
+
+const mockLane = {
+  getBoundingClientRect: () => ({ left: 0, width: 800, top: 0, height: 24, right: 800, bottom: 24 }),
+} as HTMLElement
+const dur = 160
+const zoom = 4
+const secMid = clientXToSec(400, mockLane, dur, 0, zoom)
+const secDrag = clientXToSec(500, mockLane, dur, 0, zoom)
+assert(Math.abs(secMid - 20) < 0.2, 'viewport center at 4× ≈ 20 s')
+assert(Math.abs(secDrag - secMid - 5) < 0.2, '100 px drag at 4× ≈ 5 s (zoom-aware)')
 
 console.log('[SUCCESS]: timeline-zoom-test passed')

@@ -119,6 +119,11 @@ export function adjustOklch(
   })
 }
 
+/** Same-hue gradation only — family derivations must not rotate hue. */
+export function gradateOklch(hex: string, delta: { l?: number; c?: number }): string {
+  return adjustOklch(hex, { ...delta, h: 0 })
+}
+
 /** Relative luminance (sRGB) for WCAG contrast. */
 export function relativeLuminance(hex: string): number {
   const rgb = hexToRgb(hex)

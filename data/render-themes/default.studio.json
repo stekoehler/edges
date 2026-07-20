@@ -4,15 +4,15 @@
   "description": "Studio render theme — generated from anchors.default.json",
   "palette": {
     "100": "#F7FBFC",
-    "200": "#D7E7ED",
-    "300": "#C2D8E4",
-    "400": "#769FCD"
+    "200": "#E0ECF0",
+    "300": "#E0E7E9",
+    "400": "#4195C7"
   },
   "accents": {
-    "sage": "#BFCC76",
+    "sage": "#61CEBE",
     "coral": "#CC584A",
     "slate": "#646D78",
-    "forest": "#01403A",
+    "forest": "#024039",
     "teal": "#04BFAD"
   },
   "sheet": {
@@ -78,8 +78,8 @@
     },
     "steps": {
       "label": "Movement",
-      "color": "#9DBB3A",
-      "clip": "rgba(157, 187, 58, 0.82)"
+      "color": "#00A590",
+      "clip": "rgba(0, 165, 144, 0.82)"
     },
     "music": {
       "label": "Music",
@@ -98,8 +98,8 @@
     },
     "chapters": {
       "label": "Chapters",
-      "color": "#6B5B95",
-      "clip": "rgba(107, 91, 149, 0.58)"
+      "color": "#8D3D33",
+      "clip": "rgba(141, 61, 51, 0.58)"
     }
   },
   "paneDefaults": {

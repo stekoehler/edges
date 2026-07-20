@@ -22,15 +22,17 @@ const sample = '#769fcd'
 const roundtrip = oklchToHex(hexToOklch(sample)!)
 assert(roundtrip.toLowerCase() === sample.toLowerCase(), `oklch roundtrip ${roundtrip} !== ${sample}`)
 
-const mixed = mixOklch(input.anchors.surface, input.anchors.accent, 0.5)
+const mixed = mixOklch(input.anchors.surface, input.anchors.chrome, 0.5)
 assert(/^#[0-9a-f]{6}$/i.test(mixed), `mixOklch invalid: ${mixed}`)
 
-const tuned = adjustOklch(input.anchors.accent, { l: -0.05 })
+const tuned = adjustOklch(input.anchors.chrome, { l: -0.05 })
 assert(/^#[0-9a-f]{6}$/i.test(tuned), `adjustOklch invalid: ${tuned}`)
 
 const derived = deriveThemeSpec(input.anchors, input.glass)
 assert(derived.palette['100'] === input.anchors.surface, 'palette-100 = surface anchor')
-assert(derived.palette['400'] === input.anchors.accent, 'palette-400 = accent anchor')
+assert(derived.palette['400'] === input.anchors.elements, 'palette-400 = elements anchor')
+const tinted = deriveThemeSpec({ ...input.anchors, tint: '#c45a8a' }, input.glass)
+assert(tinted.palette['200'] !== derived.palette['200'], 'tint shifts frost ladder')
 assert(derived.progressFills.length === 8, 'progressFills length')
 
 const output = buildTheme(input)
@@ -56,8 +58,30 @@ for (const [id, lane] of Object.entries(output.trackLanes)) {
 assert(
   output.trackLanes.theatrical?.clip.includes('4, 191, 173') ||
     output.trackLanes.theatrical?.clip.includes('4,191,173'),
-  'theatrical clip uses teal anchor RGB',
+  'theatrical clip uses path anchor RGB',
 )
+
+assert(derived.blade.path === input.anchors.path, 'blade.path = path anchor')
+assert(derived.annotations.ember === input.anchors.annotations, 'ember = annotations anchor')
+assert(output.cssVars['--fail'] === input.status.fail, 'fail from fixed status')
+assert(output.cssVars['--success'] === output.cssVars['--status-success-text'], 'success alias = good')
+assert(output.cssVars['--warn-rgb'] === '154, 69, 0', 'warn-rgb derived from status.warn hex')
+assert(derived.semantics.jump === input.anchors.elements, 'jump semantic = elements anchor')
+assert(output.trackLanes.elements?.color === input.anchors.elements, 'elements lane = elements anchor')
+assert(derived.blade.movement === output.accents.sage, 'sage accent from blade family')
+
+const pathHue = hexToOklch(input.anchors.path)!.h
+for (const [name, hex] of Object.entries(derived.blade)) {
+  const h = hexToOklch(hex)!.h
+  const dh = Math.min(Math.abs(h - pathHue), 360 - Math.abs(h - pathHue))
+  assert(dh < 4, `blade.${name} hue drift ${dh.toFixed(1)}° from path`)
+}
+const annHue = hexToOklch(input.anchors.annotations)!.h
+for (const [name, hex] of Object.entries(derived.annotations)) {
+  const h = hexToOklch(hex)!.h
+  const dh = Math.min(Math.abs(h - annHue), 360 - Math.abs(h - annHue))
+  assert(dh < 4, `annotations.${name} hue drift ${dh.toFixed(1)}° from anchor`)
+}
 
 console.log('[SUCCESS]: theme-derivation-test passed')
 console.log(`  palette: ${derived.palette['100']} → ${derived.palette['400']}`)

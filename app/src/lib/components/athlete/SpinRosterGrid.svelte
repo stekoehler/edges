@@ -135,9 +135,9 @@
   }
   .variant.known {
     opacity: 1;
-    background: var(--surface-teal-chip);
-    border-color: rgba(var(--forest-rgb), 0.55);
-    color: var(--accent-forest);
+    background: var(--surface-success-medium);
+    border-color: var(--border-success);
+    color: var(--status-success-text);
   }
   .variant:hover {
     background: var(--hover-accent-subtle);

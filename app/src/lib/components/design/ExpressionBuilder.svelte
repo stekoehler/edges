@@ -309,8 +309,8 @@
 
       <span class="sep" aria-hidden="true"></span>
 
-      <button type="button" class="clear inline-btn" onclick={clearEntry}>Clear</button>
-      <button type="button" class="add inline-btn" disabled={!canAdd} onclick={stageElement}>Stage</button>
+      <button type="button" class="clear inline-btn btn-warn-outline" onclick={clearEntry}>Clear</button>
+      <button type="button" class="add inline-btn btn-affirm" disabled={!canAdd} onclick={stageElement}>Stage</button>
       {#if showReplace}
         <button
           type="button"
@@ -417,8 +417,8 @@
         </div>
       {/if}
 
-      <button type="button" class="clear inline-btn" onclick={clearEntry}>Clear</button>
-      <button type="button" class="add inline-btn" disabled={!canAdd} onclick={stageElement}>Stage</button>
+      <button type="button" class="clear inline-btn btn-warn-outline" onclick={clearEntry}>Clear</button>
+      <button type="button" class="add inline-btn btn-affirm" disabled={!canAdd} onclick={stageElement}>Stage</button>
       {#if showReplace}
         <button
           type="button"
@@ -475,14 +475,10 @@
     font-family: inherit;
   }
   .inline-btn.clear {
-    border: 1px solid var(--border-coral-strong);
-    background: transparent;
-    color: var(--accent-coral);
+    /* caution — see .btn-warn-outline in app.css */
   }
   .inline-btn.add {
-    border: 1px solid rgba(var(--forest-rgb), 0.55);
-    background: var(--surface-teal-muted);
-    color: var(--accent-forest);
+    /* affirmative — see .btn-affirm in app.css */
   }
   .inline-btn.replace {
     border: 1px solid var(--border-frost);

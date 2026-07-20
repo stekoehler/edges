@@ -67,6 +67,39 @@ const shellOverlap = moveTw.filter(
 )
 assert('linked turn ignores StSq shell overlap', shellOverlap.length === 0)
 
+function theatrical(id: string, start: number, dur = 3): ProgramEvent {
+  return {
+    id,
+    kind: 'theatrical',
+    label: 'Custom moment',
+    time: { startSec: start, durationSec: dur },
+    beat: { intent: 'custom.moment' },
+    entry: { pos: { x: 0, y: 0 } },
+    exit: { pos: { x: 0, y: 0 } },
+  }
+}
+
+// Multi-track: expression may overlap a jump in time (different lanes).
+const jump2t = jump('2t', 19.2, 2, 0)
+const moment = theatrical('moment', 20.5, 3)
+const crossLane = analyzeEventTimelinePlacement([jump2t, moment], 'moment', 19.8, 3, 5.5)
+const crossBlocked = crossLane.filter((i) => i.category === 'overlap')
+assert('theatrical may overlap element in time', crossBlocked.length === 0)
+
+// Same lane: two jumps still conflict.
+const jumpA = jump('a', 10, 0, 0)
+const jumpB = jump('b', 10.5, 1, 0)
+const sameLane = analyzeEventTimelinePlacement([jumpA, jumpB], 'b', 10.2, 1.6, 5.5)
+assert('same-lane element overlap still blocks', sameLane.some((i) => i.category === 'overlap'))
+
+// Cross-lane: theatrical between jumps must not emit gap warning on jump lane.
+const jump1 = jump('j1', 10, 0, 0)
+const jump2 = jump('j2', 20, 2, 0)
+const momentBetween = theatrical('moment', 11, 3)
+const crossGap = analyzeEventTimelinePlacement([jump1, momentBetween, jump2], 'j2', 14, 1.6, 5.5)
+const falseGap = crossGap.filter((i) => i.category === 'gap' && i.message.includes('moment'))
+assert('cross-lane gap ignores theatrical between jumps', falseGap.length === 0)
+
 if (failed) {
   console.error(`[ERROR]: ${failed} path time conflict test(s) failed`)
   process.exit(1)

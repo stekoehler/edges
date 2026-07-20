@@ -1,5 +1,6 @@
 <script lang="ts">
   import { formatTimelineSec, TRACK_LANES } from '../../studio/colors'
+  import type { TrackLaneOutput } from '../../theme/types'
   import { CHAPTER_MIN_DURATION_SEC } from '../../studio/chapters'
   import { annotationAtSec, buildAnnotationMarkers } from '../../studio/annotations'
   import { pathConnectorClips } from '../../studio/pathTimeline'
@@ -32,7 +33,7 @@
   import MusicWaveformLane from './MusicWaveformLane.svelte'
   import TimelineSecGrid from './TimelineSecGrid.svelte'
   import TimelineZoomControls from './TimelineZoomControls.svelte'
-  import { loaded, setStudioConfig, studioConfig } from '../../store'
+  import { loaded, setStudioConfig, studioConfig, studioTheme } from '../../store'
   import {
     clampViewStart,
     clientXToSec,
@@ -84,8 +85,8 @@
         kind: 'grab'
         id: string
         laneEl: HTMLElement
-        startX: number
-        origStart: number
+        /** Pointer time minus clip start — keeps grab point under cursor when zoomed. */
+        grabOffsetSec: number
         dur: number
         annotation?: boolean
       }
@@ -96,7 +97,6 @@
     id: string
     edge: 'start' | 'end'
     laneEl: HTMLElement
-    startX: number
     origStart: number
     origEnd: number
   } | null>(null)
@@ -116,6 +116,11 @@
   let viewStart = $state(0)
   let tracksEl: HTMLDivElement | undefined = $state()
   let viewportWidth = $state(400)
+  let runtimeLanes = $state<Record<string, TrackLaneOutput>>({ ...TRACK_LANES })
+
+  studioTheme.subscribe((theme) => {
+    runtimeLanes = theme.output.trackLanes
+  })
 
   loaded.subscribe((pkg) => {
     audioBlob = pkg?.audioBlob ?? null
@@ -321,9 +326,9 @@
       menuable = false,
     ) => ({
       id,
-      label: TRACK_LANES[id].label,
-      laneColor: TRACK_LANES[id].color,
-      clipColor: TRACK_LANES[id].clip,
+      label: runtimeLanes[id]?.label ?? TRACK_LANES[id].label,
+      laneColor: runtimeLanes[id]?.color ?? TRACK_LANES[id].color,
+      clipColor: runtimeLanes[id]?.clip ?? TRACK_LANES[id].clip,
       draggable,
       menuable,
       clips,
@@ -339,6 +344,16 @@
       lane('music', []),
     ]
   })
+
+  function laneViewportEl(el: HTMLElement): HTMLElement {
+    return el.classList.contains('lane-viewport')
+      ? el
+      : (el.closest('.lane-viewport') as HTMLElement)
+  }
+
+  function secAtPointer(clientX: number, laneViewport: HTMLElement): number {
+    return clientXToSec(clientX, laneViewport, duration, viewStart, zoom)
+  }
 
   function secPx(sec: number): number {
     if (duration <= 0) return 0
@@ -423,7 +438,6 @@
       id: chapter.id,
       edge,
       laneEl,
-      startX: e.clientX,
       origStart: chapter.startSec,
       origEnd: chapter.endSec,
     }
@@ -478,19 +492,19 @@
     openElementMenu({ clientX, clientY, rinkPos, targetEventId: id })
   }
 
-  function startAnnotationPointer(e: PointerEvent, clip: Clip, laneEl: HTMLElement) {
+  function startAnnotationPointer(e: PointerEvent, clip: Clip, laneContent: HTMLElement) {
     if (e.button !== 0) return
     e.stopPropagation()
     e.preventDefault()
     beginSpatialEdit()
+    const laneViewport = laneViewportEl(laneContent)
     grabbingId = clip.id
     selectedAnnotationId.set(clip.id)
     interaction = {
       kind: 'grab',
       id: clip.id,
-      laneEl,
-      startX: e.clientX,
-      origStart: clip.start,
+      laneEl: laneViewport,
+      grabOffsetSec: secAtPointer(e.clientX, laneViewport) - clip.start,
       dur: clip.dur,
       annotation: true,
     }
@@ -500,7 +514,7 @@
   function startClipPointer(
     e: PointerEvent,
     clip: Clip,
-    laneEl: HTMLElement,
+    laneContent: HTMLElement,
     trackId: keyof typeof TRACK_LANES,
   ) {
     if (e.button !== 0 || clip.kind === 'path' || clip.kind === 'annotation') return
@@ -514,14 +528,14 @@
     e.stopPropagation()
     e.preventDefault()
     beginSpatialEdit()
+    const laneViewport = laneViewportEl(laneContent)
     grabbingId = clip.id
     onSelect?.(clip.id)
     interaction = {
       kind: 'grab',
       id: clip.id,
-      laneEl,
-      startX: e.clientX,
-      origStart: clip.start,
+      laneEl: laneViewport,
+      grabOffsetSec: secAtPointer(e.clientX, laneViewport) - clip.start,
       dur: clip.dur,
     }
     ;(e.currentTarget as HTMLElement).setPointerCapture(e.pointerId)
@@ -529,18 +543,17 @@
 
   function onWindowPointerMove(e: PointerEvent) {
     if (chapterDrag) {
-      const rect = chapterDrag.laneEl.getBoundingClientRect()
-      const dt = ((e.clientX - chapterDrag.startX) / rect.width) * visibleSec
+      const t = secAtPointer(e.clientX, chapterDrag.laneEl)
       if (chapterDrag.edge === 'start') {
         const next = Math.max(
           0,
-          Math.min(chapterDrag.origEnd - CHAPTER_MIN_DURATION_SEC, chapterDrag.origStart + dt),
+          Math.min(chapterDrag.origEnd - CHAPTER_MIN_DURATION_SEC, t),
         )
         updateChapter(chapterDrag.id, { startSec: next }, { recordHistory: false })
       } else {
         const next = Math.max(
           chapterDrag.origStart + CHAPTER_MIN_DURATION_SEC,
-          Math.min(duration, chapterDrag.origEnd + dt),
+          Math.min(duration, t),
         )
         updateChapter(chapterDrag.id, { endSec: next }, { recordHistory: false })
       }
@@ -553,15 +566,13 @@
     }
 
     if (interaction?.kind === 'grab') {
-      const rect = interaction.laneEl.getBoundingClientRect()
-      const dt = ((e.clientX - interaction.startX) / rect.width) * visibleSec
-      const next = Math.max(0, Math.min(duration, interaction.origStart + dt))
+      const next = secAtPointer(e.clientX, interaction.laneEl) - interaction.grabOffsetSec
       if (interaction.annotation) {
         const maxStart = Math.max(0, duration - interaction.dur)
         const clamped = Math.max(0, Math.min(maxStart, next))
         updateAnnotation(interaction.id, { atSec: clamped }, { recordHistory: false })
       } else {
-        const maxStart = Math.max(0, duration - interaction.dur * 0.25)
+        const maxStart = Math.max(0, duration - interaction.dur)
         const clamped = Math.max(0, Math.min(maxStart, next))
         onMoveEvent?.(interaction.id, clamped)
       }
@@ -775,14 +786,14 @@
                 <div
                   class="chapter-edge start"
                   onpointerdown={(e) =>
-                    startChapterEdgeDrag(e, chapter, 'start', e.currentTarget.parentElement?.parentElement as HTMLElement)}
+                    startChapterEdgeDrag(e, chapter, 'start', laneViewportEl(e.currentTarget as HTMLElement))}
                 ></div>
                 <span class="chapter-name">{chapter.label}</span>
                 <!-- svelte-ignore a11y_no_static_element_interactions -->
                 <div
                   class="chapter-edge end"
                   onpointerdown={(e) =>
-                    startChapterEdgeDrag(e, chapter, 'end', e.currentTarget.parentElement?.parentElement as HTMLElement)}
+                    startChapterEdgeDrag(e, chapter, 'end', laneViewportEl(e.currentTarget as HTMLElement))}
                 ></div>
               </div>
             {/each}
@@ -849,7 +860,11 @@
                     e.stopPropagation()
                     openMenuForClip(clip.id, e.clientX, e.clientY)
                   }}
-                  onkeydown={(e) => e.key === 'Enter' && openMenuForClip(clip.id, 0, 0)}
+                  onkeydown={(e) => {
+                    if (e.key !== 'Enter') return
+                    const rect = (e.currentTarget as HTMLElement).getBoundingClientRect()
+                    openMenuForClip(clip.id, rect.left + rect.width / 2, rect.bottom + 4)
+                  }}
                 >
                   {clipLabel}
                 </div>
@@ -1001,7 +1016,8 @@
     padding: 1px 5px;
     border-radius: 3px;
     background: var(--surface-scrub-label);
-    color: #fff;
+    border: 1px solid var(--border-accent-medium);
+    color: var(--ink);
     font-size: 8px;
     font-weight: 600;
     pointer-events: none;
@@ -1119,7 +1135,7 @@
     z-index: 2;
   }
   .clip.movement-sel {
-    box-shadow: inset 0 0 0 2px var(--accent-coral);
+    box-shadow: inset 0 0 0 2px var(--track-steps);
     z-index: 3;
   }
   .chip.compile {
@@ -1157,14 +1173,14 @@
     top: 0;
     bottom: 0;
     width: 2px;
-    background: var(--accent-coral);
+    background: var(--accent);
     pointer-events: none;
     z-index: 3;
     transition: width 0.08s ease;
   }
   .playhead.scrub-active {
     width: 3px;
-    box-shadow: 0 0 0 1px var(--ring-coral);
+    box-shadow: 0 0 0 1px var(--ring-accent-pulse);
   }
   .insert-tick {
     position: absolute;

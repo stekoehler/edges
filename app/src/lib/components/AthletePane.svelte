@@ -7,6 +7,7 @@
     setAthleteProfile,
     setStudioConfig,
     studioConfig,
+    studioTheme,
     type StudioConfig,
     updateElement,
   } from '../store'
@@ -38,6 +39,9 @@
   import ProgramSettingsPanel from './athlete/ProgramSettingsPanel.svelte'
   import AthleteLevelPanel from './athlete/AthleteLevelPanel.svelte'
   import DecimalStepper from './design/DecimalStepper.svelte'
+  import CollapsibleSection from './studio/CollapsibleSection.svelte'
+  import ThemeAppearanceSection from './studio/ThemeAppearanceSection.svelte'
+  import { studioThemeIsCustom } from '../studio/studioTheme'
 
   const DATA_SOURCE_OPTIONS = [
     { id: 'coach-manual', label: 'Coach (manual entry)' },
@@ -65,6 +69,7 @@
   let statusMsg = $state('')
   let importAttestConsent = $state(false)
   let consentChecked = $state(false)
+  let appearanceCustom = $state(false)
 
   athleteProfile.subscribe((v) => {
     profile = v
@@ -74,6 +79,9 @@
   })
   studioConfig.subscribe((v) => {
     studioPrefs = v
+  })
+  studioTheme.subscribe(() => {
+    appearanceCustom = studioThemeIsCustom()
   })
 
   function patch(partial: Partial<AthleteProfile>) {
@@ -247,7 +255,8 @@
     {:else if tab === 'program'}
       <ProgramSettingsPanel />
     {:else}
-      <div class="config">
+      <div class="config-scroll">
+        <div class="config">
         <div class="label-section">Personalization consent</div>
         {#if consentGranted && attestation}
           <p class="consent-status granted">Personalization unlocked for {profile.label}</p>
@@ -270,7 +279,7 @@
               I confirm documented consent to use {profile.label}'s data for personalization
             </span>
           </label>
-          <button type="button" class="consent-grant" disabled={!consentChecked} onclick={onGrantConsent}>
+          <button type="button" class="consent-grant btn-affirm" disabled={!consentChecked} onclick={onGrantConsent}>
             Log consent attestation
           </button>
         {/if}
@@ -453,6 +462,10 @@
           Competition rules live on the Program tab. Personalization (land-rates, optimizer) requires logged
           consent.
         </p>
+        </div>
+        <CollapsibleSection title="Appearance" badge={appearanceCustom ? 'custom' : undefined}>
+          <ThemeAppearanceSection />
+        </CollapsibleSection>
       </div>
     {/if}
   {:else}
@@ -489,6 +502,8 @@
     border: none;
     border-bottom: 2px solid transparent;
     cursor: pointer;
+    position: relative;
+    z-index: 1;
   }
   .tabs button.active {
     color: var(--ink);
@@ -557,15 +572,26 @@
     border-radius: 3px;
     font-size: 11px;
   }
+  .config-scroll {
+    flex: 1;
+    min-height: 0;
+    min-width: 0;
+    overflow-x: hidden;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+  }
   .config {
     padding: 12px;
     display: flex;
     flex-direction: column;
     gap: 10px;
-    flex: 1;
-    min-height: 0;
+    flex: 0 0 auto;
     min-width: 0;
-    overflow: auto;
+  }
+  .config-scroll :global(.collapse-section) {
+    flex: 0 0 auto;
+    background: var(--surface-glass-faint);
   }
   .config input,
   .config :global(select.ui-select) {
@@ -600,7 +626,7 @@
     line-height: 1.4;
   }
   .consent-status.granted {
-    color: var(--accent-forest);
+    color: var(--status-success-text);
     font-weight: 500;
   }
   .consent-log {
@@ -613,8 +639,6 @@
     align-self: flex-start;
     padding: 5px 10px;
     font-size: 10px;
-    border: 1px solid var(--border-frost);
-    background: var(--surface-input);
     border-radius: 4px;
     cursor: pointer;
   }

@@ -75,7 +75,7 @@
     stroke-width: 1;
   }
   .origin .cross {
-    stroke: rgba(46, 120, 180, var(--origin-opacity, 0.85));
+    stroke: rgba(var(--lane-elements-rgb), var(--origin-opacity, 0.85));
     stroke-width: 1.5;
   }
 </style>

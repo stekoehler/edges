@@ -75,8 +75,8 @@
     padding: 10px 18px;
     border-bottom: 1px solid var(--border-frost-chip);
     background: var(--surface-glass-veil);
-    backdrop-filter: blur(18px) saturate(1.35);
-    -webkit-backdrop-filter: blur(18px) saturate(1.35);
+    backdrop-filter: blur(calc(var(--glass-blur) * 0.64)) saturate(var(--glass-saturation));
+    -webkit-backdrop-filter: blur(calc(var(--glass-blur) * 0.64)) saturate(var(--glass-saturation));
     box-shadow: 0 1px 0 var(--inset-glass-highlight) inset;
     z-index: 100;
     position: relative;

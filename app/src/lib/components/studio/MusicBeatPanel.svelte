@@ -167,7 +167,7 @@
     </label>
 
     <footer>
-      <button type="button" class="primary" onclick={save}>Save</button>
+      <button type="button" class="primary btn-affirm" onclick={save}>Save</button>
     </footer>
   </div>
 {/if}
@@ -246,9 +246,7 @@
     font-family: inherit;
   }
   .primary {
-    background: var(--hover-accent-medium);
-    border-color: var(--active-accent-border);
-    font-weight: 600;
+    /* uses .btn-affirm from app.css */
   }
   footer {
     display: flex;

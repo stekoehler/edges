@@ -90,6 +90,14 @@ import {
 } from './studio/pathTimeConflict'
 import { setStudioConfig, studioConfig, type StudioConfig } from './studio/studioConfig'
 import {
+  initStudioTheme,
+  resetStudioThemePrefs,
+  setStudioThemePrefs,
+  studioTheme,
+  type StudioThemePrefs,
+  type StudioThemeState,
+} from './studio/studioTheme'
+import {
   clampChapter,
   defaultChapterEnd,
   findChapter,
@@ -816,7 +824,17 @@ export function flashTimelineNotice(text: string, ms = 5000) {
   }, ms)
 }
 
-export { setStudioConfig, studioConfig, type StudioConfig }
+export {
+  initStudioTheme,
+  resetStudioThemePrefs,
+  setStudioConfig,
+  setStudioThemePrefs,
+  studioConfig,
+  studioTheme,
+  type StudioConfig,
+  type StudioThemePrefs,
+  type StudioThemeState,
+}
 
 export function syncProgramIceCoverage() {
   const doc = get(program)
@@ -931,6 +949,11 @@ export const pasteRinkAnchor = writable<Point>({ x: 0, y: 0 })
 /** Copied event for paste (deep clone without reusing id). */
 export const eventClipboard = writable<ProgramEvent | null>(null)
 
+export interface SavedEventPath {
+  pathCurve?: PathCurve
+  path?: Point[]
+}
+
 export interface PathDrawSession {
   eventId: string
   /** Element the coach started drawing from (succession chain origin). */
@@ -939,8 +962,8 @@ export interface PathDrawSession {
   lastSnapEventId: string
   eventLabel: string
   draftSegments: CubicSegment[]
-  savedPathCurve?: PathCurve
-  savedPath?: Point[]
+  /** Per-event snapshots before draw touched them (cancel restores all). */
+  savedByEventId: Record<string, SavedEventPath>
   warnings: string[]
 }
 
@@ -1857,6 +1880,37 @@ export function addBezierPathPoint(eventId: string, point: { x: number; y: numbe
   }))
 }
 
+function snapshotEventPath(event: ProgramEvent): SavedEventPath {
+  return {
+    pathCurve: event.pathCurve
+      ? {
+          kind: event.pathCurve.kind,
+          segments: event.pathCurve.segments.map((seg) => ({
+            p0: { ...seg.p0 },
+            p1: { ...seg.p1 },
+            p2: { ...seg.p2 },
+            p3: { ...seg.p3 },
+          })),
+        }
+      : undefined,
+    path: event.path ? event.path.map((p) => ({ ...p })) : undefined,
+  }
+}
+
+function ensurePathDrawSnapshot(
+  session: PathDrawSession,
+  eventId: string,
+  doc: { events: ProgramEvent[] },
+): PathDrawSession {
+  if (session.savedByEventId[eventId]) return session
+  const event = doc.events.find((e) => e.id === eventId)
+  if (!event) return session
+  return {
+    ...session,
+    savedByEventId: { ...session.savedByEventId, [eventId]: snapshotEventPath(event) },
+  }
+}
+
 export function beginPathDrawSession(eventId: string, options?: { edit?: boolean }) {
   const doc = get(program)
   if (!doc) return
@@ -1891,8 +1945,7 @@ export function beginPathDrawSession(eventId: string, options?: { edit?: boolean
     lastSnapEventId: lastSnapEventIdInDraft(draftSegments, ownerId, doc.events),
     eventLabel: eventLabel(ownerEvent),
     draftSegments,
-    savedPathCurve: ownerEvent.pathCurve,
-    savedPath: ownerEvent.path,
+    savedByEventId: { [ownerId]: snapshotEventPath(ownerEvent) },
     warnings: [],
   })
   drawMode.set(true)
@@ -1903,15 +1956,16 @@ export function beginPathDrawSession(eventId: string, options?: { edit?: boolean
 export function cancelPathDrawSession() {
   const session = get(pathDrawSession)
   if (session) {
+    const restoreIds = new Set(Object.keys(session.savedByEventId))
     program.update((doc) => {
       if (!doc) return doc
       return {
         ...doc,
-        events: doc.events.map((e) =>
-          e.id === session.startEventId
-            ? { ...e, pathCurve: session.savedPathCurve, path: session.savedPath }
-            : e,
-        ),
+        events: doc.events.map((e) => {
+          if (!restoreIds.has(e.id)) return e
+          const saved = session.savedByEventId[e.id]
+          return { ...e, pathCurve: saved.pathCurve, path: saved.path }
+        }),
       }
     })
   }
@@ -1983,8 +2037,9 @@ export function undoPathDrawPoint() {
 
 export function draftPathDrawPoint(point: Point) {
   const doc = get(program)
-  const session = get(pathDrawSession)
-  if (!doc || !session) return
+  const initial = get(pathDrawSession)
+  if (!doc || !initial) return
+  let session = initial
 
   const event = doc.events.find((e) => e.id === session.eventId)
   if (!event) return
@@ -2005,6 +2060,11 @@ export function draftPathDrawPoint(point: Point) {
   if (ownerEventId !== prevOwnerId && prevDraft.length) {
     const completed = truncatePathToFirstTarget(prevOwnerId, prevDraft, doc.events)
     if (completed.length) {
+      const snapSession = ensurePathDrawSnapshot(session, prevOwnerId, doc)
+      if (snapSession !== session) {
+        session = snapSession
+        pathDrawSession.set(session)
+      }
       program.update((d) => {
         if (!d) return d
         return {

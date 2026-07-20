@@ -311,7 +311,9 @@
     display: flex;
     align-items: center;
     gap: 4px;
-    flex: 0 0 auto;
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow-x: auto;
     flex-wrap: nowrap;
     height: 100%;
     position: relative;
@@ -370,7 +372,7 @@
     align-items: center;
     gap: 8px;
     margin-left: auto;
-    flex-shrink: 1;
+    flex: 0 0 auto;
     min-width: 0;
   }
   .bar-controls {

@@ -8,6 +8,22 @@ import type { ProgramEvent } from '../types'
 export const MIN_ELEMENT_GAP_SEC = 0.2
 const OVERLAP_EPS = 0.02
 
+export type TimelineTrackId = 'elements' | 'steps' | 'theatrical'
+
+/** Timeline row an event clip occupies — null when not on a timed event track. */
+export function eventTimelineTrack(event: ProgramEvent): TimelineTrackId | null {
+  if (event.kind === 'element' && event.element) return 'elements'
+  if (['transition', 'step', 'choreo', 'pose'].includes(event.kind)) return 'steps'
+  if (event.kind === 'theatrical') return 'theatrical'
+  return null
+}
+
+/** Path-glide windows block jumps/steps only — expression rows are independent. */
+function pathPlacementApplies(event: ProgramEvent): boolean {
+  const track = eventTimelineTrack(event)
+  return track === 'elements' || track === 'steps'
+}
+
 export type TimelineIssueCategory = 'overlap' | 'path' | 'gap'
 
 export interface TimelinePlacementIssue {
@@ -52,6 +68,22 @@ function projectEvent(
   )
 }
 
+function sameLaneNeighbor(
+  ordered: ProgramEvent[],
+  idx: number,
+  self: ProgramEvent,
+  track: TimelineTrackId,
+  direction: -1 | 1,
+): ProgramEvent | undefined {
+  if (idx < 0) return undefined
+  for (let i = idx + direction; i >= 0 && i < ordered.length; i += direction) {
+    const other = ordered[i]
+    if (sharesSequenceShell(self, other)) continue
+    if (eventTimelineTrack(other) === track) return other
+  }
+  return undefined
+}
+
 /** Check a proposed start time for overlap, path-time cuts, and tight glide gaps. */
 export function analyzeEventTimelinePlacement(
   events: ProgramEvent[],
@@ -68,10 +100,13 @@ export function analyzeEventTimelinePlacement(
   const idx = ordered.findIndex((e) => e.id === eventId)
   const self = projected.find((e) => e.id === eventId)
   if (!self) return issues
+  const selfTrack = eventTimelineTrack(self)
 
   for (const other of projected) {
     if (other.id === eventId) continue
     if (sharesSequenceShell(self, other)) continue
+    const otherTrack = eventTimelineTrack(other)
+    if (selfTrack && otherTrack && selfTrack !== otherTrack) continue
     const ow = eventWindow(other)
     if (intervalsOverlap(window, ow)) {
       issues.push({
@@ -82,71 +117,75 @@ export function analyzeEventTimelinePlacement(
     }
   }
 
-  for (const clip of clips) {
-    const pathWindow = { start: clip.start, end: clip.start + clip.dur }
-    if (!intervalsOverlap(window, pathWindow)) continue
+  if (pathPlacementApplies(self)) {
+    for (const clip of clips) {
+      const pathWindow = { start: clip.start, end: clip.start + clip.dur }
+      if (!intervalsOverlap(window, pathWindow)) continue
 
-    const from = projected.find((e) => e.id === clip.ownerEventId)
-    const to = projected.find((e) => e.id === clip.targetEventId)
-    const leg = `${eventLabel(from)} → ${eventLabel(to)}`
+      const from = projected.find((e) => e.id === clip.ownerEventId)
+      const to = projected.find((e) => e.id === clip.targetEventId)
+      const leg = `${eventLabel(from)} → ${eventLabel(to)}`
 
-    // Destination anchors may be timed anywhere after the prior element — glide clips are
-    // physics hints, not a hard floor on when the target turn may start.
-    if (clip.targetEventId === eventId) continue
+      // Destination anchors may be timed anywhere after the prior element — glide clips are
+      // physics hints, not a hard floor on when the target turn may start.
+      if (clip.targetEventId === eventId) continue
 
-    if (clip.ownerEventId === eventId) {
+      if (clip.ownerEventId === eventId) {
+        issues.push({
+          severity: 'warning',
+          category: 'path',
+          message: `Tight against glide after ${eventLabel(from)} (${pathWindow.start.toFixed(1)}–${pathWindow.end.toFixed(1)}s)`,
+        })
+        continue
+      }
+
       issues.push({
-        severity: 'warning',
+        severity: 'block',
         category: 'path',
-        message: `Tight against glide after ${eventLabel(from)} (${pathWindow.start.toFixed(1)}–${pathWindow.end.toFixed(1)}s)`,
-      })
-      continue
-    }
-
-    issues.push({
-      severity: 'block',
-      category: 'path',
-      message: `Cuts into glide ${leg} (${pathWindow.start.toFixed(1)}–${pathWindow.end.toFixed(1)}s)`,
-    })
-  }
-
-  if (idx > 0) {
-    const prev = ordered[idx - 1]
-    const gap = window.start - eventEndSec(prev)
-    if (gap < MIN_ELEMENT_GAP_SEC) {
-      issues.push({
-        severity: 'warning',
-        category: 'gap',
-        message: `Only ${Math.max(0, gap).toFixed(1)}s after ${eventLabel(prev)}`,
-      })
-    }
-    const leg = clips.find((c) => c.ownerEventId === prev.id && c.targetEventId === eventId)
-    if (leg?.metrics && gap + OVERLAP_EPS < leg.metrics.durationSec) {
-      issues.push({
-        severity: 'warning',
-        category: 'gap',
-        message: `Glide needs ~${leg.metrics.durationSec.toFixed(1)}s; gap is ${Math.max(0, gap).toFixed(1)}s`,
+        message: `Cuts into glide ${leg} (${pathWindow.start.toFixed(1)}–${pathWindow.end.toFixed(1)}s)`,
       })
     }
   }
 
-  if (idx >= 0 && idx < ordered.length - 1) {
-    const next = ordered[idx + 1]
-    const gap = next.time.startSec - window.end
-    if (gap < MIN_ELEMENT_GAP_SEC) {
-      issues.push({
-        severity: 'warning',
-        category: 'gap',
-        message: `Only ${Math.max(0, gap).toFixed(1)}s before ${eventLabel(next)}`,
-      })
+  if (selfTrack && idx >= 0) {
+    const prev = sameLaneNeighbor(ordered, idx, self, selfTrack, -1)
+    if (prev) {
+      const gap = window.start - eventEndSec(prev)
+      if (gap < MIN_ELEMENT_GAP_SEC) {
+        issues.push({
+          severity: 'warning',
+          category: 'gap',
+          message: `Only ${Math.max(0, gap).toFixed(1)}s after ${eventLabel(prev)}`,
+        })
+      }
+      const leg = clips.find((c) => c.ownerEventId === prev.id && c.targetEventId === eventId)
+      if (leg?.metrics && gap + OVERLAP_EPS < leg.metrics.durationSec) {
+        issues.push({
+          severity: 'warning',
+          category: 'gap',
+          message: `Glide needs ~${leg.metrics.durationSec.toFixed(1)}s; gap is ${Math.max(0, gap).toFixed(1)}s`,
+        })
+      }
     }
-    const leg = clips.find((c) => c.ownerEventId === eventId && c.targetEventId === next.id)
-    if (leg?.metrics && gap + OVERLAP_EPS < leg.metrics.durationSec) {
-      issues.push({
-        severity: 'warning',
-        category: 'gap',
-        message: `Glide to ${eventLabel(next)} needs ~${leg.metrics.durationSec.toFixed(1)}s; gap is ${Math.max(0, gap).toFixed(1)}s`,
-      })
+
+    const next = sameLaneNeighbor(ordered, idx, self, selfTrack, 1)
+    if (next) {
+      const gap = next.time.startSec - window.end
+      if (gap < MIN_ELEMENT_GAP_SEC) {
+        issues.push({
+          severity: 'warning',
+          category: 'gap',
+          message: `Only ${Math.max(0, gap).toFixed(1)}s before ${eventLabel(next)}`,
+        })
+      }
+      const leg = clips.find((c) => c.ownerEventId === eventId && c.targetEventId === next.id)
+      if (leg?.metrics && gap + OVERLAP_EPS < leg.metrics.durationSec) {
+        issues.push({
+          severity: 'warning',
+          category: 'gap',
+          message: `Glide to ${eventLabel(next)} needs ~${leg.metrics.durationSec.toFixed(1)}s; gap is ${Math.max(0, gap).toFixed(1)}s`,
+        })
+      }
     }
   }
 

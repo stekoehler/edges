@@ -20,6 +20,8 @@ baseline.css = Object.fromEntries(
 )
 baseline.trackLanes = output.trackLanes
 baseline.progressFills = output.progressFills
+baseline.anchors = input.anchors
+baseline.version = input.version
 baseline.lockedAt = new Date().toISOString().slice(0, 10)
 baseline.description =
   'Frozen shipped palette — parity tests diff generated output against this file (re-sync after anchor/derivation changes).'

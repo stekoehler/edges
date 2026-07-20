@@ -42,8 +42,9 @@
   const canSave = $derived(
     session != null &&
       (session.draftSegments.length > 0 ||
-        session.savedPathCurve?.segments?.length ||
-        session.savedPath?.length),
+        Object.values(session.savedByEventId).some(
+          (saved) => (saved.pathCurve?.segments?.length ?? 0) > 0 || (saved.path?.length ?? 0) > 0,
+        )),
   )
   const startLabel = $derived(
     session ? pathDrawStartLabel(events, session.startEventId) : '—',
@@ -95,7 +96,7 @@
       <p class="metrics-hint">{formatPathMetricsHint(speedMps)}</p>
     {/if}
     <div class="actions">
-      <button type="button" class="primary" disabled={!canSave} onclick={savePathDrawSession}>
+      <button type="button" class="primary btn-affirm" disabled={!canSave} onclick={savePathDrawSession}>
         Save path
       </button>
       <button type="button" disabled={!canUndo} onclick={undoPathDrawPoint}>Undo</button>
@@ -115,7 +116,8 @@
     padding: 10px 12px;
     border-radius: 10px;
     background: var(--surface-popover);
-    backdrop-filter: blur(16px);
+    backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturation));
+    -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturation));
     border: 1px solid var(--border-frost-emphasis);
     box-shadow: var(--shadow-ink);
   }
@@ -220,13 +222,12 @@
     cursor: default;
   }
   button.primary {
-    background: var(--surface-accent-emphasis);
-    border-color: var(--border-accent);
+    /* uses .btn-affirm from app.css */
   }
   button.muted {
     color: var(--edge);
   }
-  button:not(:disabled):hover {
+  button:not(:disabled):not(.btn-affirm):hover {
     background: var(--hover-accent);
   }
 </style>

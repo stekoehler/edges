@@ -187,7 +187,8 @@
     padding: 6px 8px 4px;
     border-radius: 8px;
     background: var(--surface-popover);
-    backdrop-filter: blur(16px);
+    backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturation));
+    -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturation));
     border: 1px solid var(--border-frost);
     box-shadow: var(--shadow-ink);
     --control-height-input: 22px;

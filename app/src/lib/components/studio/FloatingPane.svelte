@@ -52,7 +52,9 @@
 
   function isPaneDragTarget(target: EventTarget | null): boolean {
     if (!(target instanceof HTMLElement)) return false
-    return !target.closest('button, a, input, select, textarea, [role="slider"], .resize')
+    return !target.closest(
+      'button, a, input, select, textarea, label, [role="slider"], [role="tab"], [role="group"], .resize, .tabs, .bar, .design-segment-control, .design-filter-btn, .view-toggle, .seg-btn, .collapse-head',
+    )
   }
 
   function onHeaderDown(e: MouseEvent) {
@@ -98,7 +100,7 @@
     dragging = false
     resizing = false
   }
-  function onPaneDown(e: MouseEvent) {
+  function onBodyDown(e: MouseEvent) {
     if (!isPaneDragTarget(e.target)) return
     focusPane()
   }
@@ -115,7 +117,6 @@
   style="left:{x}px;top:{y}px;width:{w}px;height:{h}px;z-index:{zIndex}"
   role="region"
   aria-label={title}
-  onmousedowncapture={onPaneDown}
 >
   <!-- svelte-ignore a11y_no_static_element_interactions -->
   <div class="header" onmousedown={onHeaderDown}>
@@ -126,7 +127,8 @@
       </div>
     {/if}
   </div>
-  <div class="body pane-fill">
+  <!-- svelte-ignore a11y_no_static_element_interactions -->
+  <div class="body pane-fill" onmousedown={onBodyDown}>
     {@render children()}
   </div>
   <!-- svelte-ignore a11y_no_static_element_interactions -->
@@ -139,8 +141,8 @@
     display: flex;
     flex-direction: column;
     background: var(--glass-bg);
-    backdrop-filter: blur(28px) saturate(1.4);
-    -webkit-backdrop-filter: blur(28px) saturate(1.4);
+    backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturation));
+    -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturation));
     border: 1px solid var(--glass-border);
     border-top: 1px solid var(--glass-highlight);
     border-radius: 10px;

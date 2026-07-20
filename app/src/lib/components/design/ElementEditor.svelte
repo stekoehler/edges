@@ -281,7 +281,7 @@
         >
           Delete path
         </button>
-        <button type="button" class="clear inline-btn" title="Delete event" onclick={deleteSelected}>
+        <button type="button" class="clear inline-btn btn-warn-outline" title="Delete event" onclick={deleteSelected}>
           Delete
         </button>
       </div>
@@ -399,9 +399,7 @@
     font-family: inherit;
   }
   .inline-btn.clear {
-    border: 1px solid var(--border-coral-strong);
-    background: transparent;
-    color: var(--accent-coral);
+    /* caution — see .btn-warn-outline in app.css */
   }
   .replace {
     border: 1px solid var(--border-frost-strong);

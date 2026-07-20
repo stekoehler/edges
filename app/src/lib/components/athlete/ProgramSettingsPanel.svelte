@@ -330,17 +330,17 @@
     font-size: 9px;
   }
   .warn {
-    color: var(--accent-coral);
+    color: var(--warn);
   }
   .warn-block {
     margin: 0;
     padding: 8px;
     font-size: 10px;
     line-height: 1.35;
-    color: var(--accent-coral);
-    border: 1px solid var(--border-coral-medium);
+    color: var(--warn);
+    border: 1px solid var(--border-warn-subtle);
     border-radius: 3px;
-    background: var(--surface-coral-muted);
+    background: var(--surface-warn);
   }
   .hint {
     color: var(--edge);

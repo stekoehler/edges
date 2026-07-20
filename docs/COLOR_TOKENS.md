@@ -15,29 +15,34 @@ Run `npm run theme:build` (from `app/`) after editing anchors. `ci_gate.py` runs
 |----|----------|
 | D1 | Notes lane label `#e85d4a` = derived `laneNotes` (brighter than `warm` anchor `#cc584a`) |
 | D2 | `--status-info` / `--success` = blue `#769fcd`; green checkmarks use `--status-success-text` |
-| D3 | `teal` is a semantic anchor (`#04bfad`); theatrical **clip** uses teal RGB, label uses `#028a7d` |
+| D3 | Theatrical **clip** uses path RGB; lane label derived from path family |
 | D4 | `chapters` purple `#6b5b95` stays a named anchor |
 | D5 | Elements lane `#3d7dd6` = derived `laneElements` off `accent` |
 | D6 | `buildTheme.ts` is pure TS (build-time + future client-side) |
 | D7 | Parity test: exact match vs `theme-baseline.json` (re-sync after anchor/derivation edits) |
 | D9 | `slate` anchor (`#646d78`) = neutral grey axis; not derived from accent |
 | D8 | Literal-color guard: **enforce** — fails CI above 50 component literals |
+| D10 | **Locked:** `teal` → **`path`** (“Blade path” picker); `depth` derived from path |
+| D11 | **Locked:** `movement` / steps lane derived from **path** (blade family) |
+| D12 | **Locked:** `warm` → **`annotations`** picker; notes + chapters lanes derived |
+| D14 | **Derivation rule:** family tokens use `gradateOklch` only (ΔL/ΔC, **no hue shift**). If a token needs a different hue, it needs its own anchor. |
 
 ---
 
 ## Anchors (inputs — coaches edit these in Phase 4)
 
-| Anchor | Hex | Role |
-|--------|-----|------|
-| `surface` | `#f7fbfc` | App body, ice field base |
-| `ink` | `#2e4a63` | Primary text, blade traces |
-| `accent` | `#769fcd` | Selection, jumps, element semantic |
-| `slate` | `#646d78` | Neutral grey — muted text, ruler/music lanes, grids |
-| `warm` | `#cc584a` | Playhead, pins, warnings, ember |
-| `movement` | `#bfcc76` | Steps/choreo semantic |
-| `depth` | `#01403a` | Forest / theatrical semantic |
-| `teal` | `#04bfad` | Path-draw, skater, theatrical clip |
-| `chapters` | `#6b5b95` | Chapter lane |
+*Locked model: [`ANCHOR_AUDIT.md`](ANCHOR_AUDIT.md) Option D — **6 pickers**.*
+
+| Picker label | Anchor key | Hex (default) | Role |
+|--------------|------------|---------------|------|
+| Ice | `surface` | `#f7fbfc` | App body, ice field |
+| Text | `ink` | `#2e4a63` | Primary text, blade traces |
+| Neutral | `slate` | `#646d78` | Muted chrome, ruler/music |
+| Accent | `accent` | `#769fcd` | UI chrome, elements, jumps |
+| Blade path | `path` | `#04bfad` | Rink trace, skater, coverage |
+| Annotations | `annotations` | `#cc584a` | Notes, playhead, chapters root |
+
+**Derived (not pickers):** `depth` ← path; `movement`/steps lane ← path; theatrical ← path; notes/chapters lanes ← annotations.
 
 ### Glass config (`glass` in anchors file)
 
@@ -85,11 +90,11 @@ Legacy alias: `--success` → `--status-info` (blue).
 |------|-------------|-----------|
 | ruler | `#4a6278` | `rgba(74,98,120,0.3)` |
 | elements | `#3d7dd6` | `rgba(61,125,214,0.78)` |
-| steps | `#7fa318` | `rgba(127,163,24,0.82)` |
+| steps | `#00a590` | `rgba(0,165,144,0.82)` |
 | music | `#5c6b7a` | `rgba(92,107,122,0.58)` |
-| expression (Notes) | `#e85d4a` | `rgba(232,93,74,0.75)` |
-| theatrical (Expression) | `#028a7d` | `rgba(4,191,173,0.68)` — clip uses teal |
-| chapters | `#6b5b95` | `rgba(107,91,149,0.58)` |
+| expression (Notes) | `#e76252` | `rgba(231,98,82,0.75)` |
+| theatrical (Expression) | `#00ac9b` | `rgba(4,191,173,0.68)` — clip uses path |
+| chapters | `#8d3d33` | `rgba(141,61,51,0.58)` — burgundy gradation of annotations |
 
 Clips computed by `clipRgba(clipColor ?? color, clipAlpha)` in `buildTheme.ts`.
 

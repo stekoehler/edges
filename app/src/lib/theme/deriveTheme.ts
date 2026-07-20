@@ -1,4 +1,6 @@
 import type {
+  AnnotationFamily,
+  BladeFamily,
   ThemeAnchors,
   ThemeGlass,
   ThemeGlassConfig,
@@ -8,7 +10,7 @@ import type {
   ThemeSemantics,
   ThemeSurfaces,
 } from './types'
-import { adjustOklch, mixOklch } from './oklch'
+import { gradateOklch, mixOklch } from './oklch'
 
 export interface DerivedThemeSpec {
   palette: Record<string, string>
@@ -19,33 +21,44 @@ export interface DerivedThemeSpec {
   glass: ThemeGlass
   progressFills: string[]
   laneColors: Record<string, string>
+  blade: BladeFamily
+  annotations: AnnotationFamily
 }
 
-function paletteCoolFrost(anchors: ThemeAnchors): Pick<Record<string, string>, '200' | '300'> {
+/** Blade family — path picker; same hue, L/C gradation only. */
+export function deriveBladeFamily(path: string): BladeFamily {
   return {
-    '200': mixOklch(anchors.surface, anchors.accent, 0.36),
-    '300': mixOklch(anchors.surface, anchors.accent, 0.58),
+    path,
+    depth: gradateOklch(path, { l: -0.39, c: -0.07 }),
+    movement: gradateOklch(path, { l: 0.06, c: -0.025 }),
+    stepsLane: gradateOklch(path, { l: -0.1, c: 0.035 }),
+    theatricalLane: gradateOklch(path, { l: -0.055, c: -0.008 }),
   }
 }
 
-function paletteNeutralFrost(anchors: ThemeAnchors): Pick<Record<string, string>, '200' | '300'> {
-  const iceTint = mixOklch(anchors.surface, anchors.slate, 0.12)
-  const frostMid = mixOklch(iceTint, mixOklch(anchors.surface, anchors.accent, 0.28), 0.38)
+/** Annotation family — same hue, L/C gradation only (chapters = dark burgundy, not purple). */
+export function deriveAnnotationFamily(annotations: string): AnnotationFamily {
   return {
-    '200': mixOklch(anchors.surface, iceTint, 0.5),
-    '300': mixOklch(iceTint, frostMid, 0.55),
+    annotations,
+    notesLane: gradateOklch(annotations, { l: 0.055, c: 0.018 }),
+    chaptersLane: gradateOklch(annotations, { l: -0.14, c: -0.04 }),
+    ember: annotations,
   }
 }
 
-/** Frost ladder: midpoint between slate-neutral and accent-cool paths. */
+/** Frost ladder: ice+slate base with optional UI tint kiss (studio chrome meta). */
 export function derivePalette(anchors: ThemeAnchors): Record<string, string> {
-  const cool = paletteCoolFrost(anchors)
-  const neut = paletteNeutralFrost(anchors)
+  const iceTint = mixOklch(anchors.surface, anchors.slate, 0.12)
+  const frostNeutralLight = mixOklch(anchors.surface, iceTint, 0.45)
+  const frostNeutralMid = mixOklch(iceTint, mixOklch(anchors.surface, anchors.slate, 0.22), 0.5)
+  const frostNeutralDeep = mixOklch(iceTint, frostNeutralMid, 0.55)
+  const frostTintLight = mixOklch(anchors.surface, anchors.tint, 0.28)
+  const frostTintDeep = mixOklch(iceTint, mixOklch(anchors.surface, anchors.tint, 0.2), 0.42)
   return {
     '100': anchors.surface,
-    '200': mixOklch(neut['200'], cool['200'], 0.5),
-    '300': mixOklch(neut['300'], cool['300'], 0.5),
-    '400': anchors.accent,
+    '200': mixOklch(frostNeutralLight, frostTintLight, 0.42),
+    '300': mixOklch(frostNeutralDeep, frostTintDeep, 0.4),
+    '400': anchors.elements,
   }
 }
 
@@ -68,25 +81,29 @@ export function deriveInk(anchors: ThemeAnchors): ThemeInk {
   }
 }
 
-export function deriveSemantics(anchors: ThemeAnchors): ThemeSemantics {
+export function deriveSemantics(anchors: ThemeAnchors, blade: BladeFamily, ann: AnnotationFamily): ThemeSemantics {
   return {
-    jump: anchors.accent,
+    jump: anchors.elements,
     spin: anchors.slate,
-    step: anchors.movement,
-    ember: anchors.warm,
+    step: blade.movement,
+    ember: ann.ember,
   }
 }
 
-/** Timeline lane label colors from anchors. */
-export function deriveLaneColors(anchors: ThemeAnchors): Record<string, string> {
+/** Timeline lane label colors from anchors + derived families. */
+export function deriveLaneColors(
+  anchors: ThemeAnchors,
+  blade: BladeFamily,
+  ann: AnnotationFamily,
+): Record<string, string> {
   return {
     ruler: mixOklch(anchors.ink, anchors.slate, 0.52),
-    laneElements: adjustOklch(anchors.accent, { l: -0.05, c: 0.028, h: -14 }),
-    steps: adjustOklch(anchors.movement, { l: -0.07, c: 0.045, h: 6 }),
+    laneElements: anchors.elements,
+    steps: blade.stepsLane,
     musicGray: mixOklch(anchors.ink, anchors.slate, 0.36),
-    laneNotes: adjustOklch(anchors.warm, { l: 0.055, c: 0.018 }),
-    theatrical: adjustOklch(anchors.teal, { l: -0.055, c: -0.008 }),
-    chapters: anchors.chapters,
+    laneNotes: ann.notesLane,
+    theatrical: blade.theatricalLane,
+    chapters: ann.chaptersLane,
   }
 }
 
@@ -112,12 +129,12 @@ export function deriveRink(
   palette: Record<string, string>,
   anchors: ThemeAnchors,
 ): ThemeRink {
-  const warmRgb = hexTriplet(anchors.warm)
-  const accentRgb = hexTriplet(anchors.accent)
+  const annRgb = hexTriplet(anchors.annotations)
+  const elementsRgb = hexTriplet(anchors.elements)
   return {
     boards: palette['300'],
-    center: `rgba(${warmRgb}, 0.55)`,
-    quarter: `rgba(${accentRgb}, 0.5)`,
+    center: `rgba(${annRgb}, 0.55)`,
+    quarter: `rgba(${elementsRgb}, 0.5)`,
   }
 }
 
@@ -156,17 +173,19 @@ export function resolveLaneColor(
 ): string {
   if (anchorKey in laneColors) return laneColors[anchorKey]
   if (anchorKey in anchors) return anchors[anchorKey as keyof ThemeAnchors]
-  return anchors.accent
+  return anchors.chrome
 }
 
 export function deriveThemeSpec(anchors: ThemeAnchors, glassConfig: ThemeGlassConfig): DerivedThemeSpec {
+  const blade = deriveBladeFamily(anchors.path)
+  const annotations = deriveAnnotationFamily(anchors.annotations)
   const palette = derivePalette(anchors)
   const surfaces = deriveSurfaces(palette)
   const ink = deriveInk(anchors)
-  const semantics = deriveSemantics(anchors)
-  const laneColors = deriveLaneColors(anchors)
+  const semantics = deriveSemantics(anchors, blade, annotations)
+  const laneColors = deriveLaneColors(anchors, blade, annotations)
   const progressFills = deriveProgressFills(palette, ink, semantics, laneColors)
   const rink = deriveRink(palette, anchors)
   const glass = deriveGlass(glassConfig, surfaces.frost)
-  return { palette, surfaces, ink, semantics, rink, glass, progressFills, laneColors }
+  return { palette, surfaces, ink, semantics, rink, glass, progressFills, laneColors, blade, annotations }
 }

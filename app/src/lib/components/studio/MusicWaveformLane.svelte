@@ -1,6 +1,7 @@
 <script lang="ts">
   import { beatRulerTicks } from '../../music/beatMap'
   import { computeWaveformPeaks, peakAtSec, type WaveformPeaks } from '../../music/waveform'
+  import { studioTheme } from '../../store'
   import type { BeatMapEntry } from '../../types'
 
   interface Props {
@@ -30,6 +31,11 @@
   let peaks = $state<WaveformPeaks | null>(null)
   let decoding = $state(false)
   let laneHeight = $state(40)
+  let themeRevision = $state(0)
+
+  studioTheme.subscribe(() => {
+    themeRevision += 1
+  })
 
   const hasAudio = $derived(Boolean(audioBlob && audioRef))
   const beatTicks = $derived(
@@ -76,6 +82,7 @@
   })
 
   $effect(() => {
+    void themeRevision
     const canvas = canvasEl
     const width = viewportWidth > 0 ? viewportWidth : laneEl?.clientWidth ?? 0
     if (!canvas || width < 1) return

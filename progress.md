@@ -1,14 +1,126 @@
 # EDGES — Project Status Tracker
 
-*Last updated: 2026-07-20 — Color Phase 3 OKLCH derivation.*
+*Last updated: 2026-07-20 — Chrome wiring, Studio bug fixes, pane tab regression.*
 
 ## Ideas / Backlog
 
-- **Color Phase 4** — Coach-facing anchor pickers in Studio settings
 - **Color Phase 5** — Dark mode `anchors.dark.json`
 - **Responsive pane layout (stretch)** — intra-pane reflow via `@container` + optional wide layouts. `docs/STUDIO_CHROME.md` § Stretch goals.
 - **Replace mode: rink highlight** — dashed/glow on target marker + timeline row while `builderReplaceTargetId` armed (deferred).
 - **Control tokens Phase 4** — CI grep for new literal heights. See `docs/DESIGN_CONTROLS.md` § Deferred.
+- **Docs drift** — `COLOR_TOKENS.md` still references annotations for playhead/scrub in places; playhead + scrub chrome now follow UI accent.
+
+## 2026-07-20 — Chrome wiring + Studio bug sweep + pane tabs
+
+**Why:** Theme audit surfaced unwired chrome, P0 logic regressions, and Context/Design tab controls stopped responding after pane focus/drag changes.
+
+**What shipped:**
+
+*Chrome / theme*
+- Switches: off = neutral tokens, on = good derivative (`app.css`)
+- `status-info` → chrome accent; program warnings → warn tokens; roster “known” → good tokens
+- Playhead + scrub time pill → UI accent; scrub handle ticks → accent RGB
+- Menus/popovers → `--glass-blur` / `--glass-saturation`; chapter Add + consent grant → affirm/secondary buttons
+- `buildFromPrefs`: `error` stays fixed red (Delete); `fail` follows warn picker
+- Theme save flush on `beforeunload`; waveform lane repaints on `studioTheme` change
+- Static CSS literals → theme vars (design controls, snap guides, rink crosshairs)
+- Re-baselined `theme-baseline.json`
+
+*Logic fixes*
+- Chapter edge drag at zoom: `laneViewportEl()` not `.lane-content`
+- Path draw cancel restores all touched owners (`savedByEventId` on session)
+- Cross-lane gap warnings: `sameLaneNeighbor()` only
+- Enter on clip opens context menu at clip rect
+- Movement multi-select highlight → `--track-steps`
+
+*Pane tab regression*
+- `FloatingPane`: removed `onmousedowncapture` on pane root; body-only bubble `mousedown` for focus
+- Expanded drag-exclude selectors (tabs, bars, segment controls, filters)
+- `.design-tab-main` → `flex: 1 1 0` + `overflow: auto` so tab bodies receive clicks and scroll
+- Design tab bar: horizontal scroll; `bar-end` no longer squeezes tab buttons
+
+*Tests / CI*
+- `path-draw-cancel-test.ts`, cross-lane case in `path-time-conflict-test.ts`, `studio-theme-test.ts` (error ≠ warn)
+- `timeline-zoom-test.ts` chapter-edge case
+
+**Guarantee:** `ci_gate.py` green; `npm run check` 0 errors; Context + Design tabs clickable again.
+
+**Next:** Manual smoke Blade path / Annotations lanes; Phase 5 dark mode.
+
+
+**Why:** `accent` tinted frost + UI + elements lane; `fail` duplicated annotations.
+
+**What shipped:**
+- Anchors v4: **program** (`surface`, `ink`, `slate`, `elements`, `path`, `annotations`) + **chrome** (`chrome`)
+- Frost palette from ice+slate only; chrome drives tabs/hovers/`--accent` CSS
+- Elements lane + jump semantics from `elements` picker; `--fail` fixed system red
+- Appearance UI grouped: **Program** | **Studio chrome** (glass under chrome)
+- localStorage migrates legacy `accent` → `chrome` + derived `elements`
+
+**Guarantee:** `ci_gate.py` green.
+
+## 2026-07-20 — Appearance UI polish (Config)
+
+**Why:** Phase 4b panel was nested mid-config with non-standard controls.
+
+**What shipped:**
+- Appearance pinned to bottom of Config tab (full-width `CollapsibleSection`, like Protocol lower sections)
+- Preset chips: Ice, Frost, Ember, Slate — shipped default labeled **Ice**
+- Glass: blur + saturation steppers; opacity steppers two-per-row; link toggles for pane/chrome
+- `--glass-blur` / `--glass-saturation` wired to `FloatingPane` + top bar
+- Reset uses `btn-secondary` → "Reset to Ice"
+
+**Guarantee:** `ci_gate.py` green.
+
+## 2026-07-20 — Color Phase 4b: Appearance UI + runtime theme
+
+**Why:** Coaches need to tweak the six program colors and glass without editing JSON.
+
+**What shipped:**
+- `studioTheme.ts` — localStorage prefs (`edges.studio.theme.v1`), debounced apply, reset
+- `applyTheme.ts` — runtime CSS var injection on `:root`
+- `ThemeAppearanceSection.svelte` — 6 color pickers + 5 glass sliders + reset
+- Config tab → **Appearance** collapsible in `AthletePane` (custom badge when overridden)
+- `TrackTimeline` subscribes to `studioTheme` for live lane/clip preview
+- `studio-theme-test.ts` in `ci_gate.py`
+
+**Guarantee:** `ci_gate.py` green; `npm run check` 0 errors.
+
+**Next:** Manual smoke on Blade path / Annotations; Phase 5 dark mode.
+
+## 2026-07-20 — Color Option D wired (anchors v3)
+
+**Why:** Lock six-picker model — blade + annotation derivation families.
+
+**What shipped:**
+- `anchors.default.json` v3 — `surface`, `ink`, `accent`, `slate`, `path`, `annotations` only
+- `deriveBladeFamily()` / `deriveAnnotationFamily()` in `deriveTheme.ts`
+- `buildTheme.ts` reads derived families; CSS aliases unchanged (`--accent-teal`, etc.)
+- Re-baselined `theme-baseline.json`; `sync-theme-baseline.ts` now syncs anchors
+
+**Parity vs old nine-anchor shipped:** path exact; depth Δ1.4; steps lane Δ1.4; notes Δ9.5; chapters Δ4.2 RGB.
+
+**Guarantee:** `ci_gate.py` green.
+
+**Next:** Phase 4b — runtime theme + Appearance UI (6 pickers + glass).
+
+## 2026-07-20 — Same-hue gradation rule
+
+**Why:** Steps lane still looked lime-green while path was cyan — old derivations used ~60–90° hue jumps to preserve legacy hexes.
+
+**What shipped:** `gradateOklch()` — family tokens change L/C only. Blade steps → `#00a590` (teal sibling of path). Chapters → `#8d3d33` (burgundy off annotations; purple dropped). CI asserts hue drift &lt; 4° within families.
+
+**Next:** Phase 4b Appearance UI.
+
+## 2026-07-20 — Color Phase 4a: anchor audit
+
+**Why:** Nine anchors include `teal`/`depth` that act as a path-draw accent pair, not palette rungs — consolidate before Appearance pickers.
+
+**What shipped:**
+- [`docs/ANCHOR_AUDIT.md`](docs/ANCHOR_AUDIT.md) — usage matrix, token counts, naming debt
+- `app/scripts/compare-anchor-options.ts` — measures consolidation options
+
+**Result:** **Option D locked** — 6 coach pickers. Two derivation families: **blade** and **annotations**.
 
 ## 2026-07-20 — Color Phase 3: OKLCH derivation
 

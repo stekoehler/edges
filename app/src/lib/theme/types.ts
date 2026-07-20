@@ -34,6 +34,10 @@ export interface ThemeGlassConfig {
   /** Frost-tinted edge (uses derived frost color). */
   edge: number
   highlight: number
+  /** Backdrop blur radius (px) for floating panes. */
+  blur: number
+  /** Backdrop saturation multiplier for floating panes. */
+  saturation: number
   /** Optional; defaults derived from paneBg. */
   veil?: number
   faint?: number
@@ -51,17 +55,38 @@ export interface ThemeGlass {
   insetHighlight: string
 }
 
+/** Coach-editable colors — two metas: program identity vs studio chrome. */
 export interface ThemeAnchors {
+  /** Program meta — ice field, lanes, rink traces. */
   surface: string
   ink: string
-  accent: string
-  /** Neutral grey axis — muted text, ruler/music lanes, grids (not accent-tinted). */
+  /** Neutral grey axis — muted text, ruler/music lanes, grids. */
   slate: string
-  warm: string
-  movement: string
+  /** Elements lane, jump markers on rink. */
+  elements: string
+  /** Blade path on ice — derives depth, movement, steps, theatrical. */
+  path: string
+  /** Notes lane, playhead, chapters root (not compliance red). */
+  annotations: string
+  /** Studio chrome — frost field wash, borders (not program lanes). */
+  tint: string
+  /** Studio chrome — tabs, buttons, hovers. */
+  chrome: string
+}
+
+export interface BladeFamily {
+  path: string
   depth: string
-  teal: string
-  chapters: string
+  movement: string
+  stepsLane: string
+  theatricalLane: string
+}
+
+export interface AnnotationFamily {
+  annotations: string
+  notesLane: string
+  chaptersLane: string
+  ember: string
 }
 
 export interface LaneSpec {
@@ -72,6 +97,13 @@ export interface LaneSpec {
   clipAlpha: number
   /** When clip RGB differs from label color (e.g. theatrical lane). */
   clipColor?: string
+}
+
+export interface ThemeSystemColors {
+  /** Warnings, caution banners, soft alerts. */
+  warn: string
+  /** Affirmative actions — Stage, Save, compliant, granted. */
+  success: string
 }
 
 export interface ThemeInput {

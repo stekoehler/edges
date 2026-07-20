@@ -138,6 +138,11 @@ def main() -> int:
         ["npx", "vite-node", "scripts/path-legs-test.ts"],
         cwd=ROOT / "app",
     )
+    code |= run_cmd(
+        "path draw cancel ts",
+        ["npx", "vite-node", "scripts/path-draw-cancel-test.ts"],
+        cwd=ROOT / "app",
+    )
     code |= run_cmd("roster inference", ["uv", "run", "python", "scripts/roster_inference_test.py"])
     code |= run_cmd("governance gate", ["uv", "run", "python", "scripts/governance_gate_test.py"])
     code |= run_cmd("optimizer parity", ["uv", "run", "python", "scripts/optimizer_parity_test.py"])
@@ -201,6 +206,11 @@ def main() -> int:
     code |= run_cmd(
         "theme derivation ts",
         ["npx", "vite-node", "scripts/theme-derivation-test.ts"],
+        cwd=ROOT / "app",
+    )
+    code |= run_cmd(
+        "studio theme ts",
+        ["npx", "vite-node", "scripts/studio-theme-test.ts"],
         cwd=ROOT / "app",
     )
     code |= run_cmd(

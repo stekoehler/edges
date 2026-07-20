@@ -1,16 +1,15 @@
 {
-  "version": 2,
-  "description": "Theme anchors + lane layout. Palette, surfaces, lanes derived via OKLCH in buildTheme.",
+  "version": 4,
+  "description": "Program + studio chrome anchors. Blade and annotation families derived in deriveTheme.",
   "anchors": {
     "surface": "#f7fbfc",
     "ink": "#2e4a63",
-    "accent": "#769fcd",
     "slate": "#646d78",
-    "warm": "#cc584a",
-    "movement": "#bfcc76",
-    "depth": "#01403a",
-    "teal": "#04bfad",
-    "chapters": "#6b5b95"
+    "elements": "#4195c7",
+    "path": "#04bfad",
+    "annotations": "#cc584a",
+    "tint": "#769fcd",
+    "chrome": "#769fcd"
   },
   "lanes": {
     "ruler": { "anchor": "ruler", "label": "Time", "clipAlpha": 0.3 },
@@ -23,7 +22,7 @@
   },
   "status": {
     "info": "#769fcd",
-    "fail": "#cc584a",
+    "fail": "#b42318",
     "warn": "#9a4500",
     "block": "#9a2000",
     "caution": "#9a6b00",
@@ -35,6 +34,8 @@
     "paneHeader": 0.2,
     "border": 0.42,
     "edge": 0.28,
-    "highlight": 0.55
+    "highlight": 0.55,
+    "blur": 12,
+    "saturation": 1.4
   }
 }

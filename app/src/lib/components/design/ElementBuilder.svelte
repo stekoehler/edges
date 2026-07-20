@@ -306,8 +306,8 @@
             {stagedCode}
           </div>
         {/if}
-        <button type="button" class="clear" onclick={clearEntry}>Clear</button>
-        <button type="button" class="add" disabled={!canAdd} onclick={stageElement}>Stage</button>
+        <button type="button" class="clear btn-warn-outline" onclick={clearEntry}>Clear</button>
+        <button type="button" class="add btn-affirm" disabled={!canAdd} onclick={stageElement}>Stage</button>
         {#if showReplace}
           <button
             type="button"
@@ -358,8 +358,8 @@
       {/each}
       {#if horizontal && !showModeTabs}
         <span class="sep"></span>
-        <button type="button" class="clear inline-btn" onclick={clearEntry}>Clear</button>
-        <button type="button" class="add inline-btn" disabled={!canAdd} onclick={stageElement}>Stage</button>
+        <button type="button" class="clear inline-btn btn-warn-outline" onclick={clearEntry}>Clear</button>
+        <button type="button" class="add inline-btn btn-affirm" disabled={!canAdd} onclick={stageElement}>Stage</button>
         {#if showReplace}
           <button
             type="button"
@@ -418,8 +418,8 @@
       </div>
       {#if horizontal && !showModeTabs}
         <span class="sep"></span>
-        <button type="button" class="clear inline-btn" onclick={clearEntry}>Clear</button>
-        <button type="button" class="add inline-btn" disabled={!canAdd} onclick={stageElement}>Stage</button>
+        <button type="button" class="clear inline-btn btn-warn-outline" onclick={clearEntry}>Clear</button>
+        <button type="button" class="add inline-btn btn-affirm" disabled={!canAdd} onclick={stageElement}>Stage</button>
         {#if showReplace}
           <button
             type="button"
@@ -529,8 +529,8 @@
 
         {#if horizontal && !showModeTabs}
           <span class="sep step-actions-sep" aria-hidden="true"></span>
-          <button type="button" class="clear inline-btn" onclick={clearEntry}>Clear</button>
-          <button type="button" class="add inline-btn" disabled={!canAdd} onclick={stageElement}>Stage</button>
+          <button type="button" class="clear inline-btn btn-warn-outline" onclick={clearEntry}>Clear</button>
+          <button type="button" class="add inline-btn btn-affirm" disabled={!canAdd} onclick={stageElement}>Stage</button>
           {#if showReplace}
             <button
               type="button"
@@ -660,14 +660,10 @@
     white-space: nowrap;
   }
   .inline-btn.clear {
-    border: 1px solid var(--border-coral-strong);
-    background: transparent;
-    color: var(--accent-coral);
+    /* caution — see .btn-warn-outline in app.css */
   }
   .inline-btn.add {
-    border: 1px solid rgba(var(--forest-rgb), 0.55);
-    background: var(--surface-teal-muted);
-    color: var(--accent-forest);
+    /* affirmative — see .btn-affirm in app.css */
   }
   .inline-btn.add:disabled {
     opacity: 0.4;
@@ -821,14 +817,18 @@
     cursor: pointer;
   }
   .clear {
-    border: 1px solid var(--border-coral-strong);
-    background: transparent;
-    color: var(--accent-coral);
+    min-height: var(--control-height-button);
+    padding: 0 10px;
+    font-size: 10px;
+    border-radius: var(--control-radius);
+    cursor: pointer;
   }
   .add {
-    border: 1px solid rgba(var(--forest-rgb), 0.55);
-    background: var(--surface-teal-muted);
-    color: var(--accent-forest);
+    min-height: var(--control-height-button);
+    padding: 0 10px;
+    font-size: 10px;
+    border-radius: var(--control-radius);
+    cursor: pointer;
   }
   .add:disabled {
     opacity: 0.4;

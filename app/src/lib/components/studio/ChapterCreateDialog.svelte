@@ -142,8 +142,8 @@
     <p class="hint data">Span {formatTimecodeSec(spanSec)}</p>
 
     <footer>
-      <button type="button" onclick={onCancel}>Cancel</button>
-      <button type="submit" class="primary">Add</button>
+      <button type="button" class="btn-secondary" onclick={onCancel}>Cancel</button>
+      <button type="submit" class="btn-affirm">Add</button>
     </footer>
   </form>
 {/if}
@@ -156,7 +156,8 @@
     padding: 6px 8px 8px;
     border-radius: 8px;
     background: var(--surface-popover);
-    backdrop-filter: blur(16px);
+    backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturation));
+    -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturation));
     border: 1px solid var(--border-frost);
     box-shadow: var(--shadow-ink);
     --control-height-input: 22px;
@@ -224,18 +225,12 @@
     gap: 4px;
     margin-top: 8px;
   }
-  button {
-    border: 1px solid var(--border-frost);
-    background: var(--surface-frost);
+  footer :global(.btn-secondary),
+  footer :global(.btn-affirm) {
+    min-height: auto;
     padding: 3px 8px;
     font-size: 10px;
     font-family: inherit;
     cursor: pointer;
-    border-radius: 4px;
-  }
-  .primary {
-    background: var(--hover-accent-medium);
-    border-color: var(--active-accent-border);
-    font-weight: 600;
   }
 </style>

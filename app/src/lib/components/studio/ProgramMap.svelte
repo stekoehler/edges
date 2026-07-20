@@ -470,7 +470,7 @@
     {@const reveal = pathRevealAtSec(ev)}
     {@const pathLen =
       ev.pathCurve?.segments?.length ? pathCurveLengthSvg(ev.pathCurve.segments, width, height) : 0}
-    {@const stroke = selected === ev.id ? 'var(--ink)' : 'var(--accent)'}
+    {@const stroke = selected === ev.id ? 'var(--ink)' : 'var(--accent-teal)'}
     {@const strokeW = selected === ev.id ? 2.4 : 1.6}
     {#if d}
       {#if isPlaying && reveal.revealedFraction < 1}
@@ -510,7 +510,7 @@
     <path
       d={draftPathD}
       fill="none"
-      stroke="var(--ink)"
+      stroke="var(--accent-teal)"
       stroke-width="2.6"
       stroke-linecap="round"
       stroke-dasharray="6 4"
@@ -628,7 +628,7 @@
         <polygon
           points="{sx},{sy - 7} {sx + 6},{sy + 5} {sx - 6},{sy + 5}"
           {fill}
-          stroke={selected === ev.id ? 'var(--ink)' : 'var(--accent)'}
+          stroke={selected === ev.id ? 'var(--ink)' : 'var(--jump)'}
           stroke-width={selected === ev.id ? 1.8 : 1}
           class:drag-target={selected === ev.id || elementDrag === ev.id}
           class:path-anchor-marker={isPathAnchor}
@@ -759,13 +759,13 @@
         <polygon
           points="{sx},{sy - 9} {sx + 8},{sy + 6} {sx - 8},{sy + 6}"
           fill="var(--fill-accent-medium)"
-          stroke="var(--accent)"
+          stroke="var(--jump)"
           stroke-width="2.2"
         />
       {:else if ghostGlyph === 'spin'}
-        <RinkGlyphBadge x={sx} y={sy} glyph={SPIN_MARK} glyphFill="var(--accent)" fontSize={12} />
+        <RinkGlyphBadge x={sx} y={sy} glyph={SPIN_MARK} glyphFill="var(--spin)" fontSize={12} />
       {:else if ghostGlyph === 'pose'}
-        <RinkGlyphBadge x={sx} y={sy} glyph={POSE_MARK} glyphFill="var(--accent)" fontSize={12} />
+        <RinkGlyphBadge x={sx} y={sy} glyph={POSE_MARK} glyphFill="var(--spin)" fontSize={12} />
       {:else if ghostGlyph === 'step'}
         <circle
           cx={sx}
@@ -787,7 +787,7 @@
           stroke-width="2.2"
         />
       {:else}
-        <circle cx={sx} cy={sy} r="7" fill="var(--fill-accent-medium)" stroke="var(--accent)" stroke-width="2.2" />
+        <circle cx={sx} cy={sy} r="7" fill="var(--fill-accent-medium)" stroke="var(--jump)" stroke-width="2.2" />
       {/if}
       <text
         x={sx + 12}
