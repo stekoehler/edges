@@ -199,6 +199,11 @@ def main() -> int:
         cwd=ROOT / "app",
     )
     code |= run_cmd(
+        "theme derivation ts",
+        ["npx", "vite-node", "scripts/theme-derivation-test.ts"],
+        cwd=ROOT / "app",
+    )
+    code |= run_cmd(
         "color literals guard ts",
         ["npx", "vite-node", "scripts/color-literals-guard.ts"],
         cwd=ROOT / "app",

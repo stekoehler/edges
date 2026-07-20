@@ -18,5 +18,13 @@ const baseline = JSON.parse(readFileSync(baselinePath, 'utf8'))
 baseline.css = Object.fromEntries(
   Object.entries(output.cssVars).sort(([a], [b]) => a.localeCompare(b)),
 )
+baseline.trackLanes = output.trackLanes
+baseline.progressFills = output.progressFills
+baseline.lockedAt = new Date().toISOString().slice(0, 10)
+baseline.description =
+  'Frozen shipped palette — parity tests diff generated output against this file (re-sync after anchor/derivation changes).'
+
 writeFileSync(baselinePath, `${JSON.stringify(baseline, null, 2)}\n`)
-console.log(`[SUCCESS]: synced ${Object.keys(baseline.css).length} css vars to theme-baseline.json`)
+console.log(
+  `[SUCCESS]: synced baseline — ${Object.keys(baseline.css).length} css vars, ${Object.keys(baseline.trackLanes).length} lanes`,
+)

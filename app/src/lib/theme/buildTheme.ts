@@ -1,4 +1,5 @@
 import type { ThemeInput, ThemeOutput, TrackLaneOutput } from './types'
+import { deriveThemeSpec, resolveLaneColor, type DerivedThemeSpec } from './deriveTheme'
 
 function hexToRgb(hex: string): { r: number; g: number; b: number } | null {
   const m = /^#?([0-9a-f]{6})$/i.exec(hex.trim())
@@ -40,10 +41,11 @@ function rgbaFromTriplet(triplet: string, alpha: number): string {
 
 /** Chrome tokens derived from frost / accent / ink / slate (Phase 2a). */
 function buildChromeTokens(
-  surfaces: ThemeInput['surfaces'],
+  surfaces: DerivedThemeSpec['surfaces'],
   anchors: ThemeInput['anchors'],
-  ink: ThemeInput['ink'],
-  semantics: ThemeInput['semantics'],
+  ink: DerivedThemeSpec['ink'],
+  semantics: DerivedThemeSpec['semantics'],
+  glass: DerivedThemeSpec['glass'],
 ): Record<string, string> {
   const frostRgb = rgbTriplet(surfaces.frost, '185, 215, 234')
   const accentRgb = rgbTriplet(anchors.accent, '118, 159, 205')
@@ -78,28 +80,28 @@ function buildChromeTokens(
     '--surface-input-frosted': 'rgba(255, 255, 255, 0.7)',
     '--surface-marker': 'rgba(255, 255, 255, 0.9)',
     '--surface-ice-sticky': rgbaFromTriplet(rgbTriplet(surfaces.ice, '247, 251, 252'), 0.85),
-    '--surface-glass-faint': 'rgba(255, 255, 255, 0.08)',
-    '--surface-glass-veil': 'rgba(255, 255, 255, 0.14)',
+    '--surface-glass-faint': glass.faint,
+    '--surface-glass-veil': glass.veil,
     '--surface-pane-faint': 'rgba(255, 255, 255, 0.2)',
     '--surface-pane-muted': 'rgba(255, 255, 255, 0.3)',
     '--surface-control-bg': 'rgba(255, 255, 255, 0.4)',
     '--surface-segment-active': 'rgba(255, 255, 255, 0.55)',
     '--surface-popover-strong': 'rgba(255, 255, 255, 0.96)',
     '--surface-popover-solid': 'rgba(255, 255, 255, 0.97)',
-    '--inset-glass-highlight': 'rgba(255, 255, 255, 0.85)',
+    '--inset-glass-highlight': glass.insetHighlight,
     '--surface-ice-spotlight': rgbaFromTriplet(rgbTriplet(surfaces.ice, '247, 251, 252'), 0.9),
-    '--surface-neutral': rgbaFromTriplet('90, 107, 138', 0.04),
-    '--surface-neutral-medium': rgbaFromTriplet('90, 107, 138', 0.06),
-    '--surface-neutral-strong': rgbaFromTriplet('90, 107, 138', 0.1),
-    '--surface-neutral-muted': rgbaFromTriplet('90, 107, 138', 0.12),
-    '--surface-neutral-overlay': rgbaFromTriplet('90, 107, 138', 0.28),
-    '--border-neutral-medium': rgbaFromTriplet('90, 107, 138', 0.45),
-    '--border-neutral': rgbaFromTriplet('90, 107, 138', 0.2),
+    '--surface-neutral': rgbaFromTriplet(slateRgb, 0.04),
+    '--surface-neutral-medium': rgbaFromTriplet(slateRgb, 0.06),
+    '--surface-neutral-strong': rgbaFromTriplet(slateRgb, 0.1),
+    '--surface-neutral-muted': rgbaFromTriplet(slateRgb, 0.12),
+    '--surface-neutral-overlay': rgbaFromTriplet(slateRgb, 0.28),
+    '--border-neutral-medium': rgbaFromTriplet(slateRgb, 0.45),
+    '--border-neutral': rgbaFromTriplet(slateRgb, 0.2),
     '--surface-overlay-dark': 'rgba(12, 24, 36, 0.25)',
     '--fill-slate-medium': rgbaFromTriplet(slateRgb, 0.35),
     '--fill-slate-strong': rgbaFromTriplet(slateRgb, 0.45),
     '--ring-slate': rgbaFromTriplet(slateRgb, 0.62),
-    '--text-decoration-muted': rgbaFromTriplet('120, 130, 140', 0.55),
+    '--text-decoration-muted': rgbaFromTriplet(slateRgb, 0.55),
     '--surface-scrub-handle': rgbaFromTriplet('70, 110, 150', 0.55),
     '--surface-waveform-shine-start': 'rgba(255, 255, 255, 0.22)',
     '--surface-waveform-shine-end': rgbaFromTriplet(rgbTriplet(surfaces.iceDeep, '214, 230, 242'), 0.35),
@@ -170,6 +172,7 @@ function buildSemanticLaneChrome(
   const tealRgb = rgbTriplet(anchors.teal, '4, 191, 173')
   const forestRgbTriplet = rgbTriplet(anchors.depth, '1, 64, 58')
   const sageRgb = rgbTriplet(anchors.movement, '191, 204, 118')
+  const slateRgb = rgbTriplet(anchors.slate, '100, 109, 120')
 
   return {
     '--lane-elements-rgb': elementsRgb,
@@ -195,7 +198,7 @@ function buildSemanticLaneChrome(
     '--surface-forest-muted': rgbaFromTriplet(forestRgbTriplet, 0.08),
     '--surface-forest-soft': rgbaFromTriplet(forestRgbTriplet, 0.2),
     '--surface-forest-faint': rgbaFromTriplet(forestRgbTriplet, 0.1),
-    '--fill-forest-deep': 'rgba(46, 77, 12, 0.55)',
+    '--fill-forest-deep': rgbaFromTriplet(forestRgbTriplet, 0.55),
     '--ring-teal': rgbaFromTriplet(tealRgb, 0.25),
     '--glow-teal': rgbaFromTriplet(tealRgb, 0.55),
     '--surface-teal': rgbaFromTriplet(tealRgb, 0.2),
@@ -211,21 +214,34 @@ function buildSemanticLaneChrome(
     '--surface-accent-soft': rgbaFromTriplet(accentRgb, 0.2),
     '--stroke-accent-muted': rgbaFromTriplet(accentRgb, 0.45),
     '--fill-accent-medium': rgbaFromTriplet(accentRgb, 0.55),
-    '--beat-grid': rgbaFromTriplet('74, 98, 120', 0.18),
+    '--beat-grid': rgbaFromTriplet(slateRgb, 0.18),
   }
 }
 
-/** Phase 1: explicit shipped values from input. Phase 3: derive from anchors. */
+/** Phase 3: OKLCH-derived palette/surfaces/lanes from anchors. */
 export function buildTheme(input: ThemeInput): ThemeOutput {
-  const { anchors, lanes, palette, surfaces, ink, semantics, status, rink, glass, progressFills } =
-    input
+  const { anchors, lanes, status, glass: glassConfig } = input
+  const derived = deriveThemeSpec(anchors, glassConfig)
+
+  const palette = derived.palette
+  const surfaces = derived.surfaces
+  const ink = derived.ink
+  const semantics = derived.semantics
+  const progressFills = derived.progressFills
+  const rink = derived.rink
+  const glass = derived.glass
 
   const trackLanes: Record<string, TrackLaneOutput> = {}
   for (const [id, lane] of Object.entries(lanes)) {
+    const color =
+      lane.color ?? resolveLaneColor(lane.anchor, derived.laneColors, anchors)
+    const clipSource =
+      lane.clipColor ??
+      (lane.anchor === 'theatrical' ? anchors.teal : color)
     trackLanes[id] = {
       label: lane.label,
-      color: lane.color,
-      clip: clipRgba(lane.clipColor ?? lane.color, lane.clipAlpha),
+      color,
+      clip: clipRgba(clipSource, lane.clipAlpha),
     }
   }
 
@@ -280,7 +296,7 @@ export function buildTheme(input: ThemeInput): ThemeOutput {
     '--glass-border': glass.border,
     '--glass-edge': glass.edge,
     '--glass-highlight': glass.highlight,
-    ...buildChromeTokens(surfaces, anchors, ink, semantics),
+    ...buildChromeTokens(surfaces, anchors, ink, semantics, glass),
     ...buildStatusChrome(),
     ...semanticLane,
   }

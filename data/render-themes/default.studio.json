@@ -4,8 +4,8 @@
   "description": "Studio render theme — generated from anchors.default.json",
   "palette": {
     "100": "#F7FBFC",
-    "200": "#D6E6F2",
-    "300": "#B9D7EA",
+    "200": "#D7E7ED",
+    "300": "#C2D8E4",
     "400": "#769FCD"
   },
   "accents": {
@@ -68,32 +68,32 @@
   "tracks": {
     "ruler": {
       "label": "Time",
-      "color": "#4A6278",
-      "clip": "rgba(74, 98, 120, 0.3)"
+      "color": "#4B5C6E",
+      "clip": "rgba(75, 92, 110, 0.3)"
     },
     "elements": {
       "label": "Elements",
-      "color": "#3D7DD6",
-      "clip": "rgba(61, 125, 214, 0.78)"
+      "color": "#4195C7",
+      "clip": "rgba(65, 149, 199, 0.78)"
     },
     "steps": {
       "label": "Movement",
-      "color": "#7FA318",
-      "clip": "rgba(127, 163, 24, 0.82)"
+      "color": "#9DBB3A",
+      "clip": "rgba(157, 187, 58, 0.82)"
     },
     "music": {
       "label": "Music",
-      "color": "#5C6B7A",
-      "clip": "rgba(92, 107, 122, 0.58)"
+      "color": "#42566B",
+      "clip": "rgba(66, 86, 107, 0.58)"
     },
     "expression": {
       "label": "Notes",
-      "color": "#E85D4A",
-      "clip": "rgba(232, 93, 74, 0.75)"
+      "color": "#E76252",
+      "clip": "rgba(231, 98, 82, 0.75)"
     },
     "theatrical": {
       "label": "Expression",
-      "color": "#028A7D",
+      "color": "#00AC9B",
       "clip": "rgba(4, 191, 173, 0.68)"
     },
     "chapters": {

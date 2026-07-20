@@ -19,8 +19,9 @@ Run `npm run theme:build` (from `app/`) after editing anchors. `ci_gate.py` runs
 | D4 | `chapters` purple `#6b5b95` stays a named anchor |
 | D5 | Elements lane `#3d7dd6` = derived `laneElements` off `accent` |
 | D6 | `buildTheme.ts` is pure TS (build-time + future client-side) |
-| D7 | Parity test: exact match vs `theme-baseline.json` |
-| D8 | Literal-color guard: report-only until Phase 2 complete |
+| D7 | Parity test: exact match vs `theme-baseline.json` (re-sync after anchor/derivation edits) |
+| D9 | `slate` anchor (`#646d78`) = neutral grey axis; not derived from accent |
+| D8 | Literal-color guard: **enforce** — fails CI above 50 component literals |
 
 ---
 
@@ -31,11 +32,27 @@ Run `npm run theme:build` (from `app/`) after editing anchors. `ci_gate.py` runs
 | `surface` | `#f7fbfc` | App body, ice field base |
 | `ink` | `#2e4a63` | Primary text, blade traces |
 | `accent` | `#769fcd` | Selection, jumps, element semantic |
+| `slate` | `#646d78` | Neutral grey — muted text, ruler/music lanes, grids |
 | `warm` | `#cc584a` | Playhead, pins, warnings, ember |
 | `movement` | `#bfcc76` | Steps/choreo semantic |
 | `depth` | `#01403a` | Forest / theatrical semantic |
 | `teal` | `#04bfad` | Path-draw, skater, theatrical clip |
 | `chapters` | `#6b5b95` | Chapter lane |
+
+### Glass config (`glass` in anchors file)
+
+Opacity knobs (0–1); white fill + frost-tinted edge computed at build time.
+
+| Key | Default | Maps to |
+|-----|---------|---------|
+| `paneBg` | `0.12` | `--glass-bg` |
+| `paneHeader` | `0.20` | `--glass-bg-header` |
+| `border` | `0.42` | `--glass-border` |
+| `edge` | `0.28` | `--glass-edge` (frost RGB) |
+| `highlight` | `0.55` | `--glass-highlight` |
+| `veil` | `paneBg + 0.02` | `--surface-glass-veil` |
+| `faint` | `paneBg × 0.67` | `--surface-glass-faint` |
+| `insetHighlight` | `0.85` | `--inset-glass-highlight` |
 
 ---
 
@@ -43,8 +60,8 @@ Run `npm run theme:build` (from `app/`) after editing anchors. `ci_gate.py` runs
 
 | Family | CSS tokens | Source |
 |--------|------------|--------|
-| Palette | `--palette-100`…`400` | Explicit in anchors file (Phase 3: surface↔accent ladder) |
-| Surfaces | `--ice`, `--ice-surface`, `--canvas-void`, `--frost`, … | surfaces.* in anchors file |
+| Palette | `--palette-100`…`400` | OKLCH: `surface` → `slate` frost → light `accent` kiss at 300 |
+| Surfaces | `--ice`, `--ice-surface`, `--canvas-void`, `--frost`, … | Derived from palette (`deriveSurfaces`) |
 | Ink | `--ink`, `--blade`, `--edge` | ink.* |
 | RGB companions | `--frost-rgb`, `--accent-rgb`, `--ink-rgb`, `--slate-rgb` | Derived from palette/ink |
 | Chrome borders | `--border-frost`, `--border-frost-subtle`, `--border-accent`, … | frost/accent RGB + opacity |
@@ -54,7 +71,7 @@ Run `npm run theme:build` (from `app/`) after editing anchors. `ci_gate.py` runs
 | Grid lines | `--grid-major` … `--grid-fine` | slate RGB |
 | Accents | `--accent-sage`, `--accent-coral`, `--accent-teal`, … | anchor mapping |
 | Lanes | `--track-*` | `TRACK_LANES.*.color` |
-| Glass | `--glass-*` | glass.* |
+| Glass | `--glass-*`, `--surface-glass-*` | `glass` opacity config in anchors file → `deriveGlass()` |
 | Rink | `--rink-*` | rink.* |
 | Status | `--warn`, `--status-error`, `--status-success-text`, … | status.* (fixed hues) |
 
@@ -86,9 +103,8 @@ Clips computed by `clipRgba(clipColor ?? color, clipAlpha)` in `buildTheme.ts`.
 
 ## Literal migration status
 
-Phase **2a** migrated chrome in: `FloatingPane`, `TrackTimeline`, `TimelineSecGrid`, `DecimalStepper`, context menus, `ChapterCreateDialog`, `TimelineZoomControls`, global `ui-select` / `.btn-secondary`.
-
-Run `color-literals-guard.ts` for current count. Phase 2b–2d: status colors, rink/path literals, builders.
+Phase **2** complete — `color-literals-guard.ts` enforces cap (0 literals).  
+Phase **3** — palette/surfaces/lanes derived in `deriveTheme.ts` + `oklch.ts`; contrast in `theme-derivation-test.ts`.
 
 ---
 

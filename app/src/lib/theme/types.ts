@@ -1,7 +1,62 @@
+export interface ThemeSurfaces {
+  canvasVoid: string
+  ice: string
+  iceSurface: string
+  iceDeep: string
+  iceShadow: string
+  frost: string
+}
+
+export interface ThemeInk {
+  primary: string
+  blade: string
+  edge: string
+}
+
+export interface ThemeSemantics {
+  jump: string
+  spin: string
+  step: string
+  ember: string
+}
+
+export interface ThemeRink {
+  boards: string
+  center: string
+  quarter: string
+}
+
+/** Pane glass opacity knobs — RGB computed at build time from white + frost. */
+export interface ThemeGlassConfig {
+  paneBg: number
+  paneHeader: number
+  border: number
+  /** Frost-tinted edge (uses derived frost color). */
+  edge: number
+  highlight: number
+  /** Optional; defaults derived from paneBg. */
+  veil?: number
+  faint?: number
+  insetHighlight?: number
+}
+
+export interface ThemeGlass {
+  bg: string
+  bgHeader: string
+  border: string
+  edge: string
+  highlight: string
+  veil: string
+  faint: string
+  insetHighlight: string
+}
+
 export interface ThemeAnchors {
   surface: string
   ink: string
   accent: string
+  /** Neutral grey axis — muted text, ruler/music lanes, grids (not accent-tinted). */
+  slate: string
   warm: string
   movement: string
   depth: string
@@ -12,7 +67,8 @@ export interface ThemeAnchors {
 export interface LaneSpec {
   anchor: string
   label: string
-  color: string
+  /** Override derived lane color (rare). */
+  color?: string
   clipAlpha: number
   /** When clip RGB differs from label color (e.g. theatrical lane). */
   clipColor?: string
@@ -23,15 +79,16 @@ export interface ThemeInput {
   description?: string
   anchors: ThemeAnchors
   lanes: Record<string, LaneSpec>
-  derived: Record<string, string>
-  palette: Record<string, string>
-  surfaces: Record<string, string>
-  ink: Record<string, string>
-  semantics: Record<string, string>
+  /** Phase 3: derived from anchors when omitted. */
+  derived?: Record<string, string>
+  palette?: Record<string, string>
+  surfaces?: ThemeSurfaces
+  ink?: ThemeInk
+  semantics?: ThemeSemantics
   status: Record<string, string>
-  rink: Record<string, string>
-  glass: Record<string, string>
-  progressFills: string[]
+  rink?: ThemeRink
+  glass: ThemeGlassConfig
+  progressFills?: string[]
 }
 
 export interface TrackLaneOutput {

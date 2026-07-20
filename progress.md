@@ -1,13 +1,29 @@
 # EDGES — Project Status Tracker
 
-*Last updated: 2026-07-20 — Color Phase 2d complete (builders + guard enforce).*
+*Last updated: 2026-07-20 — Color Phase 3 OKLCH derivation.*
 
 ## Ideas / Backlog
 
-- **Color Phase 3** — OKLCH derivation; clip computation from anchors; contrast tests
+- **Color Phase 4** — Coach-facing anchor pickers in Studio settings
+- **Color Phase 5** — Dark mode `anchors.dark.json`
 - **Responsive pane layout (stretch)** — intra-pane reflow via `@container` + optional wide layouts. `docs/STUDIO_CHROME.md` § Stretch goals.
 - **Replace mode: rink highlight** — dashed/glow on target marker + timeline row while `builderReplaceTargetId` armed (deferred).
 - **Control tokens Phase 4** — CI grep for new literal heights. See `docs/DESIGN_CONTROLS.md` § Deferred.
+
+## 2026-07-20 — Color Phase 3: OKLCH derivation
+
+**Why:** Palette ladder and lane colors were hand-maintained duplicates of anchors; user OK with refreshed hues from derivation.
+
+**What shipped:**
+- `oklch.ts` — hex ↔ OKLCH, mix, adjust, WCAG contrast
+- `deriveTheme.ts` — palette ladder (surface→accent), surfaces, ink edge, lane colors, progress fills, rink boards
+- `anchors.default.json` v2 — anchors + lane layout only (no explicit palette/surfaces)
+- `theme-derivation-test.ts` — roundtrip, contrast (ink/ice ≥4.5), lane validity; in `ci_gate.py`
+- Re-baselined `theme-baseline.json`; example lane shifts: elements `#4195c7`, notes `#e76252`
+
+**Guarantee:** `ci_gate.py` green; tweak anchors → whole ladder moves.
+
+**Next:** Phase 4 coach anchor pickers, or Phase 5 dark mode.
 
 ## 2026-07-20 — Color Phase 2d: builders + literal guard enforce
 
