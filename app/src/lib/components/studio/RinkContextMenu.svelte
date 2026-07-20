@@ -448,10 +448,10 @@
     overflow-y: auto;
     padding: 4px;
     border-radius: 8px;
-    background: rgba(255, 255, 255, 0.94);
+    background: var(--surface-popover);
     backdrop-filter: blur(16px);
-    border: 1px solid rgba(185, 215, 234, 0.55);
-    box-shadow: 0 12px 32px rgba(46, 74, 99, 0.18);
+    border: 1px solid var(--border-frost);
+    box-shadow: var(--shadow-ink);
   }
   .head {
     display: flex;
@@ -479,7 +479,7 @@
   .sep {
     height: 1px;
     margin: 4px 6px;
-    background: rgba(185, 215, 234, 0.45);
+    background: var(--surface-frost);
   }
   .path-metrics {
     padding: 4px 10px 6px;
@@ -501,7 +501,7 @@
     cursor: pointer;
   }
   button:hover:not(:disabled) {
-    background: rgba(118, 159, 205, 0.15);
+    background: var(--hover-accent-subtle);
   }
   button:disabled {
     opacity: 0.4;
@@ -511,7 +511,7 @@
     color: var(--edge);
   }
   button.danger {
-    color: #b42318;
+    color: var(--status-error);
   }
   button.danger:hover {
     background: rgba(248, 52, 70, 0.1);

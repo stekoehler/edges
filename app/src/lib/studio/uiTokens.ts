@@ -1,6 +1,5 @@
 /**
- * UI token reference — canonical values live in app.css; runtime lane colors in colors.ts.
- * Batch 2+ components should use var(--*) / these exports instead of literals.
+ * Reference bridge — lane colors from generated/theme.ts via colors.ts re-export.
  */
 
 import { TRACK_LANES } from './colors'

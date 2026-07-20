@@ -1,12 +1,40 @@
 # EDGES — Project Status Tracker
 
-*Last updated: 2026-07-20 — Timeline lane gridlines.*
+*Last updated: 2026-07-20 — Color Phase 2a chrome tokens.*
 
 ## Ideas / Backlog
 
+- **Color Phase 2b** — status token sweep in remaining components
+- **Color Phase 2c–2d** — rink/path literals, builders
 - **Responsive pane layout (stretch)** — intra-pane reflow via `@container` + optional wide layouts. `docs/STUDIO_CHROME.md` § Stretch goals.
 - **Replace mode: rink highlight** — dashed/glow on target marker + timeline row while `builderReplaceTargetId` armed (deferred).
 - **Control tokens Phase 4** — CI grep for new literal heights. See `docs/DESIGN_CONTROLS.md` § Deferred.
+
+## 2026-07-20 — Color Phase 2a: chrome tokens
+
+**Why:** Frost/accent/shadow literals duplicated across menus, timeline, and global form controls.
+
+**What shipped:**
+- Chrome tokens in `buildTheme.ts` (`--border-frost`, `--hover-accent`, `--shadow-ink-*`, `--grid-*`, …)
+- Migrated 8 chrome touchpoints + global `ui-select` / `.btn-secondary`
+- Literal count ~580 → ~304 (report-only guard)
+
+**Guarantee:** `ci_gate.py` green.
+
+**Next:** Phase 2b — status colors in App, PathDrawHud, OptimizerAdvisor, etc.
+
+## 2026-07-20 — Color token pipeline (Phase 0–1)
+
+**Why:** Three parallel color sources (CSS, colors.ts, render-theme) drifted; anchor-based system needed for future coach theming.
+
+**What shipped:**
+- **`anchors.default.json`** + **`buildTheme.ts`** → `generated/theme.css` + `generated/theme.ts`
+- **`theme-parity-test.ts`** vs `docs/theme-baseline.json`; **`color-literals-guard.ts`** (report-only)
+- `app.css` imports generated theme; `colors.ts` re-exports; render-theme JSON regenerated
+- **`COLOR_TOKENS.md`** rewritten as anchor/role spec; locked decisions D1–D8
+- Status wiring: `--status-info`, `--status-success-text`, `--status-error` in menus/protocol
+
+**Guarantee:** `npm run theme:build` + `theme-parity-test` + `ci_gate.py` green.
 
 ## 2026-07-20 — Timeline lane gridlines
 

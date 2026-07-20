@@ -1,7 +1,7 @@
 {
   "themeId": "edges.studio.default",
-  "version": "1.2",
-  "description": "Studio render theme — Nunito Sans, palette + accent anchors, faithful rink markings.",
+  "version": "1.3",
+  "description": "Studio render theme — generated from anchors.default.json",
   "palette": {
     "100": "#F7FBFC",
     "200": "#D6E6F2",
@@ -12,7 +12,8 @@
     "sage": "#BFCC76",
     "coral": "#CC584A",
     "slate": "#646D78",
-    "forest": "#2E4D0C"
+    "forest": "#01403A",
+    "teal": "#04BFAD"
   },
   "sheet": {
     "widthM": 60,
@@ -26,25 +27,93 @@
     "iceSurface": "var(--ice-surface)"
   },
   "glyphs": {
-    "jump": { "shape": "triangle_up", "fill": "pass-gradient" },
-    "spin": { "shape": "unicode_21bb", "glyph": "↻", "badge": "circle", "color": "var(--spin)" },
-    "step_sequence": { "shape": "circle_filled", "color": "var(--step)" },
-    "choreo_sequence": { "shape": "square_filled", "color": "var(--accent-forest)" },
-    "blade_path": { "stroke": "blade-gradient" },
-    "theatrical": { "shape": "square_filled", "color": "var(--accent-forest)" },
-    "pose": { "shape": "unicode_25bd", "glyph": "▽", "badge": "circle", "color": "var(--edge)" },
-    "annotation": { "shape": "unicode_asterisk", "glyph": "*", "badge": "circle", "color": "var(--accent-coral)" }
+    "jump": {
+      "shape": "triangle_up",
+      "fill": "pass-gradient"
+    },
+    "spin": {
+      "shape": "unicode_21bb",
+      "glyph": "↻",
+      "badge": "circle",
+      "color": "var(--spin)"
+    },
+    "step_sequence": {
+      "shape": "circle_filled",
+      "color": "var(--step)"
+    },
+    "choreo_sequence": {
+      "shape": "square_filled",
+      "color": "var(--accent-forest)"
+    },
+    "blade_path": {
+      "stroke": "blade-gradient"
+    },
+    "theatrical": {
+      "shape": "square_filled",
+      "color": "var(--accent-forest)"
+    },
+    "pose": {
+      "shape": "unicode_25bd",
+      "glyph": "▽",
+      "badge": "circle",
+      "color": "var(--edge)"
+    },
+    "annotation": {
+      "shape": "unicode_asterisk",
+      "glyph": "*",
+      "badge": "circle",
+      "color": "var(--accent-coral)"
+    }
   },
   "tracks": {
-    "ruler": { "label": "Time", "color": "#646D78", "clip": "rgba(100,109,120,0.22)" },
-    "elements": { "label": "Elements", "color": "#769FCD", "clip": "rgba(118,159,205,0.42)" },
-    "steps": { "label": "Steps & paths", "color": "#BFCC76", "clip": "rgba(191,204,118,0.45)" },
-    "music": { "label": "Music & phrases", "color": "#646D78", "clip": "rgba(100,109,120,0.32)" },
-    "expression": { "label": "Notes", "color": "#CC584A", "clip": "rgba(204,88,74,0.38)" },
-    "theatrical": { "label": "Theatrical", "color": "#2E4D0C", "clip": "rgba(46,77,12,0.35)" }
+    "ruler": {
+      "label": "Time",
+      "color": "#4A6278",
+      "clip": "rgba(74, 98, 120, 0.3)"
+    },
+    "elements": {
+      "label": "Elements",
+      "color": "#3D7DD6",
+      "clip": "rgba(61, 125, 214, 0.78)"
+    },
+    "steps": {
+      "label": "Movement",
+      "color": "#7FA318",
+      "clip": "rgba(127, 163, 24, 0.82)"
+    },
+    "music": {
+      "label": "Music",
+      "color": "#5C6B7A",
+      "clip": "rgba(92, 107, 122, 0.58)"
+    },
+    "expression": {
+      "label": "Notes",
+      "color": "#E85D4A",
+      "clip": "rgba(232, 93, 74, 0.75)"
+    },
+    "theatrical": {
+      "label": "Expression",
+      "color": "#028A7D",
+      "clip": "rgba(4, 191, 173, 0.68)"
+    },
+    "chapters": {
+      "label": "Chapters",
+      "color": "#6B5B95",
+      "clip": "rgba(107, 91, 149, 0.58)"
+    }
   },
   "paneDefaults": {
-    "timeline": { "x": 24, "y": "bottom", "w": 920, "h": 210 },
-    "protocol": { "x": "right", "y": 64, "w": 360, "h": 520 }
+    "timeline": {
+      "x": 24,
+      "y": "bottom",
+      "w": 920,
+      "h": 210
+    },
+    "protocol": {
+      "x": "right",
+      "y": 64,
+      "w": 360,
+      "h": 520
+    }
   }
 }

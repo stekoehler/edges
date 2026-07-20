@@ -371,7 +371,7 @@
     justify-self: end;
   }
   .delta.gain {
-    color: var(--success, #2d7a4f);
+    color: var(--status-success-text);
   }
   .delta.loss {
     color: var(--fail, #b33);

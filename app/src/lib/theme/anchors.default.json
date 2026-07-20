@@ -1,0 +1,87 @@
+{
+  "version": 1,
+  "description": "Theme input — anchors + shipped output spec. Phase 3 replaces explicit values with derivation formulas.",
+  "anchors": {
+    "surface": "#f7fbfc",
+    "ink": "#2e4a63",
+    "accent": "#769fcd",
+    "warm": "#cc584a",
+    "movement": "#bfcc76",
+    "depth": "#01403a",
+    "teal": "#04bfad",
+    "chapters": "#6b5b95"
+  },
+  "lanes": {
+    "ruler": { "anchor": "ruler", "label": "Time", "color": "#4a6278", "clipAlpha": 0.3 },
+    "elements": { "anchor": "laneElements", "label": "Elements", "color": "#3d7dd6", "clipAlpha": 0.78 },
+    "steps": { "anchor": "movement", "label": "Movement", "color": "#7fa318", "clipAlpha": 0.82 },
+    "music": { "anchor": "musicGray", "label": "Music", "color": "#5c6b7a", "clipAlpha": 0.58 },
+    "expression": { "anchor": "laneNotes", "label": "Notes", "color": "#e85d4a", "clipAlpha": 0.75 },
+    "theatrical": { "anchor": "teal", "label": "Expression", "color": "#028a7d", "clipColor": "#04bfad", "clipAlpha": 0.68 },
+    "chapters": { "anchor": "chapters", "label": "Chapters", "color": "#6b5b95", "clipAlpha": 0.58 }
+  },
+  "derived": {
+    "laneElements": "#3d7dd6",
+    "laneNotes": "#e85d4a",
+    "musicGray": "#5c6b7a",
+    "ruler": "#4a6278",
+    "steps": "#7fa318",
+    "theatrical": "#028a7d"
+  },
+  "palette": {
+    "100": "#f7fbfc",
+    "200": "#d6e6f2",
+    "300": "#b9d7ea",
+    "400": "#769fcd"
+  },
+  "surfaces": {
+    "canvasVoid": "#d6e6f2",
+    "ice": "#f7fbfc",
+    "iceSurface": "#eef6fc",
+    "iceDeep": "#d6e6f2",
+    "iceShadow": "#b9d7ea",
+    "frost": "#b9d7ea"
+  },
+  "ink": {
+    "primary": "#2e4a63",
+    "blade": "#2e4a63",
+    "edge": "#6b8aab"
+  },
+  "semantics": {
+    "jump": "#769fcd",
+    "spin": "#646d78",
+    "step": "#bfcc76",
+    "ember": "#cc584a"
+  },
+  "status": {
+    "info": "#769fcd",
+    "fail": "#cc584a",
+    "warn": "#9a4500",
+    "block": "#9a2000",
+    "caution": "#9a6b00",
+    "error": "#b42318",
+    "successText": "#2d7a4f"
+  },
+  "rink": {
+    "boards": "#b9d7ea",
+    "center": "rgba(204, 88, 74, 0.55)",
+    "quarter": "rgba(118, 159, 205, 0.5)"
+  },
+  "glass": {
+    "bg": "rgba(255, 255, 255, 0.12)",
+    "bgHeader": "rgba(255, 255, 255, 0.2)",
+    "border": "rgba(255, 255, 255, 0.42)",
+    "edge": "rgba(185, 215, 234, 0.28)",
+    "highlight": "rgba(255, 255, 255, 0.55)"
+  },
+  "progressFills": [
+    "#eef6fc",
+    "#d6e6f2",
+    "#b9d7ea",
+    "#9bb8d4",
+    "#769fcd",
+    "#646d78",
+    "#4a6278",
+    "#2e4a63"
+  ]
+}

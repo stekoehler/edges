@@ -720,7 +720,7 @@
   }
   .compliance-list .finding.pass::before {
     content: '✓ ';
-    color: var(--success);
+    color: var(--status-success-text);
   }
   .compliance-list .finding.fail::before {
     content: '✗ ';

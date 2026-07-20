@@ -56,18 +56,18 @@
     transform: translateX(-50%);
   }
   .tier-major {
-    background: rgba(100, 109, 120, 0.11);
+    background: var(--grid-major);
   }
   .tier-sub {
-    background: rgba(100, 109, 120, 0.075);
+    background: var(--grid-sub);
   }
   .tier-second {
-    background: rgba(100, 109, 120, 0.05);
+    background: var(--grid-second);
   }
   .tier-half {
-    background: rgba(100, 109, 120, 0.04);
+    background: var(--grid-half);
   }
   .tier-fine {
-    background: rgba(100, 109, 120, 0.03);
+    background: var(--grid-fine);
   }
 </style>

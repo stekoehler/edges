@@ -144,9 +144,7 @@
     border: 1px solid var(--glass-border);
     border-top: 1px solid var(--glass-highlight);
     border-radius: 10px;
-    box-shadow:
-      0 24px 48px -12px rgba(46, 74, 99, 0.2),
-      0 8px 16px -8px rgba(46, 74, 99, 0.12);
+    box-shadow: var(--shadow-ink-pane);
     overflow: hidden;
     transform: translateY(0);
     transition: box-shadow 0.2s ease, transform 0.2s ease;
@@ -154,9 +152,7 @@
   .pane.dragging,
   .pane.resizing {
     transform: translateY(-4px);
-    box-shadow:
-      0 32px 64px -14px rgba(46, 74, 99, 0.26),
-      0 12px 24px -10px rgba(46, 74, 99, 0.16);
+    box-shadow: var(--shadow-ink-pane-lift);
   }
   .pane.dock-bottom {
     border-radius: 10px 10px 0 0;
@@ -174,7 +170,7 @@
     letter-spacing: 1.4px;
     text-transform: uppercase;
     color: var(--edge);
-    border-bottom: 1px solid rgba(185, 215, 234, 0.35);
+    border-bottom: 1px solid var(--border-frost-subtle);
     background: var(--glass-bg-header);
     user-select: none;
     flex: 0 0 auto;
@@ -225,7 +221,7 @@
     height: 14px;
     cursor: nwse-resize;
     z-index: 2;
-    border-right: 2px solid rgba(118, 159, 205, 0.45);
-    border-bottom: 2px solid rgba(118, 159, 205, 0.45);
+    border-right: 2px solid var(--border-accent-subtle);
+    border-bottom: 2px solid var(--border-accent-subtle);
   }
 </style>

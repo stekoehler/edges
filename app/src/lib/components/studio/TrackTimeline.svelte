@@ -927,7 +927,7 @@
   .row {
     display: grid;
     grid-template-columns: 92px 1fr;
-    border-bottom: 1px solid rgba(185, 215, 234, 0.35);
+    border-bottom: 1px solid var(--border-frost-subtle);
     align-items: stretch;
     flex: 1 1 0;
     min-height: 22px;
@@ -935,7 +935,7 @@
   .ruler-row {
     flex: 0 0 28px;
     min-height: 28px;
-    border-bottom: 1px solid rgba(100, 109, 120, 0.35);
+    border-bottom: 1px solid rgba(var(--slate-rgb), 0.35);
   }
   .music-row {
     flex: 1.6 1 0;
@@ -953,8 +953,8 @@
     letter-spacing: 0.03em;
     display: flex;
     align-items: center;
-    border-right: 1px solid rgba(185, 215, 234, 0.35);
-    background: rgba(255, 255, 255, 0.12);
+    border-right: 1px solid var(--border-frost-subtle);
+    background: var(--glass-bg);
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -1018,7 +1018,7 @@
     right: 0;
     bottom: 10px;
     height: 1px;
-    background: rgba(100, 109, 120, 0.45);
+    background: rgba(var(--slate-rgb), 0.45);
   }
   /* Three ruler tiers — grain shifts which time unit maps to A/B/C:
      full view: 10s / 5s / 1s · high zoom: 1s / 0.5s / 0.1s */
@@ -1031,18 +1031,18 @@
   }
   .ruler-tier-a {
     height: 13px;
-    background: rgba(100, 109, 120, 0.72);
+    background: rgba(var(--slate-rgb), 0.72);
   }
   .major-mark.ruler-tier-a {
     background: var(--lane);
   }
   .ruler-tier-b {
     height: 9px;
-    background: rgba(100, 109, 120, 0.58);
+    background: rgba(var(--slate-rgb), 0.58);
   }
   .ruler-tier-c {
     height: 6px;
-    background: rgba(100, 109, 120, 0.44);
+    background: rgba(var(--slate-rgb), 0.44);
   }
   .sub-major-tick,
   .second-labeled-tick {
@@ -1110,7 +1110,7 @@
     cursor: grabbing;
     opacity: 0.88;
     transform: translateY(-2px);
-    box-shadow: 0 4px 10px rgba(46, 74, 99, 0.22);
+    box-shadow: var(--shadow-ink-clip);
     z-index: 4;
   }
   .clip.sel {
@@ -1196,8 +1196,8 @@
     align-items: center;
   }
   .chip {
-    border: 1px solid rgba(185, 215, 234, 0.55);
-    background: rgba(255, 255, 255, 0.45);
+    border: 1px solid var(--border-frost);
+    background: var(--surface-frost);
     border-radius: 4px;
     padding: 1px 5px;
     font-size: 8px;

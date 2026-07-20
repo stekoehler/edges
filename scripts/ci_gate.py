@@ -189,6 +189,21 @@ def main() -> int:
         cwd=ROOT / "app",
     )
     code |= run_cmd(
+        "theme build",
+        ["npm", "run", "theme:build"],
+        cwd=ROOT / "app",
+    )
+    code |= run_cmd(
+        "theme parity ts",
+        ["npx", "vite-node", "scripts/theme-parity-test.ts"],
+        cwd=ROOT / "app",
+    )
+    code |= run_cmd(
+        "color literals guard ts",
+        ["npx", "vite-node", "scripts/color-literals-guard.ts"],
+        cwd=ROOT / "app",
+    )
+    code |= run_cmd(
         "annotation duration ts",
         ["npx", "vite-node", "scripts/annotation-duration-test.ts"],
         cwd=ROOT / "app",

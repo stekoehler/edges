@@ -80,7 +80,7 @@
     text-transform: uppercase;
   }
   .badge.ok {
-    color: var(--success, #2d7a4f);
+    color: var(--status-success-text);
     background: rgba(45, 122, 79, 0.12);
   }
   .badge.warn {

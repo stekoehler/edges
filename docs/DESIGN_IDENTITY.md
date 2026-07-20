@@ -31,16 +31,16 @@ terracotta). This design earns its lightness from the sport's own materials inst
 - **Precision + expression duality** — the sport is both athletic and artistic; the type system carries
   both.
 
-## Token system (first pass — to be refined against real screens)
-**Color** (the ice, and the marks on it):
-- `--ice`        #F2F6F9  (cool blue-white — the field; NOT warm cream)
-- `--ice-shadow` #DDE6EC  (faint edge/lobe shadow, panel dividers)
-- `--blade`      #1A2A33  (near-black cool ink — the tracing line, primary text)
-- `--accent`     #3B6FE0  (a decisive cool blue — selection, active edge; "cold" not corporate)
-- `--warm`       #E8654F  (single warm counter-accent, used RARELY — jumps/highlights, the one heat
-                            in a cool world, echoing effort against ice)
-- Element semantics get their own restrained hues (jumps/spins/steps/choreo) — but muted, so the
-  PROGRAM's own annotations can be the vivid layer, not the chrome.
+## Token system
+
+**Color:** canonical anchors, roles, and lane map live in **`docs/COLOR_TOKENS.md`**. Generated CSS/TS from `app/src/lib/theme/anchors.default.json` via `npm run theme:build`.
+
+First-pass values below are **historical** — do not use for implementation:
+
+- `--ice`        #F2F6F9  → shipped `#f7fbfc`
+- `--blade`      #1A2A33  → shipped `#2e4a63` (`--ink`)
+- `--accent`     #3B6FE0  → shipped `#769fcd`
+- `--warm`       #E8654F  → shipped `#cc584a` (`--accent-coral`)
 
 **Type** (precision + expression):
 - Display: a characterful face used with restraint for program titles / big rinkside numerals.

@@ -126,14 +126,14 @@
     flex-shrink: 0;
     height: 18px;
     min-width: 0;
-    border: 1px solid rgba(185, 215, 234, 0.55);
-    background: rgba(255, 255, 255, 0.45);
+    border: 1px solid var(--border-frost);
+    background: var(--surface-frost);
     border-radius: 3px;
     padding: 0 1px;
   }
   .zoom-stepper:focus-within {
-    border-color: rgba(118, 159, 205, 0.85);
-    box-shadow: 0 0 0 1px rgba(118, 159, 205, 0.2);
+    border-color: var(--active-accent-border);
+    box-shadow: var(--focus-accent-ring);
   }
   .step {
     flex: 0 0 auto;
@@ -150,7 +150,7 @@
     font-family: inherit;
   }
   .step:hover:not(:disabled) {
-    background: rgba(118, 159, 205, 0.18);
+    background: var(--hover-accent);
     color: var(--ink);
   }
   .step:disabled {
