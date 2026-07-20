@@ -214,6 +214,11 @@ def main() -> int:
         cwd=ROOT / "app",
     )
     code |= run_cmd(
+        "builder replace handoff ts",
+        ["npx", "vite-node", "scripts/builder-replace-handoff-test.ts"],
+        cwd=ROOT / "app",
+    )
+    code |= run_cmd(
         "ruleset resolver ts",
         ["npx", "vite-node", "scripts/ruleset-resolver-test.ts"],
         cwd=ROOT / "app",

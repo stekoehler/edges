@@ -4,9 +4,12 @@
     applyBuilderToSelected,
     athleteProfile,
     beginPlacementGhost,
+    builderReplaceTargetId,
+    clearBuilderReplace,
     program,
     updateTurnCode,
   } from '../../store'
+  import { get } from 'svelte/store'
   import { isDerivedEditTarget } from '../../studio/designEditGrammar'
   import {
     candidatesForSlot,
@@ -78,6 +81,7 @@
         applyBuilderToSelected(selected, code, mode)
       }
       applied = true
+      if (get(builderReplaceTargetId)) clearBuilderReplace()
     } else {
       beginPlacementGhost({ code, mode })
     }

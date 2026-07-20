@@ -50,8 +50,11 @@ import {
   placePayloadOnEvent,
   placementPayloadFromEvent,
   resolveStagingPosition,
+  type BuilderMode,
   type PlacementPayload,
 } from './studio/placement'
+import { canArmBuilderReplace } from './studio/designEditGrammar'
+import { rosterFilterForEvent } from './studio/rosterCandidates'
 import {
   formatPlacementHint,
   placementAfterEventHint,
@@ -320,6 +323,7 @@ export function deselectAll() {
   rinkMenu.set(null)
   chapterMenu.set(null)
   annotationMenu.set(null)
+  clearBuilderReplace()
 }
 
 export function toggleMovementSelection(id: string, additive = false) {
@@ -822,6 +826,44 @@ export function syncProgramIceCoverage() {
 /** Code built in the design bar — available for place / drag / context menu. */
 export const builderPreview = writable<PlacementPayload | null>(null)
 
+/** Event id pinned for builder Replace handoff from the Edit pane. */
+export const builderReplaceTargetId = writable<string | null>(null)
+
+export type BuilderReplaceTab = 'jump' | 'spin' | 'step' | 'theatrical'
+
+function suggestBuilderTabForReplace(event: ProgramEvent): BuilderReplaceTab {
+  if (event.kind === 'choreo' || event.kind === 'pose' || event.kind === 'theatrical') {
+    return 'theatrical'
+  }
+  return rosterFilterForEvent(event)
+}
+
+export function clearBuilderReplace() {
+  builderReplaceTargetId.set(null)
+}
+
+/** Arm cross-type replace; returns suggested builder tab or null when blocked. */
+export function armBuilderReplace(eventId: string): BuilderReplaceTab | null {
+  const doc = get(program)
+  const event = doc?.events.find((e) => e.id === eventId)
+  if (!doc || !event) return null
+  if (!canArmBuilderReplace(doc, event)) return null
+  builderReplaceTargetId.set(eventId)
+  selectedId.set(eventId)
+  return suggestBuilderTabForReplace(event)
+}
+
+selectedId.subscribe((id) => {
+  const target = get(builderReplaceTargetId)
+  if (target && id !== target) builderReplaceTargetId.set(null)
+})
+
+program.subscribe((doc) => {
+  const target = get(builderReplaceTargetId)
+  if (!target || !doc) return
+  if (!doc.events.some((e) => e.id === target)) clearBuilderReplace()
+})
+
 /** Armed placement: next rink click places this element. @deprecated use placementGhost */
 export const pendingPlacement = writable<PlacementPayload | null>(null)
 
@@ -896,6 +938,7 @@ function resetStudioUiState() {
   selectedAnnotationId.set(null)
   pendingPlacement.set(null)
   builderPreview.set(null)
+  clearBuilderReplace()
   rinkMenu.set(null)
   chapterMenu.set(null)
   annotationMenu.set(null)
@@ -1114,7 +1157,7 @@ export function updateTurnCode(id: string, code: string) {
 export function applyBuilderToSelected(
   id: string,
   code: string,
-  mode: import('./studio/placement').BuilderMode,
+  mode: BuilderMode,
   theatrical?: import('./studio/placement').TheatricalPlacement,
   expressionId?: string,
   durationSec?: number,
@@ -1129,9 +1172,16 @@ export function applyBuilderToSelected(
     events: doc.events
       .map((e) => {
         if (e.id !== id) return e
+        if (
+          (e.stepSequenceRef || e.choreoSequenceRef) &&
+          mode !== 'step'
+        ) {
+          return e
+        }
         if (mode === 'theatrical') {
+          const { stepSequenceRef: _s, choreoSequenceRef: _c, ...base } = e
           return {
-            ...e,
+            ...base,
             kind: 'theatrical' as const,
             label: inferred.label ?? code,
             expressionId: inferred.expressionId,
@@ -1144,8 +1194,9 @@ export function applyBuilderToSelected(
           }
         }
         if (mode === 'choreo' || mode === 'pose') {
+          const { stepSequenceRef: _s, choreoSequenceRef: _c, ...base } = e
           return {
-            ...e,
+            ...base,
             kind: mode,
             label: inferred.label ?? code,
             expressionId: inferred.expressionId,
@@ -1159,8 +1210,14 @@ export function applyBuilderToSelected(
         }
         const goe = e.element?.plannedGOE ?? DEFAULT_PLANNED_GOE
         const bv = e.element?.plannedBaseValue
+        const preserveSequenceRef = Boolean(
+          (e.stepSequenceRef || e.choreoSequenceRef) && mode === 'step',
+        )
+        const base = preserveSequenceRef
+          ? e
+          : (({ stepSequenceRef: _s, choreoSequenceRef: _c, ...rest }) => rest)(e)
         return {
-          ...e,
+          ...base,
           kind: inferred.kind,
           label: inferred.label ?? code,
           element: inferred.element
@@ -1654,6 +1711,7 @@ export function deleteEvent(id: string) {
     return { ...doc, events }
   })
   if (get(selectedId) === id) selectedId.set(null)
+  if (get(builderReplaceTargetId) === id) clearBuilderReplace()
   selectedMovementIds.update((ids) => ids.filter((x) => x !== id))
   rinkMenu.set(null)
   syncProgramIceCoverage()

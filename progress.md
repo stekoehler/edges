@@ -1,10 +1,168 @@
 # EDGES — Project Status Tracker
 
-*Last updated: 2026-07-20 — Design polish: Expression tab, ice coverage in Protocol, Edit empty state.*
+*Last updated: 2026-07-20 — Studio control grammar, replace handoff, roster matrix fix.*
 
 ## Ideas / Backlog
 
 - **Responsive pane layout (stretch)** — intra-pane reflow via `@container` + optional wide layouts (e.g. Context skater left / roster right). Phased plan in `docs/STUDIO_CHROME.md` § Stretch goals. Not started.
+- **Replace mode: rink highlight** — dashed/glow on target marker + timeline row while `builderReplaceTargetId` armed (deferred).
+- **Control tokens Phase 4** — CI grep for new literal heights. See `docs/DESIGN_CONTROLS.md` § Deferred.
+- **Timeline** — next session focus (user sign-off after this commit).
+
+## 2026-07-20 — Studio batch: replace handoff, control grammar, roster matrices
+
+**Why:** Design pane replace flow, control-tier documentation, and Context roster grid regression from consistency sweep.
+
+**What shipped:**
+- **Replace handoff** — `builderReplaceTargetId`, Edit Replace → Builder tab, bar chip + Cancel, `builder-replace-handoff-test.ts`; bug-fix guards (sequence children, orphan target, roster clear)
+- **`docs/DESIGN_CONTROLS.md`** — pane tiers, interaction grammar (stepper / footnote / inline satellites / action vocabulary), roster matrix rules, blast-radius policy
+- **Control tokens Phases 2–3** — scoped glide/jump select heights; global `.switch` + switch tokens; literal `28px` → `var()` where safe
+- **Context** — age `DecimalStepper`; custom glide speed inline stepper
+- **Roster matrices** — `roster-matrix--narrow-label` / `--wide-label`; corner + row-head explicit widths (18px / 28px); fixed 3px gap (removed broken `width: 1%` + `cqi`)
+
+**Guarantee:** `npm run check` + `ci_gate.py` green.
+
+**Next:** timeline.
+
+## 2026-07-20 — Roster matrix row-label gap fix
+
+**Why:** JUMPS/SPINS known matrices showed row labels overlapping value cells, then over-wide gap after first fix.
+
+**Root cause:** Consistency sweep replaced per-grid row-head widths with `width: 1%` on column 1; `table-layout: fixed` then gave empty `th.corner` an equal share of table width (≈33% on spin grids).
+
+**What shipped:** Modifier classes on each grid; `th.corner` + `th.row-head` share `--roster-matrix-row-head-narrow` (18px) or `--wide` (28px); 3px `border-spacing`.
+
+**Guarantee:** Visual accept at narrow Context pane width; `npm run check` green.
+
+## 2026-07-20 — Control tokens Phase 3 (maintenance)
+
+**Why:** Deduplicate switch CSS and literal `28px` before drift returns.
+
+**What shipped:**
+- **Switch tokens** in `app.css` (`--control-height-switch`, width/knob/inset/travel) + global `.switch` / `.switch-track` styles
+- Removed duplicate switch blocks from `AthletePane.svelte` + `ProgramMenu.svelte`
+- `UndoRedoButtons` + `ElementBuilder` `.plus-btn` → `var(--control-height-*)`
+- `uiTokens.ts` exports `CONTROL_SWITCH`
+
+**Note:** Program menu "Include music" checked state now matches Context switches (teal fill) — was slightly different forest/teal rgb.
+
+**Guarantee:** `npm run check` green.
+
+## 2026-07-20 — Control grammar + Tier A height fixes
+
+**Why:** UI looks good but sizing is brittle; needed pane-tier documentation before broader token sweep.
+
+**What shipped:**
+- **`docs/DESIGN_CONTROLS.md`** — Phase 0 inventory (intentional / accidental / maintenance tags), pane tiers (Chrome / Design dense / Context form / Timeline), interaction grammar (stepper, footnote, inline satellites, action vocabulary), blast-radius policy
+- **`STUDIO_CHROME.md` + `.cursor/rules/project.mdc`** — cross-refs to control grammar
+- **Tier A fixes (scoped, no global select height):**
+  - Context Config glide-speed row: `select` height matches adjacent `DecimalStepper`
+  - Design Jumps builder: `.type-select` height matches stepper + plus button in same row
+
+**Deferred:** global `.ui-select` height; top-bar segment unification; SWEEP Batch 2 one-height conformance.
+
+**Guarantee:** `npm run check` green; visual check at 240 / 400 / 600px pane width recommended for glide + jumps rows.
+
+## 2026-07-20 — Design pane bug fixes (replace guards, roster clear, ice coverage)
+
+**Why:** Bug scan surfaced one high-severity data path and several low-lift hygiene issues.
+
+**What shipped:**
+- **H1 — sequence-child replace blocked** — `isSequenceLinkedChild` + `canArmBuilderReplace`; `applyBuilderToSelected` no-ops cross-type on linked children; strips sequence refs on legitimate cross-type replaces
+- **M1 — roster apply clears replace** — `clearBuilderReplace()` after slot-legal apply in `RosterTab`
+- **M4 — orphan replace target** — `program` subscription clears `builderReplaceTargetId` when target event absent
+- **M7 — ice coverage narrow layout** — fixed `@container` selector (scoped `.zone-grid`, not `:global`)
+- **M8 — duplicate coverage compute** — `ProtocolPanel` passes precomputed `coverage` into `IceCoverageSection`
+- **L1** — status message "Replaced {code}" after successful replace
+- **L3** — `designEditTitle` uses `expressionLabel()` for expressive events
+- **L5** — `resetStudioUiState` explicitly calls `clearBuilderReplace()`
+- **Tests** — child turn arm blocked; cross-type child no-op; orphan clear on program swap
+
+**Deferred (higher blast radius):** M2 Clear vs cancel replace split; M3 Edit-tab silent cancel; M5 selection-change mid-replace; M6 Stage guard.
+
+**Guarantee:** `builder-replace-handoff-test.ts` + `ci_gate.py` green.
+
+## 2026-07-20 — Design pane bug scan (morning batch)
+
+**Why:** Deep pass on today's Design pane work — Expression fix, ice-coverage move, Edit chrome, Replace handoff, replace bar chip/cancel — before moving on.
+
+**Scope:** `BuilderPane`, `ElementEditor`, `ElementBuilder`, `ExpressionBuilder`, `PcsTab`, `RosterTab`, `ProtocolPanel`, `IceCoverageSection`, `store.ts` (`builderReplaceTargetId`, `applyBuilderToSelected`), `expressions.ts`, CI scripts.
+
+**Guarantee:** Happy-path flows work; `npm run check` + `ci_gate.py` green. No critical crashes found in normal edit/build/replace. Existing tests: `expression-groups-test.ts`, `builder-replace-handoff-test.ts`.
+
+### High — fix before relying on edge cases
+
+| # | Issue | Where | Notes |
+|---|--------|--------|--------|
+| H1 | **Sequence-child cross-type replace corrupts linkage** | `store.ts` `applyBuilderToSelected` | Parent compiled StSq/ChSq is blocked, but **child turns** (`stepSequenceRef` / `choreoSequenceRef` set, `grammar.derived === false`) can still Replace. Spreads `...e` into new kind without clearing refs → orphan sequence membership. **Fix:** block replace when `stepSequenceRef` / `choreoSequenceRef` set, or strip refs + re-sync parent on cross-kind replace. |
+
+### Medium — UX / state hygiene
+
+| # | Issue | Where | Notes |
+|---|--------|--------|--------|
+| M1 | **Roster apply leaves replace armed** | `RosterTab.pickCode`, `BuilderPane.chooseTab` | Switching to Roster does not clear `builderReplaceTargetId`. Slot-legal chip apply calls `applyBuilderToSelected` but replace chip/footnote/armed Replace persist. **Fix:** `clearBuilderReplace()` on roster apply when armed, or clear on leaving builder tabs. |
+| M2 | **Builder Clear disarms replace** | `ElementBuilder` / `ExpressionBuilder` `clearEntry` | Documented but heavy — Clear resets form **and** cancels handoff. Consider splitting "clear build" vs "cancel replace". |
+| M3 | **Edit tab cancels replace silently** | `BuilderPane.chooseTab('edit')` | Intentional; easy to hit while checking metadata mid-flow. Cancel bar button is safer; Edit-tab cancel could require confirm or only clear when not armed from Edit. |
+| M4 | **Orphan `builderReplaceTargetId`** | `BuilderPane` chip/footnote vs store | If target id missing from `doc.events` but store id remains, UI hides chip (needs `replaceTargetEvent`) but armed Replace may no-op. `deleteEvent` / `selectedId` subscription cover most paths; gap on exotic program mutations. **Fix:** derived store cleanup when target event absent. |
+| M5 | **Selection change mid-replace loses builder input** | `BuilderPane` auto-edit `$effect`, `selectedId` subscription | Different selection clears replace and jumps to Edit — correct for selection model, punishing if accidental rink/timeline click. |
+| M6 | **Stage during replace** | `ElementBuilder.stageElement` → `deselectAll()` | Stage deselects and clears replace with no guard. Low frequency if user is in replace flow. |
+| M7 | **Ice coverage narrow layout** | `IceCoverageSection.svelte` `@container` | `:global(.zone-grid)` does not match Svelte-scoped class — 2-column fallback never applies in narrow Protocol pane. **Fix:** use unscoped `.zone-grid` inside `@container` block. |
+| M8 | **Duplicate coverage compute** | `ProtocolPanel` + `IceCoverageSection` | `computeIceCoverage` runs twice for badge + body. Performance only. |
+
+### Low — polish
+
+| # | Issue | Where |
+|---|--------|--------|
+| L1 | Post-replace status says "Built {code}" not "Replaced" | `BuilderPane.onBuilt` |
+| L2 | Replace chip truncates at 160px | `BuilderPane` `.replace-chip` |
+| L3 | `designEditTitle` may show raw `expressionId` in chip/footnote | `designEdit.ts` — use `expressionLabel()` for expressive |
+| L4 | Bar crowding on very narrow panes | `bar-controls` + tabs |
+| L5 | `resetStudioUiState` relies on `selectedId` subscription to clear replace | `store.ts` — add explicit `clearBuilderReplace()` for clarity |
+
+### Test gaps
+
+- `selectedId` change clears replace; `deleteEvent` during replace; roster apply while armed; sequence-child replace corruption; orphan target id after program swap.
+- No layout test for ice-coverage container query.
+
+### What looks correct
+
+- Expression optgroup duplicate-key crash fixed (`group.id` keys + `expressionTokenGroups` dedupe).
+- Ice coverage correctly removed from PCS; Protocol collapsible + badge OK.
+- Replace handoff: `armBuilderReplace` pins target, syncs selection, suggests tab; cross-type top-level replace preserves GOE/time/anchors (tested).
+- Derived **parent** sequences blocked for replace (UI + `armBuilderReplace`).
+- Clear paths: `deselectAll`, `deleteEvent`, `selectedId` change, bar Cancel, successful replace → Edit.
+- Replace bar chip + Cancel aligned to `--control-height-chip`; footnote shows build vs ready (`from → to`).
+- No `$effect` infinite loops observed in BuilderPane / ExpressionBuilder.
+- Edit empty state compact; path actions use `.path-btn` separate from element Replace.
+
+**Next:** H1 + M1 + M7 as a tight fix batch; rink highlight when ready.
+
+## 2026-07-20 — Replace mode UI polish
+
+**Why:** Replace handoff was easy to miss; cancel in footnote was useful but misplaced.
+
+**What shipped:**
+- **Bar chip** — `↻ Replacing {code}` persistent in design bar (`bar-controls` cluster)
+- **Cancel** — chip-height button adjacent to chip (not footnote)
+- **Smart footnote** — `Replacing … — pick type and build` vs `{from} → {to} — click Replace` when preview ready
+- Chip + Cancel + Draw path share `--control-height-chip` alignment
+
+**Guarantee:** `npm run check` green.
+
+## 2026-07-20 — Edit pane Replace (builder handoff)
+
+**Why:** Edit tab only changed metadata; swapping an element (including cross-type jump → spin) required manually switching builder tabs and discovering Replace there.
+
+**What shipped:**
+- **`armBuilderReplace` / `builderReplaceTargetId`** in store — pins replace target; clears on deselect, delete, selection change, Edit-tab cancel, or builder Clear
+- **`ElementEditor`** — **Replace** action (first in action row); path buttons renamed `.path-btn`; disabled on derived compiled sequences
+- **`BuilderPane`** — Replace arms suggested builder tab; footnote *"Replacing {code} — build on any tab, then Replace"*; returns to Edit after successful replace
+- **`ElementBuilder` / `ExpressionBuilder`** — `replaceTargetId` prop; Replace visible when armed; `.armed` highlight on button
+- **`builder-replace-handoff-test.ts`** — cross-type preserve GOE/time/anchors; arm tab mapping; derived StSq blocked
+
+**Guarantee:** `npm run check` + `ci_gate.py` green.
+
+**Next:** Stretch — responsive pane layout (see backlog).
 
 ## 2026-07-20 — Design polish (Expression, Protocol coverage, Edit chrome)
 

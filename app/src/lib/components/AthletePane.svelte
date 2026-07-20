@@ -24,6 +24,7 @@
     glideSpeedLabel,
     resolveGlideSpeedMps,
   } from '../studio/glideSpeed'
+  import { formatDecimal } from '../studio/formatNumber'
   import { resolveDefaultSuccessRate } from '../studio/rosterSuccess'
   import {
     consentAttestation,
@@ -36,6 +37,7 @@
   import RosterEditor from './athlete/RosterEditor.svelte'
   import ProgramSettingsPanel from './athlete/ProgramSettingsPanel.svelte'
   import AthleteLevelPanel from './athlete/AthleteLevelPanel.svelte'
+  import DecimalStepper from './design/DecimalStepper.svelte'
 
   const DATA_SOURCE_OPTIONS = [
     { id: 'coach-manual', label: 'Coach (manual entry)' },
@@ -84,15 +86,15 @@
     patch({ [field]: (e.target as HTMLInputElement).value } as Partial<AthleteProfile>)
   }
 
-  function onAge(e: Event) {
+  function onAgeChange(value: number) {
     if (!profile || !identityEditable) return
-    const raw = (e.target as HTMLInputElement).value
-    if (raw === '') {
-      patch({ age: undefined })
-      return
-    }
-    const age = normalizeAthleteAge(raw)
-    patch({ age })
+    const age = normalizeAthleteAge(value)
+    if (age != null) patch({ age })
+  }
+
+  function onAgeClear() {
+    if (!profile || !identityEditable) return
+    patch({ age: undefined })
   }
 
   function onGlidePreset(e: Event) {
@@ -107,16 +109,15 @@
     setAthleteProfile({ ...profile, planning })
   }
 
-  function onGlideCustom(e: Event) {
+  function onGlideCustomChange(value: number) {
     if (!profile) return
-    const raw = (e.target as HTMLInputElement).value
-    const n = Number(raw)
+    const mps = Math.min(8, Math.max(1, Math.round(value * 10) / 10))
     setAthleteProfile({
       ...profile,
       planning: {
         ...profile.planning,
         glideSpeedPreset: 'custom',
-        glideSpeedMps: Number.isFinite(n) && n > 0 ? n : undefined,
+        glideSpeedMps: mps,
       },
     })
   }
@@ -207,18 +208,21 @@
           <span>Name</span>
           <input value={profile.label} disabled={!identityEditable} oninput={(e) => onText('label', e)} />
         </label>
-        <label>
+        <label class="age-field">
           <span>Age</span>
-          <input
-            class="data"
-            type="number"
+          <DecimalStepper
+            value={profile.age ?? null}
             min={MIN_ATHLETE_AGE}
             max={MAX_ATHLETE_AGE}
-            step="1"
-            placeholder="—"
-            disabled={!identityEditable}
-            value={profile.age != null ? profile.age : ''}
-            oninput={onAge}
+            step={1}
+            format={(n) => String(Math.round(n))}
+            readonly={!identityEditable}
+            editable
+            ariaLabel="Age"
+            title={`Age ${MIN_ATHLETE_AGE}–${MAX_ATHLETE_AGE}`}
+            onChange={onAgeChange}
+            onManualChange={onAgeChange}
+            onClear={onAgeClear}
           />
         </label>
         <label>
@@ -271,30 +275,32 @@
           </button>
         {/if}
         <div class="label-section">Path & roster</div>
-        <label>
+        <label class="glide-speed-field">
           <span>Glide speed (path estimates)</span>
-          <select class="ui-select" value={glidePreset} onchange={onGlidePreset}>
-            <option value="auto">Auto ({autoGlideSpeedHint(profile)})</option>
-            {#each AGE_GROUP_OPTIONS as g}
-              <option value={g}>{g} · {glideSpeedLabel(GLIDE_SPEED_BY_AGE_GROUP[g])}</option>
-            {/each}
-            <option value="custom">Custom…</option>
-          </select>
+          <div class="glide-speed-row">
+            <select class="ui-select" value={glidePreset} onchange={onGlidePreset}>
+              <option value="auto">Auto ({autoGlideSpeedHint(profile)})</option>
+              {#each AGE_GROUP_OPTIONS as g}
+                <option value={g}>{g} · {glideSpeedLabel(GLIDE_SPEED_BY_AGE_GROUP[g])}</option>
+              {/each}
+              <option value="custom">Custom</option>
+            </select>
+            {#if glidePreset === 'custom'}
+              <DecimalStepper
+                value={profile.planning?.glideSpeedMps ?? resolvedGlide}
+                min={1}
+                max={8}
+                step={0.1}
+                format={(n) => formatDecimal(n, 1)}
+                editable
+                ariaLabel="Custom glide speed"
+                title="Glide speed in m/s (0.1 steps)"
+                onChange={onGlideCustomChange}
+                onManualChange={onGlideCustomChange}
+              />
+            {/if}
+          </div>
         </label>
-        {#if glidePreset === 'custom'}
-          <label>
-            <span>Custom speed (m/s)</span>
-            <input
-              class="data"
-              type="number"
-              min="1"
-              max="8"
-              step="0.1"
-              value={profile.planning?.glideSpeedMps ?? resolvedGlide}
-              oninput={onGlideCustom}
-            />
-          </label>
-        {/if}
         <p class="config-note glide-note">
           Used for path distance → glide-time hints on the rink. Senior default is 5.5 m/s; younger
           skaters use slower presets.
@@ -509,6 +515,9 @@
     color: var(--edge);
     min-width: 0;
   }
+  .profile .age-field :global(.decimal-stepper) {
+    width: 100%;
+  }
   .profile label.wide {
     grid-column: 1 / -1;
   }
@@ -639,51 +648,6 @@
   .toggle-note {
     margin-top: -4px;
   }
-  .switch {
-    position: relative;
-    display: inline-block;
-    width: 34px;
-    height: 18px;
-    flex-shrink: 0;
-  }
-  .switch input {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    margin: 0;
-    opacity: 0;
-    cursor: pointer;
-    z-index: 1;
-  }
-  .switch-track {
-    position: absolute;
-    inset: 0;
-    border-radius: 999px;
-    background: rgba(185, 215, 234, 0.45);
-    border: 1px solid rgba(185, 215, 234, 0.65);
-    transition: background 0.15s ease, border-color 0.15s ease;
-    pointer-events: none;
-  }
-  .switch-track::after {
-    content: '';
-    position: absolute;
-    top: 2px;
-    left: 2px;
-    width: 12px;
-    height: 12px;
-    border-radius: 50%;
-    background: #fff;
-    box-shadow: 0 1px 2px rgba(46, 74, 99, 0.18);
-    transition: transform 0.15s ease;
-  }
-  .switch input:checked + .switch-track {
-    background: rgba(4, 191, 173, 0.45);
-    border-color: var(--accent-teal);
-  }
-  .switch input:checked + .switch-track::after {
-    transform: translateX(16px);
-  }
   .stretch-floor-row {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -702,6 +666,23 @@
   }
   .glide-note {
     grid-column: 1 / -1;
+  }
+  .glide-speed-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+  }
+  .glide-speed-row :global(select.ui-select) {
+    flex: 1 1 auto;
+    min-width: 0;
+    height: var(--control-height-input);
+    box-sizing: border-box;
+    padding: var(--control-padding-y) var(--control-padding-x);
+  }
+  .glide-speed-field :global(.decimal-stepper) {
+    flex: 0 0 76px;
+    width: 76px;
   }
   .load-row {
     display: flex;

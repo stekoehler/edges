@@ -1,0 +1,150 @@
+# Studio control grammar & pane tiers
+
+*Complements `docs/DESIGN_IDENTITY.md` (product UX) and `docs/STUDIO_CHROME.md` (shell layout).
+Canonical token values live in `app/src/app.css`; runtime re-exports in `app/src/lib/studio/uiTokens.ts`.*
+
+**Principle:** tokenize to **preserve the look**, not to flatten panes. Match tier **within a row**;
+do not cross-tier unless designing a new row layout.
+
+---
+
+## Pane control tiers
+
+| Tier | Where | Key tokens / classes | Role |
+|------|--------|----------------------|------|
+| **Chrome** | Top bar, floating pane headers, transport | Top bar padding; `FloatingPane` header ~34px; `UndoRedoButtons` 28px icons | Shell breathing room — not dense form rows |
+| **Design dense** | Builder / Edit / PCS / Expression / Roster filter | `--control-height-input` (28px), `--design-labeled-row`, `.design-segment-control`, `.design-filter-btn`, `.decimal-stepper` | Precision authoring — controls in one row must share input/chip height |
+| **Design bar** | `BuilderPane` tab strip | `--design-bar-height` (36px); tab buttons padding-sized; bar chips `--control-height-chip` | Taller bar; chips align to each other, tabs float inside bar |
+| **Context form** | Context → Skater / Program / Config | Padding-sized `.ui-select`; `.switch` 18×34px; stacked label rows | Settings density — toggles intentionally compact |
+| **Timeline** | Track lanes | Lane `min-height` 22 / 28 / 44px | Independent geometry — do not unify with form controls |
+| **Overlays** | Menus, HUD, beat panel | Ad hoc padding | Low priority for token sweep |
+
+---
+
+## Interaction grammar (locked)
+
+### 1 — Numeric fields → `DecimalStepper`
+
+Use `DecimalStepper` for bounded numerics with step semantics: GOE, duration, age, PCS components,
+custom glide speed, rotation count, etc.
+
+- Nullable values: `emptyLabel="—"` + `onClear` when unset is valid.
+- Do not add a second numeric pattern (plain `<input type="number">` in a dense row) unless the field
+  is free-form text with no step contract.
+
+### 3 — Footnote strip (`design-tab-foot`)
+
+One line of **state-dependent** guidance at the bottom of Design tabs.
+
+- **Building:** what to do next (pick type, complete code).
+- **Ready:** what will happen on commit (stage / replace preview `from → to`).
+- Physics warnings use `.physics-warn` / `.physics-block`.
+- Do not duplicate bar actions in the footnote (Cancel lives in the bar for replace mode).
+
+### 4 — Inline satellite controls
+
+When a select enables a dependent value, put the satellite **beside** the parent in the same row
+(e.g. Custom glide preset → `DecimalStepper`), not on a second labeled row.
+
+- Parent flexes; satellite gets a fixed flex basis (e.g. 76px for steppers).
+- Both must use **Design dense** height when they share a row.
+
+### 5 — Action vocabulary (Design pane)
+
+| Class / pattern | Meaning |
+|-----------------|--------|
+| `.inline-btn.add` | Stage / commit to program |
+| `.inline-btn.replace` (+ `.armed`) | Arm builder replace handoff |
+| `.inline-btn.clear` | Clear builder draft (not cancel replace) |
+| `.path-btn` | Path geometry actions (draw / delete path) |
+| Bar `.replace-chip` + `.cancel-replace` | Armed replace mode in `BuilderPane` header |
+
+Left-align actions in labeled rows; use `.sep` at chip height between groups.
+
+---
+
+## Phase 0 inventory (classification)
+
+Tag: **I** intentional · **A** accidental (same-row mismatch) · **M** maintenance-only (drift risk, no visual bug)
+
+### Chrome
+
+| Control | Sizing | Tag | Notes |
+|---------|--------|-----|-------|
+| `ProgramSegmentControl` | Padding-derived (~22px) | **I** | Top bar density; not Design segment control |
+| `UndoRedoButtons` | `var(--control-height-button)` | **I** | Chrome tier |
+| `StudioTopBar` | Flex + padding | **I** | No fixed control row |
+| `FloatingPane` header | `min-height: 34px` | **I** | Chrome tier |
+
+### Design pane
+
+| Control | Sizing | Tag | Notes |
+|---------|--------|-----|-------|
+| `DecimalStepper` | `--control-height-input` | **I** | Reference for dense rows |
+| `ElementEditor` inputs / selects | `--control-height-input` | **I** | |
+| `ExpressionBuilder` `.token-select` | `--control-height-chip` | **I** | Same 28px as input token |
+| `ElementBuilder` `.type-select` | Padding only | **A** | Same row as stepper + `plus-btn` — fixed Phase 2 |
+| `.design-segment-control` | `--control-height-chip` | **I** | |
+| `BuilderPane` tab buttons | Padding in 36px bar | **I** | |
+| `BuilderPane` draw-path / replace chip | `--control-height-chip` | **I** | |
+| `PcsTab` factor input + stepper | `--control-height-input` | **I** | |
+
+### Context pane
+
+| Control | Sizing | Tag | Notes |
+|---------|--------|-----|-------|
+| Profile / Config `.ui-select` | `padding: 5px 7px` | **I** | Stacked label rows — Context form tier |
+| Glide speed row select | Padding only | **A** | Same row as `DecimalStepper` — fixed Phase 2 |
+| `.switch` | `app.css` + switch tokens | **I** | Context tier; was duplicated in AthletePane + ProgramMenu — unified Phase 3 |
+| `UndoRedoButtons` | `var(--control-height-button)` | **I** | Phase 3 |
+| Age `DecimalStepper` | `--control-height-input` | **I** | Own labeled cell in grid |
+| `consent-grant` button | Padding-derived | **I** | Standalone action, not inline row |
+
+### Timeline & overlays
+
+| Control | Sizing | Tag | Notes |
+|---------|--------|-----|-------|
+| Track lane rows | 22 / 28 / 44px | **I** | Timeline tier |
+| Context menus | Ad hoc | **I** | Defer |
+
+---
+
+## Roster matrices (Context pane)
+
+Known-element grids (Jumps / Spins / Steps) use `table-layout: fixed`. **Column widths are set in the header row** — the empty `th.corner` must share the same width as `th.row-head` or the label column over-allocates (especially bad on 3-column spin grids).
+
+| Modifier | Tables | Label column |
+|----------|--------|--------------|
+| `roster-matrix--narrow-label` | Jumps | 18px rotation digits |
+| `roster-matrix--wide-label` | Spins, Steps | 28px type labels (USp, …) |
+
+Tokens: `--roster-matrix-gap` (3px), `--roster-matrix-row-head-narrow`, `--roster-matrix-row-head-wide`, `--roster-matrix-row-head-pad`.
+
+Do not use `width: 1%` on the first column or `cqi` border-spacing without explicit corner widths — both caused label/value overlap or huge gaps.
+
+---
+
+## Change discipline (blast radius)
+
+| Action | Risk | Policy |
+|--------|------|--------|
+| Scoped height on a **same-row** neighbor | Low | Tier **A** — fix when identified |
+| Global `.ui-select` height | **High** | Do not — breaks Context form tier |
+| Unify `ProgramSegmentControl` → `.design-segment-control` | Medium | Do not without top-bar visual review |
+| SWEEP Batch 2 “one height everywhere” | **Very high** | Defer — contradicts pane tiers |
+| Extract `.switch` to `app.css` | Low | **Done** (Phase 3) — switch tokens in `app.css` |
+| CI grep for new literal `height: Npx` | Low | Phase 4 — allowlist existing |
+
+**Verification after Tier A fix:** resize target pane to ~240 / 400 / 600px inline width; confirm
+row controls pixel-align and no clipping.
+
+---
+
+## Deferred
+
+- Global select height / Context tier changes
+- Top-bar segment control unification
+- CI literal-height guard (Phase 4)
+- Full SWEEP Batch 2 conformance
+
+See also: `docs/SWEEP_IMPLEMENTATION_PROMPTS.md` (aggressive; use with caution).

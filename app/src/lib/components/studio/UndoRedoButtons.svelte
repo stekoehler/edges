@@ -59,8 +59,8 @@
     gap: 2px;
   }
   .icon-btn {
-    width: 28px;
-    height: 28px;
+    width: var(--control-height-button);
+    height: var(--control-height-button);
     display: inline-flex;
     align-items: center;
     justify-content: center;

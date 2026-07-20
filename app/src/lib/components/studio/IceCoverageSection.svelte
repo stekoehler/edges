@@ -14,9 +14,10 @@
   interface Props {
     doc: ProgramDocument
     profile: AthleteProfile | null
+    coverage?: import('../../studio/iceCoverage').IceCoverageResult | null
   }
 
-  let { doc, profile }: Props = $props()
+  let { doc, profile, coverage: coverageProp = undefined }: Props = $props()
 
   let speedMps = $state(5.5)
 
@@ -25,7 +26,11 @@
   })
 
   const coverage = $derived(
-    doc.events?.length ? computeIceCoverage(doc.events, { speedMps }) : null,
+    coverageProp !== undefined
+      ? coverageProp
+      : doc.events?.length
+        ? computeIceCoverage(doc.events, { speedMps })
+        : null,
   )
   const stretchFloorsActive = $derived(personalizationAllowed('STRETCH_FLOORS', profile))
   const stretchCheck = $derived(
@@ -169,7 +174,7 @@
   }
 
   @container (max-width: 360px) {
-    :global(.zone-grid) {
+    .zone-grid {
       grid-template-columns: repeat(2, minmax(0, 1fr));
     }
   }

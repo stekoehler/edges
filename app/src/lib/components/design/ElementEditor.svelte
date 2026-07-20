@@ -10,6 +10,7 @@
   import { snapDecimal } from '../../studio/decimalStep'
   import {
     identityFieldLabel,
+    canArmBuilderReplace,
     resolveEditGrammar,
     type EditFieldId,
     type EditGrammar,
@@ -20,12 +21,14 @@
   import { findPathOwnerEventId } from '../../studio/pathDraw'
   import {
     applyBuilderToSelected,
+    armBuilderReplace,
     beginPathDrawSession,
     clearEventPath,
     deleteEvent,
     updateElement,
     updateEvent,
   } from '../../store'
+  import type { BuilderReplaceTab } from '../../store'
   import type { ProgramDocument, ProgramEvent } from '../../types'
   import DecimalStepper from './DecimalStepper.svelte'
 
@@ -36,12 +39,14 @@
   interface Props {
     doc: ProgramDocument
     event: ProgramEvent
+    onReplaceArm?: (tab: BuilderReplaceTab) => void
   }
 
-  let { doc, event }: Props = $props()
+  let { doc, event, onReplaceArm }: Props = $props()
 
   const grammar = $derived(resolveEditGrammar(doc, event))
   const cat = resolveExpressionsCatalogue()
+  const canReplace = $derived(Boolean(grammar && canArmBuilderReplace(doc, event)))
 
   const programEndSec = $derived(doc.music?.durationSec ?? 300)
 
@@ -147,6 +152,11 @@
   function deleteSelected() {
     deleteEvent(event.id)
   }
+
+  function startReplace() {
+    const tab = armBuilderReplace(event.id)
+    if (tab) onReplaceArm?.(tab)
+  }
 </script>
 
 {#if grammar}
@@ -245,6 +255,17 @@
         <button
           type="button"
           class="replace inline-btn"
+          disabled={!canReplace}
+          title={canReplace
+            ? 'Swap for another element — opens builder tabs'
+            : 'Part of a compiled sequence — edit children or use turn code swap'}
+          onclick={startReplace}
+        >
+          Replace
+        </button>
+        <button
+          type="button"
+          class="path-btn inline-btn"
           disabled={!canEditPath}
           title={canEditPath ? 'Edit blade path points' : 'No path on this event'}
           onclick={editPath}
@@ -253,7 +274,7 @@
         </button>
         <button
           type="button"
-          class="replace inline-btn"
+          class="path-btn inline-btn"
           disabled={!canDeletePath}
           title={canDeletePath ? 'Remove blade path' : 'No path to remove'}
           onclick={deletePath}
@@ -389,6 +410,16 @@
     font-size: 9px;
   }
   .replace:disabled {
+    opacity: 0.4;
+    cursor: default;
+  }
+  .path-btn {
+    border: 1px solid rgba(185, 215, 234, 0.65);
+    background: transparent;
+    color: var(--edge);
+    font-size: 9px;
+  }
+  .path-btn:disabled {
     opacity: 0.4;
     cursor: default;
   }

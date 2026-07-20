@@ -25,6 +25,12 @@ export const CONTROL_HEIGHT = {
   input: 'var(--control-height-input)',
   button: 'var(--control-height-button)',
   chip: 'var(--control-height-chip)',
+  switch: 'var(--control-height-switch)',
+} as const
+
+export const CONTROL_SWITCH = {
+  width: 'var(--control-width-switch)',
+  knob: 'var(--control-switch-knob)',
 } as const
 
 export const SPACING = {

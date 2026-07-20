@@ -11,13 +11,17 @@
     type ExpressionSection,
   } from '../data/expressions'
   import {
+    builderPreview,
+    builderReplaceTargetId,
+    clearBuilderReplace,
     placementPhysicsHint,
     program,
     setBuilderPreview,
+    type BuilderReplaceTab,
   } from '../store'
   import { physicsHintClass, type PlacementPhysicsHint } from '../studio/placementPhysics'
-  import type { BuilderMode } from '../studio/placement'
-  import { isDesignEditable } from '../studio/designEdit'
+  import type { BuilderMode, PlacementPayload } from '../studio/placement'
+  import { designEditTitle, isDesignEditable } from '../studio/designEdit'
   import { untrack } from 'svelte'
 
   interface Props {
@@ -44,9 +48,17 @@
   let expressionSection = $state<ExpressionSection>('moves')
   let physicsHint = $state<PlacementPhysicsHint | null>(null)
   let doc = $state<ProgramDocument | null>(null)
+  let replaceTargetId = $state<string | null>(null)
+  let builderPreviewPayload = $state<PlacementPayload | null>(null)
 
   program.subscribe((v) => {
     doc = v
+  })
+  builderReplaceTargetId.subscribe((v) => {
+    replaceTargetId = v
+  })
+  builderPreview.subscribe((v) => {
+    builderPreviewPayload = v
   })
 
   const selectedEvent = $derived(
@@ -59,7 +71,17 @@
   let lastAutoEditFor = $state<string | null>(null)
 
   function chooseTab(next: Tab) {
+    if (next === 'edit' && replaceTargetId) clearBuilderReplace()
     activeTab = next
+  }
+
+  function onReplaceArm(tab: BuilderReplaceTab) {
+    activeTab = tab
+  }
+
+  function cancelReplace() {
+    clearBuilderReplace()
+    activeTab = 'edit'
   }
 
   $effect(() => {
@@ -85,8 +107,16 @@
     }
   })
 
-  function onBuilt(detail: { code: string }) {
-    statusMsg = detail.code ? `Built ${detail.code}` : ''
+  function onBuilt(detail: { code: string; replaced?: boolean }) {
+    if (detail.replaced) {
+      clearBuilderReplace()
+      activeTab = 'edit'
+    }
+    statusMsg = detail.code
+      ? detail.replaced
+        ? `Replaced ${detail.code}`
+        : `Built ${detail.code}`
+      : ''
     setTimeout(() => {
       statusMsg = ''
     }, 2200)
@@ -123,7 +153,27 @@
     }, 2200)
   }
 
+  const replaceTargetEvent = $derived(
+    replaceTargetId && doc ? (doc.events.find((e) => e.id === replaceTargetId) ?? null) : null,
+  )
+  const replaceFromLabel = $derived(
+    replaceTargetEvent ? designEditTitle(replaceTargetEvent) : '',
+  )
+  const replacePreviewCode = $derived.by(() => {
+    if (!replaceTargetId || !builderPreviewPayload?.code?.trim()) return null
+    return builderPreviewPayload.code.trim()
+  })
+
   const tabFootnote = $derived.by(() => {
+    if (replaceTargetId && replaceTargetEvent) {
+      const message = replacePreviewCode
+        ? `${replaceFromLabel} → ${replacePreviewCode} — click Replace`
+        : `Replacing ${replaceFromLabel} — pick type and build, then Replace`
+      return {
+        message,
+        class: replacePreviewCode ? 'replace-ready' : 'physics-info',
+      }
+    }
     if (activeTab === 'jump' && physicsHint) {
       return {
         message: physicsHint.message,
@@ -168,28 +218,40 @@
       <span class="tab-sep" aria-hidden="true"></span>
       <button type="button" class:active={activeTab === 'pcs'} onclick={() => chooseTab('pcs')}>PCS</button>
     </div>
-    {#if onTogglePathDraw}
-      <button
-        type="button"
-        class="draw-path"
-        class:active={pathDrawing}
-        disabled={!selected}
-        onclick={onTogglePathDraw}
-        title="Draw blade path for selected event (draft until Save)"
-      >
-        {pathDrawing ? 'Cancel draw' : 'Draw path'}
-      </button>
-    {/if}
-    {#if statusMsg}
-      <span class="status data">{statusMsg}</span>
-    {/if}
+    <div class="bar-end">
+      <div class="bar-controls">
+        {#if replaceTargetId && replaceTargetEvent}
+          <div class="replace-bar" role="status" aria-label="Replace mode active">
+            <span class="replace-chip data" title="Element swap in progress">
+              ↻ Replacing {replaceFromLabel}
+            </span>
+            <button type="button" class="cancel-replace" onclick={cancelReplace}>Cancel</button>
+          </div>
+        {/if}
+        {#if onTogglePathDraw}
+          <button
+            type="button"
+            class="draw-path"
+            class:active={pathDrawing}
+            disabled={!selected}
+            onclick={onTogglePathDraw}
+            title="Draw blade path for selected event (draft until Save)"
+          >
+            {pathDrawing ? 'Cancel draw' : 'Draw path'}
+          </button>
+        {/if}
+      </div>
+      {#if statusMsg}
+        <span class="status data">{statusMsg}</span>
+      {/if}
+    </div>
   </div>
 
   <div class="tab-body design-tab-body">
     <div class="tab-main design-tab-main">
       {#if activeTab === 'edit'}
         {#if editableEvent && doc}
-          <ElementEditor {doc} event={editableEvent} />
+          <ElementEditor {doc} event={editableEvent} onReplaceArm={onReplaceArm} />
         {:else}
           <p class="edit-empty-hint">
             Select an element, turn, or expression on the rink, timeline, or protocol table.
@@ -202,6 +264,7 @@
       {:else if activeTab === 'theatrical'}
         <ExpressionBuilder
           {selected}
+          replaceTargetId={replaceTargetId}
           horizontal
           bind:section={expressionSection}
           onBuilt={onBuilt}
@@ -210,6 +273,7 @@
       {:else}
         <ElementBuilder
           {selected}
+          replaceTargetId={replaceTargetId}
           mode={activeTab}
           horizontal
           showModeTabs={false}
@@ -281,7 +345,7 @@
     margin: 0 4px;
   }
   .draw-path {
-    padding: 5px 10px;
+    padding: 0 10px;
     font-size: 9px;
     font-weight: 500;
     letter-spacing: 0.6px;
@@ -289,12 +353,8 @@
     color: var(--edge);
     background: transparent;
     border: 1px solid rgba(185, 215, 234, 0.45);
-    border-radius: 4px;
     cursor: pointer;
-    font-family: inherit;
     flex-shrink: 0;
-    height: var(--control-height-chip);
-    box-sizing: border-box;
   }
   .draw-path.active {
     color: var(--ink);
@@ -305,12 +365,77 @@
     opacity: 0.4;
     cursor: not-allowed;
   }
+  .bar-end {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-left: auto;
+    flex-shrink: 1;
+    min-width: 0;
+  }
+  .bar-controls {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    flex-shrink: 1;
+    min-width: 0;
+  }
+  .replace-bar {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    flex-shrink: 1;
+    min-width: 0;
+    max-width: 100%;
+  }
+  .replace-chip,
+  .cancel-replace,
+  .draw-path {
+    height: var(--control-height-chip);
+    box-sizing: border-box;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 4px;
+    font-family: inherit;
+    white-space: nowrap;
+  }
+  .replace-chip {
+    font-size: 9px;
+    font-weight: 600;
+    letter-spacing: 0.3px;
+    color: var(--ink);
+    padding: 0 8px;
+    border: 1px solid rgba(118, 159, 205, 0.65);
+    background: rgba(118, 159, 205, 0.16);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    min-width: 0;
+    flex: 1 1 auto;
+    max-width: 160px;
+  }
+  .cancel-replace {
+    flex: 0 0 auto;
+    padding: 0 8px;
+    border: 1px solid rgba(185, 215, 234, 0.55);
+    background: rgba(255, 255, 255, 0.35);
+    font-size: 9px;
+    font-weight: 500;
+    letter-spacing: 0.4px;
+    text-transform: uppercase;
+    color: var(--edge);
+    cursor: pointer;
+  }
+  .cancel-replace:hover {
+    color: var(--ink);
+    border-color: rgba(118, 159, 205, 0.65);
+    background: rgba(118, 159, 205, 0.12);
+  }
   .status {
     font-size: 9px;
     color: var(--accent);
     white-space: nowrap;
     flex: 0 0 auto;
-    margin-left: auto;
   }
   .edit-empty-hint {
     margin: 0;
@@ -325,5 +450,9 @@
     padding: 0;
     border-top: none;
     overflow: hidden;
+  }
+  :global(.design-tab-footnote.replace-ready) {
+    color: var(--ink);
+    font-weight: 500;
   }
 </style>

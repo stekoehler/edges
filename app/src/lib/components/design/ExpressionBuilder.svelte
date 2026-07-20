@@ -4,6 +4,8 @@
   import {
     applyBuilderToSelected,
     beginPlacementGhost,
+    builderReplaceTargetId,
+    clearBuilderReplace,
     deselectAll,
     placeElementAt,
     program,
@@ -31,14 +33,16 @@
 
   interface Props {
     selected?: string | null
+    replaceTargetId?: string | null
     horizontal?: boolean
     section?: ExpressionSection
     onPreview?: (detail: ExpressionBuildDetail | null) => void
-    onBuilt?: (detail: ExpressionBuildDetail) => void
+    onBuilt?: (detail: ExpressionBuildDetail & { replaced?: boolean }) => void
   }
 
   let {
     selected = null,
+    replaceTargetId = null,
     horizontal = false,
     section = $bindable('moves'),
     onPreview,
@@ -88,6 +92,9 @@
   })
 
   const canAdd = $derived(Boolean(built))
+
+  const replaceTarget = $derived(replaceTargetId ?? selected ?? null)
+  const showReplace = $derived(Boolean(replaceTargetId || selected))
 
   function emitPreview() {
     untrack(() => onPreview?.(built))
@@ -157,9 +164,10 @@
   }
 
   function replaceSelected() {
-    if (!selected || !built) return
+    const target = replaceTarget
+    if (!target || !built) return
     applyBuilderToSelected(
-      selected,
+      target,
       built.code,
       built.mode,
       built.mode === 'theatrical'
@@ -168,7 +176,9 @@
       built.expressionId,
       built.durationSec,
     )
-    onBuilt?.(built)
+    clearBuilderReplace()
+    onBuilt?.({ ...built, replaced: true })
+    clearEntry()
   }
 
   function clearEntry() {
@@ -177,6 +187,7 @@
     dropdownId = ''
     durationSec = 3
     staged = false
+    if (get(builderReplaceTargetId)) clearBuilderReplace()
     emitPreview()
   }
 
@@ -300,8 +311,14 @@
 
       <button type="button" class="clear inline-btn" onclick={clearEntry}>Clear</button>
       <button type="button" class="add inline-btn" disabled={!canAdd} onclick={stageElement}>Stage</button>
-      {#if selected}
-        <button type="button" class="replace inline-btn" disabled={!canAdd} onclick={replaceSelected}>
+      {#if showReplace}
+        <button
+          type="button"
+          class="replace inline-btn"
+          class:armed={!!replaceTargetId}
+          disabled={!canAdd}
+          onclick={replaceSelected}
+        >
           Replace
         </button>
       {/if}
@@ -402,8 +419,14 @@
 
       <button type="button" class="clear inline-btn" onclick={clearEntry}>Clear</button>
       <button type="button" class="add inline-btn" disabled={!canAdd} onclick={stageElement}>Stage</button>
-      {#if selected}
-        <button type="button" class="replace inline-btn" disabled={!canAdd} onclick={replaceSelected}>
+      {#if showReplace}
+        <button
+          type="button"
+          class="replace inline-btn"
+          class:armed={!!replaceTargetId}
+          disabled={!canAdd}
+          onclick={replaceSelected}
+        >
           Replace
         </button>
       {/if}
@@ -465,6 +488,10 @@
     border: 1px solid rgba(185, 215, 234, 0.55);
     background: rgba(255, 255, 255, 0.35);
     color: var(--ink);
+  }
+  .inline-btn.replace.armed {
+    border-color: rgba(118, 159, 205, 0.85);
+    background: rgba(118, 159, 205, 0.16);
   }
   .inline-btn.add:disabled,
   .inline-btn.replace:disabled {

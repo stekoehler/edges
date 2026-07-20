@@ -27,7 +27,7 @@
   import { hasSpinCapability } from '../../studio/spinRoster'
   import { isStepCodeKnown } from '../../studio/stepRoster'
   import { resolveTurnsCatalogue, turnStepOptions } from '../../data/registry'
-  import { athleteProfile, applyBuilderToSelected, beginPlacementGhost, deselectAll, placeElementAt, program } from '../../store'
+  import { athleteProfile, applyBuilderToSelected, beginPlacementGhost, clearBuilderReplace, deselectAll, placeElementAt, program, builderReplaceTargetId } from '../../store'
   import { get } from 'svelte/store'
   import {
     encodePlacementPayload,
@@ -44,15 +44,17 @@
 
   interface Props {
     selected?: string | null
+    replaceTargetId?: string | null
     mode?: BuilderMode
     horizontal?: boolean
     showModeTabs?: boolean
-    onBuilt?: (detail: { code: string; kind: BuilderMode }) => void
+    onBuilt?: (detail: { code: string; kind: BuilderMode; replaced?: boolean }) => void
     onPreview?: (code: string) => void
   }
 
   let {
     selected = null,
+    replaceTargetId = null,
     mode = 'jump',
     horizontal = false,
     showModeTabs = true,
@@ -121,6 +123,9 @@
     return stepBuildComplete(step)
   })
 
+  const replaceTarget = $derived(replaceTargetId ?? selected ?? null)
+  const showReplace = $derived(Boolean(replaceTargetId || selected))
+
   function updateSegment(index: number, patch: Partial<JumpSegment>) {
     segments = segments.map((s, i) => (i === index ? { ...s, ...patch } : s))
   }
@@ -180,6 +185,7 @@
     if (mode === 'jump') segments = [{}]
     else if (mode === 'spin') spin = {}
     else step = { kind: step.kind }
+    if (get(builderReplaceTargetId)) clearBuilderReplace()
   }
 
   function stageElement() {
@@ -194,9 +200,11 @@
   }
 
   function replaceSelected() {
-    if (!canAdd || !builtCode || !selected) return
-    applyBuilderToSelected(selected, builtCode, mode)
-    onBuilt?.({ code: builtCode, kind: mode })
+    const target = replaceTarget
+    if (!canAdd || !builtCode || !target) return
+    applyBuilderToSelected(target, builtCode, mode)
+    clearBuilderReplace()
+    onBuilt?.({ code: builtCode, kind: mode, replaced: true })
     clearEntry()
   }
 
@@ -300,15 +308,16 @@
         {/if}
         <button type="button" class="clear" onclick={clearEntry}>Clear</button>
         <button type="button" class="add" disabled={!canAdd} onclick={stageElement}>Stage</button>
-        {#if selected}
+        {#if showReplace}
           <button
             type="button"
             class="replace"
+            class:armed={!!replaceTargetId}
             disabled={!canAdd}
             title="Replace the selected element's code (does not add a new one)"
             onclick={replaceSelected}
           >
-            Replace selected
+            Replace
           </button>
         {/if}
       </div>
@@ -351,8 +360,14 @@
         <span class="sep"></span>
         <button type="button" class="clear inline-btn" onclick={clearEntry}>Clear</button>
         <button type="button" class="add inline-btn" disabled={!canAdd} onclick={stageElement}>Stage</button>
-        {#if selected}
-          <button type="button" class="replace inline-btn" disabled={!canAdd} onclick={replaceSelected}>
+        {#if showReplace}
+          <button
+            type="button"
+            class="replace inline-btn"
+            class:armed={!!replaceTargetId}
+            disabled={!canAdd}
+            onclick={replaceSelected}
+          >
             Replace
           </button>
         {/if}
@@ -405,8 +420,14 @@
         <span class="sep"></span>
         <button type="button" class="clear inline-btn" onclick={clearEntry}>Clear</button>
         <button type="button" class="add inline-btn" disabled={!canAdd} onclick={stageElement}>Stage</button>
-        {#if selected}
-          <button type="button" class="replace inline-btn" disabled={!canAdd} onclick={replaceSelected}>
+        {#if showReplace}
+          <button
+            type="button"
+            class="replace inline-btn"
+            class:armed={!!replaceTargetId}
+            disabled={!canAdd}
+            onclick={replaceSelected}
+          >
             Replace
           </button>
         {/if}
@@ -510,8 +531,14 @@
           <span class="sep step-actions-sep" aria-hidden="true"></span>
           <button type="button" class="clear inline-btn" onclick={clearEntry}>Clear</button>
           <button type="button" class="add inline-btn" disabled={!canAdd} onclick={stageElement}>Stage</button>
-          {#if selected}
-            <button type="button" class="replace inline-btn" disabled={!canAdd} onclick={replaceSelected}>
+          {#if showReplace}
+            <button
+              type="button"
+              class="replace inline-btn"
+              class:armed={!!replaceTargetId}
+              disabled={!canAdd}
+              onclick={replaceSelected}
+            >
               Replace
             </button>
           {/if}
@@ -715,6 +742,8 @@
   .type-select {
     width: 88px;
     flex: 0 0 auto;
+    height: var(--control-height-input);
+    box-sizing: border-box;
   }
   .join {
     font-size: 14px;
@@ -724,7 +753,7 @@
     flex: 0 0 auto;
   }
   .plus-btn {
-    min-width: 28px;
+    min-width: var(--control-height-chip);
     height: var(--control-height-chip);
     padding: 0 6px;
     font-size: 11px;
@@ -810,6 +839,12 @@
     background: transparent;
     color: var(--edge);
     font-size: 9px;
+  }
+  .replace.armed,
+  .inline-btn.replace.armed {
+    border-color: rgba(118, 159, 205, 0.85);
+    background: rgba(118, 159, 205, 0.16);
+    color: var(--ink);
   }
   .staged-chip {
     flex: 1;

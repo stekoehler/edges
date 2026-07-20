@@ -435,7 +435,7 @@
       badge={iceCoverageBadge}
       badgeTone={iceCoverageBadgeTone}
     >
-      <IceCoverageSection doc={doc} profile={roster} />
+      <IceCoverageSection doc={doc} profile={roster} coverage={iceCoverage} />
     </CollapsibleSection>
 
     <CollapsibleSection

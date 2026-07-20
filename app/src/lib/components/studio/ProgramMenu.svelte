@@ -151,54 +151,6 @@
   .toggle-label {
     line-height: 1.3;
   }
-  .switch {
-    position: relative;
-    display: inline-block;
-    width: 34px;
-    height: 18px;
-    flex-shrink: 0;
-  }
-  .switch input {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    margin: 0;
-    opacity: 0;
-    cursor: pointer;
-    z-index: 1;
-  }
-  .switch input:disabled {
-    cursor: not-allowed;
-  }
-  .switch-track {
-    position: absolute;
-    inset: 0;
-    border-radius: 999px;
-    background: rgba(185, 215, 234, 0.45);
-    border: 1px solid rgba(185, 215, 234, 0.65);
-    transition: background 0.15s ease, border-color 0.15s ease;
-    pointer-events: none;
-  }
-  .switch-track::after {
-    content: '';
-    position: absolute;
-    top: 2px;
-    left: 2px;
-    width: 12px;
-    height: 12px;
-    border-radius: 50%;
-    background: #fff;
-    box-shadow: 0 1px 2px rgba(46, 74, 99, 0.2);
-    transition: transform 0.15s ease;
-  }
-  .switch input:checked + .switch-track {
-    background: rgba(var(--teal-rgb), 0.35);
-    border-color: rgba(var(--forest-rgb), 0.55);
-  }
-  .switch input:checked + .switch-track::after {
-    transform: translateX(16px);
-  }
   .share-btn,
   .download-link {
     border: 1px solid rgba(185, 215, 234, 0.65);

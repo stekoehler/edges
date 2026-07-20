@@ -1,6 +1,6 @@
 # Studio chrome & rink glyph map
 
-Reference for the Studio shell layout shipped 2026-07-18. Complements `docs/DESIGN_STUDIO.md` (design intent) and `docs/PACKAGE.md` (export).
+Reference for the Studio shell layout shipped 2026-07-18. Complements `docs/DESIGN_STUDIO.md` (design intent), `docs/DESIGN_CONTROLS.md` (control tiers + interaction grammar), and `docs/PACKAGE.md` (export).
 
 ## Top bar
 
@@ -103,7 +103,7 @@ Targeted TS checks: `program-factory-test.ts`, `timeline-zoom-test.ts`, `placeme
 
 ### Responsive pane layout
 
-**Problem:** Floating panes are manually positioned; inside a pane, form grids can clip (narrow) or waste height (wide). Roster matrix gaps now scale with pane width (`cqi` on `.roster`); field grids use `minmax(0, 1fr)` + container breakpoints.
+**Problem:** Floating panes are manually positioned; inside a pane, form grids can clip (narrow) or waste height (wide). Roster matrices use fixed row-label column widths (`docs/DESIGN_CONTROLS.md`); field grids use `minmax(0, 1fr)` + container breakpoints.
 
 **Not in scope:** Auto rearranging *inter-pane* positions on the canvas (would fight saved layouts and muscle memory).
 

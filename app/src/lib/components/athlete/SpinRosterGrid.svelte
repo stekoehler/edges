@@ -45,7 +45,7 @@
 </script>
 
 <div class="spin-grid-wrap" class:disabled>
-<table class="roster-matrix">
+<table class="roster-matrix roster-matrix--wide-label">
   <thead>
     <tr>
       <th class="corner" aria-hidden="true"></th>

@@ -53,6 +53,13 @@
   --control-padding-y: 5px;
   --control-padding-x: 7px;
 
+  /* Context tier — compact boolean switch (not form-row height) */
+  --control-height-switch: 18px;
+  --control-width-switch: 34px;
+  --control-switch-knob: 12px;
+  --control-switch-inset: 2px;
+  --control-switch-travel: 16px;
+
   /* Design pane — shared tab bar + labeled control row */
   --design-label-line: 9px;
   --design-label-gap: 3px;
@@ -64,9 +71,11 @@
   --design-bar-height: 36px;
   --design-tab-foot-height: 32px;
 
-  /* Roster matrix min gap — scales up via cqi on .roster container */
-  --roster-matrix-gap-min: 2px;
-  --roster-matrix-gap-max: 11px;
+  /* Roster matrix — fixed label column (set on corner + row-head in thead) */
+  --roster-matrix-gap: 3px;
+  --roster-matrix-row-head-narrow: 18px;
+  --roster-matrix-row-head-wide: 28px;
+  --roster-matrix-row-head-pad: 2px;
 
   /* Rink markings — muted from approved palette */
   --rink-boards: #b9d7ea;
@@ -190,23 +199,62 @@ select.ui-select option:disabled {
   border-color: rgba(230, 83, 0, 0.35);
 }
 
-/* Athlete roster matrices — fluid columns, equal data-cell share */
+/* Context tier — boolean switch (AthletePane, ProgramMenu, etc.) */
+.switch {
+  position: relative;
+  display: inline-block;
+  width: var(--control-width-switch);
+  height: var(--control-height-switch);
+  flex-shrink: 0;
+}
+.switch input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+  z-index: 1;
+}
+.switch input:disabled {
+  cursor: not-allowed;
+}
+.switch-track {
+  position: absolute;
+  inset: 0;
+  border-radius: 999px;
+  background: rgba(185, 215, 234, 0.45);
+  border: 1px solid rgba(185, 215, 234, 0.65);
+  transition: background 0.15s ease, border-color 0.15s ease;
+  pointer-events: none;
+}
+.switch-track::after {
+  content: '';
+  position: absolute;
+  top: var(--control-switch-inset);
+  left: var(--control-switch-inset);
+  width: var(--control-switch-knob);
+  height: var(--control-switch-knob);
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 2px rgba(46, 74, 99, 0.18);
+  transition: transform 0.15s ease;
+}
+.switch input:checked + .switch-track {
+  background: rgba(4, 191, 173, 0.45);
+  border-color: var(--accent-teal);
+}
+.switch input:checked + .switch-track::after {
+  transform: translateX(var(--control-switch-travel));
+}
+
+/* Athlete roster matrices — label column width locked in thead (corner) + tbody (row-head) */
 .roster-matrix {
   width: 100%;
   table-layout: fixed;
   border-collapse: separate;
-  /* cqi = % of roster pane inline width — gaps grow with cell width */
-  border-spacing: clamp(
-    var(--roster-matrix-gap-min),
-    0.65cqi,
-    var(--roster-matrix-gap-max)
-  );
-}
-
-/* First column (corner / row label): minimum width, same track in head + body */
-.roster-matrix :is(th, td):first-child {
-  width: 1%;
-  white-space: nowrap;
+  border-spacing: var(--roster-matrix-gap);
 }
 
 .roster-matrix th.corner,
@@ -220,9 +268,19 @@ select.ui-select option:disabled {
   vertical-align: middle;
 }
 
-.roster-matrix th.row-head.wide {
+/* Jumps — rotation digit column */
+.roster-matrix--narrow-label th.corner,
+.roster-matrix--narrow-label th.row-head {
+  width: var(--roster-matrix-row-head-narrow);
+  padding-right: var(--roster-matrix-row-head-pad);
+}
+
+/* Spins / steps — type label column; corner must match or fixed layout over-allocates col 1 */
+.roster-matrix--wide-label th.corner,
+.roster-matrix--wide-label th.row-head.wide {
+  width: var(--roster-matrix-row-head-wide);
   text-align: left;
-  padding-right: var(--space-1);
+  padding-right: var(--roster-matrix-row-head-pad);
 }
 
 .roster-matrix td {

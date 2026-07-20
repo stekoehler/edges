@@ -10,10 +10,12 @@
     format?: (value: number) => string
     readonly?: boolean
     editable?: boolean
+    emptyLabel?: string
     ariaLabel?: string
     title?: string
     onChange?: (value: number) => void
     onManualChange?: (value: number) => void
+    onClear?: () => void
   }
 
   let {
@@ -24,17 +26,22 @@
     format = (n) => String(n),
     readonly = false,
     editable = false,
+    emptyLabel = '—',
     ariaLabel = 'Adjust value',
     title = '',
     onChange,
     onManualChange,
+    onClear,
   }: Props = $props()
 
-  const numeric = $derived(value ?? 0)
+  const hasValue = $derived(value != null && Number.isFinite(value))
+  const numeric = $derived(hasValue ? value! : min)
   const snapped = $derived(snapDecimal(numeric, step, min, max))
-  const display = $derived(format(editable ? numeric : snapped))
-  const atMin = $derived((editable ? numeric : snapped) <= min)
-  const atMax = $derived((editable ? numeric : snapped) >= max)
+  const display = $derived(
+    hasValue ? format(editable ? value! : snapped) : emptyLabel,
+  )
+  const atMin = $derived(!hasValue || (editable ? value! : snapped) <= min)
+  const atMax = $derived(hasValue && (editable ? value! : snapped) >= max)
 
   let editing = $state(false)
   let draft = $state('')
@@ -45,7 +52,16 @@
 
   function stepBy(delta: number) {
     if (readonly || !onChange) return
-    onChange(snapDecimal(numeric + delta * step, step, min, max))
+    if (!hasValue) {
+      if (delta > 0) onChange(snapDecimal(min, step, min, max))
+      return
+    }
+    const next = numeric + delta * step
+    if (next < min && onClear) {
+      onClear()
+      return
+    }
+    onChange(snapDecimal(next, step, min, max))
   }
 
   function beginEdit() {
@@ -57,9 +73,14 @@
   function commitEdit() {
     if (!editing) return
     editing = false
+    const trimmed = draft.trim()
+    if (trimmed === '' || trimmed === emptyLabel) {
+      onClear?.()
+      return
+    }
     const parsed = parseDecimalInput(draft)
     if (parsed != null) {
-      if (onManualChange) onManualChange(parsed)
+      if (onManualChange) onManualChange(snapDecimal(parsed, step, min, max))
       else if (onChange) onChange(snapDecimal(parsed, step, min, max))
     } else {
       draft = display
@@ -105,7 +126,7 @@
       onkeydown={onInputKeydown}
     />
   {:else}
-    <span class="value data">{display}</span>
+    <span class="value data" class:empty={!hasValue}>{display}</span>
   {/if}
   <button
     type="button"
@@ -163,6 +184,10 @@
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
+  }
+  .value.empty {
+    color: var(--edge);
+    font-weight: 400;
   }
   .value-input {
     flex: 1 1 auto;

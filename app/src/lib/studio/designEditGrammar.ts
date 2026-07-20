@@ -145,6 +145,17 @@ export function isDerivedEditTarget(doc: ProgramDocument, event: ProgramEvent): 
   return false
 }
 
+/** Turn/move slotted under a compiled sequence — replace would orphan linkage. */
+export function isSequenceLinkedChild(event: ProgramEvent): boolean {
+  return Boolean(event.stepSequenceRef || event.choreoSequenceRef)
+}
+
+export function canArmBuilderReplace(doc: ProgramDocument, event: ProgramEvent): boolean {
+  if (isDerivedEditTarget(doc, event)) return false
+  if (isSequenceLinkedChild(event)) return false
+  return true
+}
+
 export function resolveEditGrammar(doc: ProgramDocument, event: ProgramEvent): EditGrammar | null {
   const domain = resolveEditDomain(event)
   if (!domain) return null

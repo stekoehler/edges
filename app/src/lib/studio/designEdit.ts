@@ -1,4 +1,5 @@
 import type { ProgramEvent } from '../types'
+import { expressionLabel } from '../data/expressions'
 import { resolveEditDomain } from './designEditGrammar'
 
 /** Events that expose fields in the Design pane Edit tab. */
@@ -8,5 +9,6 @@ export function isDesignEditable(event: ProgramEvent | null | undefined): boolea
 }
 
 export function designEditTitle(event: ProgramEvent): string {
-  return event.element?.code ?? event.label ?? event.expressionId ?? event.kind
+  if (event.expressionId) return expressionLabel(event.expressionId)
+  return event.element?.code ?? event.label ?? event.kind
 }
