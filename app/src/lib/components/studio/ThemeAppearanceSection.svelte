@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { get } from 'svelte/store'
   import DecimalStepper from '../design/DecimalStepper.svelte'
   import {
     applyThemePreset,
@@ -9,9 +10,10 @@
     studioTheme,
     studioThemeIsCustom,
     THEME_PRESETS,
+    THEME_SHIPPED_PRESETS,
     type StudioThemePrefs,
   } from '../../studio/studioTheme'
-  import { matchThemePreset } from '../../theme/themePresets'
+  import { matchThemePreset, type ThemePresetGroup } from '../../theme/themePresets'
   import type { ThemeAnchors, ThemeGlassConfig, ThemeSystemColors } from '../../theme/types'
 
   type AnchorKey = keyof ThemeAnchors
@@ -36,6 +38,21 @@
     { kind: 'system', key: 'warn', label: 'Warn' },
     { kind: 'system', key: 'success', label: 'Good' },
   ]
+
+  const PRESET_SECTIONS: { group: ThemePresetGroup; heading: string }[] = [
+    { group: 'shipped', heading: 'Shipped' },
+    { group: 'faithful', heading: 'Faithful to ice' },
+    { group: 'adventurous', heading: 'Adventurous' },
+  ]
+
+  const presetsByGroup = $derived(
+    Object.fromEntries(
+      PRESET_SECTIONS.map(({ group }) => [
+        group,
+        THEME_PRESETS.filter((preset) => preset.group === group),
+      ]),
+    ) as Record<ThemePresetGroup, typeof THEME_PRESETS>,
+  )
 
   const PANE_HEADER_RATIO = DEFAULT_THEME_INPUT.glass.paneHeader / DEFAULT_THEME_INPUT.glass.paneBg
   const CHROME_EDGE_RATIO = DEFAULT_THEME_INPUT.glass.edge / DEFAULT_THEME_INPUT.glass.border
@@ -68,13 +85,15 @@
   function patchAnchor(key: AnchorKey, hex: string) {
     const normalized = normalizeHexInput(hex)
     if (!normalized) return
-    setStudioThemePrefs({ anchors: { ...prefs.anchors, [key]: normalized } })
+    const current = get(studioTheme).prefs.anchors
+    setStudioThemePrefs({ anchors: { ...current, [key]: normalized } })
   }
 
   function patchSystem(key: SystemKey, hex: string) {
     const normalized = normalizeHexInput(hex)
     if (!normalized) return
-    setStudioThemePrefs({ system: { ...prefs.system, [key]: normalized } })
+    const current = get(studioTheme).prefs.system
+    setStudioThemePrefs({ system: { ...current, [key]: normalized } })
   }
 
   function roundGlass(n: number): number {
@@ -99,19 +118,28 @@
     Program identity vs studio chrome. Warn covers Clear and caution; Good covers Stage and Save.
   </p>
 
-  <div class="preset-chips" role="listbox" aria-label="Theme presets">
-    {#each THEME_PRESETS as preset (preset.id)}
-      <button
-        type="button"
-        class="preset-chip"
-        class:current={activePresetId === preset.id}
-        aria-selected={activePresetId === preset.id}
-        onclick={() => applyThemePreset(preset.id)}
-      >
-        {preset.label}
-      </button>
-    {/each}
-  </div>
+  {#each PRESET_SECTIONS as section (section.group)}
+    {@const presets = presetsByGroup[section.group]}
+    {#if presets.length > 0}
+      <div class="preset-section">
+        <div class="preset-section-label">{section.heading}</div>
+        <div class="preset-chips" role="listbox" aria-label="{section.heading} theme presets">
+          {#each presets as preset (preset.id)}
+            <button
+              type="button"
+              class="preset-chip"
+              class:current={activePresetId === preset.id}
+              aria-selected={activePresetId === preset.id}
+              title={preset.description ?? preset.label}
+              onclick={() => applyThemePreset(preset.id)}
+            >
+              {preset.label}
+            </button>
+          {/each}
+        </div>
+      </div>
+    {/if}
+  {/each}
 
   <section class="meta-group">
     <div class="meta-heading">Program</div>
@@ -181,7 +209,7 @@
         <span>Blur</span>
         <DecimalStepper
           value={prefs.glass.blur}
-          min={8}
+          min={2}
           max={40}
           step={2}
           format={(n) => `${Math.round(n)}px`}
@@ -329,11 +357,21 @@
     text-transform: uppercase;
     color: var(--ink);
   }
+  .preset-section + .preset-section {
+    margin-top: 8px;
+  }
+  .preset-section-label {
+    font-size: 8px;
+    font-weight: 600;
+    letter-spacing: 0.6px;
+    text-transform: uppercase;
+    color: var(--edge);
+    margin-bottom: 4px;
+  }
   .preset-chips {
     display: flex;
     flex-wrap: wrap;
     gap: 5px;
-    margin-top: 2px;
   }
   .preset-chip {
     height: var(--control-height-chip);

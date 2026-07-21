@@ -24,6 +24,24 @@ export interface CanvasViewState {
 
 export const canvasView = writable<CanvasViewState>({ w: 800, h: 600, panX: 0, panY: 0 })
 
+/** Nudge rink center above viewport midline — ~⅓ default timeline height (232px). */
+export const RINK_TIMELINE_BIAS_PX = 72
+
+/** Pan offset so rink center sits above viewport center (timeline dock eats bottom). */
+export function rinkCenterPan(
+  rinkScale: number,
+  viewH = 0,
+): Pick<CanvasViewState, 'panX' | 'panY'> {
+  const biasY =
+    viewH > 0
+      ? Math.min(RINK_TIMELINE_BIAS_PX, Math.round(viewH * 0.09))
+      : RINK_TIMELINE_BIAS_PX
+  return {
+    panX: -(RINK_LENGTH_M / 2) * rinkScale,
+    panY: -(RINK_WIDTH_M / 2) * rinkScale - biasY,
+  }
+}
+
 export function clampZoom(z: number): number {
   return Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, z))
 }

@@ -3,17 +3,17 @@
   "version": "1.3",
   "description": "Studio render theme — generated from anchors.default.json",
   "palette": {
-    "100": "#F7FBFC",
-    "200": "#E0ECF0",
-    "300": "#E0E7E9",
-    "400": "#4195C7"
+    "100": "#F2F2F7",
+    "200": "#DFEFFF",
+    "300": "#D2E5FB",
+    "400": "#32ADE6"
   },
   "accents": {
-    "sage": "#61CEBE",
-    "coral": "#CC584A",
-    "slate": "#646D78",
-    "forest": "#024039",
-    "teal": "#04BFAD"
+    "sage": "#64D6CE",
+    "coral": "#FF3B30",
+    "slate": "#8E8E93",
+    "forest": "#064643",
+    "teal": "#00C7BE"
   },
   "sheet": {
     "widthM": 60,
@@ -68,38 +68,38 @@
   "tracks": {
     "ruler": {
       "label": "Time",
-      "color": "#4B5C6E",
-      "clip": "rgba(75, 92, 110, 0.3)"
+      "color": "#545457",
+      "clip": "rgba(84, 84, 87, 0.3)"
     },
     "elements": {
       "label": "Elements",
-      "color": "#4195C7",
-      "clip": "rgba(65, 149, 199, 0.78)"
+      "color": "#32ADE6",
+      "clip": "rgba(50, 173, 230, 0.78)"
     },
     "steps": {
       "label": "Movement",
-      "color": "#00A590",
-      "clip": "rgba(0, 165, 144, 0.82)"
+      "color": "#00ACA3",
+      "clip": "rgba(0, 172, 163, 0.82)"
     },
     "music": {
       "label": "Music",
-      "color": "#42566B",
-      "clip": "rgba(66, 86, 107, 0.58)"
+      "color": "#424245",
+      "clip": "rgba(66, 66, 69, 0.58)"
     },
     "expression": {
       "label": "Notes",
-      "color": "#E76252",
-      "clip": "rgba(231, 98, 82, 0.75)"
+      "color": "#FF4438",
+      "clip": "rgba(255, 68, 56, 0.75)"
     },
     "theatrical": {
       "label": "Expression",
-      "color": "#00AC9B",
-      "clip": "rgba(4, 191, 173, 0.68)"
+      "color": "#00B4AC",
+      "clip": "rgba(0, 199, 190, 0.68)"
     },
     "chapters": {
       "label": "Chapters",
-      "color": "#8D3D33",
-      "clip": "rgba(141, 61, 51, 0.58)"
+      "color": "#BD1F19",
+      "clip": "rgba(189, 31, 25, 0.58)"
     }
   },
   "paneDefaults": {

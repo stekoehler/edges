@@ -4,11 +4,16 @@ import { get, writable } from 'svelte/store'
 import defaultInput from '../theme/anchors.default.json'
 import { applyThemeCssVars, clearRuntimeThemeOverrides } from '../theme/applyTheme'
 import { buildTheme } from '../theme/buildTheme'
-import { matchThemePreset, themePresetById, THEME_PRESETS } from '../theme/themePresets'
+import {
+  matchThemePreset,
+  themePresetById,
+  THEME_PRESETS,
+  THEME_SHIPPED_PRESETS,
+} from '../theme/themePresets'
 import { adjustOklch } from '../theme/oklch'
 import type { ThemeAnchors, ThemeGlassConfig, ThemeInput, ThemeOutput, ThemeSystemColors } from '../theme/types'
 
-export { THEME_PRESETS }
+export { THEME_PRESETS, THEME_SHIPPED_PRESETS }
 
 const STORAGE_KEY = 'edges.studio.theme.v1'
 const DEBOUNCE_MS = 150

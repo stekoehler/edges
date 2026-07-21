@@ -336,12 +336,12 @@
 
     return [
       lane('ruler', []),
+      lane('music', []),
       lane('chapters', []),
+      lane('expression', expr, false, true),
       lane('elements', el, true, true),
       lane('steps', movementClips, true, true),
       lane('theatrical', theat, true, true),
-      lane('expression', expr, false, true),
-      lane('music', []),
     ]
   })
 
@@ -611,7 +611,6 @@
       <div
         class="row"
         class:ruler-row={track.id === 'ruler'}
-        class:notes-row={track.id === 'expression'}
         class:music-row={track.id === 'music'}
         style="--lane:{track.laneColor}"
       >
@@ -690,8 +689,6 @@
         <div
           class="lane lane-viewport"
           class:axis-lane={track.id === 'ruler'}
-          class:chapter-lane={track.id === 'chapters'}
-          class:notes-lane={track.id === 'expression'}
           class:music-lane={track.id === 'music'}
           class:scrub-lane={track.id === 'ruler'}
           onpointerdown={(e) => onLanePointerDown(e, e.currentTarget)}
@@ -942,7 +939,7 @@
   .row {
     display: grid;
     grid-template-columns: 92px 1fr;
-    border-bottom: 1px solid var(--border-frost-subtle);
+    border-bottom: 1px solid var(--border-neutral);
     align-items: stretch;
     flex: 1 1 0;
     min-height: 22px;
@@ -950,7 +947,7 @@
   .ruler-row {
     flex: 0 0 28px;
     min-height: 28px;
-    border-bottom: 1px solid rgba(var(--slate-rgb), 0.35);
+    border-bottom: 1px solid var(--border-neutral-medium);
   }
   .music-row {
     flex: 1.6 1 0;
@@ -968,7 +965,7 @@
     letter-spacing: 0.03em;
     display: flex;
     align-items: center;
-    border-right: 1px solid var(--border-frost-subtle);
+    border-right: 1px solid var(--border-neutral);
     background: var(--glass-bg);
     overflow: hidden;
     text-overflow: ellipsis;
@@ -1165,9 +1162,6 @@
     color: transparent;
     padding: 0;
   }
-  .notes-lane {
-    background: var(--surface-notes-lane);
-  }
   .playhead {
     position: absolute;
     top: 0;
@@ -1226,9 +1220,6 @@
     background: var(--surface-coral-soft);
     border-color: var(--border-coral);
     color: var(--accent-coral);
-  }
-  .chapter-lane {
-    background: var(--surface-neutral-medium);
   }
   .chapter-block {
     position: absolute;

@@ -10,7 +10,7 @@ import type {
   ThemeSemantics,
   ThemeSurfaces,
 } from './types'
-import { gradateOklch, mixOklch } from './oklch'
+import { gradateOklch, mixOklch, tintWashOklch } from './oklch'
 
 export interface DerivedThemeSpec {
   palette: Record<string, string>
@@ -52,12 +52,12 @@ export function derivePalette(anchors: ThemeAnchors): Record<string, string> {
   const frostNeutralLight = mixOklch(anchors.surface, iceTint, 0.45)
   const frostNeutralMid = mixOklch(iceTint, mixOklch(anchors.surface, anchors.slate, 0.22), 0.5)
   const frostNeutralDeep = mixOklch(iceTint, frostNeutralMid, 0.55)
-  const frostTintLight = mixOklch(anchors.surface, anchors.tint, 0.28)
-  const frostTintDeep = mixOklch(iceTint, mixOklch(anchors.surface, anchors.tint, 0.2), 0.42)
+  const frostTintLight = tintWashOklch(frostNeutralLight, anchors.tint, 0.35)
+  const frostTintDeep = tintWashOklch(frostNeutralDeep, anchors.tint, 0.45)
   return {
     '100': anchors.surface,
-    '200': mixOklch(frostNeutralLight, frostTintLight, 0.42),
-    '300': mixOklch(frostNeutralDeep, frostTintDeep, 0.4),
+    '200': frostTintLight,
+    '300': frostTintDeep,
     '400': anchors.elements,
   }
 }

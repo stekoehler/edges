@@ -1,5 +1,6 @@
 /** Curated studio theme presets — coach-facing anchor + glass bundles. */
 
+import { PALETTE_PROPOSAL_TEMPLATES, type PaletteProposalGroup } from './paletteProposalTemplates'
 import type { ThemeAnchors, ThemeGlassConfig, ThemeSystemColors } from './types'
 import defaultInput from './anchors.default.json'
 import type { ThemeInput } from './types'
@@ -11,18 +12,25 @@ const defaultSystem = (): ThemeSystemColors => ({
   success: shipped.status.successText,
 })
 
+export type ThemePresetGroup = 'shipped' | PaletteProposalGroup
+
 export interface ThemePreset {
   id: string
   label: string
   anchors: ThemeAnchors
   glass: ThemeGlassConfig
   system: ThemeSystemColors
+  group: ThemePresetGroup
+  description?: string
 }
 
-export const THEME_PRESETS: ThemePreset[] = [
+export { PALETTE_PROPOSAL_TEMPLATES }
+
+export const THEME_SHIPPED_PRESETS: ThemePreset[] = [
   {
     id: 'ice',
     label: 'Ice',
+    group: 'shipped',
     anchors: { ...shipped.anchors },
     glass: { ...shipped.glass },
     system: defaultSystem(),
@@ -30,6 +38,7 @@ export const THEME_PRESETS: ThemePreset[] = [
   {
     id: 'frost',
     label: 'Frost',
+    group: 'shipped',
     anchors: {
       surface: '#f0f7fb',
       ink: '#243d55',
@@ -46,6 +55,7 @@ export const THEME_PRESETS: ThemePreset[] = [
   {
     id: 'ember',
     label: 'Ember',
+    group: 'shipped',
     anchors: {
       surface: '#faf6f3',
       ink: '#3a322c',
@@ -62,6 +72,7 @@ export const THEME_PRESETS: ThemePreset[] = [
   {
     id: 'slate',
     label: 'Slate',
+    group: 'shipped',
     anchors: {
       surface: '#f4f6f8',
       ink: '#2c3640',
@@ -76,6 +87,19 @@ export const THEME_PRESETS: ThemePreset[] = [
     system: defaultSystem(),
   },
 ]
+
+const proposalPresets: ThemePreset[] = PALETTE_PROPOSAL_TEMPLATES.map((t) => ({
+  id: t.id,
+  label: t.label,
+  group: t.group,
+  description: t.description,
+  anchors: { ...t.anchors },
+  glass: { ...t.glass },
+  system: { ...t.system },
+}))
+
+/** Shipped presets + palette proposal templates (docs/PALETTE_PROPOSALS.md). */
+export const THEME_PRESETS: ThemePreset[] = [...THEME_SHIPPED_PRESETS, ...proposalPresets]
 
 export function matchThemePreset(
   anchors: ThemeAnchors,

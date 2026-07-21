@@ -2,7 +2,7 @@
   import type { Snippet } from 'svelte'
   import { setContext } from 'svelte'
   import type { CanvasNav } from '../../studio/canvasNav'
-  import { canvasZoom, canvasView, clampZoom, RINK_PX_PER_M } from '../../studio/canvasView'
+  import { canvasZoom, canvasView, clampZoom, rinkCenterPan, RINK_PX_PER_M } from '../../studio/canvasView'
 
   interface Props {
     children: Snippet
@@ -20,6 +20,7 @@
   let spaceHeld = $state(false)
 
   let containerEl: HTMLDivElement | undefined = $state()
+  let centeredOnLoad = false
 
   function syncViewSize() {
     if (!containerEl) return
@@ -35,7 +36,6 @@
   }
 
   canvasZoom.set(1)
-  canvasView.set({ w: 800, h: 600, panX: 0, panY: 0 })
 
   function beginPan(e: { clientX: number; clientY: number }) {
     panning = true
@@ -117,6 +117,13 @@
   $effect(() => {
     if (!containerEl) return
     syncViewSize()
+    if (!centeredOnLoad) {
+      const centered = rinkCenterPan(RINK_PX_PER_M * zoom, containerEl.clientHeight)
+      panX = centered.panX
+      panY = centered.panY
+      syncPan()
+      centeredOnLoad = true
+    }
     const ro = new ResizeObserver(syncViewSize)
     ro.observe(containerEl)
     return () => ro.disconnect()

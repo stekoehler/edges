@@ -1,15 +1,15 @@
 {
   "version": 4,
-  "description": "Program + studio chrome anchors. Blade and annotation families derived in deriveTheme.",
+  "description": "Program + studio chrome anchors. Ice preset maps to Apple system colors (light).",
   "anchors": {
-    "surface": "#f7fbfc",
-    "ink": "#2e4a63",
-    "slate": "#646d78",
-    "elements": "#4195c7",
-    "path": "#04bfad",
-    "annotations": "#cc584a",
+    "surface": "#f2f2f7",
+    "ink": "#1c1c1e",
+    "slate": "#8e8e93",
+    "elements": "#32ade6",
+    "path": "#00c7be",
+    "annotations": "#ff3b30",
     "tint": "#769fcd",
-    "chrome": "#769fcd"
+    "chrome": "#007aff"
   },
   "lanes": {
     "ruler": { "anchor": "ruler", "label": "Time", "clipAlpha": 0.3 },
@@ -21,13 +21,13 @@
     "chapters": { "anchor": "chapters", "label": "Chapters", "clipAlpha": 0.58 }
   },
   "status": {
-    "info": "#769fcd",
-    "fail": "#b42318",
-    "warn": "#9a4500",
-    "block": "#9a2000",
-    "caution": "#9a6b00",
-    "error": "#b42318",
-    "successText": "#2d7a4f"
+    "info": "#007aff",
+    "fail": "#ff3b30",
+    "warn": "#ff9500",
+    "block": "#ff3b30",
+    "caution": "#ffcc00",
+    "error": "#ff3b30",
+    "successText": "#34c759"
   },
   "glass": {
     "paneBg": 0.12,
@@ -35,7 +35,7 @@
     "border": 0.42,
     "edge": 0.28,
     "highlight": 0.55,
-    "blur": 12,
+    "blur": 8,
     "saturation": 1.4
   }
 }

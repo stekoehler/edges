@@ -5,6 +5,7 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { buildTheme } from '../src/lib/theme/buildTheme'
 import { deriveThemeSpec } from '../src/lib/theme/deriveTheme'
+import { PALETTE_PROPOSAL_TEMPLATES } from '../src/lib/theme/paletteProposalTemplates'
 import { adjustOklch, contrastRatio, hexToOklch, mixOklch, oklchToHex } from '../src/lib/theme/oklch'
 import type { ThemeInput } from '../src/lib/theme/types'
 
@@ -18,7 +19,7 @@ const input = JSON.parse(
 ) as ThemeInput
 
 // OKLCH roundtrip sanity
-const sample = '#769fcd'
+const sample = '#007aff'
 const roundtrip = oklchToHex(hexToOklch(sample)!)
 assert(roundtrip.toLowerCase() === sample.toLowerCase(), `oklch roundtrip ${roundtrip} !== ${sample}`)
 
@@ -33,7 +34,17 @@ assert(derived.palette['100'] === input.anchors.surface, 'palette-100 = surface 
 assert(derived.palette['400'] === input.anchors.elements, 'palette-400 = elements anchor')
 const tinted = deriveThemeSpec({ ...input.anchors, tint: '#c45a8a' }, input.glass)
 assert(tinted.palette['200'] !== derived.palette['200'], 'tint shifts frost ladder')
-assert(derived.progressFills.length === 8, 'progressFills length')
+
+const purpleTint = '#d000fa'
+const purpleDerived = deriveThemeSpec({ ...input.anchors, tint: purpleTint }, input.glass)
+const purpleHue = hexToOklch(purpleTint)!.h
+const p200Hue = hexToOklch(purpleDerived.palette['200'])!.h
+let tintHueDrift = Math.abs(p200Hue - purpleHue)
+if (tintHueDrift > 180) tintHueDrift = 360 - tintHueDrift
+assert(tintHueDrift < 25, `purple tint frost drift ${tintHueDrift.toFixed(1)}° (p200 ${purpleDerived.palette['200']})`)
+
+const blackDerived = deriveThemeSpec({ ...input.anchors, tint: '#000000' }, input.glass)
+assert(hexToOklch(blackDerived.palette['200'])!.C < 0.02, 'black tint stays achromatic frost')
 
 const output = buildTheme(input)
 const ink = output.cssVars['--ink']
@@ -56,8 +67,8 @@ for (const [id, lane] of Object.entries(output.trackLanes)) {
 }
 
 assert(
-  output.trackLanes.theatrical?.clip.includes('4, 191, 173') ||
-    output.trackLanes.theatrical?.clip.includes('4,191,173'),
+  output.trackLanes.theatrical?.clip.includes('0, 199, 190') ||
+    output.trackLanes.theatrical?.clip.includes('0,199,190'),
   'theatrical clip uses path anchor RGB',
 )
 
@@ -65,7 +76,7 @@ assert(derived.blade.path === input.anchors.path, 'blade.path = path anchor')
 assert(derived.annotations.ember === input.anchors.annotations, 'ember = annotations anchor')
 assert(output.cssVars['--fail'] === input.status.fail, 'fail from fixed status')
 assert(output.cssVars['--success'] === output.cssVars['--status-success-text'], 'success alias = good')
-assert(output.cssVars['--warn-rgb'] === '154, 69, 0', 'warn-rgb derived from status.warn hex')
+assert(output.cssVars['--warn-rgb'] === '255, 149, 0', 'warn-rgb derived from status.warn hex')
 assert(derived.semantics.jump === input.anchors.elements, 'jump semantic = elements anchor')
 assert(output.trackLanes.elements?.color === input.anchors.elements, 'elements lane = elements anchor')
 assert(derived.blade.movement === output.accents.sage, 'sage accent from blade family')
@@ -81,6 +92,26 @@ for (const [name, hex] of Object.entries(derived.annotations)) {
   const h = hexToOklch(hex)!.h
   const dh = Math.min(Math.abs(h - annHue), 360 - Math.abs(h - annHue))
   assert(dh < 4, `annotations.${name} hue drift ${dh.toFixed(1)}° from anchor`)
+}
+
+for (const proposal of PALETTE_PROPOSAL_TEMPLATES) {
+  const proposalInput: ThemeInput = {
+    ...input,
+    anchors: proposal.anchors,
+    status: { ...input.status, info: proposal.anchors.chrome },
+  }
+  const proposalOut = buildTheme(proposalInput)
+  const proposalIce = proposalOut.cssVars['--ice']
+  const proposalInk = proposalOut.cssVars['--ink']
+  const proposalEdge = proposalOut.cssVars['--edge']
+  assert(
+    contrastRatio(proposalInk, proposalIce) >= 4.5,
+    `${proposal.id}: ink/ice ${contrastRatio(proposalInk, proposalIce).toFixed(2)} < 4.5`,
+  )
+  assert(
+    contrastRatio(proposalEdge, proposalIce) >= 3.0,
+    `${proposal.id}: edge/ice ${contrastRatio(proposalEdge, proposalIce).toFixed(2)} < 3`,
+  )
 }
 
 console.log('[SUCCESS]: theme-derivation-test passed')

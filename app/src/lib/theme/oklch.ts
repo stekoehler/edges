@@ -124,6 +124,23 @@ export function gradateOklch(hex: string, delta: { l?: number; c?: number }): st
   return adjustOklch(hex, { ...delta, h: 0 })
 }
 
+/**
+ * Frost field wash: keep neutral lightness, adopt tint hue at capped chroma.
+ * Naive mixOklch(ice, saturated tint) drifts cool (e.g. purple → cyan).
+ */
+export function tintWashOklch(neutralHex: string, tintHex: string, chromaFactor: number): string {
+  const tint = hexToOklch(tintHex)
+  const neutral = hexToOklch(neutralHex)
+  if (!tint || !neutral) return neutralHex
+  // Black/white/grey — no hue to borrow; keep frost neutral (avoid warm h=0 artifact).
+  if (tint.C < 0.02) return neutralHex
+  return oklchToHex({
+    L: neutral.L,
+    C: Math.min(0.1, tint.C * chromaFactor),
+    h: tint.h,
+  })
+}
+
 /** Relative luminance (sRGB) for WCAG contrast. */
 export function relativeLuminance(hex: string): number {
   const rgb = hexToRgb(hex)

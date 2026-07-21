@@ -14,13 +14,13 @@ Run `npm run theme:build` (from `app/`) after editing anchors. `ci_gate.py` runs
 | ID | Decision |
 |----|----------|
 | D1 | Notes lane label `#e85d4a` = derived `laneNotes` (brighter than `warm` anchor `#cc584a`) |
-| D2 | `--status-info` / `--success` = blue `#769fcd`; green checkmarks use `--status-success-text` |
+| D2 | `--status-info` / `--accent` = Apple system blue `#007aff`; Good = `#34c759`; Warn = `#ff9500` |
 | D3 | Theatrical **clip** uses path RGB; lane label derived from path family |
 | D4 | `chapters` purple `#6b5b95` stays a named anchor |
 | D5 | Elements lane `#3d7dd6` = derived `laneElements` off `accent` |
 | D6 | `buildTheme.ts` is pure TS (build-time + future client-side) |
 | D7 | Parity test: exact match vs `theme-baseline.json` (re-sync after anchor/derivation edits) |
-| D9 | `slate` anchor (`#646d78`) = neutral grey axis; not derived from accent |
+| D9 | `slate` anchor (`#8e8e93`) = Apple systemGray; not derived from accent |
 | D8 | Literal-color guard: **enforce** — fails CI above 50 component literals |
 | D10 | **Locked:** `teal` → **`path`** (“Blade path” picker); `depth` derived from path |
 | D11 | **Locked:** `movement` / steps lane derived from **path** (blade family) |
@@ -35,12 +35,14 @@ Run `npm run theme:build` (from `app/`) after editing anchors. `ci_gate.py` runs
 
 | Picker label | Anchor key | Hex (default) | Role |
 |--------------|------------|---------------|------|
-| Ice | `surface` | `#f7fbfc` | App body, ice field |
-| Text | `ink` | `#2e4a63` | Primary text, blade traces |
-| Neutral | `slate` | `#646d78` | Muted chrome, ruler/music |
-| Accent | `accent` | `#769fcd` | UI chrome, elements, jumps |
-| Blade path | `path` | `#04bfad` | Rink trace, skater, coverage |
-| Annotations | `annotations` | `#cc584a` | Notes, playhead, chapters root |
+| Ice | `surface` | `#f2f2f7` | App body, ice field (Apple systemGray6) |
+| Text | `ink` | `#1c1c1e` | Primary text, blade traces (label) |
+| Neutral | `slate` | `#8e8e93` | Muted chrome, ruler/music (systemGray) |
+| UI tint | `tint` | `#769fcd` | Frost field wash (EDGES ice blue, not systemTeal) |
+| UI accent | `chrome` | `#007aff` | Tabs, hovers (systemBlue) |
+| Elements | `elements` | `#32ade6` | Elements lane, jumps (systemCyan) |
+| Blade path | `path` | `#00c7be` | Rink trace, skater (systemMint) |
+| Annotations | `annotations` | `#ff3b30` | Notes, chapters root (systemRed) |
 
 **Derived (not pickers):** `depth` ← path; `movement`/steps lane ← path; theatrical ← path; notes/chapters lanes ← annotations.
 
@@ -89,12 +91,12 @@ Legacy alias: `--success` → `--status-info` (blue).
 | Lane | Label color | Clip fill |
 |------|-------------|-----------|
 | ruler | `#4a6278` | `rgba(74,98,120,0.3)` |
-| elements | `#3d7dd6` | `rgba(61,125,214,0.78)` |
-| steps | `#00a590` | `rgba(0,165,144,0.82)` |
 | music | `#5c6b7a` | `rgba(92,107,122,0.58)` |
-| expression (Notes) | `#e76252` | `rgba(231,98,82,0.75)` |
-| theatrical (Expression) | `#00ac9b` | `rgba(4,191,173,0.68)` — clip uses path |
 | chapters | `#8d3d33` | `rgba(141,61,51,0.58)` — burgundy gradation of annotations |
+| expression (Notes) | `#e76252` | `rgba(231,98,82,0.75)` |
+| elements | `#3d7dd6` | `rgba(61,125,214,0.78)` |
+| steps (Movement) | `#00a590` | `rgba(0,165,144,0.82)` |
+| theatrical (Expression) | `#00ac9b` | `rgba(4,191,173,0.68)` — clip uses path |
 
 Clips computed by `clipRgba(clipColor ?? color, clipAlpha)` in `buildTheme.ts`.
 

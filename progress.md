@@ -1,6 +1,6 @@
 # EDGES — Project Status Tracker
 
-*Last updated: 2026-07-20 — Chrome wiring, Studio bug fixes, pane tab regression.*
+*Last updated: 2026-07-20 — Timeline lane order (music-first stack).*
 
 ## Ideas / Backlog
 
@@ -9,6 +9,14 @@
 - **Replace mode: rink highlight** — dashed/glow on target marker + timeline row while `builderReplaceTargetId` armed (deferred).
 - **Control tokens Phase 4** — CI grep for new literal heights. See `docs/DESIGN_CONTROLS.md` § Deferred.
 - **Docs drift** — `COLOR_TOKENS.md` still references annotations for playhead/scrub in places; playhead + scrub chrome now follow UI accent.
+
+## 2026-07-20 — Timeline lane order (music-first)
+
+**Why:** Choreographers scan music → structure → notes → elements → movement → expression top-down.
+
+**What shipped:** `TrackTimeline` stack reordered (below ruler): **Music → Chapters → Notes → Elements → Movement → Expression**.
+
+**Guarantee:** display-only; lane ids and clip logic unchanged.
 
 ## 2026-07-20 — Chrome wiring + Studio bug sweep + pane tabs
 

@@ -4,6 +4,8 @@ import {
   CROSS_INTERVAL_MIN_M,
   crossIntervalM,
   RINK_PX_PER_M,
+  rinkCenterPan,
+  RINK_TIMELINE_BIAS_PX,
   visibleMeterBounds,
 } from '../src/lib/studio/canvasView'
 import { snapPaneRect, snapPaneResize, type PaneLayout } from '../src/lib/studio/layout'
@@ -30,6 +32,12 @@ assert(crossIntervalM(lowScale) >= 5, 'low zoom coarsens interval')
 // Viewport culling returns finite bounds
 const bounds = visibleMeterBounds({ w: viewW, h: viewH, panX: 0, panY: 0, rinkScale: highScale })
 assert(bounds.xMax > bounds.xMin && bounds.yMax > bounds.yMin, 'visible bounds non-empty')
+
+const centered = rinkCenterPan(RINK_PX_PER_M)
+assert(centered.panX === -30 * RINK_PX_PER_M, 'rink center pan X')
+assert(centered.panY === -15 * RINK_PX_PER_M - RINK_TIMELINE_BIAS_PX, 'rink center pan Y includes timeline bias')
+const centeredBounds = visibleMeterBounds({ w: viewW, h: viewH, ...centered, rinkScale: RINK_PX_PER_M })
+assert(Math.abs(centeredBounds.xMin + centeredBounds.xMax) < 1, 'centered pan spans origin on X')
 
 const panes: PaneLayout = {
   athlete: { x: 16, y: 72, w: 280, h: 460 },
