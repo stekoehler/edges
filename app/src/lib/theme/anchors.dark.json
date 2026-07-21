@@ -1,0 +1,14 @@
+{
+  "version": 4,
+  "description": "Dark-mode proof anchors — refined for ice identity and slate warmth.",
+  "anchors": {
+    "surface": "#182230",
+    "ink": "#e6eef6",
+    "slate": "#8899ad",
+    "elements": "#58a8d8",
+    "path": "#36ada3",
+    "annotations": "#e07a5f",
+    "tint": "#3d4f66",
+    "chrome": "#2a9a92"
+  }
+}

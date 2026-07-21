@@ -4,8 +4,8 @@
   "description": "Studio render theme — generated from anchors.default.json",
   "palette": {
     "100": "#F2F2F7",
-    "200": "#DFEFFF",
-    "300": "#D2E5FB",
+    "200": "#E4EEF9",
+    "300": "#D8E4F3",
     "400": "#32ADE6"
   },
   "accents": {

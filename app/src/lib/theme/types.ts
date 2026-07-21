@@ -26,7 +26,65 @@ export interface ThemeRink {
   quarter: string
 }
 
-/** Pane glass opacity knobs — RGB computed at build time from white + frost. */
+export type ThemeMode = 'light' | 'dark'
+
+export type ElevationStyle = 'auto' | 'shadow' | 'glow'
+
+/** Advanced derivation knobs — safe defaults; presets do not override. */
+export interface ThemeDeriveConfig {
+  /** 0–1: scrim hue pull toward surface. */
+  veilStrength: number
+  /** -1–1: L shift on iceSurface vs default mix. */
+  iceDepth: number
+  /** auto = shadow in light, glow in dark. */
+  elevationStyle: ElevationStyle
+  /** 0–1: pane glow intensity when elevation resolves to glow (dark auto, or forced glow). */
+  glowStrength: number
+}
+
+export const DEFAULT_DERIVE_LIGHT: ThemeDeriveConfig = {
+  veilStrength: 0.12,
+  iceDepth: 0,
+  elevationStyle: 'auto',
+  glowStrength: 0,
+}
+
+export const DEFAULT_DERIVE_DARK: ThemeDeriveConfig = {
+  veilStrength: 0.3,
+  iceDepth: 0,
+  elevationStyle: 'auto',
+  glowStrength: 0,
+}
+
+export const DEFAULT_DERIVE_ICE_LIGHT: ThemeDeriveConfig = {
+  ...DEFAULT_DERIVE_LIGHT,
+  iceDepth: 0.8,
+}
+
+export function defaultDeriveForMode(mode: ThemeMode): ThemeDeriveConfig {
+  return mode === 'dark' ? { ...DEFAULT_DERIVE_DARK } : { ...DEFAULT_DERIVE_LIGHT }
+}
+
+/** Derive defaults when Ice preset is active (light rink depth). */
+export function defaultDeriveForPreset(presetId: string | null, mode: ThemeMode): ThemeDeriveConfig {
+  const base = defaultDeriveForMode(mode)
+  if (presetId === 'ice' && mode === 'light') return { ...DEFAULT_DERIVE_ICE_LIGHT }
+  return base
+}
+
+/** Locked dark glass chrome — border unlinked from light preset values. */
+export const DEFAULT_GLASS_DARK: Pick<ThemeGlassConfig, 'border' | 'edge' | 'highlight'> = {
+  border: 0,
+  edge: 0,
+  highlight: 0,
+}
+
+export function glassForMode(glass: ThemeGlassConfig, mode: ThemeMode): ThemeGlassConfig {
+  if (mode === 'light') return { ...glass }
+  return { ...glass, ...DEFAULT_GLASS_DARK }
+}
+
+/** Pane glass opacity knobs — RGB computed at build time from palette scrim + frost. */
 export interface ThemeGlassConfig {
   paneBg: number
   paneHeader: number
@@ -121,6 +179,8 @@ export interface ThemeInput {
   rink?: ThemeRink
   glass: ThemeGlassConfig
   progressFills?: string[]
+  mode?: ThemeMode
+  derive?: ThemeDeriveConfig
 }
 
 export interface TrackLaneOutput {

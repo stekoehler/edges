@@ -87,7 +87,7 @@ select.ui-select,
   border-radius: 3px;
   appearance: none;
   -webkit-appearance: none;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath fill='%236b8aab' d='M1 1l4 4 4-4'/%3E%3C/svg%3E");
+  background-image: var(--icon-chevron);
   background-repeat: no-repeat;
   background-position: right 7px center;
   padding-right: 22px;
@@ -208,7 +208,7 @@ select.ui-select option:disabled {
   width: var(--control-switch-knob);
   height: var(--control-switch-knob);
   border-radius: 50%;
-  background: #fff;
+  background: var(--surface-knob);
   box-shadow: 0 1px 2px rgba(var(--ink-rgb), 0.18);
   transition: transform 0.15s ease;
 }
@@ -392,4 +392,18 @@ select.ui-select option:disabled {
   color: var(--ink);
   border-color: var(--border-accent-medium);
   background: var(--surface-input-strong);
+}
+
+/* Three-option segmented toggle — full width, equal panes (e.g. elevation Auto/Shadow/Glow) */
+.tri-pane-toggle.design-segment-control {
+  display: flex;
+  width: 100%;
+  align-self: stretch;
+}
+
+.tri-pane-toggle .design-segment-btn {
+  flex: 1;
+  min-width: 0;
+  padding-left: 4px;
+  padding-right: 4px;
 }

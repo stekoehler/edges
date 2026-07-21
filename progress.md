@@ -1,14 +1,82 @@
 # EDGES — Project Status Tracker
 
-*Last updated: 2026-07-20 — Timeline lane order (music-first stack).*
+*Last updated: 2026-07-20 — Theme bug fixes (parity, prefs, dark shipped presets).*
 
 ## Ideas / Backlog
 
-- **Color Phase 5** — Dark mode `anchors.dark.json`
+- **Per-preset glass overrides** — dark/light glass bundles beyond border lock
 - **Responsive pane layout (stretch)** — intra-pane reflow via `@container` + optional wide layouts. `docs/STUDIO_CHROME.md` § Stretch goals.
 - **Replace mode: rink highlight** — dashed/glow on target marker + timeline row while `builderReplaceTargetId` armed (deferred).
 - **Control tokens Phase 4** — CI grep for new literal heights. See `docs/DESIGN_CONTROLS.md` § Deferred.
 - **Docs drift** — `COLOR_TOKENS.md` still references annotations for playhead/scrub in places; playhead + scrub chrome now follow UI accent.
+- **shadowStrength knob** — optional light-mode shadow intensity (deferred after bug scan)
+
+## 2026-07-20 — Theme bug fixes (parity, prefs, shipped dark)
+
+**Why:** Bug scan surfaced static/runtime ice-depth drift, prefs reload gaps, mode-toggle data loss, and half-applied dark on Frost/Ember/Slate.
+
+**What shipped:**
+- `theme:build` + baseline use Ice `iceDepth: 0.8`; `parseStoredPrefs` preset-aware derive defaults
+- `reconcilePresetId` on load + every prefs save; mode toggle preserves derive and only swaps anchors when bundle still matches
+- `darkAnchors` for Frost, Ember, Slate; pane glow control hidden unless dark or elevation = Glow
+
+**Guarantee:** `ci_gate.py` green; studio-theme-test covers derive preservation, stale presetId, frost dark toggle.
+
+**Next:** `shadowStrength` if light shadows need tuning; per-preset glass overrides.
+
+## 2026-07-20 — Unified preset + mode toggle (retire ·night chips)
+
+**Why:** Visual review done; `*-night` chips duplicated palettes — one chip + Light/Dark is the target UX.
+
+**What shipped:**
+- `darkAnchors` on Ice + all 6 proposal presets; `setStudioThemeMode` swaps bundle + locked dark glass/derive
+- Retired `dark-proof` and `*-night` chips; legacy ids redirect (`dark-proof` → Ice dark)
+- Preset chip stays highlighted when toggling mode on the same palette
+
+**Guarantee:** `ci_gate.py` green; studio-theme-test covers Nocturne toggle + legacy redirect.
+
+**Next:** Production dark palettes for Frost/Ember/Slate; per-preset glass overrides when needed.
+
+## 2026-07-20 — Dark-mode refinement (ice identity + night presets)
+
+**Why:** First dark proof read "AI dashboard" — rink ice matched chrome teal; adventurous presets had no dark companions.
+
+**What shipped:**
+- **Mode-aware ice surfaces** — dark `deriveSurfaces` lifts ice L, reduces chroma vs chrome; darker `canvasVoid`; warmer frost ladder (`slateKiss` 0.22 in dark `derivePalette`)
+- **Glow restraint** — pane glow alpha −20%, blur radii tightened (18px / 24px / 30px)
+- **Refined `anchors.dark.json`** — slate-warm surface `#182230`, muted chrome `#2a9a92` vs path `#36ada3`
+- **Night presets** — `glacier-night` … `nocturne-night` in `paletteProposalDark.ts`; appear in Faithful/Adventurous chip rows
+- Tests: night preset WCAG + ice ≠ chrome; `nocturne-night` in studio-theme-test
+
+**Guarantee:** `ci_gate.py` green; light Ice parity unchanged.
+
+**Next:** Visual pass on Nocturne · night vs light Nocturne + dark toggle; tune `iceDepth` default if rink still too flat.
+
+## 2026-07-20 — Dark-mode foundation (mode axis + scrim derivation)
+
+**Why:** Derivation baked `rgba(255,255,255,…)` into glass/surfaces/shadows — blocking dark mode and washing warm palettes (Sencha/Ember veils).
+
+**What shipped:**
+- `docs/DARK_MODE_PLAN.md` (replaces stale `DARK_MODE.md`); `ThemeMode` + `ThemeDeriveConfig` threaded through `deriveThemeSpec` → `buildTheme` → `studioTheme` prefs v2
+- Palette-derived scrim (`scrim.ts`): `deriveScrimBase`, `scrimRgba`; no white rgba in `deriveGlass` / `buildChromeTokens`
+- `buildElevationTokens`: shadow (light) vs border/glow (dark); `elevationStyle: auto`
+- Advanced Appearance controls (collapsed): mode, veil strength, ice depth, elevation
+- `anchors.dark.json` + **Dark (proof)** preset; contrast-aware progress ring in `colors.ts`
+- 4 CSS literals → tokens (`--surface-knob`, `--icon-chevron`, `--surface-input-strong`, `--surface-marker`)
+- `color-literals-guard` extended to `app.css` + `lib/` (12/50 — theme derivation only)
+- Re-synced `theme-baseline.json` (187 css vars)
+
+**Dark proof contrast (derivation test):**
+
+| Preset / check | ink/ice | edge/ice | notes |
+|----------------|---------|----------|-------|
+| Ice + 9 light presets | ≥4.5 | ≥3 | pass |
+| 6 palette proposals | ≥4.5 | ≥3 | pass |
+| dark-proof | ≥4.5 | ≥3 | pass; glow elevation; jump/ice-surface ≥3 |
+
+**Guarantee:** `ci_gate.py` green; light Ice parity via `theme-parity-test`; `fail` ← warn picker preserved in dark mode.
+
+**Next:** Full Studio visual pass on dark-proof; tune `iceDepth` / glow intensity; production dark palettes deferred.
 
 ## 2026-07-20 — Timeline lane order (music-first)
 

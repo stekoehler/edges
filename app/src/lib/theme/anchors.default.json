@@ -8,7 +8,7 @@
     "elements": "#32ade6",
     "path": "#00c7be",
     "annotations": "#ff3b30",
-    "tint": "#769fcd",
+    "tint": "#7892b0",
     "chrome": "#007aff"
   },
   "lanes": {
@@ -30,8 +30,8 @@
     "successText": "#34c759"
   },
   "glass": {
-    "paneBg": 0.12,
-    "paneHeader": 0.2,
+    "paneBg": 0,
+    "paneHeader": 0,
     "border": 0.42,
     "edge": 0.28,
     "highlight": 0.55,

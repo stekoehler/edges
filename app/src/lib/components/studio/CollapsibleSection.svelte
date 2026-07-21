@@ -32,8 +32,8 @@
     onclick={() => (open = !open)}
   >
     <span class="collapse-title">{title}</span>
-    {#if badge}
-      <span class="badge {badgeTone}">{badge}</span>
+    {#if badge !== undefined}
+      <span class="badge {badgeTone}" class:inactive={!badge} aria-hidden={!badge}>{badge || 'custom'}</span>
     {/if}
     <span class="chevron" class:open>{open ? '▾' : '▸'}</span>
   </button>
@@ -78,6 +78,9 @@
     padding: 2px 6px;
     border-radius: 3px;
     text-transform: uppercase;
+  }
+  .badge.inactive {
+    visibility: hidden;
   }
   .badge.ok {
     color: var(--status-success-text);

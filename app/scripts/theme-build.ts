@@ -4,7 +4,7 @@ import { readFileSync, writeFileSync, mkdirSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { buildTheme, themeToCssBlock, themeToRenderJson, themeToTsModule } from '../src/lib/theme/buildTheme'
-import type { ThemeInput } from '../src/lib/theme/types'
+import { defaultDeriveForPreset, type ThemeInput } from '../src/lib/theme/types'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
 const inputPath = join(root, 'src/lib/theme/anchors.default.json')
@@ -12,7 +12,10 @@ const outDir = join(root, 'src/generated')
 const renderThemePath = join(root, '..', 'data/render-themes/default.studio.json')
 
 const input = JSON.parse(readFileSync(inputPath, 'utf8')) as ThemeInput
-const output = buildTheme(input)
+const output = buildTheme({
+  ...input,
+  derive: defaultDeriveForPreset('ice', 'light'),
+})
 
 mkdirSync(outDir, { recursive: true })
 

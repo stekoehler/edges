@@ -2,15 +2,18 @@ import type {
   AnnotationFamily,
   BladeFamily,
   ThemeAnchors,
+  ThemeDeriveConfig,
   ThemeGlass,
   ThemeGlassConfig,
   ThemeInk,
-  ThemeInput,
+  ThemeMode,
   ThemeRink,
   ThemeSemantics,
   ThemeSurfaces,
 } from './types'
+import { defaultDeriveForMode } from './types'
 import { gradateOklch, mixOklch, tintWashOklch } from './oklch'
+import { deriveKnobFill, deriveScrimBase, scrimRgba } from './scrim'
 
 export interface DerivedThemeSpec {
   palette: Record<string, string>
@@ -23,6 +26,8 @@ export interface DerivedThemeSpec {
   laneColors: Record<string, string>
   blade: BladeFamily
   annotations: AnnotationFamily
+  scrimHex: string
+  knobHex: string
 }
 
 /** Blade family — path picker; same hue, L/C gradation only. */
@@ -47,8 +52,9 @@ export function deriveAnnotationFamily(annotations: string): AnnotationFamily {
 }
 
 /** Frost ladder: ice+slate base with optional UI tint kiss (studio chrome meta). */
-export function derivePalette(anchors: ThemeAnchors): Record<string, string> {
-  const iceTint = mixOklch(anchors.surface, anchors.slate, 0.12)
+export function derivePalette(anchors: ThemeAnchors, mode: ThemeMode = 'light'): Record<string, string> {
+  const slateKiss = mode === 'dark' ? 0.22 : 0.12
+  const iceTint = mixOklch(anchors.surface, anchors.slate, slateKiss)
   const frostNeutralLight = mixOklch(anchors.surface, iceTint, 0.45)
   const frostNeutralMid = mixOklch(iceTint, mixOklch(anchors.surface, anchors.slate, 0.22), 0.5)
   const frostNeutralDeep = mixOklch(iceTint, frostNeutralMid, 0.55)
@@ -62,11 +68,36 @@ export function derivePalette(anchors: ThemeAnchors): Record<string, string> {
   }
 }
 
-export function deriveSurfaces(palette: Record<string, string>): ThemeSurfaces {
+export function deriveSurfaces(
+  palette: Record<string, string>,
+  iceDepth = 0,
+  mode: ThemeMode = 'light',
+): ThemeSurfaces {
+  if (mode === 'dark') {
+    // Rink ice: cooler + less saturated than chrome — reads as ice sheet, not UI panel.
+    let ice = gradateOklch(palette['100'], { l: 0.04, c: -0.028 })
+    ice = mixOklch(ice, palette['200'], 0.14)
+    const iceMix = Math.min(0.68, Math.max(0.22, 0.4 + iceDepth * 0.16))
+    let iceSurface = mixOklch(ice, palette['200'], iceMix)
+    iceSurface = gradateOklch(iceSurface, { l: iceDepth * 0.07, c: -0.012 })
+    return {
+      canvasVoid: gradateOklch(palette['200'], { l: -0.055, c: -0.01 }),
+      ice,
+      iceSurface,
+      iceDeep: gradateOklch(palette['200'], { l: -0.035, c: -0.008 }),
+      iceShadow: palette['300'],
+      frost: palette['300'],
+    }
+  }
+  const iceMix = Math.min(0.72, Math.max(0.12, 0.42 + iceDepth * 0.18))
+  let iceSurface = mixOklch(palette['100'], palette['200'], iceMix)
+  if (iceDepth !== 0) {
+    iceSurface = gradateOklch(iceSurface, { l: iceDepth * 0.08, c: 0 })
+  }
   return {
     canvasVoid: palette['200'],
     ice: palette['100'],
-    iceSurface: mixOklch(palette['100'], palette['200'], 0.42),
+    iceSurface,
     iceDeep: palette['200'],
     iceShadow: palette['300'],
     frost: palette['300'],
@@ -142,19 +173,24 @@ function roundAlpha(n: number): number {
   return Math.round(n * 1000) / 1000
 }
 
-/** Build pane glass rgba from opacity config + frost tint. */
-export function deriveGlass(config: ThemeGlassConfig, frostHex: string): ThemeGlass {
+/** Build pane glass rgba from opacity config + palette scrim. */
+export function deriveGlass(
+  config: ThemeGlassConfig,
+  frostHex: string,
+  scrimHex: string,
+): ThemeGlass {
   const frostRgb = hexTriplet(frostHex)
   const paneBg = config.paneBg
+  const scrim = (alpha: number) => scrimRgba(scrimHex, roundAlpha(alpha))
   return {
-    bg: `rgba(255, 255, 255, ${roundAlpha(paneBg)})`,
-    bgHeader: `rgba(255, 255, 255, ${roundAlpha(config.paneHeader)})`,
-    border: `rgba(255, 255, 255, ${roundAlpha(config.border)})`,
+    bg: scrim(paneBg),
+    bgHeader: scrim(config.paneHeader),
+    border: scrim(config.border),
     edge: `rgba(${frostRgb}, ${roundAlpha(config.edge)})`,
-    highlight: `rgba(255, 255, 255, ${roundAlpha(config.highlight)})`,
-    veil: `rgba(255, 255, 255, ${roundAlpha(config.veil ?? paneBg + 0.02)})`,
-    faint: `rgba(255, 255, 255, ${roundAlpha(config.faint ?? paneBg * 0.67)})`,
-    insetHighlight: `rgba(255, 255, 255, ${roundAlpha(config.insetHighlight ?? 0.85)})`,
+    highlight: scrim(config.highlight),
+    veil: scrim(config.veil ?? paneBg + 0.02),
+    faint: scrim(config.faint ?? paneBg * 0.67),
+    insetHighlight: scrim(config.insetHighlight ?? 0.85),
   }
 }
 
@@ -176,16 +212,36 @@ export function resolveLaneColor(
   return anchors.chrome
 }
 
-export function deriveThemeSpec(anchors: ThemeAnchors, glassConfig: ThemeGlassConfig): DerivedThemeSpec {
+export function deriveThemeSpec(
+  anchors: ThemeAnchors,
+  glassConfig: ThemeGlassConfig,
+  mode: ThemeMode = 'light',
+  derive: ThemeDeriveConfig = defaultDeriveForMode(mode),
+): DerivedThemeSpec {
   const blade = deriveBladeFamily(anchors.path)
   const annotations = deriveAnnotationFamily(anchors.annotations)
-  const palette = derivePalette(anchors)
-  const surfaces = deriveSurfaces(palette)
+  const palette = derivePalette(anchors, mode)
+  const surfaces = deriveSurfaces(palette, derive.iceDepth, mode)
   const ink = deriveInk(anchors)
   const semantics = deriveSemantics(anchors, blade, annotations)
   const laneColors = deriveLaneColors(anchors, blade, annotations)
   const progressFills = deriveProgressFills(palette, ink, semantics, laneColors)
   const rink = deriveRink(palette, anchors)
-  const glass = deriveGlass(glassConfig, surfaces.frost)
-  return { palette, surfaces, ink, semantics, rink, glass, progressFills, laneColors, blade, annotations }
+  const scrimHex = deriveScrimBase(anchors.surface, anchors.ink, mode, derive.veilStrength)
+  const knobHex = deriveKnobFill(scrimHex, mode)
+  const glass = deriveGlass(glassConfig, surfaces.frost, scrimHex)
+  return {
+    palette,
+    surfaces,
+    ink,
+    semantics,
+    rink,
+    glass,
+    progressFills,
+    laneColors,
+    blade,
+    annotations,
+    scrimHex,
+    knobHex,
+  }
 }

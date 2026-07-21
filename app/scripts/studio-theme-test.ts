@@ -3,10 +3,12 @@
 import { get } from 'svelte/store'
 import {
   DEFAULT_THEME_INPUT,
+  defaultDeriveForPreset,
   loadStudioThemePrefs,
   normalizeHexInput,
   applyThemePreset,
   resetStudioThemePrefs,
+  setStudioThemeMode,
   setStudioThemePrefs,
   studioTheme,
   studioThemeIsCustom,
@@ -22,6 +24,7 @@ assert(normalizeHexInput('not-a-color') === null, 'invalid hex rejected')
 
 const defaults = loadStudioThemePrefs()
 assert(defaults.anchors.path === DEFAULT_THEME_INPUT.anchors.path, 'default path anchor')
+assert(defaults.derive.iceDepth === 0.8, 'default ice derive iceDepth')
 assert(!studioThemeIsCustom(), 'fresh prefs not custom')
 
 setStudioThemePrefs({ anchors: { path: '#00c8b8' } })
@@ -53,8 +56,49 @@ assert(get(studioTheme).prefs.anchors.elements === '#3a7fc4', 'frost preset appl
 applyThemePreset('glacier')
 assert(get(studioTheme).prefs.anchors.chrome === '#2b6ca8', 'glacier proposal template applies chrome')
 
+applyThemePreset('nocturne')
+assert(get(studioTheme).prefs.presetId === 'nocturne', 'nocturne stores presetId')
+assert(get(studioTheme).prefs.mode === 'light', 'nocturne chip starts light')
+assert(get(studioTheme).prefs.anchors.surface === '#f3f4f7', 'nocturne light anchors')
+
+setStudioThemeMode('dark')
+assert(get(studioTheme).prefs.presetId === 'nocturne', 'presetId preserved on mode toggle')
+assert(get(studioTheme).prefs.mode === 'dark', 'mode toggle sets dark')
+assert(get(studioTheme).prefs.anchors.surface === '#16182a', 'nocturne dark anchors via toggle')
+assert(get(studioTheme).prefs.glass.border === 0, 'dark glass border locked to 0')
+assert(get(studioTheme).prefs.derive.veilStrength === 0.12, 'derive preserved on mode toggle')
+assert(get(studioTheme).prefs.derive.glowStrength === 0, 'derive preserved on mode toggle')
+
+setStudioThemePrefs({ derive: { ...get(studioTheme).prefs.derive, veilStrength: 0.55, iceDepth: 0.4 } })
+setStudioThemeMode('light')
+assert(get(studioTheme).prefs.derive.veilStrength === 0.55, 'custom derive survives mode toggle')
+assert(get(studioTheme).prefs.derive.iceDepth === 0.4, 'custom ice depth survives mode toggle')
+
+applyThemePreset('frost')
+setStudioThemePrefs({ anchors: { ...get(studioTheme).prefs.anchors, path: '#00ff00' }, presetId: 'frost' })
+assert(get(studioTheme).prefs.presetId === null, 'stale presetId cleared on prefs save')
+setStudioThemeMode('dark')
+assert(get(studioTheme).prefs.anchors.path === '#00ff00', 'custom anchors kept on mode toggle')
+
+applyThemePreset('frost')
+setStudioThemeMode('dark')
+assert(get(studioTheme).prefs.presetId === 'frost', 'frost presetId on dark toggle')
+assert(get(studioTheme).prefs.anchors.surface === '#141e26', 'frost dark anchors via toggle')
+
+applyThemePreset('dark-proof')
+assert(get(studioTheme).prefs.mode === 'dark', 'legacy dark-proof → ice dark')
+assert(get(studioTheme).prefs.anchors.surface === '#182230', 'ice dark anchors')
+
+setStudioThemePrefs({ system: { warn: '#c45a00' } })
+assert(get(studioTheme).output.cssVars['--fail'] === '#c45a00', 'dark: warn picker drives fail')
+assert(
+  get(studioTheme).output.cssVars['--status-error'] === DEFAULT_THEME_INPUT.status.error,
+  'dark: warn picker does not recolor destructive error',
+)
+
 resetStudioThemePrefs()
 assert(get(studioTheme).output.accents.teal === DEFAULT_THEME_INPUT.anchors.path, 'reset restores path')
+assert(get(studioTheme).prefs.derive.iceDepth === defaultDeriveForPreset('ice', 'light').iceDepth, 'reset restores ice depth')
 assert(!studioThemeIsCustom(), 'reset clears custom flag')
 
 console.log('[SUCCESS]: studio-theme-test passed')

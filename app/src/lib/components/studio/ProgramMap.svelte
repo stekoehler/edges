@@ -901,7 +901,7 @@
   }
   .anchor-dot {
     fill: var(--accent-forest);
-    stroke: #fff;
+    stroke: var(--surface-marker);
     stroke-width: 1.2;
   }
   .anchor-dot.active {
@@ -958,7 +958,7 @@
   }
   .skater-core {
     fill: var(--accent-teal);
-    stroke: #fff;
+    stroke: var(--surface-marker);
     stroke-width: 1.5;
   }
   .map.playback-reveal path,

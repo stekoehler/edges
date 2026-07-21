@@ -1,10 +1,9 @@
 /** Studio palette + track lane colors — generated from anchors.default.json via theme:build. */
 
 import { ACCENTS, PROGRESS_FILLS } from '../../generated/theme'
+import { contrastRatio } from '../theme/oklch'
 
 export { PALETTE, ACCENTS, TRACK_LANES, PROGRESS_FILLS } from '../../generated/theme'
-
-const LIGHT_PROGRESS_RING = new Set<string>(['#eef6fc', '#d6e6f2', '#b9d7ea'])
 
 export function fillForProgress(index: number, total: number): string {
   if (total <= 1) return PROGRESS_FILLS[PROGRESS_FILLS.length - 1]
@@ -12,10 +11,14 @@ export function fillForProgress(index: number, total: number): string {
   return PROGRESS_FILLS[Math.min(Math.max(slot, 0), PROGRESS_FILLS.length - 1)]
 }
 
-/** Ring stroke on unicode badges — early progress fills are too pale on white. */
+/** Ring stroke on unicode badges — contrast-aware for light or dark ice fills. */
 export function ringColorForProgress(index: number, total: number): string {
   const fill = fillForProgress(index, total)
-  return LIGHT_PROGRESS_RING.has(fill) ? ACCENTS.slate : fill
+  const iceSurface = PROGRESS_FILLS[0]
+  const ringOnIce = contrastRatio(fill, iceSurface)
+  const ringOnSlate = contrastRatio(ACCENTS.slate, fill)
+  if (ringOnIce < 3 || ringOnSlate < 3) return ACCENTS.slate
+  return fill
 }
 
 export function strokeForProgress(index: number, total: number): string {

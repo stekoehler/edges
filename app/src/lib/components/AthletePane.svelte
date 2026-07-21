@@ -463,7 +463,7 @@
           consent.
         </p>
         </div>
-        <CollapsibleSection title="Appearance" badge={appearanceCustom ? 'custom' : undefined}>
+        <CollapsibleSection title="Appearance" badge={appearanceCustom ? 'custom' : ''}>
           <ThemeAppearanceSection />
         </CollapsibleSection>
       </div>

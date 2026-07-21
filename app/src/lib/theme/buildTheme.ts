@@ -1,5 +1,13 @@
-import type { ThemeInput, ThemeOutput, TrackLaneOutput } from './types'
+import type {
+  ElevationStyle,
+  ThemeInput,
+  ThemeMode,
+  ThemeOutput,
+  TrackLaneOutput,
+} from './types'
+import { defaultDeriveForMode } from './types'
 import { deriveThemeSpec, resolveLaneColor, type DerivedThemeSpec } from './deriveTheme'
+import { scrimRgba, scrimRgbTriplet } from './scrim'
 
 function hexToRgb(hex: string): { r: number; g: number; b: number } | null {
   const m = /^#?([0-9a-f]{6})$/i.exec(hex.trim())
@@ -39,19 +47,90 @@ function rgbaFromTriplet(triplet: string, alpha: number): string {
   return `rgba(${triplet}, ${a})`
 }
 
-/** Chrome tokens derived from frost / accent / ink / slate (Phase 2a). */
+function scrim(scrimHex: string, alpha: number): string {
+  return scrimRgba(scrimHex, alpha)
+}
+
+function chevronDataUri(edgeHex: string): string {
+  const rgb = hexToRgb(edgeHex)
+  const fill = rgb
+    ? `${rgb.r.toString(16).padStart(2, '0')}${rgb.g.toString(16).padStart(2, '0')}${rgb.b.toString(16).padStart(2, '0')}`
+    : '6b8aab'
+  return `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath fill='%23${fill}' d='M1 1l4 4 4-4'/%3E%3C/svg%3E")`
+}
+
+function resolveElevationStyle(mode: ThemeMode, style: ElevationStyle): 'shadow' | 'glow' {
+  if (style === 'auto') return mode === 'dark' ? 'glow' : 'shadow'
+  return style
+}
+
+function buildElevationTokens(
+  mode: ThemeMode,
+  elevationStyle: ElevationStyle,
+  inkRgb: string,
+  frostRgb: string,
+  accentRgb: string,
+  glowStrength: number,
+): Record<string, string> {
+  const resolved = resolveElevationStyle(mode, elevationStyle)
+  if (resolved === 'glow') {
+    const g = Math.max(0, Math.min(1, glowStrength))
+    const border = rgbaFromTriplet(frostRgb, 0.42)
+    const borderOnly = {
+      '--shadow-ink': 'none',
+      '--shadow-menu-subtle': `0 0 0 1px ${border}`,
+      '--shadow-ink-pane': `0 0 0 1px ${border}`,
+      '--shadow-ink-pane-lift': `0 0 0 1px ${rgbaFromTriplet(frostRgb, 0.55)}`,
+      '--shadow-ink-clip': `0 0 0 1px ${rgbaFromTriplet(frostRgb, 0.35)}`,
+      '--shadow-panel-deep': `0 0 0 1px ${border}`,
+    }
+    if (g <= 0.01) return borderOnly
+    const glow = rgbaFromTriplet(accentRgb, 0.11 * g)
+    const glowStrong = rgbaFromTriplet(accentRgb, 0.17 * g)
+    const paneBlur = Math.round(18 * g)
+    const liftBlur = Math.round(24 * g)
+    const deepBlur = Math.round(30 * g)
+    return {
+      '--shadow-ink': 'none',
+      '--shadow-menu-subtle': `0 0 0 1px ${border}`,
+      '--shadow-ink-pane': `0 0 0 1px ${border}, 0 0 ${paneBlur}px ${glow}`,
+      '--shadow-ink-pane-lift': `0 0 0 1px ${rgbaFromTriplet(frostRgb, 0.55)}, 0 0 ${liftBlur}px ${glowStrong}`,
+      '--shadow-ink-clip': `0 0 0 1px ${rgbaFromTriplet(frostRgb, 0.35)}`,
+      '--shadow-panel-deep': `0 0 0 1px ${border}, 0 0 ${deepBlur}px ${glow}`,
+    }
+  }
+  return {
+    '--shadow-ink': `0 12px 32px ${rgbaFromTriplet(inkRgb, 0.18)}`,
+    '--shadow-menu-subtle': `0 8px 24px ${rgbaFromTriplet('40, 70, 100', 0.12)}`,
+    '--shadow-ink-pane':
+      `0 24px 48px -12px ${rgbaFromTriplet(inkRgb, 0.2)}, 0 8px 16px -8px ${rgbaFromTriplet(inkRgb, 0.12)}`,
+    '--shadow-ink-pane-lift':
+      `0 32px 64px -14px ${rgbaFromTriplet(inkRgb, 0.26)}, 0 12px 24px -10px ${rgbaFromTriplet(inkRgb, 0.16)}`,
+    '--shadow-ink-clip': `0 4px 10px ${rgbaFromTriplet(inkRgb, 0.22)}`,
+    '--shadow-panel-deep': `0 12px 40px ${rgbaFromTriplet('20, 40, 60', 0.18)}`,
+  }
+}
+
+/** Chrome tokens derived from frost / accent / ink / slate + palette scrim. */
 function buildChromeTokens(
   surfaces: DerivedThemeSpec['surfaces'],
   anchors: ThemeInput['anchors'],
   ink: DerivedThemeSpec['ink'],
   semantics: DerivedThemeSpec['semantics'],
   glass: DerivedThemeSpec['glass'],
+  derived: DerivedThemeSpec,
+  mode: ThemeMode,
+  elevationStyle: ElevationStyle,
+  glowStrength: number,
 ): Record<string, string> {
   const frostRgb = rgbTriplet(surfaces.frost, '185, 215, 234')
   const accentRgb = rgbTriplet(anchors.chrome, '118, 159, 205')
   const inkRgb = rgbTriplet(ink.primary, '46, 74, 99')
   const slateRgb = rgbTriplet(semantics.spin, '100, 109, 120')
   const warmRgb = rgbTriplet(anchors.annotations, '204, 88, 74')
+  const scrimHex = derived.scrimHex
+  const iceRgb = rgbTriplet(surfaces.ice, '247, 251, 252')
+  const s = (alpha: number) => scrim(scrimHex, alpha)
 
   return {
     '--frost-rgb': frostRgb,
@@ -59,6 +138,7 @@ function buildChromeTokens(
     '--ink-rgb': inkRgb,
     '--slate-rgb': slateRgb,
     '--warm-rgb': warmRgb,
+    '--scrim-rgb': scrimRgbTriplet(scrimHex),
     '--border-frost': rgbaFromTriplet(frostRgb, 0.55),
     '--border-frost-subtle': rgbaFromTriplet(frostRgb, 0.35),
     '--border-frost-medium': rgbaFromTriplet(frostRgb, 0.45),
@@ -70,26 +150,28 @@ function buildChromeTokens(
     '--border-frost-emphasis': rgbaFromTriplet(frostRgb, 0.6),
     '--border-frost-popover': rgbaFromTriplet(frostRgb, 0.75),
     '--stripe-frost': rgbaFromTriplet(frostRgb, 0.12),
-    '--surface-input': 'rgba(255, 255, 255, 0.35)',
-    '--surface-input-light': 'rgba(255, 255, 255, 0.25)',
-    '--surface-input-soft': 'rgba(255, 255, 255, 0.32)',
-    '--surface-input-strong': 'rgba(255, 255, 255, 0.55)',
-    '--surface-input-muted': 'rgba(255, 255, 255, 0.5)',
-    '--surface-input-overlay': 'rgba(255, 255, 255, 0.45)',
-    '--surface-input-glass': 'rgba(255, 255, 255, 0.28)',
-    '--surface-input-frosted': 'rgba(255, 255, 255, 0.7)',
-    '--surface-marker': 'rgba(255, 255, 255, 0.9)',
-    '--surface-ice-sticky': rgbaFromTriplet(rgbTriplet(surfaces.ice, '247, 251, 252'), 0.85),
+    '--surface-input': s(0.35),
+    '--surface-input-light': s(0.25),
+    '--surface-input-soft': s(0.32),
+    '--surface-input-strong': s(0.55),
+    '--surface-input-muted': s(0.5),
+    '--surface-input-overlay': s(0.45),
+    '--surface-input-glass': s(0.28),
+    '--surface-input-frosted': s(0.7),
+    '--surface-marker': s(0.9),
+    '--surface-knob': derived.knobHex,
+    '--icon-chevron': chevronDataUri(ink.edge),
+    '--surface-ice-sticky': rgbaFromTriplet(iceRgb, 0.85),
     '--surface-glass-faint': glass.faint,
     '--surface-glass-veil': glass.veil,
-    '--surface-pane-faint': 'rgba(255, 255, 255, 0.2)',
-    '--surface-pane-muted': 'rgba(255, 255, 255, 0.3)',
-    '--surface-control-bg': 'rgba(255, 255, 255, 0.4)',
-    '--surface-segment-active': 'rgba(255, 255, 255, 0.55)',
-    '--surface-popover-strong': 'rgba(255, 255, 255, 0.96)',
-    '--surface-popover-solid': 'rgba(255, 255, 255, 0.97)',
+    '--surface-pane-faint': s(0.2),
+    '--surface-pane-muted': s(0.3),
+    '--surface-control-bg': s(0.4),
+    '--surface-segment-active': s(0.55),
+    '--surface-popover-strong': s(0.96),
+    '--surface-popover-solid': s(0.97),
     '--inset-glass-highlight': glass.insetHighlight,
-    '--surface-ice-spotlight': rgbaFromTriplet(rgbTriplet(surfaces.ice, '247, 251, 252'), 0.9),
+    '--surface-ice-spotlight': rgbaFromTriplet(iceRgb, 0.9),
     '--surface-neutral': rgbaFromTriplet(slateRgb, 0.04),
     '--surface-neutral-medium': rgbaFromTriplet(slateRgb, 0.06),
     '--surface-neutral-strong': rgbaFromTriplet(slateRgb, 0.1),
@@ -103,9 +185,9 @@ function buildChromeTokens(
     '--ring-slate': rgbaFromTriplet(slateRgb, 0.62),
     '--text-decoration-muted': rgbaFromTriplet(slateRgb, 0.55),
     '--surface-scrub-handle': rgbaFromTriplet(accentRgb, 0.55),
-    '--surface-waveform-shine-start': 'rgba(255, 255, 255, 0.22)',
+    '--surface-waveform-shine-start': s(0.22),
     '--surface-waveform-shine-end': rgbaFromTriplet(rgbTriplet(surfaces.iceDeep, '214, 230, 242'), 0.35),
-    '--surface-popover': 'rgba(255, 255, 255, 0.94)',
+    '--surface-popover': s(0.94),
     '--focus-accent-ring': `0 0 0 1px ${rgbaFromTriplet(accentRgb, 0.2)}`,
     '--surface-frost': rgbaFromTriplet(frostRgb, 0.45),
     '--hover-accent-subtle': rgbaFromTriplet(accentRgb, 0.15),
@@ -124,19 +206,12 @@ function buildChromeTokens(
     '--border-accent': rgbaFromTriplet(accentRgb, 0.65),
     '--border-accent-subtle': rgbaFromTriplet(accentRgb, 0.45),
     '--surface-ink-muted': rgbaFromTriplet(inkRgb, 0.18),
-    '--shadow-ink': `0 12px 32px ${rgbaFromTriplet(inkRgb, 0.18)}`,
-    '--shadow-menu-subtle': `0 8px 24px ${rgbaFromTriplet('40, 70, 100', 0.12)}`,
-    '--shadow-ink-pane':
-      `0 24px 48px -12px ${rgbaFromTriplet(inkRgb, 0.2)}, 0 8px 16px -8px ${rgbaFromTriplet(inkRgb, 0.12)}`,
-    '--shadow-ink-pane-lift':
-      `0 32px 64px -14px ${rgbaFromTriplet(inkRgb, 0.26)}, 0 12px 24px -10px ${rgbaFromTriplet(inkRgb, 0.16)}`,
-    '--shadow-ink-clip': `0 4px 10px ${rgbaFromTriplet(inkRgb, 0.22)}`,
-    '--shadow-panel-deep': `0 12px 40px ${rgbaFromTriplet('20, 40, 60', 0.18)}`,
     '--grid-major': rgbaFromTriplet(slateRgb, 0.11),
     '--grid-sub': rgbaFromTriplet(slateRgb, 0.075),
     '--grid-second': rgbaFromTriplet(slateRgb, 0.05),
     '--grid-half': rgbaFromTriplet(slateRgb, 0.04),
     '--grid-fine': rgbaFromTriplet(slateRgb, 0.03),
+    ...buildElevationTokens(mode, elevationStyle, inkRgb, frostRgb, accentRgb, glowStrength),
   }
 }
 
@@ -223,7 +298,9 @@ function buildSemanticLaneChrome(
 /** Phase 3: OKLCH-derived palette/surfaces/lanes from anchors. */
 export function buildTheme(input: ThemeInput): ThemeOutput {
   const { anchors, lanes, status, glass: glassConfig } = input
-  const derived = deriveThemeSpec(anchors, glassConfig)
+  const mode = input.mode ?? 'light'
+  const derive = { ...defaultDeriveForMode(mode), ...input.derive }
+  const derived = deriveThemeSpec(anchors, glassConfig, mode, derive)
 
   const palette = derived.palette
   const surfaces = derived.surfaces
@@ -302,7 +379,7 @@ export function buildTheme(input: ThemeInput): ThemeOutput {
     '--glass-highlight': glass.highlight,
     '--glass-blur': `${glassConfig.blur}px`,
     '--glass-saturation': String(glassConfig.saturation),
-    ...buildChromeTokens(surfaces, anchors, ink, semantics, glass),
+    ...buildChromeTokens(surfaces, anchors, ink, semantics, glass, derived, mode, derive.elevationStyle, derive.glowStrength),
     ...buildStatusChrome(status),
     ...semanticLane,
   }

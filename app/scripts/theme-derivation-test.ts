@@ -6,8 +6,10 @@ import { fileURLToPath } from 'node:url'
 import { buildTheme } from '../src/lib/theme/buildTheme'
 import { deriveThemeSpec } from '../src/lib/theme/deriveTheme'
 import { PALETTE_PROPOSAL_TEMPLATES } from '../src/lib/theme/paletteProposalTemplates'
+import { THEME_PRESETS } from '../src/lib/theme/themePresets'
+import darkAnchorsFile from '../src/lib/theme/anchors.dark.json'
 import { adjustOklch, contrastRatio, hexToOklch, mixOklch, oklchToHex } from '../src/lib/theme/oklch'
-import type { ThemeInput } from '../src/lib/theme/types'
+import { defaultDeriveForMode, type ThemeAnchors, type ThemeInput } from '../src/lib/theme/types'
 
 function assert(cond: boolean, msg: string) {
   if (!cond) throw new Error(msg)
@@ -59,6 +61,9 @@ assert(
 assert(derived.semantics.spin === input.anchors.slate, 'spin semantic = slate anchor')
 assert(output.cssVars['--glass-bg'] === derived.glass.bg, 'glass-bg from deriveGlass')
 assert(output.cssVars['--glass-edge'] === derived.glass.edge, 'glass-edge uses frost tint')
+assert(!output.cssVars['--glass-bg'].includes('255, 255, 255'), 'glass-bg uses palette scrim')
+assert(!output.cssVars['--surface-input'].includes('255, 255, 255'), 'surface-input uses palette scrim')
+assert(output.cssVars['--surface-knob'], 'surface-knob token present')
 assert(contrastRatio(edge, ice) >= 3.0, `edge/ice contrast ${contrastRatio(edge, ice).toFixed(2)} < 3`)
 
 for (const [id, lane] of Object.entries(output.trackLanes)) {
@@ -98,6 +103,8 @@ for (const proposal of PALETTE_PROPOSAL_TEMPLATES) {
   const proposalInput: ThemeInput = {
     ...input,
     anchors: proposal.anchors,
+    mode: 'light',
+    derive: defaultDeriveForMode('light'),
     status: { ...input.status, info: proposal.anchors.chrome },
   }
   const proposalOut = buildTheme(proposalInput)
@@ -112,6 +119,83 @@ for (const proposal of PALETTE_PROPOSAL_TEMPLATES) {
     contrastRatio(proposalEdge, proposalIce) >= 3.0,
     `${proposal.id}: edge/ice ${contrastRatio(proposalEdge, proposalIce).toFixed(2)} < 3`,
   )
+}
+
+for (const preset of THEME_PRESETS) {
+  const presetInput: ThemeInput = {
+    ...input,
+    anchors: preset.anchors,
+    glass: preset.glass,
+    mode: 'light',
+    derive: defaultDeriveForMode('light'),
+    status: {
+      ...input.status,
+      info: preset.anchors.chrome,
+      warn: preset.system.warn,
+      successText: preset.system.success,
+    },
+  }
+  const out = buildTheme(presetInput)
+  assert(
+    contrastRatio(out.cssVars['--ink'], out.cssVars['--ice']) >= 4.5,
+    `preset ${preset.id} ink/ice contrast`,
+  )
+}
+
+const darkAnchors = (darkAnchorsFile as { anchors: ThemeAnchors }).anchors
+const darkInput: ThemeInput = {
+  ...input,
+  anchors: darkAnchors,
+  mode: 'dark',
+  derive: defaultDeriveForMode('dark'),
+  status: { ...input.status, info: darkAnchors.chrome },
+}
+const darkOut = buildTheme(darkInput)
+assert(
+  contrastRatio(darkOut.cssVars['--ink'], darkOut.cssVars['--ice']) >= 4.5,
+  `dark-proof ink/ice ${contrastRatio(darkOut.cssVars['--ink'], darkOut.cssVars['--ice']).toFixed(2)}`,
+)
+assert(
+  contrastRatio(darkOut.cssVars['--edge'], darkOut.cssVars['--ice']) >= 3.0,
+  `dark-proof edge/ice`,
+)
+const darkNoGlow = buildTheme({
+  ...darkInput,
+  derive: { ...defaultDeriveForMode('dark'), glowStrength: 0 },
+})
+assert(!darkNoGlow.cssVars['--shadow-ink-pane'].includes(', 0 0'), 'glowStrength 0 = border only')
+const darkWithGlow = buildTheme({
+  ...darkInput,
+  derive: { ...defaultDeriveForMode('dark'), glowStrength: 0.5 },
+})
+assert(darkWithGlow.cssVars['--shadow-ink-pane'].includes(', 0 0'), 'glowStrength > 0 adds blur layer')
+assert(
+  contrastRatio(darkOut.cssVars['--jump'], darkOut.cssVars['--ice-surface']) >= 3.0,
+  'dark-proof jump on ice-surface',
+)
+
+for (const proposalId of ['nocturne', 'sencha', 'wine', 'frost', 'ember', 'slate'] as const) {
+  const preset = THEME_PRESETS.find((p) => p.id === proposalId)
+  if (!preset?.darkAnchors) throw new Error(`missing dark anchors for ${proposalId}`)
+  const nightOut = buildTheme({
+    ...input,
+    anchors: preset.darkAnchors,
+    glass: { ...preset.glass, border: 0, edge: 0, highlight: 0 },
+    mode: 'dark',
+    derive: defaultDeriveForMode('dark'),
+    status: { ...input.status, info: preset.darkAnchors.chrome },
+  })
+  assert(
+    contrastRatio(nightOut.cssVars['--ink'], nightOut.cssVars['--ice']) >= 4.5,
+    `${proposalId} dark ink/ice`,
+  )
+  assert(
+    contrastRatio(nightOut.cssVars['--edge'], nightOut.cssVars['--ice']) >= 3.0,
+    `${proposalId} dark edge/ice`,
+  )
+  const ice = nightOut.cssVars['--ice']
+  const chrome = preset.darkAnchors.chrome
+  assert(ice.toLowerCase() !== chrome.toLowerCase(), `${proposalId} dark ice distinct from chrome`)
 }
 
 console.log('[SUCCESS]: theme-derivation-test passed')

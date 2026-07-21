@@ -53,7 +53,7 @@
   function isPaneDragTarget(target: EventTarget | null): boolean {
     if (!(target instanceof HTMLElement)) return false
     return !target.closest(
-      'button, a, input, select, textarea, label, [role="slider"], [role="tab"], [role="group"], .resize, .tabs, .bar, .design-segment-control, .design-filter-btn, .view-toggle, .seg-btn, .collapse-head',
+      'button, a, input, select, textarea, label, [role="slider"], [role="tab"], [role="group"], .resize, .tabs, .bar, .design-segment-control, .tri-pane-toggle, .design-filter-btn, .view-toggle, .seg-btn, .collapse-head',
     )
   }
 

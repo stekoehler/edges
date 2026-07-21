@@ -780,7 +780,7 @@
     padding: 3px 6px;
     border: 1px solid var(--border-accent);
     border-radius: 4px;
-    background: rgba(255, 255, 255, 0.85);
+    background: var(--surface-input-strong);
     font-size: 11px;
     color: var(--ink);
   }
