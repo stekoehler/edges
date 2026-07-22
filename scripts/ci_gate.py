@@ -261,6 +261,16 @@ def main() -> int:
         cwd=ROOT / "app",
     )
     code |= run_cmd(
+        "event store ts",
+        ["npx", "vite-node", "scripts/event-store-test.ts"],
+        cwd=ROOT / "app",
+    )
+    code |= run_cmd(
+        "document read ts",
+        ["npx", "vite-node", "scripts/document-read-test.ts"],
+        cwd=ROOT / "app",
+    )
+    code |= run_cmd(
         "sequence compile store ts",
         ["npx", "vite-node", "scripts/sequence-compile-store-test.ts"],
         cwd=ROOT / "app",

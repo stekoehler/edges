@@ -1,6 +1,6 @@
 # EDGES — Project Status Tracker
 
-*Last updated: 2026-07-22 — WP-01 Phase 2 steps 8–9 (path draw + sequence compile extraction).*
+*Last updated: 2026-07-22 — WP-01 Phase 3 (event store, read/mutations barrels).*
 
 ## North Star
 - Declarative program document is the standard; coach-to-coach = `.edges` opened in EDGES. TypeScript runtime in browser; Python reference + CI parity only.
@@ -24,7 +24,7 @@
 
 ## Ideas / Backlog
 
-- **Store refactor WP-01** — Phase 2 steps 8–9 shipped (`pathDrawStore`, `sequenceCompileStore`); Phase 3 (read/mutations barrel) next. See `app/src/lib/document/ARCHITECTURE.md`.
+- **Store refactor WP-01** — Phase 3 shipped (`eventStore`, `read.ts`, `mutations.ts`, `studioSession`); `store.ts` is re-exports only (~155 lines). See `app/src/lib/document/ARCHITECTURE.md`.
 - **Per-preset glass overrides** — dark/light glass bundles beyond border lock
 - **Responsive pane layout (stretch)** — intra-pane reflow via `@container` + optional wide layouts. `docs/STUDIO_CHROME.md` § Stretch goals.
 - **Replace mode: rink highlight** — dashed/glow on target marker + timeline row while `builderReplaceTargetId` armed (deferred).
@@ -45,6 +45,22 @@
 - **Edit path mode (PLAN §9 E1–E6)** — partial via draw-session edit; full dedicated mode not built
 - **Coach export projection** — visual handoff artifact (rink + timeline + cues); `.edges` data exchange works
 - **Pairs / ice dance Studio enablement** — pairs profiles exist; UI still "coming soon"
+
+## 2026-07-22 — WP-01 Phase 3: event store + read/mutations barrels
+
+**Why** — Finish store refactor: event CRUD out of the barrel; give Rinkside a mutation-free read path.
+
+**What shipped**
+- `document/domains/eventStore.ts` — update/delete, timeline move, clear ice/program, protocol restore
+- `document/studioSession.ts` — undo/redo UI clears, deselectAll, createNewProgram, canvas zoom on package load
+- `document/mutations.ts` — mutation barrel for domain write APIs
+- `document/read.ts` — pure `ProgramDocument` projections (R4-compliant, no store imports)
+- `store.ts` **~479 → 155 lines** — re-exports only
+- Tests: `event-store-test.ts`, `document-read-test.ts`
+
+**Guarantee** — `uv run python scripts/ci_gate.py` passes; all component imports still `from '$lib/store'`.
+
+**Next** — Optional: migrate internal domain imports to `document/mutations` / `document/read`; Rinkside surface.
 
 ## 2026-07-22 — WP-01 Phase 2 steps 8–9: path draw + sequence compile
 
