@@ -91,6 +91,11 @@ import {
   ensureAthleteProfile,
   glideSpeedMps,
 } from './document/domains/athleteStore'
+import {
+  activeChapter,
+  activeChapterId,
+} from './document/domains/chapterUiStore'
+import { currentTime } from './document/domains/transportStore'
 import { canvasZoom } from './studio/canvasView'
 import {
   buildIceCoverageSnapshot,
@@ -111,12 +116,7 @@ import {
   type StudioThemeState,
 } from './studio/studioTheme'
 import {
-  clampChapter,
-  defaultChapterEnd,
   findChapter,
-  nextChapterId,
-  resolveChapterLabel,
-  sortChapters,
 } from './studio/chapters'
 import { attachMusicToProgram } from './music/attachMusic'
 import { snapSecToBeat } from './music/beatMap'
@@ -138,7 +138,6 @@ import type {
   LoadedPackage,
   PathCurve,
   Point,
-  ProgramChapter,
   ProgramDocument,
   ProgramEvent,
   ProtocolPlanItem,
@@ -173,6 +172,21 @@ export {
   toggleRosterCode,
   toggleRosterKnown,
 } from './document/domains/athleteStore'
+export {
+  activeChapter,
+  activeChapterId,
+  addChapter,
+  chapterCreateDialog,
+  clearChapterFilter,
+  closeChapterCreateDialog,
+  deleteChapter,
+  openChapterCreateDialog,
+  renameChapter,
+  setActiveChapter,
+  toggleActiveChapter,
+  updateChapter,
+} from './document/domains/chapterUiStore'
+export { currentTime } from './document/domains/transportStore'
 export { canRedo, canUndo } from './studio/programHistory'
 
 export function undo() {
@@ -745,7 +759,6 @@ export function restorePlanItem(itemId: string): string | null {
 
 export const audioUrl = writable<string | null>(null)
 export const musicNotice = writable<string | null>(null)
-export const currentTime = writable(0)
 export const placementNotice = writable<string | null>(null)
 export const timelineNotice = writable<string | null>(null)
 export const selectedId = writable<string | null>(null)
@@ -753,14 +766,6 @@ export const selectedId = writable<string | null>(null)
 export const selectedMovementIds = writable<string[]>([])
 export const drawMode = writable(false)
 export const isPlaying = writable(false)
-
-/** Active chapter filter — null shows the full program. */
-export const activeChapterId = writable<string | null>(null)
-
-export const activeChapter = derived(
-  [program, activeChapterId],
-  ([$program, $id]) => findChapter($program?.chapters, $id),
-)
 
 /** Preview where the next rink placement will land (smart append / playhead override). */
 export const nextInsertSec = derived(
@@ -955,7 +960,6 @@ registerUiReset(() => {
   placementGhost.set(null)
   pathDrawSession.set(null)
   drawMode.set(false)
-  activeChapterId.set(null)
 })
 
 registerPackageLoadEffect((pkg) => {
@@ -1042,100 +1046,6 @@ export function getLoadedAudioBytes(): Promise<Uint8Array | undefined> {
 
 export function getLoadedAudioMime(): string {
   return mimeFromLoadedAudio(get(loaded)?.audioBlob)
-}
-
-export function setActiveChapter(id: string | null) {
-  activeChapterId.set(id)
-}
-
-export function toggleActiveChapter(id: string) {
-  activeChapterId.update((cur) => (cur === id ? null : id))
-}
-
-export function clearChapterFilter() {
-  activeChapterId.set(null)
-}
-
-export const chapterCreateDialog = writable<{
-  clientX: number
-  clientY: number
-  startSec: number
-  endSec: number
-  defaultLabel: string
-} | null>(null)
-
-export function openChapterCreateDialog(anchor: { clientX: number; clientY: number }) {
-  const doc = get(program)
-  if (!doc) return
-  const chapters = doc.chapters ?? []
-  const startSec = get(currentTime)
-  chapterCreateDialog.set({
-    clientX: anchor.clientX,
-    clientY: anchor.clientY,
-    startSec,
-    endSec: defaultChapterEnd(chapters, startSec, doc.music.durationSec),
-    defaultLabel: resolveChapterLabel(chapters),
-  })
-}
-
-export function closeChapterCreateDialog() {
-  chapterCreateDialog.set(null)
-}
-
-export function addChapter(opts?: { label?: string; startSec?: number; endSec?: number }) {
-  const doc = get(program)
-  if (!doc) return
-  const chapters = doc.chapters ?? []
-  const startSec = opts?.startSec ?? get(currentTime)
-  const endSec =
-    opts?.endSec ?? defaultChapterEnd(chapters, startSec, doc.music.durationSec)
-  const chapter = clampChapter(
-    {
-      id: nextChapterId(chapters),
-      label: resolveChapterLabel(chapters, opts?.label),
-      startSec,
-      endSec,
-    },
-    doc.music.durationSec,
-  )
-  updateProgram((d) => ({
-    ...d,
-    chapters: sortChapters([...chapters, chapter]),
-  }))
-  activeChapterId.set(chapter.id)
-  closeChapterCreateDialog()
-}
-
-export function updateChapter(
-  id: string,
-  patch: Partial<ProgramChapter>,
-  options?: { recordHistory?: boolean },
-) {
-  updateProgram((doc) => {
-    const chapters = doc.chapters ?? []
-    const current = chapters.find((c) => c.id === id)
-    if (!current) return doc
-    const merged = { ...current, ...patch }
-    const clamped = clampChapter(merged, doc.music.durationSec)
-    return {
-      ...doc,
-      chapters: sortChapters(chapters.map((c) => (c.id === id ? clamped : c))),
-    }
-  }, options)
-}
-
-export function deleteChapter(id: string) {
-  updateProgram((doc) => ({
-    ...doc,
-    chapters: (doc.chapters ?? []).filter((c) => c.id !== id),
-  }))
-  if (get(activeChapterId) === id) activeChapterId.set(null)
-}
-
-export function renameChapter(id: string, label: string) {
-  const trimmed = label.trim()
-  if (!trimmed) return
-  updateChapter(id, { label: trimmed })
 }
 
 export function updateEvent(id: string, patch: Partial<ProgramEvent>) {
