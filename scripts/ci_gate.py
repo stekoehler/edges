@@ -91,6 +91,7 @@ def run_cmd(label: str, cmd: list[str], cwd: Path | None = None) -> int:
 
 
 def main() -> int:
+    from scan_document_modularity import scan_document_modularity
     from data_loader import validate_manifest
 
     code = 0
@@ -106,6 +107,7 @@ def main() -> int:
 
     for label, errs in [
         ("engine modularity", scan_engine_modularity()),
+        ("document modularity", scan_document_modularity()),
         ("script data access", scan_script_opens()),
     ]:
         print(f"\n[CI]: {label}")
@@ -171,6 +173,26 @@ def main() -> int:
     code |= run_cmd(
         "canvas grid + pane snap ts",
         ["npx", "vite-node", "scripts/canvas-grid-test.ts"],
+        cwd=ROOT / "app",
+    )
+    code |= run_cmd(
+        "document spine ts",
+        ["npx", "vite-node", "scripts/document-spine-test.ts"],
+        cwd=ROOT / "app",
+    )
+    code |= run_cmd(
+        "document set-package ts",
+        ["npx", "vite-node", "scripts/document-set-package-test.ts"],
+        cwd=ROOT / "app",
+    )
+    code |= run_cmd(
+        "document storage delegate ts",
+        ["npx", "vite-node", "scripts/document-storage-delegate-test.ts"],
+        cwd=ROOT / "app",
+    )
+    code |= run_cmd(
+        "reset registry ts",
+        ["npx", "vite-node", "scripts/reset-registry-test.ts"],
         cwd=ROOT / "app",
     )
     code |= run_cmd(

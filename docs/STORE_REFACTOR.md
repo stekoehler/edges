@@ -1,6 +1,6 @@
 # Store refactor plan (`store.ts`)
 
-*Status: **deferred** — document only; no split in progress. Last updated: 2026-07-18.*
+*Status: **Phase 0 shipped** (2026-07-21) — see `app/src/lib/document/ARCHITECTURE.md`. Extraction Phase 1 next.*
 
 ## Why this exists
 
@@ -33,6 +33,8 @@ These were extracted without changing component imports:
 Components always `import { … } from '$lib/store'` (or `../../store`). **That import path must not change.**
 
 ## Safe approach: facade + strangler
+
+**Living contract:** [`app/src/lib/document/ARCHITECTURE.md`](../app/src/lib/document/ARCHITECTURE.md) — export inventory, persistence map, rules R1–R7, CI `scan_document_modularity`.
 
 ```text
 Components (unchanged imports)

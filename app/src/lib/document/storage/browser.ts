@@ -1,0 +1,44 @@
+/**
+ * Browser `DocumentStorage` — delegates to IndexedDB autosave + .edges pack/unpack.
+ * Phase 0: scaffold only; call sites still use legacy imports until Phase 1 commit 3.
+ */
+
+import {
+  WORKING_DEBOUNCE_MS,
+  VERSION_DEBOUNCE_MS,
+  cacheAudioBlob,
+  checkpointVersion,
+  initDocumentAutosave,
+  listProgramVersions,
+  loadCachedAudio,
+  loadProgramVersion,
+  loadWorkspaceSnapshot,
+} from '../../studio/documentAutosave'
+import {
+  downloadPackage,
+  exportFilename,
+  loadPackageFile,
+  loadSampleProgramPackage,
+  prepareProgramExport,
+  workspaceLoadedPackage,
+} from '../../package/edges'
+import type { DocumentStorage } from './types'
+
+export const documentStorage: DocumentStorage = {
+  workingDebounceMs: WORKING_DEBOUNCE_MS,
+  versionDebounceMs: VERSION_DEBOUNCE_MS,
+
+  initAutosave: initDocumentAutosave,
+  loadWorkspaceSnapshot,
+  listProgramVersions,
+  loadProgramVersion,
+  checkpointVersion,
+  loadPackageFile,
+  loadSampleProgramPackage,
+  workspaceLoadedPackage,
+  prepareProgramExport,
+  exportFilename,
+  downloadPackage,
+  cacheAudioBlob,
+  loadCachedAudio,
+}

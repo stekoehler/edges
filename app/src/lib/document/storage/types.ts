@@ -1,0 +1,66 @@
+/**
+ * Document persistence seam — all program load/save/export/autosave flows route here.
+ * @see ../ARCHITECTURE.md § Storage
+ */
+
+import type { ProgramDocument, LoadedPackage } from '../../types'
+
+export interface WorkspaceSnapshot {
+  program: ProgramDocument
+  audio?: ArrayBuffer
+  audioMime?: string
+  savedAt: number
+  sourceLabel?: string
+}
+
+export interface ProgramVersionEntry {
+  id: number
+  savedAt: number
+  label: string
+  title?: string
+}
+
+export interface ProgramExportOptions {
+  embedAudio?: boolean
+  audioBytes?: Uint8Array
+  audioMime?: string
+}
+
+export interface DocumentStorage {
+  readonly workingDebounceMs: number
+  readonly versionDebounceMs: number
+
+  initAutosave(
+    subscribeProgram: { subscribe: (fn: (v: ProgramDocument | null) => void) => () => void },
+    getAudio: () => Blob | null,
+    getSourceLabel: () => string | undefined,
+    getAudioMime: () => string | undefined,
+  ): () => void
+
+  loadWorkspaceSnapshot(): Promise<WorkspaceSnapshot | null>
+
+  listProgramVersions(): Promise<ProgramVersionEntry[]>
+  loadProgramVersion(id: number): Promise<ProgramDocument | null>
+  checkpointVersion(program: ProgramDocument, label: string): Promise<void>
+
+  loadPackageFile(file: File): Promise<LoadedPackage>
+  loadSampleProgramPackage(): Promise<LoadedPackage>
+  workspaceLoadedPackage(
+    program: ProgramDocument,
+    audio?: ArrayBuffer | null,
+  ): Promise<LoadedPackage>
+  prepareProgramExport(
+    program: ProgramDocument,
+    options?: ProgramExportOptions,
+  ): Promise<Uint8Array>
+  exportFilename(title: string | undefined): string
+  downloadPackage(blob: Uint8Array, filename: string): void
+
+  cacheAudioBlob(
+    audioRef: string,
+    blob: Blob,
+    mime: string,
+    sourceLabel?: string,
+  ): Promise<void>
+  loadCachedAudio(audioRef: string): Promise<Blob | null>
+}

@@ -1,15 +1,32 @@
 # EDGES — Project Status Tracker
 
-*Last updated: 2026-07-20 — Theme bug fixes (parity, prefs, dark shipped presets).*
+*Last updated: 2026-07-21 — WP-01 Phase 0 (document package prep).*
 
 ## Ideas / Backlog
 
+- **Store refactor WP-01** — Phase 0 shipped; Phase 1 (core spine extraction) next. See `app/src/lib/document/ARCHITECTURE.md`.
 - **Per-preset glass overrides** — dark/light glass bundles beyond border lock
 - **Responsive pane layout (stretch)** — intra-pane reflow via `@container` + optional wide layouts. `docs/STUDIO_CHROME.md` § Stretch goals.
 - **Replace mode: rink highlight** — dashed/glow on target marker + timeline row while `builderReplaceTargetId` armed (deferred).
 - **Control tokens Phase 4** — CI grep for new literal heights. See `docs/DESIGN_CONTROLS.md` § Deferred.
 - **Docs drift** — `COLOR_TOKENS.md` still references annotations for playhead/scrub in places; playhead + scrub chrome now follow UI accent.
 - **shadowStrength knob** — optional light-mode shadow intensity (deferred after bug scan)
+
+## 2026-07-21 — WP-01 Phase 0: document package prep
+
+**Why:** Before extracting `store.ts`, need inventory, persistence map, reset-registry design, storage scaffold, prep tests, and CI boundary scan — behaviour unchanged.
+
+**What shipped:**
+- `app/src/lib/document/ARCHITECTURE.md` — discipline charter (R1–R7), full export inventory, persistence call-site map, reset registry mapping
+- `document/resetRegistry.ts` — `registerUiReset` / `runUiResets` API (not wired to store yet)
+- `document/storage/types.ts` + `browser.ts` — `DocumentStorage` interface + delegate to `documentAutosave` / `edges` (call sites still legacy)
+- Prep tests: `document-spine-test`, `document-set-package-test`, `document-storage-delegate-test`, `reset-registry-test`
+- `scripts/scan_document_modularity.py` wired into `ci_gate.py`
+- Exported `WORKING_DEBOUNCE_MS` / `VERSION_DEBOUNCE_MS` from `documentAutosave.ts` for seam parity
+
+**Guarantee:** `uv run python scripts/ci_gate.py` green; Studio behaviour unchanged (no production routing yet).
+
+**Next:** Phase 1 commit 1 — extract `document/core.ts` spine; wire reset registry into `setPackage`.
 
 ## 2026-07-20 — Theme bug fixes (parity, prefs, shipped dark)
 

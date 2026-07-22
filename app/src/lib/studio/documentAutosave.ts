@@ -8,8 +8,8 @@ const DB_VERSION = 2
 const WORKSPACE_KEY = 'current'
 const AUDIO_STORE = 'audio'
 const MAX_VERSIONS = 80
-const WORKING_DEBOUNCE_MS = 400
-const VERSION_DEBOUNCE_MS = 2000
+export const WORKING_DEBOUNCE_MS = 400
+export const VERSION_DEBOUNCE_MS = 2000
 
 export type AutosaveStatus = 'idle' | 'saving' | 'saved' | 'error'
 
