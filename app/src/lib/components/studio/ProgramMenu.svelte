@@ -2,7 +2,7 @@
   import { onDestroy } from 'svelte'
   import { get } from 'svelte/store'
   import MenuButton from './MenuButton.svelte'
-  import { loaded, program } from '../../store'
+  import { loaded, program, athleteProfile } from '../../store'
   import { revokeShareDownloadUrl, runShareExport } from '../../studio/shareExport'
 
   interface Props {
@@ -20,8 +20,10 @@
   let downloadUrl = $state<string | null>(null)
   let downloadName = $state('program.edges')
   let includeMusic = $state(false)
+  let includeAthlete = $state(false)
 
   const hasAudio = $derived(Boolean($loaded?.audioBlob && $program?.music?.audioRef))
+  const hasAthlete = $derived(Boolean($athleteProfile))
 
   function setStatus(text: string | null, kind: 'info' | 'error' = 'info') {
     onStatus?.(text, kind)
@@ -29,7 +31,7 @@
 
   function docKeyFor(p: typeof $program): string {
     if (!p) return ''
-    return `${p.formatVersion}|${p.meta?.title ?? ''}|${p.events.length}|${p.music?.audioRef ?? ''}`
+    return `${p.formatVersion}|${p.meta?.title ?? ''}|${p.events.length}|${p.music?.audioRef ?? ''}|${$athleteProfile?.athleteId ?? ''}`
   }
 
   function resetDownload() {
@@ -63,7 +65,7 @@
     const startedKey = docKeyFor(get(program))
     const gen = exportGeneration
     try {
-      const result = await runShareExport(includeMusic)
+      const result = await runShareExport(includeMusic, includeAthlete)
       if (gen !== exportGeneration || startedKey !== docKeyFor(get(program))) {
         revokeShareDownloadUrl(result.downloadUrl)
         return
@@ -106,6 +108,18 @@
           <span class="switch-track"></span>
         </span>
         <span class="toggle-label">Include music</span>
+      </div>
+      <div class="toggle-row" class:disabled={!hasDoc || !hasAthlete}>
+        <span class="switch">
+          <input
+            type="checkbox"
+            bind:checked={includeAthlete}
+            disabled={!hasDoc || !hasAthlete}
+            title={hasAthlete ? 'Embed athlete profile in shared package' : 'Load athlete profile to enable'}
+          />
+          <span class="switch-track"></span>
+        </span>
+        <span class="toggle-label">Include athlete</span>
       </div>
       <button
         type="button"

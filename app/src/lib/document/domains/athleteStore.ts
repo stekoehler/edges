@@ -1,6 +1,6 @@
 /** Local athlete profile + roster — not persisted in `.edges`. */
 
-import { derived, get, writable } from 'svelte/store'
+import { get, derived, writable } from 'svelte/store'
 
 import { grantConsent } from '../../governance/consent'
 import { personalizationAllowed } from '../../governance/featureGate'
@@ -23,7 +23,7 @@ import {
   syncDocumentRuleset,
 } from '../../studio/rulesetResolver'
 import { normalizeAthleteProfile, normalizeImportedAthleteProfile, type AthleteProfile } from '../../types-athlete'
-import { program, updateProgram } from '../core'
+import { program, registerPackageLoadEffect, updateProgram } from '../core'
 
 const ATHLETE_STORAGE_KEY = 'edges.studio.athlete.v1'
 
@@ -215,3 +215,9 @@ export async function ensureAthleteProfile() {
   }
   return null
 }
+
+registerPackageLoadEffect((pkg) => {
+  if (pkg.athleteProfile) {
+    importAthleteProfile(pkg.athleteProfile)
+  }
+})

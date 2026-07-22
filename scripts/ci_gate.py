@@ -130,6 +130,7 @@ def main() -> int:
     code |= run_cmd("format version py", ["uv", "run", "python", "scripts/format_version_test.py"])
     code |= run_cmd("manifest mirror py", ["uv", "run", "python", "scripts/manifest_mirror_test.py"])
     code |= run_cmd("manifest identity py", ["uv", "run", "python", "scripts/manifest_identity_test.py"])
+    code |= run_cmd("athlete pack py", ["uv", "run", "python", "scripts/athlete_pack_test.py"])
     code |= run_cmd("music pack", ["uv", "run", "python", "scripts/music_pack_test.py"])
     code |= run_cmd("scratch export round-trip", ["uv", "run", "python", "scripts/scratch_export_test.py"])
     code |= run_cmd("ice coverage parity", ["uv", "run", "python", "scripts/ice_coverage_parity_test.py"])
@@ -226,6 +227,11 @@ def main() -> int:
     code |= run_cmd(
         "manifest identity ts",
         ["npx", "vite-node", "scripts/manifest-identity-test.ts"],
+        cwd=ROOT / "app",
+    )
+    code |= run_cmd(
+        "athlete pack ts",
+        ["npx", "vite-node", "scripts/athlete-pack-test.ts"],
         cwd=ROOT / "app",
     )
     code |= run_cmd(

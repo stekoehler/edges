@@ -1,5 +1,6 @@
 import { get } from 'svelte/store'
 import { loaded, program } from '../document/core'
+import { athleteProfile } from '../document/domains/athleteStore'
 import { documentStorage } from '../document/storage/browser'
 import { createExportDownloadUrl, revokeExportDownloadUrl } from '../package/edges'
 import { getLoadedAudioBytes, getLoadedAudioMime } from '../document/domains/musicStore'
@@ -10,7 +11,10 @@ export function revokeShareDownloadUrl(url: string | null | undefined): void {
   revokeExportDownloadUrl(url)
 }
 
-export async function runShareExport(includeMusic: boolean): Promise<{
+export async function runShareExport(
+  includeMusic: boolean,
+  includeAthlete = false,
+): Promise<{
   downloadUrl: string
   downloadName: string
   kb: string
@@ -25,8 +29,15 @@ export async function runShareExport(includeMusic: boolean): Promise<{
     throw new Error('No local audio — attach music or turn off Include music')
   }
 
+  const profile = includeAthlete ? get(athleteProfile) : null
+  if (includeAthlete && !profile) {
+    throw new Error('No athlete profile — open Athlete pane or turn off Include athlete')
+  }
+
   const blob = await documentStorage.prepareProgramExport(doc, {
     embedAudio: includeMusic,
+    embedAthlete: includeAthlete,
+    athleteProfile: profile,
     audioBytes,
     audioMime: getLoadedAudioMime(),
     createdBy: get(loaded)?.manifest.createdBy,
@@ -36,6 +47,9 @@ export async function runShareExport(includeMusic: boolean): Promise<{
   const downloadName = documentStorage.exportFilename(doc.meta?.title)
   const downloadUrl = createExportDownloadUrl(blob)
   const kb = (blob.length / 1024).toFixed(1)
-  const mode = includeMusic ? 'with music' : 'reference'
+  const parts: string[] = []
+  if (includeMusic) parts.push('music')
+  if (includeAthlete) parts.push('athlete')
+  const mode = parts.length ? `with ${parts.join(' + ')}` : 'reference'
   return { downloadUrl, downloadName, kb, mode }
 }

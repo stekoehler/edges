@@ -1,4 +1,5 @@
 import type { BeatMapEntry, MusicPhrase } from './music/types'
+import type { AthleteProfile } from './types-athlete'
 
 export type { BeatMapEntry, MusicPhrase } from './music/types'
 
@@ -190,12 +191,20 @@ export interface PackageManifest {
     sha256: string
     mimeType?: string
   }[]
+  /** Cheap athlete summary when athlete.json is bundled (WP-02). */
+  athlete?: {
+    filename: string
+    athleteId: string
+    label?: string
+  }
 }
 
 export interface LoadedPackage {
   manifest: PackageManifest
   program: ProgramDocument
   audioBlob: Blob | null
+  /** Bundled athlete profile from athlete.json when present. */
+  athleteProfile?: AthleteProfile
   /** True when program references audioRef but zip had no bundled audio and cache miss. */
   musicMissing?: boolean
   /** Non-fatal load notices (e.g. newer formatVersion than app). */

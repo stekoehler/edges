@@ -34,6 +34,15 @@
       "type": "string",
       "description": "EDGES app version that wrote this package"
     },
+    "athlete": {
+      "type": "object",
+      "description": "Cheap athlete summary when athlete.json is bundled",
+      "properties": {
+        "filename": { "type": "string" },
+        "athleteId": { "type": "string" },
+        "label": { "type": "string" }
+      }
+    },
     "program": {
       "type": "object",
       "required": ["filename", "formatVersion"],

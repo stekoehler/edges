@@ -3,6 +3,7 @@
  * @see ../ARCHITECTURE.md § Storage
  */
 
+import type { AthleteProfile } from '../../types-athlete'
 import type { ProgramDocument, LoadedPackage } from '../../types'
 
 export interface WorkspaceSnapshot {
@@ -25,6 +26,8 @@ export interface ProgramExportOptions {
   audioBytes?: Uint8Array
   audioMime?: string
   createdBy?: string
+  embedAthlete?: boolean
+  athleteProfile?: AthleteProfile | null
 }
 
 export interface DocumentStorage {

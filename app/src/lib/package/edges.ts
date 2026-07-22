@@ -2,7 +2,9 @@ import { unzipSync, zipSync } from 'fflate'
 
 import { loadCachedAudio } from '../music/audioCache'
 import { musicAssetPath } from '../music/audioMeta'
+import type { AthleteProfile } from '../types-athlete'
 import type { LoadedPackage, PackageManifest, ProgramDocument } from '../types'
+import { applyAthleteMetaToProgram, ATHLETE_FILENAME } from './athletePack'
 import { buildManifestFromProgram, PROGRAM_FILENAME } from './buildManifest'
 import { EXPORTED_BY_APP, PACKAGE_VERSION } from './formatVersion'
 import { normalizeLoadedProgram } from './normalizeProgram'
@@ -39,6 +41,9 @@ export interface PackOptions {
   exportedBy?: string
   /** Preserve from loaded manifest when re-exporting. */
   createdBy?: string
+  /** When false, omit athlete.json (Share default). Direct pack defaults true when profile provided. */
+  embedAthlete?: boolean
+  athleteProfile?: AthleteProfile | null
 }
 
 async function sha256Hex(data: Uint8Array): Promise<string> {
@@ -102,6 +107,24 @@ function findMusicAsset(manifest: PackageManifest, files: Record<string, Uint8Ar
   return null
 }
 
+function parseAthleteFile(raw: Uint8Array): AthleteProfile {
+  try {
+    return JSON.parse(new TextDecoder().decode(raw)) as AthleteProfile
+  } catch {
+    throw new Error(`invalid JSON in ${ATHLETE_FILENAME}`)
+  }
+}
+
+function findAthleteFile(
+  manifest: PackageManifest,
+  files: Record<string, Uint8Array>,
+): AthleteProfile | undefined {
+  const filename = manifest.athlete?.filename ?? ATHLETE_FILENAME
+  const raw = files[filename]
+  if (!raw) return undefined
+  return parseAthleteFile(raw)
+}
+
 export async function packProgram(
   program: ProgramDocument,
   audioOrOptions?: Uint8Array | PackOptions,
@@ -109,11 +132,25 @@ export async function packProgram(
 ): Promise<Uint8Array> {
   const options = resolvePackOptions(audioOrOptions, exportedByLegacy)
   const embedAudio = options.embedAudio ?? true
+  const embedAthlete = options.embedAthlete ?? Boolean(options.athleteProfile)
   const exportedBy = options.exportedBy ?? EXPORTED_BY_APP
-  const programOut: ProgramDocument = structuredClone(program)
+  let programOut: ProgramDocument = structuredClone(program)
 
   const files: Record<string, Uint8Array> = {}
   const assets: PackageManifest['assets'] = []
+  let athleteManifest: PackageManifest['athlete']
+
+  if (embedAthlete && options.athleteProfile) {
+    const profile = options.athleteProfile
+    programOut = applyAthleteMetaToProgram(programOut, profile)
+    const athleteJson = new TextEncoder().encode(JSON.stringify(profile, null, 2))
+    files[ATHLETE_FILENAME] = athleteJson
+    athleteManifest = {
+      filename: ATHLETE_FILENAME,
+      athleteId: profile.athleteId,
+      label: profile.label,
+    }
+  }
 
   if (embedAudio) {
     const placeholderDur = Math.max(0.5, program.music?.durationSec ?? 2)
@@ -138,6 +175,7 @@ export async function packProgram(
     exportedBy,
     assets,
     createdBy: options.createdBy,
+    athlete: athleteManifest,
   })
 
   const programJson = new TextEncoder().encode(JSON.stringify(programOut, null, 2))
@@ -196,10 +234,13 @@ export async function unpackPackage(data: Uint8Array): Promise<LoadedPackage> {
     if (actual !== audioRef.slice(7)) throw new Error('program.music.audioRef mismatch')
   }
 
+  const athleteProfile = findAthleteFile(manifest, files)
+
   return {
     manifest,
     program: normalized.program,
     audioBlob,
+    athleteProfile,
     warnings: normalized.warnings.length ? normalized.warnings : undefined,
   }
 }
@@ -296,6 +337,8 @@ export interface ProgramExportOptions {
   audioMime?: string
   /** Preserve from loaded manifest when re-exporting. */
   createdBy?: string
+  embedAthlete?: boolean
+  athleteProfile?: AthleteProfile | null
 }
 
 /** Export program — reference by default; embed when sharing with music. */
@@ -305,9 +348,11 @@ export async function prepareProgramExport(
 ): Promise<Uint8Array> {
   const blob = await packProgram(program, {
     embedAudio: options?.embedAudio ?? false,
+    embedAthlete: options?.embedAthlete ?? false,
     audioBytes: options?.audioBytes,
     audioMime: options?.audioMime,
     createdBy: options?.createdBy,
+    athleteProfile: options?.athleteProfile,
   })
   if (!blob.length) throw new Error('Export produced an empty file')
   return blob

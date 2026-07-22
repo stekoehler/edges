@@ -16,6 +16,7 @@ from local_author import local_author_marker
 
 PROGRAM_FILENAME = "program.json"
 MANIFEST_FILENAME = "manifest.json"
+ATHLETE_FILENAME = "athlete.json"
 EXPORTED_BY = EXPORTED_BY_PACK
 
 MIME_EXT = {
@@ -92,15 +93,27 @@ def manifest_program_summary(program: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+def apply_athlete_meta_to_program(
+    program: dict[str, Any], athlete: dict[str, Any]
+) -> dict[str, Any]:
+    meta = dict(program.get("meta") or {})
+    meta["athleteId"] = athlete["athleteId"]
+    if not str(meta.get("skater") or "").strip():
+        meta["skater"] = athlete.get("label")
+    program["meta"] = meta
+    return program
+
+
 def build_manifest(
     program: dict[str, Any],
     assets: list[dict[str, Any]],
     *,
     exported_by: str = EXPORTED_BY,
     created_by: str | None = None,
+    athlete: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     author = local_author_marker()
-    return {
+    manifest: dict[str, Any] = {
         "packageVersion": PACKAGE_VERSION,
         "format": "edges",
         "createdUtc": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
@@ -112,6 +125,9 @@ def build_manifest(
         "ruleset": infer_ruleset_meta(program),
         "assets": assets,
     }
+    if athlete:
+        manifest["athlete"] = athlete
+    return manifest
 
 
 def pack_program(
@@ -122,12 +138,26 @@ def pack_program(
     embed_audio: bool = True,
     exported_by: str = EXPORTED_BY,
     created_by: str | None = None,
+    embed_athlete: bool = False,
+    athlete_profile: dict[str, Any] | None = None,
 ) -> bytes:
     """Return .edges zip bytes. Updates program.music.audioRef when audio is hashed."""
     program_out = json.loads(json.dumps(program))
     music = dict(program_out.get("music") or {})
     assets: list[dict[str, Any]] = []
     files: dict[str, bytes] = {}
+    athlete_manifest: dict[str, Any] | None = None
+
+    if embed_athlete and athlete_profile:
+        program_out = apply_athlete_meta_to_program(program_out, athlete_profile)
+        files[ATHLETE_FILENAME] = json.dumps(athlete_profile, indent=2, ensure_ascii=False).encode(
+            "utf-8"
+        )
+        athlete_manifest = {
+            "filename": ATHLETE_FILENAME,
+            "athleteId": athlete_profile["athleteId"],
+            "label": athlete_profile.get("label"),
+        }
 
     if embed_audio:
         if audio_bytes is None:
@@ -151,14 +181,24 @@ def pack_program(
         music["audioRef"] = sha256_ref(digest)
 
     program_out["music"] = music
-    manifest = build_manifest(program_out, assets, exported_by=exported_by, created_by=created_by)
+    manifest = build_manifest(
+        program_out,
+        assets,
+        exported_by=exported_by,
+        created_by=created_by,
+        athlete=athlete_manifest,
+    )
     program_json = json.dumps(program_out, indent=2, ensure_ascii=False).encode("utf-8")
 
     buf = io.BytesIO()
     with zipfile.ZipFile(buf, "w", compression=zipfile.ZIP_DEFLATED) as zf:
         zf.writestr(MANIFEST_FILENAME, json.dumps(manifest, indent=2))
         zf.writestr(PROGRAM_FILENAME, program_json)
+        if ATHLETE_FILENAME in files:
+            zf.writestr(ATHLETE_FILENAME, files[ATHLETE_FILENAME])
         for path, payload in files.items():
+            if path == ATHLETE_FILENAME:
+                continue
             zf.writestr(path, payload)
     return buf.getvalue()
 
@@ -205,7 +245,17 @@ def unpack_package(data: bytes) -> dict[str, Any]:
                 if music_asset and sha256_bytes(music_asset) != expected_ref:
                     raise ValueError("program.music.audioRef does not match bundled audio")
 
-        return {"manifest": manifest, "program": program, "assets": assets}
+        athlete_profile = None
+        athlete_fn = (manifest.get("athlete") or {}).get("filename", ATHLETE_FILENAME)
+        if athlete_fn in names:
+            athlete_profile = json.loads(zf.read(athlete_fn))
+
+        return {
+            "manifest": manifest,
+            "program": program,
+            "assets": assets,
+            "athleteProfile": athlete_profile,
+        }
 
 
 def validate_package(data: bytes) -> list[str]:

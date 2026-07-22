@@ -17,6 +17,7 @@ export interface BuildManifestOptions {
   /** Preserve from prior manifest on re-export; defaults to local install marker. */
   createdBy?: string
   lastModifiedBy?: string
+  athlete?: PackageManifest['athlete']
 }
 
 function inferRulesetMeta(program: ProgramDocument) {
@@ -66,5 +67,6 @@ export function buildManifestFromProgram(
     program: manifestProgramSummary(program),
     ruleset: inferRulesetMeta(program),
     assets: options?.assets ?? [],
+    athlete: options?.athlete,
   }
 }

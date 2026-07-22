@@ -1,6 +1,6 @@
 # EDGES — Project Status Tracker
 
-*Last updated: 2026-07-22 — WP-02 inc 3–4 manifest + WP-01 P1 fixes.*
+*Last updated: 2026-07-22 — WP-02 inc 5 athlete.json round-trip.*
 
 ## North Star
 - Declarative program document is the standard; coach-to-coach = `.edges` opened in EDGES. TypeScript runtime in browser; Python reference + CI parity only.
@@ -46,6 +46,20 @@
 - **Edit path mode (PLAN §9 E1–E6)** — partial via draw-session edit; full dedicated mode not built
 - **Coach export projection** — visual handoff artifact (rink + timeline + cues); `.edges` data exchange works
 - **Pairs / ice dance Studio enablement** — pairs profiles exist; UI still "coming soon"
+
+## 2026-07-22 — WP-02 inc 5: athlete.json coach handoff
+
+**Why** — Athlete roster + consent must survive `.edges` export for faithful coach-to-coach transmission.
+
+**What shipped**
+- Optional `athlete.json` in zip + `manifest.athlete` summary
+- `program.meta.athleteId` / `meta.skater` stamped on pack
+- Open always replaces local profile when bundled; Share **Include athlete** pill (default off)
+- Python parity; tests `athlete-pack-test` (TS + Python)
+
+**Guarantee** — `uv run python scripts/ci_gate.py` passes.
+
+**Next** — WP-02 inc 6: packageNotice banner for newer formatVersion.
 
 ## 2026-07-22 — WP-02 inc 3–4: manifest mirrors + identity fields
 
