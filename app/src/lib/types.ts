@@ -127,6 +127,8 @@ export interface ProgramDocument {
     /** Links program to athlete profile — round-trips in .edges (WP-02). */
     athleteId?: string
     choreographer?: string
+    /** Schema field — no Studio UI yet; preserved on round-trip. */
+    notes?: string
     analytics?: {
       iceCoverage?: IceCoverageAnalytics
     }

@@ -1,6 +1,6 @@
 # EDGES — Project Status Tracker
 
-*Last updated: 2026-07-22 — WP-02 inc 5 athlete.json round-trip.*
+*Last updated: 2026-07-22 — WP-02 complete (format foundation).*
 
 ## North Star
 - Declarative program document is the standard; coach-to-coach = `.edges` opened in EDGES. TypeScript runtime in browser; Python reference + CI parity only.
@@ -25,7 +25,7 @@
 ## Ideas / Backlog
 
 - **Store refactor WP-01** — Phase 3 + P1 fixes shipped. Open P2 in `docs/WP01_KNOWN_ISSUES.md`.
-- **Format foundation WP-02** — inc 1–4 shipped (version SOT, normalize/migrate, manifest mirrors, identity fields). Inc 5–7 pending.
+- **Format foundation WP-02** — **shipped** (see `docs/WP02_REPORT.md`).
 - **Per-preset glass overrides** — dark/light glass bundles beyond border lock
 - **Responsive pane layout (stretch)** — intra-pane reflow via `@container` + optional wide layouts. `docs/STUDIO_CHROME.md` § Stretch goals.
 - **Replace mode: rink highlight** — dashed/glow on target marker + timeline row while `builderReplaceTargetId` armed (deferred).
@@ -46,6 +46,21 @@
 - **Edit path mode (PLAN §9 E1–E6)** — partial via draw-session edit; full dedicated mode not built
 - **Coach export projection** — visual handoff artifact (rink + timeline + cues); `.edges` data exchange works
 - **Pairs / ice dance Studio enablement** — pairs profiles exist; UI still "coming soon"
+
+## 2026-07-22 — WP-02 complete: format foundation (inc 6–7)
+
+**Why** — Close WP-02 with degradation UX and end-to-end round-trip proof + written report.
+
+**What shipped**
+- `packageNotice` store + top-bar warning for newer-than-app `formatVersion`
+- `format-roundtrip-test.ts` / `format_roundtrip_test.py` — full migration + 0.5 preserve matrix
+- `meta.notes?` added to TS types (round-trip only; UI deferred)
+- `docs/WP02_REPORT.md` — tradeoffs, UUID timing, migration table, athlete handoff, notes findings
+- `docs/PACKAGE.md` updated for WP-02 zip layout
+
+**Guarantee** — `uv run python scripts/ci_gate.py` passes.
+
+**Next** — Rinkside scaffold; storage adapter package; WP-01 P2 debt as needed.
 
 ## 2026-07-22 — WP-02 inc 5: athlete.json coach handoff
 
