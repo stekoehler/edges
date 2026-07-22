@@ -95,6 +95,18 @@ import {
   activeChapter,
   activeChapterId,
 } from './document/domains/chapterUiStore'
+import { pasteRinkAnchor } from './document/domains/clipboardStore'
+import {
+  annotationMenu,
+  chapterMenu,
+  closeContextMenus,
+  rinkMenu,
+} from './document/domains/contextMenuStore'
+import {
+  selectedAnnotationId,
+  selectedId,
+  selectedMovementIds,
+} from './document/domains/selectionStore'
 import { currentTime } from './document/domains/transportStore'
 import { canvasZoom } from './studio/canvasView'
 import {
@@ -186,62 +198,35 @@ export {
   toggleActiveChapter,
   updateChapter,
 } from './document/domains/chapterUiStore'
+export { pasteRinkAnchor } from './document/domains/clipboardStore'
+export {
+  annotationMenu,
+  chapterMenu,
+  openAnnotationMenu,
+  openChapterMenu,
+  openElementMenu,
+  rinkMenu,
+} from './document/domains/contextMenuStore'
+export {
+  selectedAnnotationId,
+  selectedId,
+  selectedMovementIds,
+} from './document/domains/selectionStore'
 export { currentTime } from './document/domains/transportStore'
 export { canRedo, canUndo } from './studio/programHistory'
 
 export function undo() {
   pathDrawSession.set(null)
   drawMode.set(false)
-  rinkMenu.set(null)
-  chapterMenu.set(null)
-  annotationMenu.set(null)
+  closeContextMenus()
   applyDocumentUndo()
 }
 
 export function redo() {
   pathDrawSession.set(null)
   drawMode.set(false)
-  rinkMenu.set(null)
-  chapterMenu.set(null)
-  annotationMenu.set(null)
+  closeContextMenus()
   applyDocumentRedo()
-}
-
-export function openElementMenu(opts: {
-  clientX: number
-  clientY: number
-  rinkPos: Point
-  targetEventId?: string | null
-  /** When opened from a timeline path clip — shown in menu header. */
-  pathLegLabel?: string
-}) {
-  chapterMenu.set(null)
-  annotationMenu.set(null)
-  pasteRinkAnchor.set(opts.rinkPos)
-  if (opts.targetEventId) selectedId.set(opts.targetEventId)
-  rinkMenu.set(opts)
-}
-
-export function openChapterMenu(opts: {
-  clientX: number
-  clientY: number
-  chapterId: string
-}) {
-  rinkMenu.set(null)
-  annotationMenu.set(null)
-  chapterMenu.set(opts)
-}
-
-export function openAnnotationMenu(opts: {
-  clientX: number
-  clientY: number
-  annotationId: string
-}) {
-  rinkMenu.set(null)
-  chapterMenu.set(null)
-  selectedId.set(null)
-  selectedAnnotationId.set(opts.annotationId)
-  annotationMenu.set(opts)
 }
 
 export function updateAnnotation(
@@ -334,9 +319,7 @@ export function deselectAll() {
   selectedId.set(null)
   selectedMovementIds.set([])
   selectedAnnotationId.set(null)
-  rinkMenu.set(null)
-  chapterMenu.set(null)
-  annotationMenu.set(null)
+  closeContextMenus()
   clearBuilderReplace()
 }
 
@@ -761,9 +744,6 @@ export const audioUrl = writable<string | null>(null)
 export const musicNotice = writable<string | null>(null)
 export const placementNotice = writable<string | null>(null)
 export const timelineNotice = writable<string | null>(null)
-export const selectedId = writable<string | null>(null)
-/** Shift-selected movement-lane clips for step-sequence compile. */
-export const selectedMovementIds = writable<string[]>([])
 export const drawMode = writable(false)
 export const isPlaying = writable(false)
 
@@ -896,33 +876,6 @@ export const placementPhysicsHint = derived(
   },
 )
 
-/** Right-click menu anchor on the rink (viewport coords + rink meters). */
-export const rinkMenu = writable<{
-  clientX: number
-  clientY: number
-  rinkPos: Point
-  targetEventId?: string | null
-} | null>(null)
-
-/** Right-click menu for timeline chapters. */
-export const chapterMenu = writable<{
-  clientX: number
-  clientY: number
-  chapterId: string
-} | null>(null)
-
-/** Right-click menu for coach annotations (Notes track). */
-export const annotationMenu = writable<{
-  clientX: number
-  clientY: number
-  annotationId: string
-} | null>(null)
-
-export const selectedAnnotationId = writable<string | null>(null)
-
-/** Default rink position for paste (updated on context menu). */
-export const pasteRinkAnchor = writable<Point>({ x: 0, y: 0 })
-
 /** Copied event for paste (deep clone without reusing id). */
 export const eventClipboard = writable<ProgramEvent | null>(null)
 
@@ -948,15 +901,9 @@ export interface PathDrawSession {
 export const pathDrawSession = writable<PathDrawSession | null>(null)
 
 registerUiReset(() => {
-  selectedId.set(null)
-  selectedMovementIds.set([])
-  selectedAnnotationId.set(null)
   pendingPlacement.set(null)
   builderPreview.set(null)
   clearBuilderReplace()
-  rinkMenu.set(null)
-  chapterMenu.set(null)
-  annotationMenu.set(null)
   placementGhost.set(null)
   pathDrawSession.set(null)
   drawMode.set(false)

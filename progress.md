@@ -1,6 +1,6 @@
 # EDGES — Project Status Tracker
 
-*Last updated: 2026-07-22 — WP-01 Phase 2 step 2 (chapter domain extraction).*
+*Last updated: 2026-07-22 — WP-01 Phase 2 step 3 (context menu extraction).*
 
 ## North Star
 - Declarative program document is the standard; coach-to-coach = `.edges` opened in EDGES. TypeScript runtime in browser; Python reference + CI parity only.
@@ -24,7 +24,7 @@
 
 ## Ideas / Backlog
 
-- **Store refactor WP-01** — Phase 2 step 2 shipped (`chapterUiStore`); step 3 (context menus) next. See `app/src/lib/document/ARCHITECTURE.md`.
+- **Store refactor WP-01** — Phase 2 step 3 shipped (`contextMenuStore`); step 4 (clipboard) next. See `app/src/lib/document/ARCHITECTURE.md`.
 - **Per-preset glass overrides** — dark/light glass bundles beyond border lock
 - **Responsive pane layout (stretch)** — intra-pane reflow via `@container` + optional wide layouts. `docs/STUDIO_CHROME.md` § Stretch goals.
 - **Replace mode: rink highlight** — dashed/glow on target marker + timeline row while `builderReplaceTargetId` armed (deferred).
@@ -45,6 +45,21 @@
 - **Edit path mode (PLAN §9 E1–E6)** — partial via draw-session edit; full dedicated mode not built
 - **Coach export projection** — visual handoff artifact (rink + timeline + cues); `.edges` data exchange works
 - **Pairs / ice dance Studio enablement** — pairs profiles exist; UI still "coming soon"
+
+## 2026-07-22 — WP-01 Phase 2 step 3: context menu extraction
+
+**Why:** Isolate right-click menu state and open helpers; split selection + paste-anchor stubs so domain modules never import the store barrel.
+
+**What shipped:**
+- `document/domains/contextMenuStore.ts` — `rinkMenu`, `chapterMenu`, `annotationMenu`, `open*Menu`, `closeContextMenus`
+- `document/domains/selectionStore.ts` — `selectedId`, `selectedMovementIds`, `selectedAnnotationId` + UI reset
+- `document/domains/clipboardStore.ts` — `pasteRinkAnchor` stub (full clipboard in step 4)
+- `store.ts` — re-exports; undo/redo/deselectAll call `closeContextMenus`
+- `context-menu-store-test.ts` wired into CI
+
+**Guarantee:** CI passes; component imports unchanged.
+
+**Next:** Phase 2 step 4 — clipboard (`eventClipboard`, copy/paste/duplicate).
 
 ## 2026-07-22 — WP-01 Phase 2 step 2: chapter domain extraction
 

@@ -226,6 +226,11 @@ def main() -> int:
         cwd=ROOT / "app",
     )
     code |= run_cmd(
+        "context menu store ts",
+        ["npx", "vite-node", "scripts/context-menu-store-test.ts"],
+        cwd=ROOT / "app",
+    )
+    code |= run_cmd(
         "theme build",
         ["npm", "run", "theme:build"],
         cwd=ROOT / "app",
