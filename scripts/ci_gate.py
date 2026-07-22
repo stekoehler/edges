@@ -241,6 +241,11 @@ def main() -> int:
         cwd=ROOT / "app",
     )
     code |= run_cmd(
+        "annotation store ts",
+        ["npx", "vite-node", "scripts/annotation-store-test.ts"],
+        cwd=ROOT / "app",
+    )
+    code |= run_cmd(
         "theme build",
         ["npm", "run", "theme:build"],
         cwd=ROOT / "app",

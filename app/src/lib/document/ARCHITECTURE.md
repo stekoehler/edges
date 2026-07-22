@@ -2,7 +2,7 @@
 
 *Phase 0 of WP-01 (`store.ts` refactor). Living contract for `app/src/lib/document/`.*
 
-**Status:** Phase 2 step 5 shipped — `musicStore` + full `transportStore`. Annotations (step 6) next.
+**Status:** Phase 2 step 6 shipped — `annotationStore`. Placement ghost (step 7) next.
 
 ---
 
@@ -138,6 +138,10 @@ Readonly `program`, `loaded`, derived `programEvents`, `programAnnotations`, `pr
 ### `document/domains/contextMenuStore.ts`
 
 `rinkMenu`, `chapterMenu`, `annotationMenu`, `openElementMenu`, `openChapterMenu`, `openAnnotationMenu`
+
+### `document/domains/annotationStore.ts`
+
+`addAnnotation`, `updateAnnotation`, `deleteAnnotation`
 
 ### `document/domains/selectionStore.ts`
 

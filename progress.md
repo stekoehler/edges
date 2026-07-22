@@ -1,6 +1,6 @@
 # EDGES — Project Status Tracker
 
-*Last updated: 2026-07-22 — WP-01 Phase 2 step 5 (music + transport extraction).*
+*Last updated: 2026-07-22 — WP-01 Phase 2 step 6 (annotation extraction).*
 
 ## North Star
 - Declarative program document is the standard; coach-to-coach = `.edges` opened in EDGES. TypeScript runtime in browser; Python reference + CI parity only.
@@ -24,7 +24,7 @@
 
 ## Ideas / Backlog
 
-- **Store refactor WP-01** — Phase 2 step 5 shipped (`musicStore` + `transportStore`); step 6 (annotations) next. See `app/src/lib/document/ARCHITECTURE.md`.
+- **Store refactor WP-01** — Phase 2 step 6 shipped (`annotationStore`); step 7 (placement) next. See `app/src/lib/document/ARCHITECTURE.md`.
 - **Per-preset glass overrides** — dark/light glass bundles beyond border lock
 - **Responsive pane layout (stretch)** — intra-pane reflow via `@container` + optional wide layouts. `docs/STUDIO_CHROME.md` § Stretch goals.
 - **Replace mode: rink highlight** — dashed/glow on target marker + timeline row while `builderReplaceTargetId` armed (deferred).
@@ -45,6 +45,19 @@
 - **Edit path mode (PLAN §9 E1–E6)** — partial via draw-session edit; full dedicated mode not built
 - **Coach export projection** — visual handoff artifact (rink + timeline + cues); `.edges` data exchange works
 - **Pairs / ice dance Studio enablement** — pairs profiles exist; UI still "coming soon"
+
+## 2026-07-22 — WP-01 Phase 2 step 6: annotation extraction
+
+**Why:** Move Notes-track CRUD off `store.ts`; keep selection/menu coupling in domain imports.
+
+**What shipped:**
+- `document/domains/annotationStore.ts` — `addAnnotation`, `updateAnnotation`, `deleteAnnotation`
+- `store.ts` — re-exports only
+- `annotation-store-test.ts` wired into CI
+
+**Guarantee:** CI passes; component imports unchanged.
+
+**Next:** Phase 2 step 7 — placement ghost + builder preview.
 
 ## 2026-07-22 — WP-01 Phase 2 step 5: music + transport extraction
 
