@@ -519,8 +519,8 @@
     position: sticky;
     top: 0;
     background: var(--surface-ice-sticky);
-    backdrop-filter: blur(calc(var(--glass-blur) * 0.67)) saturate(var(--glass-saturation));
-    -webkit-backdrop-filter: blur(calc(var(--glass-blur) * 0.67)) saturate(var(--glass-saturation));
+    backdrop-filter: blur(var(--material-overlay-blur)) saturate(var(--material-overlay-saturation));
+    -webkit-backdrop-filter: blur(var(--material-overlay-blur)) saturate(var(--material-overlay-saturation));
     text-align: left;
     font-weight: 500;
     color: var(--edge);

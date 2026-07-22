@@ -6,10 +6,69 @@ import { fileURLToPath } from 'node:url'
 import { buildTheme } from '../src/lib/theme/buildTheme'
 import { deriveThemeSpec } from '../src/lib/theme/deriveTheme'
 import { PALETTE_PROPOSAL_TEMPLATES } from '../src/lib/theme/paletteProposalTemplates'
-import { THEME_PRESETS } from '../src/lib/theme/themePresets'
+import { systemForPreset, THEME_PRESETS } from '../src/lib/theme/themePresets'
 import darkAnchorsFile from '../src/lib/theme/anchors.dark.json'
 import { adjustOklch, contrastRatio, hexToOklch, mixOklch, oklchToHex } from '../src/lib/theme/oklch'
-import { defaultDeriveForMode, type ThemeAnchors, type ThemeInput } from '../src/lib/theme/types'
+import { defaultDeriveForMode, type ThemeAnchors, type ThemeInput, type ThemeMode } from '../src/lib/theme/types'
+
+function hueDrift(a: number, b: number): number {
+  const d = Math.abs(a - b)
+  return Math.min(d, 360 - d)
+}
+
+function anchorSeparatesFromSurface(surface: string, color: string): boolean {
+  const s = hexToOklch(surface)!
+  const c = hexToOklch(color)!
+  const dL = Math.abs(s.L - c.L)
+  const dH = hueDrift(s.h, c.h)
+  return dL >= 0.12 || dH >= 18
+}
+
+function assertPresetBundle(
+  presetId: string,
+  mode: ThemeMode,
+  anchors: ThemeAnchors,
+  glass: ThemeInput['glass'],
+  system: { warn: string; success: string },
+) {
+  const out = buildTheme({
+    ...input,
+    anchors,
+    glass,
+    mode,
+    derive: defaultDeriveForMode(mode),
+    status: {
+      ...input.status,
+      info: anchors.chrome,
+      warn: system.warn,
+      successText: system.success,
+    },
+  })
+  assert(
+    contrastRatio(out.cssVars['--ink'], out.cssVars['--ice']) >= 4.5,
+    `${presetId} ${mode} ink/ice ${contrastRatio(out.cssVars['--ink'], out.cssVars['--ice']).toFixed(2)}`,
+  )
+  assert(
+    contrastRatio(out.cssVars['--ink'], out.cssVars['--palette-100']) >= 4.5,
+    `${presetId} ${mode} ink/palette-100`,
+  )
+  assert(
+    contrastRatio(out.cssVars['--edge'], out.cssVars['--ice']) >= 3.0,
+    `${presetId} ${mode} edge/ice ${contrastRatio(out.cssVars['--edge'], out.cssVars['--ice']).toFixed(2)}`,
+  )
+  if (mode === 'dark') {
+    assert(
+      contrastRatio(out.cssVars['--jump'], out.cssVars['--ice-surface']) >= 3.0,
+      `${presetId} ${mode} jump/ice-surface ${contrastRatio(out.cssVars['--jump'], out.cssVars['--ice-surface']).toFixed(2)}`,
+    )
+  }
+  for (const key of ['elements', 'path', 'annotations'] as const) {
+    assert(
+      anchorSeparatesFromSurface(anchors.surface, anchors[key]),
+      `${presetId} ${mode} ${key} separates from surface`,
+    )
+  }
+}
 
 function assert(cond: boolean, msg: string) {
   if (!cond) throw new Error(msg)
@@ -122,25 +181,46 @@ for (const proposal of PALETTE_PROPOSAL_TEMPLATES) {
 }
 
 for (const preset of THEME_PRESETS) {
-  const presetInput: ThemeInput = {
-    ...input,
-    anchors: preset.anchors,
-    glass: preset.glass,
-    mode: 'light',
-    derive: defaultDeriveForMode('light'),
-    status: {
-      ...input.status,
-      info: preset.anchors.chrome,
-      warn: preset.system.warn,
-      successText: preset.system.success,
-    },
+  assertPresetBundle(preset.id, 'light', preset.anchors, preset.glass, preset.system)
+  if (preset.darkAnchors) {
+    const darkGlass = { ...preset.glass, border: 0, edge: 0, highlight: 0 }
+    assertPresetBundle(
+      preset.id,
+      'dark',
+      preset.darkAnchors,
+      darkGlass,
+      systemForPreset(preset, 'dark'),
+    )
+    const nightOut = buildTheme({
+      ...input,
+      anchors: preset.darkAnchors,
+      glass: darkGlass,
+      mode: 'dark',
+      derive: defaultDeriveForMode('dark'),
+      status: {
+        ...input.status,
+        info: preset.darkAnchors.chrome,
+        warn: systemForPreset(preset, 'dark').warn,
+        successText: systemForPreset(preset, 'dark').success,
+      },
+    })
+    assert(
+      nightOut.cssVars['--ice'].toLowerCase() !== preset.darkAnchors.chrome.toLowerCase(),
+      `${preset.id} dark ice distinct from chrome`,
+    )
   }
-  const out = buildTheme(presetInput)
-  assert(
-    contrastRatio(out.cssVars['--ink'], out.cssVars['--ice']) >= 4.5,
-    `preset ${preset.id} ink/ice contrast`,
-  )
 }
+
+const catppuccin = THEME_PRESETS.find((p) => p.id === 'catppuccin')
+assert(catppuccin, 'catppuccin preset present')
+assert(catppuccin!.anchors.elements === '#1e66f5', 'catppuccin latte blue elements')
+assert(catppuccin!.anchors.chrome === '#8839ef', 'catppuccin latte mauve chrome')
+assert(catppuccin!.darkAnchors?.surface === '#1e1e2e', 'catppuccin mocha base')
+assert(catppuccin!.darkSystem?.warn === '#f9e2af', 'catppuccin mocha yellow warn')
+
+const tangerine = THEME_PRESETS.find((p) => p.id === 'tangerine')!
+assert(tangerine.anchors.path === '#0a8f8a', 'tangerine teal path')
+assert(tangerine.anchors.elements === '#1a6578', 'tangerine cool elements')
 
 const darkAnchors = (darkAnchorsFile as { anchors: ThemeAnchors }).anchors
 const darkInput: ThemeInput = {
@@ -173,30 +253,6 @@ assert(
   contrastRatio(darkOut.cssVars['--jump'], darkOut.cssVars['--ice-surface']) >= 3.0,
   'dark-proof jump on ice-surface',
 )
-
-for (const proposalId of ['nocturne', 'sencha', 'wine', 'frost', 'ember', 'slate'] as const) {
-  const preset = THEME_PRESETS.find((p) => p.id === proposalId)
-  if (!preset?.darkAnchors) throw new Error(`missing dark anchors for ${proposalId}`)
-  const nightOut = buildTheme({
-    ...input,
-    anchors: preset.darkAnchors,
-    glass: { ...preset.glass, border: 0, edge: 0, highlight: 0 },
-    mode: 'dark',
-    derive: defaultDeriveForMode('dark'),
-    status: { ...input.status, info: preset.darkAnchors.chrome },
-  })
-  assert(
-    contrastRatio(nightOut.cssVars['--ink'], nightOut.cssVars['--ice']) >= 4.5,
-    `${proposalId} dark ink/ice`,
-  )
-  assert(
-    contrastRatio(nightOut.cssVars['--edge'], nightOut.cssVars['--ice']) >= 3.0,
-    `${proposalId} dark edge/ice`,
-  )
-  const ice = nightOut.cssVars['--ice']
-  const chrome = preset.darkAnchors.chrome
-  assert(ice.toLowerCase() !== chrome.toLowerCase(), `${proposalId} dark ice distinct from chrome`)
-}
 
 console.log('[SUCCESS]: theme-derivation-test passed')
 console.log(`  palette: ${derived.palette['100']} → ${derived.palette['400']}`)

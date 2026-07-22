@@ -4,6 +4,17 @@ import { get, writable } from 'svelte/store'
 import defaultInput from '../theme/anchors.default.json'
 import { applyThemeCssVars, clearRuntimeThemeOverrides } from '../theme/applyTheme'
 import { buildTheme } from '../theme/buildTheme'
+import { syncMaterialRuntime } from './materialRuntime'
+import {
+  chromaDeriveFromLegacy,
+  defaultMaterial,
+  deriveConfigFromMaterial,
+  glassConfigFromMaterial,
+  materialEqual,
+  materialForMode,
+  materialFromLegacy,
+  type Material,
+} from '../theme/material'
 import {
   anchorsEqual,
   anchorsForPreset,
@@ -13,17 +24,21 @@ import {
   glassForPreset,
   LEGACY_PRESET_REDIRECT,
   matchThemePreset,
+  materialForPreset,
+  systemForPreset,
   systemEqual,
   themePresetById,
   THEME_PRESETS,
   THEME_SHIPPED_PRESETS,
   type ThemePreset,
 } from '../theme/themePresets'
+import { materialPresetById } from '../theme/materialPresets'
 import { adjustOklch } from '../theme/oklch'
 import {
+  defaultChromaDeriveForPreset,
   defaultDeriveForMode,
   defaultDeriveForPreset,
-  glassForMode,
+  type ChromaDerive,
   type ThemeAnchors,
   type ThemeDeriveConfig,
   type ThemeGlassConfig,
@@ -34,23 +49,52 @@ import {
 } from '../theme/types'
 
 export { THEME_PRESETS, THEME_SHIPPED_PRESETS }
-export { defaultDeriveForMode, DEFAULT_DERIVE_LIGHT, DEFAULT_DERIVE_DARK, DEFAULT_DERIVE_ICE_LIGHT, defaultDeriveForPreset, glassForMode } from '../theme/types'
-export { anchorsForPreset, glassForPreset, matchThemePreset } from '../theme/themePresets'
+export {
+  defaultDeriveForMode,
+  DEFAULT_DERIVE_LIGHT,
+  DEFAULT_DERIVE_DARK,
+  DEFAULT_DERIVE_ICE_LIGHT,
+  defaultDeriveForPreset,
+  defaultChromaDeriveForPreset,
+  glassForMode,
+} from '../theme/types'
+export { materialForMode, materialEqual, glassEqual, defaultMaterial } from '../theme/material'
+export {
+  anchorsForPreset,
+  glassForPreset,
+  materialForPreset,
+  matchThemePreset,
+} from '../theme/themePresets'
+export {
+  saveUserAppearance,
+  deleteUserTheme,
+  loadUserThemes,
+  applyUserTheme,
+  exportThemeBundle,
+  importThemeBundle,
+  prefsEqual,
+  createThemeFromPreset,
+  duplicateThemePrefs,
+  type ThemeBundle,
+} from './userThemes'
 
-const STORAGE_KEY = 'edges.studio.theme.v2'
-const LEGACY_STORAGE_KEY = 'edges.studio.theme.v1'
+const STORAGE_KEY = 'edges.studio.theme.v3'
+const LEGACY_STORAGE_KEY_V2 = 'edges.studio.theme.v2'
+const LEGACY_STORAGE_KEY_V1 = 'edges.studio.theme.v1'
 const DEBOUNCE_MS = 150
 
 export const DEFAULT_THEME_INPUT = defaultInput as ThemeInput
 
 export interface StudioThemePrefs {
   anchors: ThemeAnchors
-  glass: ThemeGlassConfig
+  material: Material
+  chromaDerive: ChromaDerive
   system: ThemeSystemColors
   mode: ThemeMode
-  derive: ThemeDeriveConfig
-  /** Active preset chip — drives mode toggle anchor swap. */
+  /** Active chroma preset chip. */
   presetId: string | null
+  /** Active material preset chip (dev). */
+  materialId: string | null
 }
 
 export interface StudioThemeState {
@@ -64,17 +108,22 @@ function defaultSystem(): ThemeSystemColors {
 }
 
 function defaultPrefs(): StudioThemePrefs {
+  const mode: ThemeMode = 'light'
+  const presetId = 'ice'
   return {
     anchors: { ...DEFAULT_THEME_INPUT.anchors },
-    glass: { ...DEFAULT_THEME_INPUT.glass },
+    material: defaultMaterial(),
+    chromaDerive: defaultChromaDeriveForPreset(presetId, mode),
     system: defaultSystem(),
-    mode: 'light',
-    derive: defaultDeriveForPreset('ice', 'light'),
-    presetId: 'ice',
+    mode,
+    presetId,
+    materialId: 'default',
   }
 }
 
-const GLASS_KEYS: (keyof ThemeGlassConfig)[] = [
+export { defaultPrefs as defaultStudioThemePrefs }
+
+const MATERIAL_GLASS_KEYS: (keyof ThemeGlassConfig)[] = [
   'paneBg',
   'paneHeader',
   'border',
@@ -82,28 +131,37 @@ const GLASS_KEYS: (keyof ThemeGlassConfig)[] = [
   'highlight',
   'blur',
   'saturation',
+  'veil',
+  'faint',
+  'insetHighlight',
 ]
 
 function isFullAnchors(patch: Partial<ThemeAnchors>): patch is ThemeAnchors {
   return ANCHOR_KEYS.every((k) => patch[k] !== undefined)
 }
 
-function isFullGlass(patch: Partial<ThemeGlassConfig>): patch is ThemeGlassConfig {
-  return GLASS_KEYS.every((k) => patch[k] !== undefined)
+function isFullMaterial(patch: Partial<Material>): patch is Material {
+  return (
+    MATERIAL_GLASS_KEYS.every((k) => patch[k] !== undefined) &&
+    patch.veilStrength !== undefined &&
+    patch.elevationStyle !== undefined &&
+    patch.glowStrength !== undefined &&
+    patch.radius !== undefined &&
+    patch.enabledOn !== undefined
+  )
 }
 
-function isFullDerive(patch: Partial<ThemeDeriveConfig>): patch is ThemeDeriveConfig {
-  return patch.veilStrength !== undefined && patch.iceDepth !== undefined &&
-    patch.elevationStyle !== undefined && patch.glowStrength !== undefined
+function isFullChromaDerive(patch: Partial<ChromaDerive>): patch is ChromaDerive {
+  return patch.iceDepth !== undefined
 }
 
 function buildFromPrefs(prefs: StudioThemePrefs): ThemeOutput {
   const input: ThemeInput = {
     ...DEFAULT_THEME_INPUT,
     anchors: { ...prefs.anchors },
-    glass: { ...prefs.glass },
+    material: { ...prefs.material },
+    chromaDerive: { ...prefs.chromaDerive },
     mode: prefs.mode,
-    derive: { ...prefs.derive },
     status: {
       ...DEFAULT_THEME_INPUT.status,
       info: prefs.anchors.chrome,
@@ -136,19 +194,36 @@ function normalizeAnchors(raw: Partial<ThemeAnchors> & { accent?: string }): The
   return anchors
 }
 
+function normalizeMaterial(raw: Partial<Material>): Material {
+  const base = defaultMaterial()
+  return {
+    ...base,
+    ...raw,
+    radius: { ...base.radius, ...(raw.radius ?? {}) },
+    specular: { ...base.specular, ...(raw.specular ?? {}) },
+    gradient: { ...base.gradient, ...(raw.gradient ?? {}) },
+    edgeRim: { ...base.edgeRim, ...(raw.edgeRim ?? {}) },
+    grain: { ...base.grain, ...(raw.grain ?? {}) },
+    pointer: { ...base.pointer, ...(raw.pointer ?? {}) },
+    ambient: { ...base.ambient, ...(raw.ambient ?? {}) },
+    enabledOn: raw.enabledOn ? [...raw.enabledOn] : base.enabledOn,
+  }
+}
+
 function presetMatchesPrefs(preset: ThemePreset, prefs: StudioThemePrefs): boolean {
   const bundleAnchors = anchorsForPreset(preset, prefs.mode)
   const bundleGlass = glassForPreset(preset, prefs.mode)
+  const bundleSystem = systemForPreset(preset, prefs.mode)
+  const prefsGlass = glassConfigFromMaterial(prefs.material)
   return (
     anchorsEqual(bundleAnchors, prefs.anchors) &&
-    glassEqual(bundleGlass, prefs.glass) &&
-    systemEqual(preset.system, prefs.system)
+    glassEqual(bundleGlass, prefsGlass) &&
+    systemEqual(bundleSystem, prefs.system)
   )
 }
 
-/** Drop stale presetId; infer chip when anchors still match a preset bundle. */
 function reconcilePresetId(prefs: StudioThemePrefs): StudioThemePrefs {
-  const matched = matchThemePreset(prefs.anchors, prefs.glass, prefs.system, prefs.mode)
+  const matched = matchThemePreset(prefs.anchors, prefs.material, prefs.system, prefs.mode)
   if (prefs.presetId) {
     const preset = themePresetById(prefs.presetId)
     if (preset && presetMatchesPrefs(preset, prefs)) {
@@ -158,33 +233,62 @@ function reconcilePresetId(prefs: StudioThemePrefs): StudioThemePrefs {
   return { ...prefs, presetId: matched?.id ?? null }
 }
 
+function migrateV2Prefs(parsed: Record<string, unknown>): StudioThemePrefs {
+  const mode: ThemeMode = parsed.mode === 'dark' ? 'dark' : 'light'
+  const anchors = normalizeAnchors((parsed.anchors as Partial<ThemeAnchors>) ?? {})
+  const v2Glass = { ...DEFAULT_THEME_INPUT.glass, ...(parsed.glass as Partial<ThemeGlassConfig>) }
+  const derive = { ...defaultDeriveForMode(mode), ...(parsed.derive as Partial<ThemeDeriveConfig>) }
+  let prefs: StudioThemePrefs = {
+    anchors,
+    material: materialFromLegacy(v2Glass, derive),
+    chromaDerive: chromaDeriveFromLegacy(derive as ThemeDeriveConfig),
+    system: { ...defaultSystem(), ...(parsed.system as Partial<ThemeSystemColors>) },
+    mode,
+    presetId: (parsed.presetId as string | null) ?? null,
+    materialId: 'default',
+  }
+  prefs = reconcilePresetId(prefs)
+  prefs.chromaDerive = {
+    ...defaultChromaDeriveForPreset(prefs.presetId, mode),
+    iceDepth: (parsed.derive as Partial<ThemeDeriveConfig>)?.iceDepth ?? prefs.chromaDerive.iceDepth,
+  }
+  return prefs
+}
+
 function parseStoredPrefs(raw: string): StudioThemePrefs {
   const parsed = JSON.parse(raw) as Partial<StudioThemePrefs> & {
     anchors?: Partial<ThemeAnchors> & { accent?: string }
-    mode?: ThemeMode
+    glass?: Partial<ThemeGlassConfig>
     derive?: Partial<ThemeDeriveConfig>
+    mode?: ThemeMode
     presetId?: string | null
+    materialId?: string | null
   }
-  const mode: ThemeMode = parsed.mode === 'dark' ? 'dark' : 'light'
-  const anchors = normalizeAnchors(parsed.anchors ?? {})
-  const glass = { ...defaultPrefs().glass, ...parsed.glass }
-  const system = { ...defaultSystem(), ...parsed.system }
-  let prefs: StudioThemePrefs = {
-    anchors,
-    glass,
-    system,
-    mode,
-    derive: { ...defaultDeriveForMode(mode), ...parsed.derive },
-    presetId: parsed.presetId ?? null,
+
+  if (parsed.material && parsed.chromaDerive) {
+    const mode: ThemeMode = parsed.mode === 'dark' ? 'dark' : 'light'
+    let prefs: StudioThemePrefs = {
+      anchors: normalizeAnchors(parsed.anchors ?? {}),
+      material: normalizeMaterial(parsed.material),
+      chromaDerive: { ...defaultChromaDeriveForPreset(parsed.presetId ?? null, mode), ...parsed.chromaDerive },
+      system: { ...defaultSystem(), ...parsed.system },
+      mode,
+      presetId: parsed.presetId ?? null,
+      materialId: parsed.materialId ?? 'default',
+    }
+    prefs = reconcilePresetId(prefs)
+    return prefs
   }
-  prefs = reconcilePresetId(prefs)
-  prefs.derive = { ...defaultDeriveForPreset(prefs.presetId, mode), ...parsed.derive }
-  return prefs
+
+  return migrateV2Prefs(parsed as Record<string, unknown>)
 }
 
 export function loadStudioThemePrefs(): StudioThemePrefs {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY) ?? localStorage.getItem(LEGACY_STORAGE_KEY)
+    const raw =
+      localStorage.getItem(STORAGE_KEY) ??
+      localStorage.getItem(LEGACY_STORAGE_KEY_V2) ??
+      localStorage.getItem(LEGACY_STORAGE_KEY_V1)
     if (!raw) return defaultPrefs()
     return parseStoredPrefs(raw)
   } catch {
@@ -199,7 +303,8 @@ function saveStudioThemePrefs(prefs: StudioThemePrefs) {
   pendingSavePrefs = null
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(prefs))
-    localStorage.removeItem(LEGACY_STORAGE_KEY)
+    localStorage.removeItem(LEGACY_STORAGE_KEY_V2)
+    localStorage.removeItem(LEGACY_STORAGE_KEY_V1)
   } catch {
     /* ignore */
   }
@@ -213,14 +318,19 @@ export const studioTheme = writable<StudioThemeState>({
   prefs: defaultPrefs(),
   output: buildTheme({
     ...DEFAULT_THEME_INPUT,
+    material: defaultMaterial(),
+    chromaDerive: defaultChromaDeriveForPreset('ice', 'light'),
     mode: 'light',
-    derive: defaultDeriveForPreset('ice', 'light'),
   }),
 })
 
 function applyPrefs(prefs: StudioThemePrefs) {
   const output = buildFromPrefs(prefs)
   applyThemeCssVars(output.cssVars)
+  if (typeof document !== 'undefined') {
+    const studioEl = document.querySelector('.studio')
+    syncMaterialRuntime(studioEl instanceof HTMLElement ? studioEl : null, prefs.material)
+  }
   studioTheme.set({ prefs, output })
 }
 
@@ -240,29 +350,34 @@ export function setStudioThemePrefs(patch: Partial<StudioThemePrefs>) {
         ? { ...patch.anchors }
         : { ...current.prefs.anchors, ...(patch.anchors as Partial<ThemeAnchors>) }
       : { ...current.prefs.anchors }
-    const nextGlass = patch.glass
-      ? isFullGlass(patch.glass)
-        ? { ...patch.glass }
-        : { ...current.prefs.glass, ...(patch.glass as Partial<ThemeGlassConfig>) }
-      : { ...current.prefs.glass }
-    const nextDerive = patch.derive
-      ? isFullDerive(patch.derive)
-        ? { ...patch.derive }
-        : { ...current.prefs.derive, ...(patch.derive as Partial<ThemeDeriveConfig>) }
-      : { ...current.prefs.derive }
+    const nextMaterial = patch.material
+      ? isFullMaterial(patch.material)
+        ? { ...patch.material }
+        : { ...current.prefs.material, ...(patch.material as Partial<Material>) }
+      : { ...current.prefs.material }
+    const nextChroma = patch.chromaDerive
+      ? isFullChromaDerive(patch.chromaDerive)
+        ? { ...patch.chromaDerive }
+        : { ...current.prefs.chromaDerive, ...(patch.chromaDerive as Partial<ChromaDerive>) }
+      : { ...current.prefs.chromaDerive }
     const prefs: StudioThemePrefs = reconcilePresetId({
       anchors: nextAnchors,
-      glass: nextGlass,
+      material: nextMaterial,
+      chromaDerive: nextChroma,
       system: patch.system ? { ...current.prefs.system, ...patch.system } : { ...current.prefs.system },
       mode,
-      derive: nextDerive,
       presetId: patch.presetId !== undefined ? patch.presetId : current.prefs.presetId,
+      materialId: patch.materialId !== undefined ? patch.materialId : current.prefs.materialId,
     })
     pendingSavePrefs = prefs
     if (debounceTimer) clearTimeout(debounceTimer)
     debounceTimer = setTimeout(() => saveStudioThemePrefs(prefs), DEBOUNCE_MS)
     const output = buildFromPrefs(prefs)
     applyThemeCssVars(output.cssVars)
+    if (typeof document !== 'undefined') {
+      const studioEl = document.querySelector('.studio')
+      syncMaterialRuntime(studioEl instanceof HTMLElement ? studioEl : null, prefs.material)
+    }
     return { prefs, output }
   })
 }
@@ -272,7 +387,8 @@ export function resetStudioThemePrefs() {
   pendingSavePrefs = null
   try {
     localStorage.removeItem(STORAGE_KEY)
-    localStorage.removeItem(LEGACY_STORAGE_KEY)
+    localStorage.removeItem(LEGACY_STORAGE_KEY_V2)
+    localStorage.removeItem(LEGACY_STORAGE_KEY_V1)
   } catch {
     /* ignore */
   }
@@ -290,11 +406,21 @@ export function applyThemePreset(presetId: string) {
   const mode = legacy?.mode ?? get(studioTheme).prefs.mode
   setStudioThemePrefs({
     anchors: anchorsForPreset(preset, mode),
-    glass: glassForPreset(preset, mode),
-    system: { ...preset.system },
+    material: materialForPreset(preset, mode),
+    chromaDerive: defaultChromaDeriveForPreset(preset.id, mode),
+    system: { ...systemForPreset(preset, mode) },
     mode,
-    derive: defaultDeriveForPreset(preset.id, mode),
     presetId: preset.id,
+    materialId: get(studioTheme).prefs.materialId,
+  })
+}
+
+export function applyMaterialPreset(materialId: string) {
+  const preset = materialPresetById(materialId)
+  if (!preset) return
+  setStudioThemePrefs({
+    material: structuredClone(preset.material),
+    materialId: preset.id,
   })
 }
 
@@ -312,19 +438,37 @@ export function setStudioThemeMode(mode: ThemeMode) {
   const preset = resolveActivePreset(current)
   const linkedPreset = preset && presetMatchesPrefs(preset, current) ? preset : null
   const anchors = linkedPreset ? anchorsForPreset(linkedPreset, mode) : current.anchors
-  const glass = linkedPreset ? glassForPreset(linkedPreset, mode) : glassForMode(current.glass, mode)
+  const material = linkedPreset
+    ? {
+        ...materialForPreset(linkedPreset, mode),
+        veilStrength: current.material.veilStrength,
+        glowStrength: current.material.glowStrength,
+        elevationStyle: current.material.elevationStyle,
+        radius: current.material.radius,
+        specular: current.material.specular,
+        gradient: current.material.gradient,
+        edgeRim: current.material.edgeRim,
+        grain: current.material.grain,
+        pointer: current.material.pointer,
+        ambient: current.material.ambient,
+        enabledOn: current.material.enabledOn,
+      }
+    : materialForMode(current.material, mode)
+  const system = linkedPreset ? systemForPreset(linkedPreset, mode) : current.system
   setStudioThemePrefs({
     mode,
     anchors,
-    glass,
-    derive: { ...current.derive },
+    material,
+    system: { ...system },
+    chromaDerive: { ...current.chromaDerive },
     presetId: linkedPreset?.id ?? null,
+    materialId: current.materialId,
   })
 }
 
 export function activeThemePresetId(): string | null {
   const prefs = get(studioTheme).prefs
-  return matchThemePreset(prefs.anchors, prefs.glass, prefs.system, prefs.mode)?.id ?? null
+  return matchThemePreset(prefs.anchors, prefs.material, prefs.system, prefs.mode)?.id ?? null
 }
 
 export function studioThemeIsCustom(): boolean {
@@ -332,10 +476,10 @@ export function studioThemeIsCustom(): boolean {
   const defaults = defaultPrefs()
   return (
     JSON.stringify(prefs.anchors) !== JSON.stringify(defaults.anchors) ||
-    JSON.stringify(prefs.glass) !== JSON.stringify(defaults.glass) ||
+    JSON.stringify(prefs.material) !== JSON.stringify(defaults.material) ||
     JSON.stringify(prefs.system) !== JSON.stringify(defaults.system) ||
     prefs.mode !== defaults.mode ||
-    JSON.stringify(prefs.derive) !== JSON.stringify(defaults.derive)
+    JSON.stringify(prefs.chromaDerive) !== JSON.stringify(defaults.chromaDerive)
   )
 }
 
@@ -346,4 +490,14 @@ export function normalizeHexInput(value: string): string | null {
   const withHash = trimmed.startsWith('#') ? trimmed : `#${trimmed}`
   if (!HEX_RE.test(withHash)) return null
   return withHash.toLowerCase()
+}
+
+/** @deprecated — use prefs.material glass slice */
+export function prefsGlass(prefs: StudioThemePrefs): ThemeGlassConfig {
+  return glassConfigFromMaterial(prefs.material)
+}
+
+/** @deprecated — use prefs.chromaDerive + material tuning fields */
+export function prefsDerive(prefs: StudioThemePrefs): ThemeDeriveConfig {
+  return deriveConfigFromMaterial(prefs.material, prefs.chromaDerive)
 }

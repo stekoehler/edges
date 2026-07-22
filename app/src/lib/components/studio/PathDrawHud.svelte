@@ -59,6 +59,7 @@
   <!-- svelte-ignore a11y_no_static_element_interactions -->
   <div
     class="hud"
+    data-surface="overlay"
     onclick={(e) => e.stopPropagation()}
     onkeydown={(e) => e.stopPropagation()}
     role="toolbar"
@@ -114,8 +115,9 @@
     z-index: 50;
     width: min(360px, calc(100% - 32px));
     padding: 10px 12px;
-    border-radius: 10px;
+    border-radius: var(--material-pane-radius);
     background: var(--surface-popover);
+    background-image: var(--material-pane-gradient);
     backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturation));
     -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturation));
     border: 1px solid var(--border-frost-emphasis);

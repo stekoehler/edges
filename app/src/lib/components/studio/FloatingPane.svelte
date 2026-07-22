@@ -110,7 +110,8 @@
 
 <!-- svelte-ignore a11y_no_static_element_interactions -->
 <div
-  class="pane"
+  class="pane material-grain"
+  data-surface="pane"
   class:dragging
   class:resizing
   class:dock-bottom={dock === 'bottom'}
@@ -119,7 +120,7 @@
   aria-label={title}
 >
   <!-- svelte-ignore a11y_no_static_element_interactions -->
-  <div class="header" onmousedown={onHeaderDown}>
+  <div class="header" data-surface="paneHeader" onmousedown={onHeaderDown}>
     <span class="title">{title}</span>
     {#if headerEnd}
       <div class="header-end">
@@ -141,11 +142,12 @@
     display: flex;
     flex-direction: column;
     background: var(--glass-bg);
+    background-image: var(--material-pane-gradient);
     backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturation));
     -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturation));
     border: 1px solid var(--glass-border);
     border-top: 1px solid var(--glass-highlight);
-    border-radius: 10px;
+    border-radius: var(--material-pane-radius);
     box-shadow: var(--shadow-ink-pane);
     overflow: hidden;
     transform: translateY(0);
@@ -157,7 +159,7 @@
     box-shadow: var(--shadow-ink-pane-lift);
   }
   .pane.dock-bottom {
-    border-radius: 10px 10px 0 0;
+    border-radius: var(--material-pane-radius) var(--material-pane-radius) 0 0;
     border-bottom: none;
   }
   .header {
@@ -174,6 +176,7 @@
     color: var(--edge);
     border-bottom: 1px solid var(--border-frost-subtle);
     background: var(--glass-bg-header);
+    background-image: var(--material-pane-gradient);
     user-select: none;
     flex: 0 0 auto;
     min-height: 34px;
@@ -223,7 +226,8 @@
     height: 14px;
     cursor: nwse-resize;
     z-index: 2;
-    border-right: 2px solid var(--border-accent-subtle);
-    border-bottom: 2px solid var(--border-accent-subtle);
+    border-right: 2px solid var(--border-neutral);
+    border-bottom: 2px solid var(--border-neutral);
+    border-bottom-right-radius: max(0px, calc(var(--material-pane-radius) - 2px));
   }
 </style>

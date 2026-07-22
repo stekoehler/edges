@@ -46,6 +46,8 @@ StudioThemePrefs → ThemeInput { anchors, glass, system, mode, derive }
 |--------------|---------------|
 | Ice (shipped) | `anchors.dark.json` |
 | Frost, Ember, Slate (shipped) | Hand-tuned in `themePresets.ts` |
+| Tangerine (shipped) | Warm orange UI; cool teal content |
+| Catppuccin (community) | Latte / Mocha published palette |
 | Palette proposals (6) | `paletteProposalDark.ts` |
 
 Legacy chip ids (`dark-proof`, `*-night`) redirect via `LEGACY_PRESET_REDIRECT`.

@@ -16,10 +16,9 @@ The difference we're committing to:
 - ✅ "The system won't let you profile a child you don't coach."
 
 ## Concrete mechanisms
-1. **Consent scope is a required field that GATES module behavior.** `provenance.consentScope`
-   (`own-athlete` / `athlete-consented` / `public-analysis-only`) already exists on the athlete
-   profile. Make it REQUIRED, and have every module that reads athlete data check it. No scope → no
-   processing.
+1. **Consent is a required field that GATES personalized module behavior.** `provenance.consent`
+   (`status: "granted" | "none"`) on the athlete profile. Personalized features check it; program
+   construction does not. No grant → personalized features refuse.
 2. **Safe default enforced in code.** `own-athlete` (a coach working with their own skater) is the
    default and the only scope available without an explicit, logged consent step. Broader scopes are
    structurally walled off, not policy-gated.
@@ -43,10 +42,11 @@ The difference we're committing to:
 - Child-safety care already runs through the project; this makes it structural rather than incidental.
 
 ## Status
-- **FILED as a design pillar.** Not built. When the data-import / optimizer surfaces are built, the
-  consent-scope gate is a PREREQUISITE, not a follow-up — implement the gate before the feature it guards.
-- Marginal-but-noted wrinkle (see OPTIMIZER_INPUTS.md): off-season staleness — end-of-last-season data
-  (~March) is stale at new-season start (~October); confidence drops across the off-season boundary.
+- **v1 shipped 2026-07-18.** Consent gate enforced in code — see `docs/GOVERNANCE_GATE_SCOPE.md` for the implementation spec.
+- `provenance.consent.status` (`granted` | `none`) on athlete profiles; attestation log when granted. Legacy `consentScope` deprecated.
+- Personalized features (roster land-rates, optimizer advisor, import with athlete data) refuse without `status: "granted"`. Construction features (program build, generic scoring, compliance) are unblocked.
+- CI: `governance_gate_test.py` + `governance-gate-test.ts` in `scripts/ci_gate.py`.
+- **Still deferred:** deu-s.de / scoresheet auto-import (O17); audit export; deeper consent workflow beyond coach attestation.
 
 ## One-line summary for the plan
 Governance is enforced by the data model (required consent scope, code-default to own-athlete,

@@ -27,7 +27,7 @@ than to a form). That's deliberate and correct — it's the load-bearing one.
 - **Engine = standalone TypeScript library** the UI imports. Ported from this session's Python
   reference implementations (score, check, catalogue lookup, StSq level derivation). Mechanical port:
   logic is already specified and tested; TS lets it run client-side live as the user edits.
-- **UI framework:** React or Svelte (either fine; Svelte lighter for a canvas-heavy app).
+- **UI framework:** **Svelte 5** (shipped in `app/`).
 
 ## Backend: NONE in v1 (deliberate, not a shortcut)
 
@@ -76,8 +76,8 @@ the maintainer publishes ISU editions AND federation variants (which use profile
 
 ## Surfaces roadmap (all over the one engine/document)
 
-1. **Planner (v1)** — rink canvas + timeline + element/body/beat placement + live score/compliance
-   + export. Blocked on: path primitive decision (above), engine port to TS.
+1. **Planner / Studio (v1)** — rink canvas + timeline + element/body/beat placement + live score/compliance
+   + export. **Shipped** in `app/` (floating panes, path authoring, music, theme system). Rinkside pending.
 2. **Export** — a feature of the planner: the document is n-dimensional (space×2, time, semantics,
    music, +body/pairs), so export is a **projection system**, not a single file — multiple
    synchronized views (rink map, timeline, body lanes, annotation overlay, score sheet), each an
@@ -89,23 +89,12 @@ the maintainer publishes ISU editions AND federation variants (which use profile
 
 ## Immediate build order when we resume on the app
 
-*Updated 2026-07-17 after Studio shell shipped (`7a02fcf`). User-locked sequence.*
+*Updated 2026-07-21. User-locked sequence — see `progress.md` Current Goal.*
 
-1. **Finish the Bézier primitive (O2 / schema v0.4).** Authoring UI: cubic segments on `pathCurve`,
-   snap to element entry/exit anchors; retire polyline-only as the primary draw path. This hardens
-   the canvas — the primitive becomes permanent in real documents the moment coaches draw.
-2. **Wire physics metadata into placement hints (O20 Tier 1, already built).** Load
-   `metadata.physics.tier1.json`; on place/select/sequence, surface directional constraints from
-   prior exit → candidate entry (e.g. RBO landing → what can chain, Euler need). Cheapest path to
-   manual authoring that feels intelligent; benefits every user, no LLM required. See
-   `PHYSICS_METADATA.md`.
-3. **Governance gate before any import.** Implement `provenance.consentScope` enforcement in code
-   (`GOVERNANCE.md`) before deu-s.de / scoresheet / auto-import surfaces. Import is blocked without
-   valid scope; default `own-athlete` only.
-4. **Optimizer-in-UI** — athlete roster + EV readout over ported TS engine; projection features
-   respect governance gate.
-5. **Rinkside** — phone glanceable projection (`DESIGN_HANDOVER.md`); after planner + optimizer
-   loops are credible.
+1. ~~**Finish the Bézier primitive (O2 / schema v0.4).**~~ — **shipped**
+2. ~~**Wire physics metadata into placement hints (O20 Tier 1).**~~ — **shipped** (`placementPhysics.ts`)
+3. ~~**Governance gate before any import.**~~ — **shipped** (`docs/GOVERNANCE_GATE_SCOPE.md`)
+4. ~~**Optimizer-in-UI**~~ — **shipped** (Protocol advisor panel)
+5. **Rinkside** — glanceable phone projection (`DESIGN_HANDOVER.md`); next major surface
 
-**Still parallel but not blocking the above:** annotation types alignment (`STUDIO_SCHEMA_AUDIT.md`),
-incremental docked pane defaults, `meta.notes` UI.
+**Still filed but not blocking Rinkside:** edit path mode spec (PLAN §9 E1–E6, partial via draw-session edit); coach export projection; pairs/ice-dance Studio enablement; annotation authoring UI; body-channel lane.

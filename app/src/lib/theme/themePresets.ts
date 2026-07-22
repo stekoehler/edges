@@ -2,7 +2,15 @@
 
 import { PALETTE_PROPOSAL_TEMPLATES, type PaletteProposalGroup } from './paletteProposalTemplates'
 import { darkBundleForProposal } from './paletteProposalDark'
-import { glassForMode, type ThemeAnchors, type ThemeGlassConfig, type ThemeMode, type ThemeSystemColors } from './types'
+import { glassForMode, defaultDeriveForMode, type ThemeAnchors, type ThemeGlassConfig, type ThemeMode, type ThemeSystemColors } from './types'
+import {
+  defaultMaterial,
+  glassConfigFromMaterial,
+  materialEqual,
+  materialForMode,
+  materialFromLegacy,
+  type Material,
+} from './material'
 import defaultInput from './anchors.default.json'
 import darkAnchorsFile from './anchors.dark.json'
 import type { ThemeInput } from './types'
@@ -15,7 +23,21 @@ const defaultSystem = (): ThemeSystemColors => ({
   success: shipped.status.successText,
 })
 
-export type ThemePresetGroup = 'shipped' | PaletteProposalGroup
+export type ThemePresetGroup = 'shipped' | PaletteProposalGroup | 'community'
+
+export const THEME_PRESET_GROUP_ORDER: ThemePresetGroup[] = [
+  'shipped',
+  'faithful',
+  'adventurous',
+  'community',
+]
+
+export const THEME_PRESET_GROUP_LABELS: Record<ThemePresetGroup, string> = {
+  shipped: 'Shipped',
+  faithful: 'Faithful',
+  adventurous: 'Adventurous',
+  community: 'Community',
+}
 
 export interface ThemePreset {
   id: string
@@ -23,6 +45,8 @@ export interface ThemePreset {
   anchors: ThemeAnchors
   glass: ThemeGlassConfig
   system: ThemeSystemColors
+  /** Paired dark warn/success when they differ from light (e.g. Catppuccin). */
+  darkSystem?: ThemeSystemColors
   group: ThemePresetGroup
   description?: string
   /** Paired dark anchors — Light/Dark toggle swaps bundle. */
@@ -49,6 +73,17 @@ export function anchorsForPreset(preset: ThemePreset, mode: ThemeMode): ThemeAnc
 
 export function glassForPreset(preset: ThemePreset, mode: ThemeMode): ThemeGlassConfig {
   return glassForMode(preset.glass, mode)
+}
+
+export function materialForPreset(preset: ThemePreset, mode: ThemeMode): Material {
+  const glass = glassForPreset(preset, mode)
+  const derive = defaultDeriveForMode(mode)
+  return materialForMode(materialFromLegacy(glass, derive), mode)
+}
+
+export function systemForPreset(preset: ThemePreset, mode: ThemeMode): ThemeSystemColors {
+  if (mode === 'dark' && preset.darkSystem) return { ...preset.darkSystem }
+  return { ...preset.system }
 }
 
 export const ANCHOR_KEYS: (keyof ThemeAnchors)[] = [
@@ -122,7 +157,7 @@ export const THEME_SHIPPED_PRESETS: ThemePreset[] = [
       surface: '#141e26',
       ink: '#e4eef6',
       slate: '#7a8a98',
-      elements: '#4a90c8',
+      elements: '#58a8e0',
       path: '#18b0c4',
       annotations: '#d86a58',
       tint: '#3a5870',
@@ -183,6 +218,34 @@ export const THEME_SHIPPED_PRESETS: ThemePreset[] = [
       chrome: '#5a7890',
     },
   },
+  {
+    id: 'tangerine',
+    label: 'Tangerine',
+    group: 'shipped',
+    description: 'Warm orange UI chrome; cool teal elements and blade — contrast palette.',
+    anchors: {
+      surface: '#fff6f2',
+      ink: '#2e1c18',
+      slate: '#7a6660',
+      elements: '#1a6578',
+      path: '#0a8f8a',
+      annotations: '#4a4543',
+      tint: '#ff6600',
+      chrome: '#e65500',
+    },
+    glass: { ...shipped.glass, saturation: 1.28 },
+    system: { warn: '#c04000', success: '#2d8a4e' },
+    darkAnchors: {
+      surface: '#1a1210',
+      ink: '#f5ebe6',
+      slate: '#8a7068',
+      elements: '#52b8c8',
+      path: '#2ab8a0',
+      annotations: '#a39a94',
+      tint: '#8a3820',
+      chrome: '#e05828',
+    },
+  },
 ]
 
 const proposalPresets: ThemePreset[] = PALETTE_PROPOSAL_TEMPLATES.map((t) => {
@@ -199,8 +262,44 @@ const proposalPresets: ThemePreset[] = PALETTE_PROPOSAL_TEMPLATES.map((t) => {
   }
 })
 
-/** Shipped presets + palette proposal templates (docs/PALETTE_PROPOSALS.md). */
-export const THEME_PRESETS: ThemePreset[] = [...THEME_SHIPPED_PRESETS, ...proposalPresets]
+const COMMUNITY_PRESETS: ThemePreset[] = [
+  {
+    id: 'catppuccin',
+    label: 'Catppuccin',
+    group: 'community',
+    description: 'Catppuccin Latte / Mocha — Blue elements, Mauve chrome, Teal path.',
+    anchors: {
+      surface: '#eff1f5',
+      ink: '#4c4f69',
+      slate: '#6c6f85',
+      elements: '#1e66f5',
+      path: '#179299',
+      annotations: '#d20f39',
+      tint: '#7287fd',
+      chrome: '#8839ef',
+    },
+    glass: { ...shipped.glass },
+    system: { warn: '#df8e1d', success: '#40a02b' },
+    darkSystem: { warn: '#f9e2af', success: '#a6e3a1' },
+    darkAnchors: {
+      surface: '#1e1e2e',
+      ink: '#cdd6f4',
+      slate: '#a6adc8',
+      elements: '#89b4fa',
+      path: '#94e2d5',
+      annotations: '#f38ba8',
+      tint: '#b4befe',
+      chrome: '#cba6f7',
+    },
+  },
+]
+
+/** Shipped presets + palette proposals + community themes. */
+export const THEME_PRESETS: ThemePreset[] = [
+  ...THEME_SHIPPED_PRESETS,
+  ...proposalPresets,
+  ...COMMUNITY_PRESETS,
+]
 
 export function themePresetById(id: string): ThemePreset | undefined {
   const resolved = LEGACY_PRESET_REDIRECT[id]?.id ?? id
@@ -210,12 +309,17 @@ export function themePresetById(id: string): ThemePreset | undefined {
 /** Match active prefs to a preset chip (light or dark anchor bundle). */
 export function matchThemePreset(
   anchors: ThemeAnchors,
-  glass: ThemeGlassConfig,
+  materialOrGlass: Material | ThemeGlassConfig,
   system: ThemeSystemColors,
   mode: ThemeMode = 'light',
 ): ThemePreset | null {
+  const glass =
+    'veilStrength' in materialOrGlass
+      ? glassConfigFromMaterial(materialOrGlass)
+      : materialOrGlass
   for (const preset of THEME_PRESETS) {
-    if (!systemEqual(preset.system, system)) continue
+    const bundleSystem = systemForPreset(preset, mode)
+    if (!systemEqual(bundleSystem, system)) continue
     const bundleAnchors = anchorsForPreset(preset, mode)
     const bundleGlass = glassForPreset(preset, mode)
     if (anchorsEqual(bundleAnchors, anchors) && glassEqual(bundleGlass, glass)) {
@@ -231,9 +335,11 @@ export function findThemePresetForToggle(
   system: ThemeSystemColors,
 ): ThemePreset | null {
   for (const preset of THEME_PRESETS) {
-    if (!systemEqual(preset.system, system)) continue
-    if (anchorsEqual(preset.anchors, anchors)) return preset
-    if (preset.darkAnchors && anchorsEqual(preset.darkAnchors, anchors)) return preset
+    if (anchorsEqual(preset.anchors, anchors) && systemEqual(preset.system, system)) return preset
+    if (preset.darkAnchors && anchorsEqual(preset.darkAnchors, anchors)) {
+      const darkSystem = systemForPreset(preset, 'dark')
+      if (systemEqual(darkSystem, system)) return preset
+    }
   }
   return null
 }

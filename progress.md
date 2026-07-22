@@ -1,6 +1,23 @@
 # EDGES — Project Status Tracker
 
-*Last updated: 2026-07-22 — WP-02 complete (format foundation).*
+*Last updated: 2026-07-22 — Material layer (Steps 1–8) shipped.*
+
+## 2026-07-22 — Material layer (Steps 1–8)
+
+**Why** — Split theme into `{ chroma, material }`, class-keyed tokens, tiered Appearance panel, user theme save/load, dev material presets.
+
+**What shipped**
+- `Material` + `ChromaDerive` types; v3 localStorage migration from v2
+- `emitMaterialTokens()` + legacy `--glass-*` aliases; `--material-pane-radius`, track clip + progress-fill vars
+- Coach Appearance: shorter panel (glass steppers behind “Theme developer”), Save appearance, My appearances, Window corners
+- Dev: material presets (Default / Liquid metal / Iridescent), Export/Import JSON, material tuning
+- `FloatingPane` resize grip: neutral color + radius tracks window corners
+- `materialRuntime.ts` pointer/ambient loops (default off); grain utility (default off)
+- Tests: `user-theme-test`, `surface-class-test`, `material-snapshot-test`; docs `APPEARANCE_PANEL.md`, `MATERIAL_LAYER.md`, `MATERIAL_ACCEPTANCE.md`
+
+**Guarantee** — `uv run python scripts/ci_gate.py` passes; `theme-parity-test` unchanged for Default material.
+
+**Next** — Manual screenshot sign-off per `MATERIAL_ACCEPTANCE.md`; Rinkside scaffold.
 
 ## North Star
 - Declarative program document is the standard; coach-to-coach = `.edges` opened in EDGES. TypeScript runtime in browser; Python reference + CI parity only.

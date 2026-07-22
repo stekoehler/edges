@@ -30,12 +30,16 @@ export type ThemeMode = 'light' | 'dark'
 
 export type ElevationStyle = 'auto' | 'shadow' | 'glow'
 
-/** Advanced derivation knobs — safe defaults; presets do not override. */
-export interface ThemeDeriveConfig {
-  /** 0–1: scrim hue pull toward surface. */
-  veilStrength: number
+/** Chroma-only derivation — ice rink depth. */
+export interface ChromaDerive {
   /** -1–1: L shift on iceSurface vs default mix. */
   iceDepth: number
+}
+
+/** Advanced derivation knobs — safe defaults; presets do not override. */
+export interface ThemeDeriveConfig extends ChromaDerive {
+  /** 0–1: scrim hue pull toward surface. */
+  veilStrength: number
   /** auto = shadow in light, glow in dark. */
   elevationStyle: ElevationStyle
   /** 0–1: pane glow intensity when elevation resolves to glow (dark auto, or forced glow). */
@@ -70,6 +74,10 @@ export function defaultDeriveForPreset(presetId: string | null, mode: ThemeMode)
   const base = defaultDeriveForMode(mode)
   if (presetId === 'ice' && mode === 'light') return { ...DEFAULT_DERIVE_ICE_LIGHT }
   return base
+}
+
+export function defaultChromaDeriveForPreset(presetId: string | null, mode: ThemeMode): ChromaDerive {
+  return { iceDepth: defaultDeriveForPreset(presetId, mode).iceDepth }
 }
 
 /** Locked dark glass chrome — border unlinked from light preset values. */
@@ -178,6 +186,9 @@ export interface ThemeInput {
   status: Record<string, string>
   rink?: ThemeRink
   glass: ThemeGlassConfig
+  /** v3 material bundle — when set, overrides glass + material slice of derive. */
+  material?: import('./material').Material
+  chromaDerive?: ChromaDerive
   progressFills?: string[]
   mode?: ThemeMode
   derive?: ThemeDeriveConfig

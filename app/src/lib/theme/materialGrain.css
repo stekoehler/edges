@@ -1,0 +1,14 @@
+/** Material grain overlay — applied via ::after when strength > 0. */
+
+.material-grain::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: var(--material-grain-opacity, 0);
+  mix-blend-mode: overlay;
+  background-image: var(--material-grain-image, none);
+  background-repeat: repeat;
+  background-size: 64px 64px;
+}

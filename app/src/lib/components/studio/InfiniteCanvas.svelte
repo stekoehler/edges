@@ -140,6 +140,7 @@
 <!-- svelte-ignore a11y_no_static_element_interactions -->
 <div
   class="canvas"
+  data-surface="rinkField"
   class:panning
   class:space-pan={spaceHeld}
   bind:this={containerEl}

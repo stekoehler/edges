@@ -1,12 +1,11 @@
 # ChoreoCode — Master Plan & Handoff
 
-*(Working name candidate: **EDGES** — see naming note below. "ChoreoCode" is the placeholder used
-throughout these docs.)*
-
 *Choreography as code: a declarative program document (like SVG) is the authoritative artifact;
 every tool is a transform over it. Standard-setter ambition, built core-first.*
 
-Last updated: this session. Read this first; it lets a cold start continue without re-deriving anything.
+*Working name: **EDGES** (supersedes placeholder "ChoreoCode" in older sections).*
+
+Last updated: 2026-07-21. Read `progress.md` first for current status; this file holds thesis + backlog encyclopedia.
 
 ---
 
@@ -276,17 +275,19 @@ Status: working name, not committed. Do the domain/trademark checks; otherwise E
 
 ## 9. Studio app — next sequence (2026-07-17, app shipped)
 
-The Python reference suite and the TypeScript Studio app now coexist. The engine port and basic
-canvas/timeline/placement are in place (`app/`, commit `7a02fcf`). **Do not relitigate the
-document model** — focus on hardening and intelligence layers.
+*Last updated: 2026-07-21. Live queue: `progress.md` Current Goal.*
 
-| # | Work unit | Acceptance | Depends on |
-|---|-----------|------------|------------|
-| 1 | **Bézier authoring** | Coach draws `pathCurve` segments; snap to element anchors; round-trip in `.edges` | O2 decided |
-| 2 | **Physics placement hints** | Selecting/placing an element shows entry/exit constraint hints from Tier 1 physics; combo impossibilities flagged before export | `metadata.physics.tier1.json` |
-| 3 | **Governance gate** | Import/optimizer-projection refuse without `consentScope`; default `own-athlete` only | `GOVERNANCE.md` |
-| 4 | **Optimizer-in-UI** | Roster-driven EV panel; checker validates proposed set | #3 for any import path |
-| 5 | **Rinkside** | Glanceable phone projection of selected element + cue + scrubber | renderer stable |
+The Python reference suite and the TypeScript Studio app now coexist. The engine port and basic
+canvas/timeline/placement are in place (`app/`). **Do not relitigate the document model** — focus
+on the next surface (Rinkside) and export projections.
+
+| # | Work unit | Status | Acceptance |
+|---|-----------|--------|------------|
+| 1 | **Bézier authoring** | **Shipped** | Coach draws `pathCurve` segments; snap to element anchors; round-trip in `.edges` |
+| 2 | **Physics placement hints** | **Shipped** | Entry/exit constraint hints from Tier 1 physics; combo impossibilities flagged |
+| 3 | **Governance gate** | **Shipped** | Personalized features refuse without `provenance.consent.status: "granted"` — see `GOVERNANCE_GATE_SCOPE.md` |
+| 4 | **Optimizer-in-UI** | **Shipped** | Roster-driven EV panel in Protocol; checker validates proposed set |
+| 5 | **Rinkside** | **Not started** | Glanceable phone projection of selected element + cue + scrubber |
 
 ### Edit path mode (filed — spec only, no code yet)
 

@@ -38,23 +38,30 @@ The Svelte Studio imports the TS engine client-side. Python is **not** in the br
 
 ## CI gate (`scripts/ci_gate.py`)
 
+Authoritative inventory — do not duplicate here. As of 2026-07-21 the gate runs 40+ checks including:
+
 1. Manifest validation (entries exist, `profileId` matches keys, no orphan profile files).
 2. Engine modularity scan (banned hardcoded paths in engine modules).
 3. Script data-access scan (non-allowlisted scripts must use `data_loader.py`).
 4. Python smoke tests (score, compliance reference + adversarial, package round-trip).
 5. **TS ↔ Python parity** on reference Junior Ladies SP.
-6. App typecheck + production build.
+6. Theme pipeline (`theme:build`, derivation/parity/studio-theme tests, color-literals guard).
+7. Domain tests (music, path, governance, builder, novice profiles, …).
+8. App typecheck + production build.
 
 GitHub Actions: `.github/workflows/ci.yml`.
 
 ## Governance (compliance beyond ISU rules)
 
-`GOVERNANCE.md` — consent scope, minors, import gates. Any feature that touches athlete/history data must enforce `provenance.consentScope` in **code** before shipping. Static hosting does not remove this obligation for future import features.
+`GOVERNANCE.md` — consent, minors, import gates. **v1 gate shipped 2026-07-18** — see `GOVERNANCE_GATE_SCOPE.md`.
+Personalized features enforce `provenance.consent.status` in code. Static hosting does not remove this obligation for future import features.
 
 ## Related docs
 
 - `HOSTING.md` — delivery ladder (local → static → PWA → native shell)
 - `PACKAGE.md` — `.edges` interchange format
 - `PLAYBACK.md` — transport, rink skater, map reveal during play
+- `DARK_MODE_PLAN.md` — theme mode axis + dark derivation
+- `COLOR_TOKENS.md` — anchor roles and lane map
 - `ARCHITECTURE.md` — product surfaces and schema decisions
 - `PLAN.md` — full handoff and backlog

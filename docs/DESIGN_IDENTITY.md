@@ -75,11 +75,11 @@ IS the product's core object. Spend the boldness here; keep everything else quie
   separate brief (phone at the boards, glanceable, cold hands), handed off in `DESIGN_HANDOVER.md`.
 - Next visual step when building: propose 2–3 distinct Rinkside directions, and refine tokens from
   first-pass to tested. See `DESIGN_HANDOVER.md` for the full design brief incl. the non-AI-look mandate.
-- **Dark mode (deferred):** optional Studio theme explored 2026-07-18 — anchor palette, token mapping,
-  feasibility, and static mockup in `docs/DARK_MODE.md` + `mockups/dark-mode-explore.html`. Light remains default.
+- **Dark mode (foundation shipped 2026-07-20):** runtime Light/Dark toggle via OKLCH derivation (`docs/DARK_MODE_PLAN.md`, `studioTheme.ts` prefs v2, Config → Appearance). Static exploration mockup: `mockups/dark-mode-explore.html`. Polish backlog: per-preset glass overrides, `shadowStrength`.
 - **Color inventory:** live token map in `docs/COLOR_TOKENS.md` (canonical `app.css` + `colors.ts` + hardcoded gaps).
 
 ## Status
-- **FILED as the design foundation.** Anchors the frontend when the app is built (ARCHITECTURE.md).
+- **Active Studio identity** — app shipped in `app/`; runtime theme overrides via Appearance (Config tab).
+- Rinkside mode is **not yet designed** — separate brief in `DESIGN_HANDOVER.md`.
 - The projection system (EXPORT_PROJECTIONS.md) and this identity are the same problem from two sides:
   projections = which dimensions a view shows; identity = how it shows them legibly and beautifully.

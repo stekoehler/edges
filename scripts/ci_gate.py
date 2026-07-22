@@ -341,6 +341,21 @@ def main() -> int:
         cwd=ROOT / "app",
     )
     code |= run_cmd(
+        "user theme ts",
+        ["npx", "vite-node", "scripts/user-theme-test.ts"],
+        cwd=ROOT / "app",
+    )
+    code |= run_cmd(
+        "surface class ts",
+        ["npx", "vite-node", "scripts/surface-class-test.ts"],
+        cwd=ROOT / "app",
+    )
+    code |= run_cmd(
+        "material snapshot ts",
+        ["npx", "vite-node", "scripts/material-snapshot-test.ts"],
+        cwd=ROOT / "app",
+    )
+    code |= run_cmd(
         "color literals guard ts",
         ["npx", "vite-node", "scripts/color-literals-guard.ts"],
         cwd=ROOT / "app",

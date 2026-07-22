@@ -1,6 +1,5 @@
 <script lang="ts">
   import { formatTimelineSec, TRACK_LANES } from '../../studio/colors'
-  import type { TrackLaneOutput } from '../../theme/types'
   import { CHAPTER_MIN_DURATION_SEC } from '../../studio/chapters'
   import { annotationAtSec, buildAnnotationMarkers } from '../../studio/annotations'
   import { pathConnectorClips } from '../../studio/pathTimeline'
@@ -33,7 +32,7 @@
   import MusicWaveformLane from './MusicWaveformLane.svelte'
   import TimelineSecGrid from './TimelineSecGrid.svelte'
   import TimelineZoomControls from './TimelineZoomControls.svelte'
-  import { loaded, setStudioConfig, studioConfig, studioTheme } from '../../store'
+  import { loaded, setStudioConfig, studioConfig } from '../../store'
   import {
     clampViewStart,
     clientXToSec,
@@ -118,11 +117,6 @@
   let viewStart = $state(0)
   let tracksEl: HTMLDivElement | undefined = $state()
   let viewportWidth = $state(400)
-  let runtimeLanes = $state<Record<string, TrackLaneOutput>>({ ...TRACK_LANES })
-
-  studioTheme.subscribe((theme) => {
-    runtimeLanes = theme.output.trackLanes
-  })
 
   loaded.subscribe((pkg) => {
     audioBlob = pkg?.audioBlob ?? null
@@ -325,9 +319,9 @@
       menuable = false,
     ) => ({
       id,
-      label: runtimeLanes[id]?.label ?? TRACK_LANES[id].label,
-      laneColor: runtimeLanes[id]?.color ?? TRACK_LANES[id].color,
-      clipColor: runtimeLanes[id]?.clip ?? TRACK_LANES[id].clip,
+      label: TRACK_LANES[id].label,
+      laneColor: `var(--track-${id})`,
+      clipColor: `var(--track-${id}-clip)`,
       draggable,
       menuable,
       clips,

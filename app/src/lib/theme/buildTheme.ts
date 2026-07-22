@@ -8,6 +8,8 @@ import type {
 import { defaultDeriveForMode } from './types'
 import { deriveThemeSpec, resolveLaneColor, type DerivedThemeSpec } from './deriveTheme'
 import { scrimRgba, scrimRgbTriplet } from './scrim'
+import { deriveConfigFromMaterial, resolveThemeMaterial } from './material'
+import { emitMaterialTokens } from './emitMaterialTokens'
 
 function hexToRgb(hex: string): { r: number; g: number; b: number } | null {
   const m = /^#?([0-9a-f]{6})$/i.exec(hex.trim())
@@ -297,10 +299,11 @@ function buildSemanticLaneChrome(
 
 /** Phase 3: OKLCH-derived palette/surfaces/lanes from anchors. */
 export function buildTheme(input: ThemeInput): ThemeOutput {
-  const { anchors, lanes, status, glass: glassConfig } = input
+  const { anchors, lanes, status } = input
   const mode = input.mode ?? 'light'
-  const derive = { ...defaultDeriveForMode(mode), ...input.derive }
-  const derived = deriveThemeSpec(anchors, glassConfig, mode, derive)
+  const { material, chromaDerive } = resolveThemeMaterial(input)
+  const derive = deriveConfigFromMaterial(material, chromaDerive)
+  const derived = deriveThemeSpec(anchors, material, mode, derive)
 
   const palette = derived.palette
   const surfaces = derived.surfaces
@@ -311,18 +314,26 @@ export function buildTheme(input: ThemeInput): ThemeOutput {
   const glass = derived.glass
 
   const trackLanes: Record<string, TrackLaneOutput> = {}
+  const trackClipVars: Record<string, string> = {}
   for (const [id, lane] of Object.entries(lanes)) {
     const color =
       lane.color ?? resolveLaneColor(lane.anchor, derived.laneColors, anchors)
     const clipSource =
       lane.clipColor ??
       (lane.anchor === 'theatrical' ? derived.blade.path : color)
+    const clip = clipRgba(clipSource, lane.clipAlpha)
     trackLanes[id] = {
       label: lane.label,
       color,
-      clip: clipRgba(clipSource, lane.clipAlpha),
+      clip,
     }
+    trackClipVars[`--track-${id}-clip`] = clip
   }
+
+  const progressFillVars: Record<string, string> = {}
+  progressFills.forEach((fill, i) => {
+    progressFillVars[`--progress-fill-${i}`] = fill
+  })
 
   const semanticLane = buildSemanticLaneChrome(trackLanes, derived, anchors.chrome)
 
@@ -372,14 +383,20 @@ export function buildTheme(input: ThemeInput): ThemeOutput {
     '--track-expression': trackLanes.expression?.color ?? '#e85d4a',
     '--track-theatrical': trackLanes.theatrical?.color ?? '#028a7d',
     '--track-chapters': trackLanes.chapters?.color ?? '#6b5b95',
-    '--glass-bg': glass.bg,
-    '--glass-bg-header': glass.bgHeader,
-    '--glass-border': glass.border,
-    '--glass-edge': glass.edge,
-    '--glass-highlight': glass.highlight,
-    '--glass-blur': `${glassConfig.blur}px`,
-    '--glass-saturation': String(glassConfig.saturation),
-    ...buildChromeTokens(surfaces, anchors, ink, semantics, glass, derived, mode, derive.elevationStyle, derive.glowStrength),
+    ...trackClipVars,
+    ...progressFillVars,
+    ...emitMaterialTokens(material, glass, rgbTriplet(anchors.chrome, '118, 159, 205')),
+    ...buildChromeTokens(
+      surfaces,
+      anchors,
+      ink,
+      semantics,
+      glass,
+      derived,
+      mode,
+      material.elevationStyle,
+      material.glowStrength,
+    ),
     ...buildStatusChrome(status),
     ...semanticLane,
   }

@@ -74,7 +74,7 @@ export const PALETTE_PROPOSAL_DARK: PaletteProposalDarkBundle[] = [
       surface: '#22181c',
       ink: '#f0e8ea',
       slate: '#8a7a80',
-      elements: '#c47aa0',
+      elements: '#dcb0d8',
       path: '#42a898',
       annotations: '#e05a68',
       tint: '#6a5060',

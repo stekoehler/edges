@@ -175,22 +175,37 @@ function roundAlpha(n: number): number {
 
 /** Build pane glass rgba from opacity config + palette scrim. */
 export function deriveGlass(
-  config: ThemeGlassConfig,
+  config: import('./material').Material | import('./types').ThemeGlassConfig,
   frostHex: string,
   scrimHex: string,
-): ThemeGlass {
+): import('./types').ThemeGlass {
+  const glassConfig =
+    'veilStrength' in config
+      ? {
+          paneBg: config.paneBg,
+          paneHeader: config.paneHeader,
+          border: config.border,
+          edge: config.edge,
+          highlight: config.highlight,
+          blur: config.blur,
+          saturation: config.saturation,
+          veil: config.veil,
+          faint: config.faint,
+          insetHighlight: config.insetHighlight,
+        }
+      : config
   const frostRgb = hexTriplet(frostHex)
-  const paneBg = config.paneBg
+  const paneBg = glassConfig.paneBg
   const scrim = (alpha: number) => scrimRgba(scrimHex, roundAlpha(alpha))
   return {
     bg: scrim(paneBg),
-    bgHeader: scrim(config.paneHeader),
-    border: scrim(config.border),
-    edge: `rgba(${frostRgb}, ${roundAlpha(config.edge)})`,
-    highlight: scrim(config.highlight),
-    veil: scrim(config.veil ?? paneBg + 0.02),
-    faint: scrim(config.faint ?? paneBg * 0.67),
-    insetHighlight: scrim(config.insetHighlight ?? 0.85),
+    bgHeader: scrim(glassConfig.paneHeader),
+    border: scrim(glassConfig.border),
+    edge: `rgba(${frostRgb}, ${roundAlpha(glassConfig.edge)})`,
+    highlight: scrim(glassConfig.highlight),
+    veil: scrim(glassConfig.veil ?? paneBg + 0.02),
+    faint: scrim(glassConfig.faint ?? paneBg * 0.67),
+    insetHighlight: scrim(glassConfig.insetHighlight ?? 0.85),
   }
 }
 
@@ -214,7 +229,7 @@ export function resolveLaneColor(
 
 export function deriveThemeSpec(
   anchors: ThemeAnchors,
-  glassConfig: ThemeGlassConfig,
+  glassConfig: ThemeGlassConfig | import('./material').Material,
   mode: ThemeMode = 'light',
   derive: ThemeDeriveConfig = defaultDeriveForMode(mode),
 ): DerivedThemeSpec {
