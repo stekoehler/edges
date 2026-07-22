@@ -2,7 +2,7 @@
 
 *Phase 0 of WP-01 (`store.ts` refactor). Living contract for `app/src/lib/document/`.*
 
-**Status:** Phase 2 step 4 shipped — `clipboardStore` complete; music + transport (step 5) next.
+**Status:** Phase 2 step 5 shipped — `musicStore` + full `transportStore`. Annotations (step 6) next.
 
 ---
 

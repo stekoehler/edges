@@ -236,6 +236,11 @@ def main() -> int:
         cwd=ROOT / "app",
     )
     code |= run_cmd(
+        "music transport store ts",
+        ["npx", "vite-node", "scripts/music-transport-store-test.ts"],
+        cwd=ROOT / "app",
+    )
+    code |= run_cmd(
         "theme build",
         ["npm", "run", "theme:build"],
         cwd=ROOT / "app",

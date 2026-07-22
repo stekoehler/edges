@@ -21,6 +21,8 @@ import {
   loadSampleProgramPackage,
   prepareProgramExport,
   workspaceLoadedPackage,
+  audioBytesFromBlob,
+  mimeFromLoadedAudio,
 } from '../../package/edges'
 import type { DocumentStorage } from './types'
 
@@ -41,4 +43,6 @@ export const documentStorage: DocumentStorage = {
   downloadPackage,
   cacheAudioBlob,
   loadCachedAudio,
+  audioBytesFromBlob,
+  mimeFromLoadedAudio,
 }

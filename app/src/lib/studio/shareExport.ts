@@ -2,7 +2,7 @@ import { get } from 'svelte/store'
 import { loaded, program } from '../document/core'
 import { documentStorage } from '../document/storage/browser'
 import { createExportDownloadUrl, revokeExportDownloadUrl } from '../package/edges'
-import { getLoadedAudioBytes, getLoadedAudioMime } from '../store'
+import { getLoadedAudioBytes, getLoadedAudioMime } from '../document/domains/musicStore'
 
 export type ShareExportPhase = 'idle' | 'preparing' | 'ready' | 'error'
 

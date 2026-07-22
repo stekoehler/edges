@@ -63,4 +63,7 @@ export interface DocumentStorage {
     sourceLabel?: string,
   ): Promise<void>
   loadCachedAudio(audioRef: string): Promise<Blob | null>
+
+  audioBytesFromBlob(blob: Blob): Promise<Uint8Array>
+  mimeFromLoadedAudio(blob: Blob | null | undefined): string
 }

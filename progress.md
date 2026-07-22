@@ -1,6 +1,6 @@
 # EDGES — Project Status Tracker
 
-*Last updated: 2026-07-22 — WP-01 Phase 2 step 4 (clipboard extraction).*
+*Last updated: 2026-07-22 — WP-01 Phase 2 step 5 (music + transport extraction).*
 
 ## North Star
 - Declarative program document is the standard; coach-to-coach = `.edges` opened in EDGES. TypeScript runtime in browser; Python reference + CI parity only.
@@ -24,7 +24,7 @@
 
 ## Ideas / Backlog
 
-- **Store refactor WP-01** — Phase 2 step 4 shipped (`clipboardStore`); step 5 (music + transport) next. See `app/src/lib/document/ARCHITECTURE.md`.
+- **Store refactor WP-01** — Phase 2 step 5 shipped (`musicStore` + `transportStore`); step 6 (annotations) next. See `app/src/lib/document/ARCHITECTURE.md`.
 - **Per-preset glass overrides** — dark/light glass bundles beyond border lock
 - **Responsive pane layout (stretch)** — intra-pane reflow via `@container` + optional wide layouts. `docs/STUDIO_CHROME.md` § Stretch goals.
 - **Replace mode: rink highlight** — dashed/glow on target marker + timeline row while `builderReplaceTargetId` armed (deferred).
@@ -45,6 +45,21 @@
 - **Edit path mode (PLAN §9 E1–E6)** — partial via draw-session edit; full dedicated mode not built
 - **Coach export projection** — visual handoff artifact (rink + timeline + cues); `.edges` data exchange works
 - **Pairs / ice dance Studio enablement** — pairs profiles exist; UI still "coming soon"
+
+## 2026-07-22 — WP-01 Phase 2 step 5: music + transport extraction
+
+**Why:** Isolate music attach/clear, playback URL, and transport playhead from `store.ts`; route package-load audio side effects through domain modules.
+
+**What shipped:**
+- `document/domains/musicStore.ts` — `audioUrl`, `musicNotice`, `attachMusic`, `clearMusic`, `getLoadedAudioBytes`, `getLoadedAudioMime`, package-load effect
+- `document/domains/transportStore.ts` — `isPlaying` added; package-load resets playhead + playing
+- `store.ts` — re-exports; package-load effect in store now only resets `canvasZoom`
+- `shareExport.ts` — imports audio helpers from `musicStore`
+- `music-transport-store-test.ts` wired into CI
+
+**Guarantee:** CI passes; component imports unchanged.
+
+**Next:** Phase 2 step 6 — annotations.
 
 ## 2026-07-22 — WP-01 Phase 2 step 4: clipboard extraction
 

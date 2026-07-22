@@ -122,12 +122,7 @@ import {
 import {
   findChapter,
 } from './studio/chapters'
-import { attachMusicToProgram } from './music/attachMusic'
 import { snapSecToBeat } from './music/beatMap'
-import {
-  audioBytesFromBlob,
-  mimeFromLoadedAudio,
-} from './package/edges'
 import { createBlankProgram, blankProgramOptionsFromAthlete } from './package/programFactory'
 import type { ProgramSegment } from './types'
 import {
@@ -139,7 +134,6 @@ import {
 import type {
   Annotation,
   CubicSegment,
-  LoadedPackage,
   PathCurve,
   Point,
   ProgramDocument,
@@ -198,6 +192,14 @@ export {
   pasteRinkAnchor,
 } from './document/domains/clipboardStore'
 export {
+  attachMusic,
+  audioUrl,
+  clearMusic,
+  getLoadedAudioBytes,
+  getLoadedAudioMime,
+  musicNotice,
+} from './document/domains/musicStore'
+export {
   annotationMenu,
   chapterMenu,
   openAnnotationMenu,
@@ -214,7 +216,7 @@ export {
   flashPlacementNotice,
   placementNotice,
 } from './document/domains/placementNoticeStore'
-export { currentTime } from './document/domains/transportStore'
+export { currentTime, isPlaying } from './document/domains/transportStore'
 export { syncProgramIceCoverage } from './studio/syncProgramIceCoverage'
 export { canRedo, canUndo } from './studio/programHistory'
 
@@ -743,11 +745,8 @@ export function restorePlanItem(itemId: string): string | null {
   return newId
 }
 
-export const audioUrl = writable<string | null>(null)
-export const musicNotice = writable<string | null>(null)
 export const timelineNotice = writable<string | null>(null)
 export const drawMode = writable(false)
-export const isPlaying = writable(false)
 
 /** Preview where the next rink placement will land (smart append / playhead override). */
 export const nextInsertSec = derived(
@@ -877,16 +876,7 @@ registerUiReset(() => {
   drawMode.set(false)
 })
 
-registerPackageLoadEffect((pkg) => {
-  audioUrl.update((old) => {
-    if (old) URL.revokeObjectURL(old)
-    return pkg.audioBlob ? URL.createObjectURL(pkg.audioBlob) : null
-  })
-  musicNotice.set(
-    pkg.musicMissing ? 'Music not bundled — import or re-link audio' : null,
-  )
-  currentTime.set(0)
-  isPlaying.set(false)
+registerPackageLoadEffect(() => {
   canvasZoom.set(1)
 })
 
@@ -901,66 +891,6 @@ export async function createNewProgram(options?: { checkpointLabel?: string }) {
     checkpointLabel: 'New program',
   })
   await ensureAthleteProfile()
-}
-
-export async function attachMusic(file: File): Promise<void> {
-  const doc = get(program)
-  if (!doc) throw new Error('No program loaded')
-  const attached = await attachMusicToProgram(doc, file)
-  await documentStorage.cacheAudioBlob(
-    attached.audioRef,
-    attached.blob,
-    attached.mime,
-    attached.sourceLabel,
-  )
-  const pkg: LoadedPackage = {
-    manifest: get(loaded)?.manifest ?? {
-      packageVersion: '1.0',
-      format: 'edges',
-      createdUtc: new Date().toISOString(),
-      program: {
-        filename: 'program.json',
-        formatVersion: doc.formatVersion,
-        title: doc.meta?.title,
-      },
-      assets: [],
-    },
-    program: attached.program,
-    audioBlob: attached.blob,
-    musicMissing: false,
-  }
-  setPackage(pkg, { checkpointLabel: `Attached ${file.name}` })
-}
-
-export async function clearMusic(): Promise<void> {
-  const doc = get(program)
-  if (!doc) return
-  const durationSec = doc.music.durationSec
-  updateProgram(
-    (d) => ({
-      ...d,
-      music: {
-        durationSec,
-        beatMap: d.music.beatMap,
-        phrases: d.music.phrases,
-      },
-    }),
-    { recordHistory: true },
-  )
-  const cleared = get(program)
-  if (!cleared) return
-  const pkg = await documentStorage.workspaceLoadedPackage(cleared)
-  setPackage(pkg, { checkpointLabel: 'Removed music' })
-}
-
-export function getLoadedAudioBytes(): Promise<Uint8Array | undefined> {
-  const blob = get(loaded)?.audioBlob
-  if (!blob) return Promise.resolve(undefined)
-  return audioBytesFromBlob(blob)
-}
-
-export function getLoadedAudioMime(): string {
-  return mimeFromLoadedAudio(get(loaded)?.audioBlob)
 }
 
 export function updateEvent(id: string, patch: Partial<ProgramEvent>) {
