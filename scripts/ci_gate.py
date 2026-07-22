@@ -196,6 +196,11 @@ def main() -> int:
         cwd=ROOT / "app",
     )
     code |= run_cmd(
+        "athlete store ts",
+        ["npx", "vite-node", "scripts/athlete-store-test.ts"],
+        cwd=ROOT / "app",
+    )
+    code |= run_cmd(
         "program factory ts",
         ["npx", "vite-node", "scripts/program-factory-test.ts"],
         cwd=ROOT / "app",

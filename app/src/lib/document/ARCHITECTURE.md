@@ -2,7 +2,7 @@
 
 *Phase 0 of WP-01 (`store.ts` refactor). Living contract for `app/src/lib/document/`.*
 
-**Status:** Phase 1 shipped — `core.ts` spine, reset registry wired, persistence routed via `documentStorage` + `lifecycle.ts`. Domain extraction (Phase 2) next.
+**Status:** Phase 2 step 1 shipped — `domains/athleteStore.ts` extracted. Chapters (step 2) next.
 
 ---
 

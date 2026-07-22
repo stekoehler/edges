@@ -1,6 +1,6 @@
 # EDGES — Project Status Tracker
 
-*Last updated: 2026-07-21 — WP-01 Phase 1 (document core spine + persistence routing).*
+*Last updated: 2026-07-21 — WP-01 Phase 2 step 1 (athlete domain extraction).*
 
 ## North Star
 - Declarative program document is the standard; coach-to-coach = `.edges` opened in EDGES. TypeScript runtime in browser; Python reference + CI parity only.
@@ -24,7 +24,7 @@
 
 ## Ideas / Backlog
 
-- **Store refactor WP-01** — Phase 1 shipped; Phase 2 (domain extraction, steps 1–5) next. See `app/src/lib/document/ARCHITECTURE.md`.
+- **Store refactor WP-01** — Phase 2 step 1 shipped (`athleteStore`); step 2 (chapters) next. See `app/src/lib/document/ARCHITECTURE.md`.
 - **Per-preset glass overrides** — dark/light glass bundles beyond border lock
 - **Responsive pane layout (stretch)** — intra-pane reflow via `@container` + optional wide layouts. `docs/STUDIO_CHROME.md` § Stretch goals.
 - **Replace mode: rink highlight** — dashed/glow on target marker + timeline row while `builderReplaceTargetId` armed (deferred).
@@ -45,6 +45,19 @@
 - **Edit path mode (PLAN §9 E1–E6)** — partial via draw-session edit; full dedicated mode not built
 - **Coach export projection** — visual handoff artifact (rink + timeline + cues); `.edges` data exchange works
 - **Pairs / ice dance Studio enablement** — pairs profiles exist; UI still "coming soon"
+
+## 2026-07-21 — WP-01 Phase 2 step 1: athlete domain extraction
+
+**Why:** First low-risk domain move from `store.ts` — local athlete profile + roster, no document I/O.
+
+**What shipped:**
+- `document/domains/athleteStore.ts` — `athleteProfile`, `glideSpeedMps`, roster toggles, `ensureAthleteProfile`, `syncProgramCategoryFromAthlete`
+- `store.ts` — re-exports only; internal use of `athleteProfile` / `glideSpeedMps` for ice coverage + placement
+- `athlete-store-test.ts` wired into CI
+
+**Guarantee:** `uv run python scripts/ci_gate.py` passes; component imports unchanged.
+
+**Next:** Phase 2 step 2 — chapters (`activeChapterId`, chapter CRUD).
 
 ## 2026-07-21 — WP-01 Phase 1: document core spine + persistence routing
 
