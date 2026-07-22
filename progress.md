@@ -1,6 +1,6 @@
 # EDGES — Project Status Tracker
 
-*Last updated: 2026-07-22 — WP-01 Phase 2 step 7 (placement extraction).*
+*Last updated: 2026-07-22 — WP-01 Phase 2 steps 8–9 (path draw + sequence compile extraction).*
 
 ## North Star
 - Declarative program document is the standard; coach-to-coach = `.edges` opened in EDGES. TypeScript runtime in browser; Python reference + CI parity only.
@@ -24,7 +24,7 @@
 
 ## Ideas / Backlog
 
-- **Store refactor WP-01** — Phase 2 step 7 shipped (`placementStore`); step 8 (path draw) next. See `app/src/lib/document/ARCHITECTURE.md`.
+- **Store refactor WP-01** — Phase 2 steps 8–9 shipped (`pathDrawStore`, `sequenceCompileStore`); Phase 3 (read/mutations barrel) next. See `app/src/lib/document/ARCHITECTURE.md`.
 - **Per-preset glass overrides** — dark/light glass bundles beyond border lock
 - **Responsive pane layout (stretch)** — intra-pane reflow via `@container` + optional wide layouts. `docs/STUDIO_CHROME.md` § Stretch goals.
 - **Replace mode: rink highlight** — dashed/glow on target marker + timeline row while `builderReplaceTargetId` armed (deferred).
@@ -45,6 +45,21 @@
 - **Edit path mode (PLAN §9 E1–E6)** — partial via draw-session edit; full dedicated mode not built
 - **Coach export projection** — visual handoff artifact (rink + timeline + cues); `.edges` data exchange works
 - **Pairs / ice dance Studio enablement** — pairs profiles exist; UI still "coming soon"
+
+## 2026-07-22 — WP-01 Phase 2 steps 8–9: path draw + sequence compile
+
+**Why** — Finish Phase 2 domain extractions; shrink `store.ts` while keeping `$lib/store` imports unchanged.
+
+**What shipped**
+- `document/domains/pathDrawStore.ts` — draw session, cancel/save, placement-arm hook, `clearPathDrawState` for undo/load
+- `document/domains/sequenceCompileStore.ts` — StSq/ChSq compile, add-to-container, refresh helpers
+- R1 allowlist tightened to `core.ts` only (`pathDrawStore` uses `updateProgram` spine)
+- Tests: `path-draw-store-test.ts`, `sequence-compile-store-test.ts`
+- `store.ts` **824 → ~490 lines** (~58% down from pre-refactor ~1,965)
+
+**Guarantee** — `uv run python scripts/ci_gate.py` passes; component imports still `from '$lib/store'`.
+
+**Next** — Phase 3: `document/read.ts` + `document/mutations.ts`; event CRUD slice still in barrel.
 
 ## 2026-07-22 — WP-01 Phase 2 step 7: placement extraction
 

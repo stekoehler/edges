@@ -3,16 +3,22 @@
 import { writable } from 'svelte/store'
 
 import { registerUiReset } from '../resetRegistry'
+import { clearMovementSelection } from './movementSelection.svelte'
 
 export const selectedId = writable<string | null>(null)
 
-/** Shift-selected movement-lane clips for step-sequence compile. */
-export const selectedMovementIds = writable<string[]>([])
-
 export const selectedAnnotationId = writable<string | null>(null)
+
+export {
+  clearMovementSelection,
+  movementSelect,
+  removeMovementSelection,
+  shiftExtendMovementSelection,
+  toggleMovementSelection,
+} from './movementSelection.svelte'
 
 registerUiReset(() => {
   selectedId.set(null)
-  selectedMovementIds.set([])
+  clearMovementSelection()
   selectedAnnotationId.set(null)
 })

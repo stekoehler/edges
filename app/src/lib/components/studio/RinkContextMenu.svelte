@@ -34,7 +34,7 @@
     placementGhost,
     program,
     rinkMenu,
-    selectedMovementIds,
+    movementSelect,
   } from '../../store'
   import {
     childChoreoMovesForSequence,
@@ -69,7 +69,6 @@
   let clipboard = $state<ProgramEvent | null>(null)
   let playhead = $state(0)
   let speedMps = $state(5.5)
-  let movementSel = $state<string[]>([])
 
   rinkMenu.subscribe((v) => {
     menu = v
@@ -92,9 +91,6 @@
   glideSpeedMps.subscribe((v) => {
     speedMps = v
   })
-  selectedMovementIds.subscribe((v) => {
-    movementSel = v
-  })
 
   const target = $derived(
     menu?.targetEventId && doc
@@ -103,7 +99,7 @@
   )
 
   const compileTurnIds = $derived.by(() => {
-    const ids = new Set(movementSel)
+    const ids = new Set(movementSelect.ids)
     if (target && isCompileableTurnEvent(target)) ids.add(target.id)
     return [...ids].filter((id) => {
       const ev = doc?.events.find((e) => e.id === id)
@@ -114,7 +110,7 @@
   const canCompileStSq = $derived(compileTurnIds.length >= 2)
 
   const compileChoreoMoveIds = $derived.by(() => {
-    const ids = new Set(movementSel)
+    const ids = new Set(movementSelect.ids)
     if (target && isCompileableChoreoEvent(target)) ids.add(target.id)
     return [...ids].filter((id) => {
       const ev = doc?.events.find((e) => e.id === id)
@@ -125,7 +121,7 @@
   const canCompileChSq = $derived(compileChoreoMoveIds.length >= 2)
 
   const choreoMovesToAdd = $derived.by(() => {
-    const ids = new Set(movementSel)
+    const ids = new Set(movementSelect.ids)
     if (target && isUnlinkedCompileableChoreo(target)) ids.add(target.id)
     return [...ids].filter((id) => {
       const e = doc?.events.find((ev) => ev.id === id)
@@ -152,7 +148,7 @@
   )
 
   const turnsToAdd = $derived.by(() => {
-    const ids = new Set(movementSel)
+    const ids = new Set(movementSelect.ids)
     if (target && isUnlinkedCompileableTurn(target)) ids.add(target.id)
     return [...ids].filter((id) => {
       const e = doc?.events.find((ev) => ev.id === id)

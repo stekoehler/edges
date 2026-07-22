@@ -19,14 +19,14 @@
     compileChoreoSequence,
     compileStepSequence,
     glideSpeedMps,
+    movementSelect,
     openAnnotationMenu,
     openChapterMenu,
     openElementMenu,
     reportTimelinePlacementFeedback,
     selectedAnnotationId,
-    selectedMovementIds,
+    shiftExtendMovementSelection,
     toggleActiveChapter,
-    toggleMovementSelection,
     updateAnnotation,
     updateChapter,
   } from '../../store'
@@ -56,6 +56,9 @@
     visibleClipLabel,
   } from '../../studio/timelineClipLabels'
   import type { ProgramChapter, ProgramDocument } from '../../types'
+
+  /** Timeline lanes that support shift-click multi-select (tooltip on draggable clips). */
+  const MULTI_SELECT_TRACKS = new Set<string>(['elements', 'steps', 'theatrical'])
 
   interface Props {
     doc: ProgramDocument
@@ -109,7 +112,6 @@
   let speedMps = $state(5.5)
 
   let selectedAnnotation = $state<string | null>(null)
-  let movementSelected = $state<string[]>([])
   let audioBlob = $state<Blob | null>(null)
   let showBeatGrid = $state(false)
   let zoom = $state(1)
@@ -219,12 +221,9 @@
   selectedAnnotationId.subscribe((v) => {
     selectedAnnotation = v
   })
-  selectedMovementIds.subscribe((v) => {
-    movementSelected = v
-  })
 
   const compileableChoreoSelection = $derived(
-    movementSelected.filter((id) => {
+    movementSelect.ids.filter((id) => {
       const ev = doc.events.find((e) => e.id === id)
       return ev && isCompileableChoreoEvent(ev)
     }),
@@ -238,7 +237,7 @@
   }
 
   const compileableSelection = $derived(
-    movementSelected.filter((id) => {
+    movementSelect.ids.filter((id) => {
       const ev = doc.events.find((e) => e.id === id)
       return ev && isCompileableTurnEvent(ev)
     }),
@@ -511,6 +510,19 @@
     ;(e.currentTarget as HTMLElement).setPointerCapture(e.pointerId)
   }
 
+  function onClipShiftClick(
+    e: MouseEvent,
+    clip: Clip,
+    trackId: keyof typeof TRACK_LANES,
+  ) {
+    if (clip.kind === 'path' || clip.kind === 'annotation') return
+    if (!MULTI_SELECT_TRACKS.has(trackId) || !e.shiftKey) return
+    e.stopPropagation()
+    e.preventDefault()
+    shiftExtendMovementSelection(clip.id, selected ?? null)
+    onSelect?.(clip.id)
+  }
+
   function startClipPointer(
     e: PointerEvent,
     clip: Clip,
@@ -518,13 +530,11 @@
     trackId: keyof typeof TRACK_LANES,
   ) {
     if (e.button !== 0 || clip.kind === 'path' || clip.kind === 'annotation') return
-    if (trackId === 'steps' && e.shiftKey) {
+    if (MULTI_SELECT_TRACKS.has(trackId) && e.shiftKey) {
       e.stopPropagation()
-      e.preventDefault()
-      toggleMovementSelection(clip.id, true)
       return
     }
-    if (trackId === 'steps') clearMovementSelection()
+    if (MULTI_SELECT_TRACKS.has(trackId)) clearMovementSelection()
     e.stopPropagation()
     e.preventDefault()
     beginSpatialEdit()
@@ -843,13 +853,14 @@
                 <div
                   class="clip draggable"
                   class:sel={selected === clip.id}
-                  class:movement-sel={movementSelected.includes(clip.id)}
+                  class:movement-sel={movementSelect.ids.includes(clip.id)}
                   class:grabbing={grabbingId === clip.id}
                   class:label-hidden={!clipLabel}
                   style="left:{secPx(clip.start)}px;width:{Math.max(secPx(clip.dur), 6)}px;background:{track.clipColor}"
                   title="{clip.label} — shift+click to multi-select · drag to move · right-click menu"
                   role="button"
                   tabindex="0"
+                  onclick={(e) => onClipShiftClick(e, clip, track.id)}
                   onpointerdown={(e) =>
                     startClipPointer(e, clip, e.currentTarget.parentElement as HTMLElement, track.id)}
                   oncontextmenu={(e) => {
@@ -1132,7 +1143,9 @@
     z-index: 2;
   }
   .clip.movement-sel {
-    box-shadow: inset 0 0 0 2px var(--track-steps);
+    outline: 2px dashed var(--ink);
+    outline-offset: -1px;
+    box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--ink) 35%, transparent);
     z-index: 3;
   }
   .chip.compile {

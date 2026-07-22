@@ -251,6 +251,21 @@ def main() -> int:
         cwd=ROOT / "app",
     )
     code |= run_cmd(
+        "path draw store ts",
+        ["npx", "vite-node", "scripts/path-draw-store-test.ts"],
+        cwd=ROOT / "app",
+    )
+    code |= run_cmd(
+        "selection store ts",
+        ["npx", "vite-node", "scripts/selection-store-test.ts"],
+        cwd=ROOT / "app",
+    )
+    code |= run_cmd(
+        "sequence compile store ts",
+        ["npx", "vite-node", "scripts/sequence-compile-store-test.ts"],
+        cwd=ROOT / "app",
+    )
+    code |= run_cmd(
         "theme build",
         ["npm", "run", "theme:build"],
         cwd=ROOT / "app",

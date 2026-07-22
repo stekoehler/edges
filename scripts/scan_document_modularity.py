@@ -17,7 +17,6 @@ DOCUMENT_DIR = ROOT / "app" / "src" / "lib" / "document"
 # R1 — only these may write program/loaded writables directly.
 PROGRAM_WRITE_ALLOWLIST = {
     DOCUMENT_DIR / "core.ts",
-    ROOT / "app" / "src" / "lib" / "store.ts",  # path-draw cancel until domains/pathDrawStore
 }
 
 PROGRAM_WRITE_RE = re.compile(r"\bprogram\.(set|update)\s*\(")
