@@ -2,7 +2,32 @@
 
 *Phase 0 of WP-01 (`store.ts` refactor). Living contract for `app/src/lib/document/`.*
 
-**Status:** Phase 2 step 7 shipped — `placementStore`. Path draw (step 8) next.
+**Status:** Phase 3 shipped (2026-07-22) — `store.ts` is a thin re-export facade (~156 lines). Domains + `studioSession` + `read` / `mutations` barrels.
+
+---
+
+## Rinkside read seam (`read.ts` vs `mutations.ts`)
+
+**What shipped:** The **mutability boundary** Rinkside needs is in place.
+
+| Import | May mutate document? | Role |
+|--------|----------------------|------|
+| `document/read.ts` | **No** — pure functions on `ProgramDocument \| null` | Projections only (`getProgramEvents`, etc.) |
+| `document/mutations.ts` | **Yes** — re-exports domain write APIs | Explicit opt-in to editing |
+| `document/core.ts` | **Yes** — spine + `program` / `loaded` writables | Load/save; not for Rinkside v1 glance UI |
+
+A Rinkside surface that imports **only** `read.ts` (and `studio/*` pure helpers) **cannot** call `updateProgram` or domain mutators unless it also imports `mutations.ts` or `core.ts`. R4 (CI) forbids `read.ts` from importing mutations or core writables.
+
+**Reactive reads — deliberate deferral:** `read.ts` is **pure-but-static**: callers pass a `ProgramDocument` snapshot (or `null`). It does **not** subscribe to `program` or re-run on transport tick. That is correct for correctness and for one-shot export projections.
+
+For Rinkside **playback follow** (playhead, active element at `currentTime`), the surface will:
+
+1. Subscribe to **`program`** from `document/core.ts` (read-only subscription — no mutation API required), and/or **`currentTime`** from `transportStore`.
+2. Pass `get(program)` into `read.ts` helpers inside `$derived` / store subscriptions.
+
+Optional later: `document/readSubscriptions.ts` or thin wrappers that compose `program` + `read.ts` helpers — still no mutation imports. **Not required before Rinkside scaffold**; pattern is established in Studio (`MusicControls.svelte`: `$derived($program?.music)`).
+
+**Editing later:** Rinkside edit mode adds `import { … } from 'document/mutations'` — separate import, same spine as Studio.
 
 ---
 
@@ -39,7 +64,7 @@ engine/, studio/* helpers, package/edges.ts, studio/documentAutosave.ts
 
 | ID | Rule | Enforcement |
 |----|------|-------------|
-| **R1** | Only `core.ts` may call `program.set()` / `loaded.set()` | `scan_document_modularity` — allowlist `store.ts` until Phase 1; then `core.ts` only |
+| **R1** | Only `core.ts` may call `program.set()` / `loaded.set()` | `scan_document_modularity` — `core.ts` only |
 | **R2** | Document mutations go through `updateProgram` spine | Same scan; ban direct `program.update` outside allowlist |
 | **R3** | `document/**` must not import `store.ts` barrel | Scan all `document/**/*.ts` |
 | **R4** | `read.ts` must not import mutations or core writables | Scan `document/read.ts` when it exists |
@@ -60,7 +85,7 @@ engine/, studio/* helpers, package/edges.ts, studio/documentAutosave.ts
 | Store / action | Target module |
 |----------------|---------------|
 | `selectedId.set(null)` | `domains/selectionStore.ts` |
-| `selectedMovementIds.set([])` | `domains/selectionStore.ts` |
+| `movementSelect.ids` cleared | `domains/movementSelection.svelte.ts` via `clearMovementSelection()` |
 | `selectedAnnotationId.set(null)` | `domains/selectionStore.ts` |
 | `pendingPlacement.set(null)` | `domains/placementStore.ts` |
 | `builderPreview.set(null)` | `domains/placementStore.ts` |
@@ -98,7 +123,7 @@ All paths route through [`documentStorage`](storage/browser.ts) and [`lifecycle.
 | Open sample | `lifecycle.openSampleProgram` ← `App.svelte` | Yes |
 | Checkpoint before open/sample | `lifecycle.*` | Yes |
 | `setPackage` checkpoint on open | `core.setPackage` → `documentStorage` | Yes |
-| `createNewProgram` checkpoint | `store.ts` → `lifecycle.checkpointCurrentProgram` | Yes |
+| `createNewProgram` checkpoint | `studioSession.ts` → `lifecycle.checkpointCurrentProgram` | Yes |
 | `restoreProgramVersion` checkpoint | `core.restoreProgramVersion` | Yes |
 | `attachMusic` cache + reload | `store.ts` → `documentStorage` | Yes |
 | `clearMusic` workspace reload | `store.ts` → `documentStorage` | Yes |
@@ -117,7 +142,11 @@ All paths route through [`documentStorage`](storage/browser.ts) and [`lifecycle.
 
 ### `document/core.ts`
 
-`program`, `loaded`, `updateProgram`, `setProgramTitle`, `updateProgramContext`, `setProgramSegment`, `beginSpatialEdit`, `undo`, `redo`, `setPackage`, `restoreProgramVersion`, `createNewProgram`, `canUndo`, `canRedo` (re-export history)
+`program`, `loaded`, `updateProgram`, `setProgramTitle`, `updateProgramContext`, `setProgramSegment`, `beginSpatialEdit`, `setPackage`, `restoreProgramVersion`, `applySequenceSync`
+
+### `document/studioSession.ts`
+
+`undo`, `redo`, `deselectAll`, `createNewProgram`, `canUndo`, `canRedo` (re-export history)
 
 ### `document/mutations.ts` (barrel)
 
@@ -125,7 +154,11 @@ All paths route through [`documentStorage`](storage/browser.ts) and [`lifecycle.
 
 ### `document/read.ts`
 
-Readonly `program`, `loaded`, derived `programEvents`, `programAnnotations`, `programChapters`, `programContext`, `getProgram()`, `getLoaded()`
+Pure projections on `ProgramDocument | null` (no store imports; R4-safe):
+
+`getProgramEvents`, `getProgramAnnotations`, `getProgramChapters`, `getProgramContext`, `getProgramTitle`
+
+Reactive playback: subscribe to `program` from `core.ts` + pass snapshot into helpers (see **Rinkside read seam** above). Not re-exported from `read.ts` by design.
 
 ### `document/domains/athleteStore.ts`
 
@@ -149,7 +182,7 @@ Readonly `program`, `loaded`, derived `programEvents`, `programAnnotations`, `pr
 
 ### `document/domains/selectionStore.ts`
 
-`selectedId`, `selectedMovementIds`, `selectedAnnotationId`, `deselectAll`, `toggleMovementSelection`, `clearMovementSelection`
+`selectedId`, `selectedAnnotationId`, `movementSelect`, `toggleMovementSelection`, `shiftExtendMovementSelection`, `clearMovementSelection` — `deselectAll` lives in `studioSession.ts`
 
 ### `document/domains/clipboardStore.ts`
 

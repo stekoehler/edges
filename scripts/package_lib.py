@@ -11,7 +11,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-from format_version import EXPORTED_BY_PACK, PACKAGE_VERSION, PROGRAM_FORMAT_VERSION
+from format_version import APP_VERSION, EXPORTED_BY_PACK, PACKAGE_VERSION, PROGRAM_FORMAT_VERSION
+from local_author import local_author_marker
 
 PROGRAM_FILENAME = "program.json"
 MANIFEST_FILENAME = "manifest.json"
@@ -75,23 +76,39 @@ def infer_ruleset_meta(program: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+def manifest_program_summary(program: dict[str, Any]) -> dict[str, Any]:
+    """Cheap-to-read mirrors of program.json for vault listing (WP-02)."""
+    meta = program.get("meta") or {}
+    competition = program.get("competition") or {}
+    season = competition.get("season") or "2026-27"
+    return {
+        "filename": PROGRAM_FILENAME,
+        "formatVersion": program.get("formatVersion", PROGRAM_FORMAT_VERSION),
+        "title": meta.get("title"),
+        "documentId": program.get("documentId"),
+        "skater": meta.get("skater"),
+        "season": season,
+        "athleteId": meta.get("athleteId"),
+    }
+
+
 def build_manifest(
     program: dict[str, Any],
     assets: list[dict[str, Any]],
     *,
     exported_by: str = EXPORTED_BY,
+    created_by: str | None = None,
 ) -> dict[str, Any]:
-    meta = program.get("meta") or {}
+    author = local_author_marker()
     return {
         "packageVersion": PACKAGE_VERSION,
         "format": "edges",
         "createdUtc": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "exportedBy": exported_by,
-        "program": {
-            "filename": PROGRAM_FILENAME,
-            "formatVersion": program.get("formatVersion", PROGRAM_FORMAT_VERSION),
-            "title": meta.get("title"),
-        },
+        "createdBy": created_by or author,
+        "lastModifiedBy": author,
+        "writerAppVersion": APP_VERSION,
+        "program": manifest_program_summary(program),
         "ruleset": infer_ruleset_meta(program),
         "assets": assets,
     }
@@ -104,6 +121,7 @@ def pack_program(
     audio_mime: str = "audio/wav",
     embed_audio: bool = True,
     exported_by: str = EXPORTED_BY,
+    created_by: str | None = None,
 ) -> bytes:
     """Return .edges zip bytes. Updates program.music.audioRef when audio is hashed."""
     program_out = json.loads(json.dumps(program))
@@ -133,7 +151,7 @@ def pack_program(
         music["audioRef"] = sha256_ref(digest)
 
     program_out["music"] = music
-    manifest = build_manifest(program_out, assets, exported_by=exported_by)
+    manifest = build_manifest(program_out, assets, exported_by=exported_by, created_by=created_by)
     program_json = json.dumps(program_out, indent=2, ensure_ascii=False).encode("utf-8")
 
     buf = io.BytesIO()

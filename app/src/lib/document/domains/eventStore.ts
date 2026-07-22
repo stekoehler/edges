@@ -28,7 +28,7 @@ import {
   builderReplaceTargetId,
 } from './placementStore'
 import { glideSpeedMps } from './athleteStore'
-import { removeMovementSelection, selectedId } from './selectionStore'
+import { clearMovementSelection, removeMovementSelection, selectedId } from './selectionStore'
 import { currentTime } from './transportStore'
 
 export function updateEvent(id: string, patch: Partial<ProgramEvent>) {
@@ -185,6 +185,7 @@ export function clearIce() {
     })),
   }))
   selectedId.set(null)
+  clearMovementSelection()
   rinkMenu.set(null)
   chapterMenu.set(null)
 }
@@ -204,6 +205,7 @@ export function clearProgram() {
     chapters: undefined,
   }))
   selectedId.set(null)
+  clearMovementSelection()
   rinkMenu.set(null)
   chapterMenu.set(null)
 }

@@ -3,10 +3,10 @@ import { unzipSync, zipSync } from 'fflate'
 import { loadCachedAudio } from '../music/audioCache'
 import { musicAssetPath } from '../music/audioMeta'
 import type { LoadedPackage, PackageManifest, ProgramDocument } from '../types'
+import { buildManifestFromProgram, PROGRAM_FILENAME } from './buildManifest'
 import { EXPORTED_BY_APP, PACKAGE_VERSION } from './formatVersion'
 import { normalizeLoadedProgram } from './normalizeProgram'
 
-const PROGRAM_FILENAME = 'program.json'
 const MANIFEST_FILENAME = 'manifest.json'
 const REQUIRED_PROGRAM_KEYS = ['formatVersion', 'discipline', 'rink', 'music', 'events'] as const
 
@@ -37,6 +37,8 @@ export interface PackOptions {
   /** When false, program + manifest only (audio resolved from workspace cache on unpack). */
   embedAudio?: boolean
   exportedBy?: string
+  /** Preserve from loaded manifest when re-exporting. */
+  createdBy?: string
 }
 
 async function sha256Hex(data: Uint8Array): Promise<string> {
@@ -66,21 +68,6 @@ function makeSilentWav(durationSec = 2, sampleRate = 22050): Uint8Array {
   writeStr(36, 'data')
   view.setUint32(40, dataSize, true)
   return new Uint8Array(buffer)
-}
-
-function inferRulesetMeta(program: ProgramDocument) {
-  const ruleset = program.ruleset ?? {}
-  const catalogues: Record<string, string> = {
-    elements: 'catalogue.elements.2026-27.json',
-    turns: 'catalogue.turns-steps.2026-27.json',
-  }
-  if (program.discipline === 'pairs') catalogues.pairs = 'catalogue.pairs.2026-27.json'
-  return {
-    id: ruleset.id,
-    profileId: ruleset.id,
-    sovTableId: ruleset.sovTableId,
-    catalogues,
-  }
 }
 
 function resolvePackOptions(
@@ -147,19 +134,11 @@ export async function packProgram(
     programOut.music = { ...programOut.music, audioRef: `sha256:${digest}` }
   }
 
-  const manifest: PackageManifest = {
-    packageVersion: PACKAGE_VERSION,
-    format: 'edges',
-    createdUtc: new Date().toISOString().replace(/\.\d{3}Z$/, 'Z'),
+  const manifest = buildManifestFromProgram(programOut, {
     exportedBy,
-    program: {
-      filename: PROGRAM_FILENAME,
-      formatVersion: programOut.formatVersion,
-      title: programOut.meta?.title,
-    },
-    ruleset: inferRulesetMeta(programOut),
     assets,
-  }
+    createdBy: options.createdBy,
+  })
 
   const programJson = new TextEncoder().encode(JSON.stringify(programOut, null, 2))
   const manifestJson = new TextEncoder().encode(JSON.stringify(manifest, null, 2))
@@ -248,19 +227,10 @@ export async function workspaceLoadedPackage(
   const normalized = normalizeLoadedProgram(program)
   const programOut = normalized.program
 
-  const manifest: PackageManifest = {
-    packageVersion: PACKAGE_VERSION,
-    format: 'edges',
-    createdUtc: new Date().toISOString().replace(/\.\d{3}Z$/, 'Z'),
+  const manifest = buildManifestFromProgram(programOut, {
     exportedBy: 'edges-autosave',
-    program: {
-      filename: PROGRAM_FILENAME,
-      formatVersion: programOut.formatVersion,
-      title: programOut.meta?.title,
-    },
-    ruleset: inferRulesetMeta(programOut),
     assets: [],
-  }
+  })
 
   const warnings = normalized.warnings.length ? normalized.warnings : undefined
 
@@ -324,6 +294,8 @@ export interface ProgramExportOptions {
   embedAudio?: boolean
   audioBytes?: Uint8Array
   audioMime?: string
+  /** Preserve from loaded manifest when re-exporting. */
+  createdBy?: string
 }
 
 /** Export program — reference by default; embed when sharing with music. */
@@ -335,6 +307,7 @@ export async function prepareProgramExport(
     embedAudio: options?.embedAudio ?? false,
     audioBytes: options?.audioBytes,
     audioMime: options?.audioMime,
+    createdBy: options?.createdBy,
   })
   if (!blob.length) throw new Error('Export produced an empty file')
   return blob

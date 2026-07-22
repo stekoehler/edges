@@ -22,6 +22,18 @@
       "type": "string",
       "description": "Tool that produced the package, e.g. edges-app/0.1.0 or edges-pack/1.0"
     },
+    "createdBy": {
+      "type": "string",
+      "description": "Anonymous local install marker at first pack, e.g. local:{uuid}"
+    },
+    "lastModifiedBy": {
+      "type": "string",
+      "description": "Install marker of the writer on last pack/export"
+    },
+    "writerAppVersion": {
+      "type": "string",
+      "description": "EDGES app version that wrote this package"
+    },
     "program": {
       "type": "object",
       "required": ["filename", "formatVersion"],
@@ -36,6 +48,23 @@
         },
         "title": {
           "type": "string"
+        },
+        "documentId": {
+          "type": "string",
+          "format": "uuid",
+          "description": "Stable program identity — mirrors program.documentId"
+        },
+        "skater": {
+          "type": "string",
+          "description": "Display name — mirrors program.meta.skater"
+        },
+        "season": {
+          "type": "string",
+          "description": "Competition season — mirrors program.competition.season"
+        },
+        "athleteId": {
+          "type": "string",
+          "description": "Athlete profile link — mirrors program.meta.athleteId"
         }
       }
     },

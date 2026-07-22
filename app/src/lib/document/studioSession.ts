@@ -17,7 +17,11 @@ import {
 } from './core'
 import { athleteProfile, ensureAthleteProfile } from './domains/athleteStore'
 import { closeContextMenus } from './domains/contextMenuStore'
-import { clearPathDrawState } from './domains/pathDrawStore'
+import {
+  cancelPathDrawSession,
+  clearPathDrawState,
+  pathDrawSession,
+} from './domains/pathDrawStore'
 import { clearBuilderReplace } from './domains/placementStore'
 import {
   clearMovementSelection,
@@ -31,16 +35,29 @@ registerPackageLoadEffect(() => {
   canvasZoom.set(1)
 })
 
+function endPathDrawForDocumentHistory() {
+  if (get(pathDrawSession)) cancelPathDrawSession()
+  else clearPathDrawState()
+}
+
+function clearSelectionAfterDocumentHistory() {
+  selectedId.set(null)
+  clearMovementSelection()
+  selectedAnnotationId.set(null)
+}
+
 export function undo() {
-  clearPathDrawState()
+  endPathDrawForDocumentHistory()
   closeContextMenus()
   applyDocumentUndo()
+  clearSelectionAfterDocumentHistory()
 }
 
 export function redo() {
-  clearPathDrawState()
+  endPathDrawForDocumentHistory()
   closeContextMenus()
   applyDocumentRedo()
+  clearSelectionAfterDocumentHistory()
 }
 
 export function deselectAll() {

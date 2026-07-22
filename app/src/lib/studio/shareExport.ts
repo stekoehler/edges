@@ -29,6 +29,7 @@ export async function runShareExport(includeMusic: boolean): Promise<{
     embedAudio: includeMusic,
     audioBytes,
     audioMime: getLoadedAudioMime(),
+    createdBy: get(loaded)?.manifest.createdBy,
   })
   if (!blob.length) throw new Error('Export produced an empty file')
 

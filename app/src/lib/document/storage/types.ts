@@ -24,6 +24,7 @@ export interface ProgramExportOptions {
   embedAudio?: boolean
   audioBytes?: Uint8Array
   audioMime?: string
+  createdBy?: string
 }
 
 export interface DocumentStorage {

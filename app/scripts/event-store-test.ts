@@ -10,6 +10,10 @@ import {
   deleteEvent,
   updateEvent,
 } from '../src/lib/document/domains/eventStore'
+import {
+  movementSelect,
+  shiftExtendMovementSelection,
+} from '../src/lib/document/domains/selectionStore'
 import { workspaceLoadedPackage } from '../src/lib/package/edges'
 import { createBlankProgram } from '../src/lib/package/programFactory'
 import { program } from '../src/lib/store'
@@ -41,17 +45,29 @@ async function main() {
         time: { startSec: 10, durationSec: 1.6 },
         element: { code: '2A', type: 'jump' },
       },
+      {
+        id: 'e2',
+        kind: 'element',
+        label: '3Lz',
+        time: { startSec: 30, durationSec: 1.6 },
+        element: { code: '3Lz', type: 'jump' },
+      },
     ],
   }))
+
+  shiftExtendMovementSelection('e1', null)
+  shiftExtendMovementSelection('e2', 'e1')
+  check('multi-select armed', movementSelect.ids.length === 2)
 
   updateEvent('e1', { label: '2A+' })
   check('updateEvent patches label', get(program)?.events[0]?.label === '2A+')
 
   deleteEvent('e1')
-  check('deleteEvent removes event', (get(program)?.events.length ?? 0) === 0)
+  check('deleteEvent removes event', !get(program)?.events.some((e) => e.id === 'e1'))
 
   clearProgram()
   check('clearProgram resets title', get(program)?.meta?.title === 'Untitled program')
+  check('clearProgram clears movement multi-select', movementSelect.ids.length === 0)
 
   if (failed) {
     console.error(`[ERROR]: ${failed} assertion(s) failed`)

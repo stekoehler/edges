@@ -123,6 +123,8 @@ export interface ProgramDocument {
   meta?: {
     title?: string
     skater?: string
+    /** Links program to athlete profile — round-trips in .edges (WP-02). */
+    athleteId?: string
     choreographer?: string
     analytics?: {
       iceCoverage?: IceCoverageAnalytics
@@ -163,10 +165,19 @@ export interface PackageManifest {
   format: string
   createdUtc: string
   exportedBy?: string
+  /** Anonymous local install marker at first pack (WP-02). */
+  createdBy?: string
+  lastModifiedBy?: string
+  /** App version that wrote this package (WP-02). */
+  writerAppVersion?: string
   program: {
     filename: string
     formatVersion: string
     title?: string
+    documentId?: string
+    skater?: string
+    season?: string
+    athleteId?: string
   }
   ruleset?: {
     id?: string

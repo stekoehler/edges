@@ -1,6 +1,6 @@
 # EDGES — Project Status Tracker
 
-*Last updated: 2026-07-22 — WP-01 Phase 3 (event store, read/mutations barrels).*
+*Last updated: 2026-07-22 — WP-02 inc 3–4 manifest + WP-01 P1 fixes.*
 
 ## North Star
 - Declarative program document is the standard; coach-to-coach = `.edges` opened in EDGES. TypeScript runtime in browser; Python reference + CI parity only.
@@ -24,7 +24,8 @@
 
 ## Ideas / Backlog
 
-- **Store refactor WP-01** — Phase 3 shipped (`eventStore`, `read.ts`, `mutations.ts`, `studioSession`); `store.ts` is re-exports only (~155 lines). See `app/src/lib/document/ARCHITECTURE.md`.
+- **Store refactor WP-01** — Phase 3 + P1 fixes shipped. Open P2 in `docs/WP01_KNOWN_ISSUES.md`.
+- **Format foundation WP-02** — inc 1–4 shipped (version SOT, normalize/migrate, manifest mirrors, identity fields). Inc 5–7 pending.
 - **Per-preset glass overrides** — dark/light glass bundles beyond border lock
 - **Responsive pane layout (stretch)** — intra-pane reflow via `@container` + optional wide layouts. `docs/STUDIO_CHROME.md` § Stretch goals.
 - **Replace mode: rink highlight** — dashed/glow on target marker + timeline row while `builderReplaceTargetId` armed (deferred).
@@ -45,6 +46,37 @@
 - **Edit path mode (PLAN §9 E1–E6)** — partial via draw-session edit; full dedicated mode not built
 - **Coach export projection** — visual handoff artifact (rink + timeline + cues); `.edges` data exchange works
 - **Pairs / ice dance Studio enablement** — pairs profiles exist; UI still "coming soon"
+
+## 2026-07-22 — WP-02 inc 3–4: manifest mirrors + identity fields
+
+**Why** — Vault listing needs cheap manifest metadata; anonymous provenance for future accounts.
+
+**What shipped**
+- `buildManifest.ts` — `manifestProgramSummary`, `buildManifestFromProgram` (title, skater, season, documentId, athleteId mirrors)
+- `localAuthor.ts` / `local_author.py` — `local:{installId}` for `createdBy` / `lastModifiedBy`
+- Manifest `writerAppVersion` from version SOT; Share re-export preserves `createdBy`
+- `package.schema.json` updated (additive under packageVersion 1.0)
+- Tests: `manifest-mirror-test`, `manifest-identity-test` (TS + Python)
+
+**Guarantee** — `uv run python scripts/ci_gate.py` passes.
+
+**Next** — WP-02 inc 5: `athlete.json` embed + open import + Share pill.
+
+## 2026-07-22 — WP-01 P1 fixes + bug inventory
+
+**Why** — Post–Phase 3 scan found undo/clear/selection edge cases; Rinkside seam needed explicit documentation.
+
+**What shipped**
+- `docs/WP01_KNOWN_ISSUES.md` — P1/P2 inventory (P1 marked fixed)
+- `document/ARCHITECTURE.md` — **Rinkside read seam** section; export inventory matches Phase 3
+- **P1-1** `studioSession` undo/redo: `cancelPathDrawSession()` when draw active (not bare `clearPathDrawState`)
+- **P1-2** undo/redo clear `selectedId`, `movementSelect`, `selectedAnnotationId`
+- **P1-3** `clearIce` / `clearProgram` call `clearMovementSelection()`
+- Tests: `studio-session-test.ts`; `event-store-test.ts` extended; wired in `ci_gate.py`
+
+**Guarantee** — `uv run python scripts/ci_gate.py` passes.
+
+**Next** — P2 items in `docs/WP01_KNOWN_ISSUES.md`; Rinkside scaffold (subscribe `program` + `read.ts` helpers).
 
 ## 2026-07-22 — WP-01 Phase 3: event store + read/mutations barrels
 
