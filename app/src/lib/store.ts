@@ -1,4 +1,4 @@
-import { derived, get, writable } from 'svelte/store'
+import { get, writable } from 'svelte/store'
 
 import { elementValue, DEFAULT_PLANNED_GOE } from './engine/score'
 import {
@@ -44,24 +44,10 @@ import { extractLegSegments } from './studio/skaterTrajectory'
 import {
   clampToRink,
   eventIsPlaced,
-  findUnplacedEventForPayload,
   inferEventFromPlacement,
   nextEventId,
-  placePayloadOnEvent,
-  placementPayloadFromEvent,
-  resolveStagingPosition,
   type BuilderMode,
-  type PlacementPayload,
 } from './studio/placement'
-import { canArmBuilderReplace } from './studio/designEditGrammar'
-import { rosterFilterForEvent } from './studio/rosterCandidates'
-import {
-  formatPlacementHint,
-  placementAfterEventHint,
-  priorEventForInsert,
-  resolvePlacementStartSec,
-} from './studio/placementTiming'
-import { analyzePlacementPhysics, type PlacementPhysicsHint } from './studio/placementPhysics'
 import { documentStorage } from './document/storage/browser'
 import { checkpointCurrentProgram } from './document/lifecycle'
 import { canRedo, canUndo } from './studio/programHistory'
@@ -87,15 +73,19 @@ import {
   glideSpeedMps,
 } from './document/domains/athleteStore'
 import {
-  activeChapter,
-  activeChapterId,
-} from './document/domains/chapterUiStore'
-import {
   chapterMenu,
   closeContextMenus,
   rinkMenu,
 } from './document/domains/contextMenuStore'
-import { flashPlacementNotice } from './document/domains/placementNoticeStore'
+import {
+  clearBuilderReplace,
+  clearPlacement,
+  flashPlacementNotice,
+  flashTimelineNotice,
+  builderReplaceTargetId,
+  placementGhost,
+  registerPlacementArmHook,
+} from './document/domains/placementStore'
 import {
   selectedAnnotationId,
   selectedId,
@@ -118,9 +108,6 @@ import {
   type StudioThemePrefs,
   type StudioThemeState,
 } from './studio/studioTheme'
-import {
-  findChapter,
-} from './studio/chapters'
 import { snapSecToBeat } from './music/beatMap'
 import { createBlankProgram, blankProgramOptionsFromAthlete } from './package/programFactory'
 import type { ProgramSegment } from './types'
@@ -197,6 +184,31 @@ export {
   updateAnnotation,
 } from './document/domains/annotationStore'
 export {
+  applyBuilderToSelected,
+  armBuilderReplace,
+  armPlacement,
+  beginPlaceExistingEvent,
+  beginPlacementGhost,
+  builderPreview,
+  builderReplaceTargetId,
+  clearBuilderReplace,
+  clearPlacement,
+  commitPlacementGhost,
+  movePlacementGhost,
+  nextInsertSec,
+  pendingPlacement,
+  placeElementAt,
+  placementGhost,
+  placementNotice,
+  placementPhysicsHint,
+  reportTimelinePlacementFeedback,
+  setBuilderPreview,
+  timelineNotice,
+  type BuilderReplaceTab,
+  flashPlacementNotice,
+  flashTimelineNotice,
+} from './document/domains/placementStore'
+export {
   annotationMenu,
   chapterMenu,
   openAnnotationMenu,
@@ -209,10 +221,6 @@ export {
   selectedId,
   selectedMovementIds,
 } from './document/domains/selectionStore'
-export {
-  flashPlacementNotice,
-  placementNotice,
-} from './document/domains/placementNoticeStore'
 export { currentTime, isPlaying } from './document/domains/transportStore'
 export { syncProgramIceCoverage } from './studio/syncProgramIceCoverage'
 export { canRedo, canUndo } from './studio/programHistory'
@@ -656,31 +664,7 @@ export function restorePlanItem(itemId: string): string | null {
   return newId
 }
 
-export const timelineNotice = writable<string | null>(null)
 export const drawMode = writable(false)
-
-/** Preview where the next rink placement will land (smart append / playhead override). */
-export const nextInsertSec = derived(
-  [program, currentTime, activeChapter],
-  ([$program, $playhead, $chapter]) => {
-    if (!$program) return 0
-    return resolvePlacementStartSec($program.events, $playhead, 1.6, {
-      chapter: $chapter,
-      musicDurationSec: $program.music.durationSec,
-    })
-  },
-)
-
-let timelineNoticeTimer: ReturnType<typeof setTimeout> | undefined
-
-export function flashTimelineNotice(text: string, ms = 5000) {
-  timelineNotice.set(text)
-  if (timelineNoticeTimer) clearTimeout(timelineNoticeTimer)
-  timelineNoticeTimer = setTimeout(() => {
-    timelineNotice.set(null)
-    timelineNoticeTimer = undefined
-  }, ms)
-}
 
 export {
   initStudioTheme,
@@ -693,69 +677,6 @@ export {
   type StudioThemePrefs,
   type StudioThemeState,
 }
-
-/** Code built in the design bar — available for place / drag / context menu. */
-export const builderPreview = writable<PlacementPayload | null>(null)
-
-/** Event id pinned for builder Replace handoff from the Edit pane. */
-export const builderReplaceTargetId = writable<string | null>(null)
-
-export type BuilderReplaceTab = 'jump' | 'spin' | 'step' | 'theatrical'
-
-function suggestBuilderTabForReplace(event: ProgramEvent): BuilderReplaceTab {
-  if (event.kind === 'choreo' || event.kind === 'pose' || event.kind === 'theatrical') {
-    return 'theatrical'
-  }
-  return rosterFilterForEvent(event)
-}
-
-export function clearBuilderReplace() {
-  builderReplaceTargetId.set(null)
-}
-
-/** Arm cross-type replace; returns suggested builder tab or null when blocked. */
-export function armBuilderReplace(eventId: string): BuilderReplaceTab | null {
-  const doc = get(program)
-  const event = doc?.events.find((e) => e.id === eventId)
-  if (!doc || !event) return null
-  if (!canArmBuilderReplace(doc, event)) return null
-  builderReplaceTargetId.set(eventId)
-  selectedId.set(eventId)
-  return suggestBuilderTabForReplace(event)
-}
-
-selectedId.subscribe((id) => {
-  const target = get(builderReplaceTargetId)
-  if (target && id !== target) builderReplaceTargetId.set(null)
-})
-
-program.subscribe((doc) => {
-  const target = get(builderReplaceTargetId)
-  if (!target || !doc) return
-  if (!doc.events.some((e) => e.id === target)) clearBuilderReplace()
-})
-
-/** Armed placement: next rink click places this element. @deprecated use placementGhost */
-export const pendingPlacement = writable<PlacementPayload | null>(null)
-
-/** Highlighted element being dragged onto the rink before commit. */
-export const placementGhost = writable<{
-  payload?: PlacementPayload
-  existingEventId?: string
-  pos: Point
-} | null>(null)
-
-/** Physics-based hint for the armed placement ghost or builder preview. */
-export const placementPhysicsHint = derived(
-  [program, placementGhost, builderPreview, nextInsertSec],
-  ([$program, $ghost, $preview, $insertSec]): PlacementPhysicsHint | null => {
-    if (!$program) return null
-    const payload = $ghost?.payload ?? $preview
-    if (!payload) return null
-    const prior = priorEventForInsert($program.events, $insertSec)
-    return analyzePlacementPhysics(prior, payload)
-  },
-)
 
 export interface SavedEventPath {
   pathCurve?: PathCurve
@@ -779,10 +700,6 @@ export interface PathDrawSession {
 export const pathDrawSession = writable<PathDrawSession | null>(null)
 
 registerUiReset(() => {
-  pendingPlacement.set(null)
-  builderPreview.set(null)
-  clearBuilderReplace()
-  placementGhost.set(null)
   pathDrawSession.set(null)
   drawMode.set(false)
 })
@@ -838,292 +755,6 @@ export function updateTurnCode(id: string, code: string) {
       }
     }),
   }))
-}
-
-/** Replace the selected event's code/type from the design builder (explicit edit, not add). */
-export function applyBuilderToSelected(
-  id: string,
-  code: string,
-  mode: BuilderMode,
-  theatrical?: import('./studio/placement').TheatricalPlacement,
-  expressionId?: string,
-  durationSec?: number,
-) {
-  const inferred = inferEventFromPlacement(code, mode, {
-    theatrical,
-    expressionId,
-    focus: theatrical?.focus,
-  })
-  updateProgram((doc) => ({
-    ...doc,
-    events: doc.events
-      .map((e) => {
-        if (e.id !== id) return e
-        if (
-          (e.stepSequenceRef || e.choreoSequenceRef) &&
-          mode !== 'step'
-        ) {
-          return e
-        }
-        if (mode === 'theatrical') {
-          const { stepSequenceRef: _s, choreoSequenceRef: _c, ...base } = e
-          return {
-            ...base,
-            kind: 'theatrical' as const,
-            label: inferred.label ?? code,
-            expressionId: inferred.expressionId,
-            element: undefined,
-            beat: inferred.beat,
-            time: {
-              ...e.time,
-              durationSec: durationSec ?? theatrical?.durationSec ?? e.time.durationSec ?? 3,
-            },
-          }
-        }
-        if (mode === 'choreo' || mode === 'pose') {
-          const { stepSequenceRef: _s, choreoSequenceRef: _c, ...base } = e
-          return {
-            ...base,
-            kind: mode,
-            label: inferred.label ?? code,
-            expressionId: inferred.expressionId,
-            element: undefined,
-            beat: undefined,
-            time: {
-              ...e.time,
-              durationSec: durationSec ?? e.time.durationSec ?? 2.5,
-            },
-          }
-        }
-        const goe = e.element?.plannedGOE ?? DEFAULT_PLANNED_GOE
-        const bv = e.element?.plannedBaseValue
-        const preserveSequenceRef = Boolean(
-          (e.stepSequenceRef || e.choreoSequenceRef) && mode === 'step',
-        )
-        const base = preserveSequenceRef
-          ? e
-          : (({ stepSequenceRef: _s, choreoSequenceRef: _c, ...rest }) => rest)(e)
-        return {
-          ...base,
-          kind: inferred.kind,
-          label: inferred.label ?? code,
-          element: inferred.element
-            ? {
-                ...inferred.element,
-                code,
-                plannedGOE: goe,
-                plannedBaseValue: bv,
-              }
-            : undefined,
-        }
-      })
-      .sort((a, b) => a.time.startSec - b.time.startSec),
-  }  ))
-}
-
-export function setBuilderPreview(payload: PlacementPayload | null) {
-  builderPreview.set(payload)
-}
-
-export function armPlacement(payload: PlacementPayload) {
-  beginPlacementGhost(payload)
-}
-
-export function beginPlacementGhost(payload: PlacementPayload, pos?: Point) {
-  cancelPathDrawSession()
-  const doc = get(program)
-  const existing = doc ? findUnplacedEventForPayload(doc.events, payload) : null
-  const currentGhost = get(placementGhost)
-  const stagingExtra = currentGhost ? [currentGhost.pos] : []
-  const resolvedPos =
-    pos !== undefined
-      ? clampToRink(pos)
-      : resolveStagingPosition(doc?.events ?? [], { extra: stagingExtra })
-  if (existing) {
-    beginPlaceExistingEvent(existing.id, resolvedPos)
-    return
-  }
-  placementGhost.set({ payload, pos: resolvedPos })
-  pendingPlacement.set(null)
-  drawMode.set(false)
-  rinkMenu.set(null)
-}
-
-/** Arm drag-to-place for an existing protocol row that has no ice position yet. */
-export function beginPlaceExistingEvent(eventId: string, pos?: Point) {
-  cancelPathDrawSession()
-  const doc = get(program)
-  const currentGhost = get(placementGhost)
-  const stagingExtra = currentGhost ? [currentGhost.pos] : []
-  const resolvedPos =
-    pos !== undefined
-      ? clampToRink(pos)
-      : resolveStagingPosition(doc?.events ?? [], {
-          excludeEventId: eventId,
-          extra: stagingExtra,
-        })
-  placementGhost.set({ existingEventId: eventId, pos: resolvedPos })
-  selectedId.set(eventId)
-  pendingPlacement.set(null)
-  drawMode.set(false)
-  rinkMenu.set(null)
-}
-
-export function movePlacementGhost(pos: Point) {
-  placementGhost.update((g) => (g ? { ...g, pos: clampToRink(pos) } : g))
-}
-
-export function commitPlacementGhost(): string | null {
-  const g = get(placementGhost)
-  if (!g) return null
-  placementGhost.set(null)
-
-  if (g.existingEventId) {
-    const rinkPos = clampToRink(g.pos)
-    updateProgram((doc) => ({
-      ...doc,
-      events: doc.events.map((e) =>
-        e.id === g.existingEventId ? placePayloadOnEvent(e, rinkPos) : e,
-      ),
-    }))
-    selectedId.set(g.existingEventId)
-    return g.existingEventId
-  }
-
-  if (!g.payload) return null
-  return placeElementAt(g.payload, g.pos)
-}
-
-export function clearPlacement() {
-  pendingPlacement.set(null)
-  placementGhost.set(null)
-  rinkMenu.set(null)
-}
-
-export function placeElementAt(
-  payload: PlacementPayload,
-  pos: Point,
-  startSec?: number,
-): string | null {
-  const doc = get(program)
-  if (!doc) return null
-
-  placementGhost.set(null)
-
-  const existing = findUnplacedEventForPayload(doc.events, payload)
-  if (existing) {
-    let id: string | null = existing.id
-    updateProgram((d) => ({
-      ...d,
-      events: d.events.map((e) => {
-        if (e.id !== existing.id) return e
-        const placed = placePayloadOnEvent(e, pos)
-        if (placed.element && placed.element.plannedGOE == null) {
-          return {
-            ...placed,
-            element: { ...placed.element, plannedGOE: DEFAULT_PLANNED_GOE },
-          }
-        }
-        return placed
-      }),
-    }))
-    selectedId.set(existing.id)
-    pendingPlacement.set(null)
-    rinkMenu.set(null)
-    return id
-  }
-
-  let newId: string | null = null
-  let placedStart = 0
-  let placedCode = payload.code
-  const playheadAtPlace = get(currentTime)
-  updateProgram((d) => {
-    const rinkPos = clampToRink(pos)
-    const inferred = inferEventFromPlacement(payload.code, payload.mode, {
-      theatrical: payload.theatrical,
-      expressionId: payload.expressionId,
-      focus: payload.theatrical?.focus,
-    })
-    const idPrefix =
-      inferred.kind === 'theatrical'
-        ? 't'
-        : inferred.kind === 'choreo'
-          ? 'c'
-          : inferred.kind === 'pose'
-            ? 'p'
-            : 'e'
-    const id = nextEventId(d.events, idPrefix)
-    newId = id
-    const durationSec =
-      payload.mode === 'theatrical'
-        ? (payload.durationSec ?? payload.theatrical?.durationSec ?? 3)
-        : payload.mode === 'choreo' || payload.mode === 'pose'
-          ? (payload.durationSec ?? 2.5)
-          : inferred.kind === 'element'
-            ? 1.6
-            : 2
-    const chapter = findChapter(d.chapters, get(activeChapterId))
-    const t = resolvePlacementStartSec(d.events, get(currentTime), durationSec, {
-      chapter,
-      musicDurationSec: d.music.durationSec,
-      explicitStartSec: startSec,
-    })
-    placedStart = t
-    placedCode = inferred.label ?? payload.code
-    const bv =
-      inferred.element?.code != null ? elementValue(inferred.element.code, d) : null
-    const event: ProgramEvent = {
-      id,
-      kind: inferred.kind,
-      label: inferred.label ?? payload.code,
-      expressionId: inferred.expressionId,
-      time: { startSec: Math.max(0, t), durationSec },
-      entry: { pos: rinkPos },
-      exit: { pos: rinkPos },
-      ...(inferred.element
-        ? {
-            element: {
-              ...inferred.element,
-              plannedBaseValue: bv ?? undefined,
-              plannedGOE: DEFAULT_PLANNED_GOE,
-            },
-          }
-        : {}),
-      ...(inferred.beat ? { beat: inferred.beat } : {}),
-    }
-    const events = [...d.events, event].sort((a, b) => a.time.startSec - b.time.startSec)
-    return { ...d, events }
-  })
-  if (newId) {
-    currentTime.set(placedStart)
-    const after = placementAfterEventHint(doc.events, playheadAtPlace, startSec)
-    flashPlacementNotice(formatPlacementHint(placedStart, after, placedCode))
-    reportTimelinePlacementFeedback(newId)
-    syncProgramIceCoverage()
-    selectedId.set(newId)
-    pendingPlacement.set(null)
-    rinkMenu.set(null)
-  }
-  return newId
-}
-
-export function reportTimelinePlacementFeedback(eventId: string) {
-  const doc = get(program)
-  if (!doc) return
-  const event = doc.events.find((e) => e.id === eventId)
-  if (!event) return
-  const dur = event.time.durationSec ?? 1.6
-  const issues = analyzeEventTimelinePlacement(
-    doc.events,
-    eventId,
-    event.time.startSec,
-    dur,
-    get(glideSpeedMps),
-  )
-  const { warnings } = partitionPlacementIssues(issues, false)
-  if (warnings.length) {
-    flashTimelineNotice(formatTimelineIssues(warnings))
-  }
 }
 
 export function moveEventStart(
@@ -1499,3 +1130,5 @@ export function updatePathDrawHandle(
     }
   })
 }
+
+registerPlacementArmHook(() => cancelPathDrawSession())

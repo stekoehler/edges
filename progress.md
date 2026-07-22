@@ -1,6 +1,6 @@
 # EDGES — Project Status Tracker
 
-*Last updated: 2026-07-22 — WP-01 Phase 2 step 6 (annotation extraction).*
+*Last updated: 2026-07-22 — WP-01 Phase 2 step 7 (placement extraction).*
 
 ## North Star
 - Declarative program document is the standard; coach-to-coach = `.edges` opened in EDGES. TypeScript runtime in browser; Python reference + CI parity only.
@@ -24,7 +24,7 @@
 
 ## Ideas / Backlog
 
-- **Store refactor WP-01** — Phase 2 step 6 shipped (`annotationStore`); step 7 (placement) next. See `app/src/lib/document/ARCHITECTURE.md`.
+- **Store refactor WP-01** — Phase 2 step 7 shipped (`placementStore`); step 8 (path draw) next. See `app/src/lib/document/ARCHITECTURE.md`.
 - **Per-preset glass overrides** — dark/light glass bundles beyond border lock
 - **Responsive pane layout (stretch)** — intra-pane reflow via `@container` + optional wide layouts. `docs/STUDIO_CHROME.md` § Stretch goals.
 - **Replace mode: rink highlight** — dashed/glow on target marker + timeline row while `builderReplaceTargetId` armed (deferred).
@@ -45,6 +45,20 @@
 - **Edit path mode (PLAN §9 E1–E6)** — partial via draw-session edit; full dedicated mode not built
 - **Coach export projection** — visual handoff artifact (rink + timeline + cues); `.edges` data exchange works
 - **Pairs / ice dance Studio enablement** — pairs profiles exist; UI still "coming soon"
+
+## 2026-07-22 — WP-01 Phase 2 step 7: placement extraction
+
+**Why:** Move placement ghost, builder preview/replace, footnote notices, and rink place/commit off `store.ts`.
+
+**What shipped:**
+- `document/domains/placementStore.ts` — full placement domain (merged `placementNoticeStore`)
+- `registerPlacementArmHook` — store wires path-draw cancel on arm placement
+- `store.ts` — re-exports; `moveEventStart` uses `flashTimelineNotice` from placement domain
+- `placement-store-test.ts` wired into CI
+
+**Guarantee:** CI passes; component imports unchanged.
+
+**Next:** Phase 2 step 8 — path draw session.
 
 ## 2026-07-22 — WP-01 Phase 2 step 6: annotation extraction
 

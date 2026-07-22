@@ -246,6 +246,11 @@ def main() -> int:
         cwd=ROOT / "app",
     )
     code |= run_cmd(
+        "placement store ts",
+        ["npx", "vite-node", "scripts/placement-store-test.ts"],
+        cwd=ROOT / "app",
+    )
+    code |= run_cmd(
         "theme build",
         ["npm", "run", "theme:build"],
         cwd=ROOT / "app",

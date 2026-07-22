@@ -2,7 +2,7 @@
 
 *Phase 0 of WP-01 (`store.ts` refactor). Living contract for `app/src/lib/document/`.*
 
-**Status:** Phase 2 step 6 shipped — `annotationStore`. Placement ghost (step 7) next.
+**Status:** Phase 2 step 7 shipped — `placementStore`. Path draw (step 8) next.
 
 ---
 
@@ -138,6 +138,10 @@ Readonly `program`, `loaded`, derived `programEvents`, `programAnnotations`, `pr
 ### `document/domains/contextMenuStore.ts`
 
 `rinkMenu`, `chapterMenu`, `annotationMenu`, `openElementMenu`, `openChapterMenu`, `openAnnotationMenu`
+
+### `document/domains/placementStore.ts`
+
+`placementNotice`, `timelineNotice`, `flashPlacementNotice`, `flashTimelineNotice`, `builderPreview`, `builderReplaceTargetId`, `BuilderReplaceTab`, `clearBuilderReplace`, `armBuilderReplace`, `pendingPlacement`, `placementGhost`, `placementPhysicsHint`, `nextInsertSec`, `setBuilderPreview`, `armPlacement`, `beginPlacementGhost`, `movePlacementGhost`, `commitPlacementGhost`, `clearPlacement`, `beginPlaceExistingEvent`, `placeElementAt`, `applyBuilderToSelected`, `reportTimelinePlacementFeedback`
 
 ### `document/domains/annotationStore.ts`
 

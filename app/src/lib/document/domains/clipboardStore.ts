@@ -19,7 +19,7 @@ import type { Point, ProgramEvent } from '../../types'
 import { program, updateProgram } from '../core'
 import { activeChapterId } from './chapterUiStore'
 import { rinkMenu } from './contextMenuStore'
-import { flashPlacementNotice } from './placementNoticeStore'
+import { flashPlacementNotice } from './placementStore'
 import { selectedId } from './selectionStore'
 import { currentTime } from './transportStore'
 
