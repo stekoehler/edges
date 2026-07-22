@@ -80,6 +80,7 @@
     setProgramTitle,
     timelineNotice,
     musicNotice,
+    packageNotice,
     undo,
     updateProgram,
   } from './lib/store'
@@ -125,6 +126,7 @@
   let sampleBusy = $state(false)
   let scrubbing = $state(false)
   let musicWarn = $state<string | null>(null)
+  let packageWarn = $state<string | null>(null)
 
   $effect(() => {
     if (editingTitle && titleInput) {
@@ -175,6 +177,9 @@
   })
   musicNotice.subscribe((v) => {
     musicWarn = v
+  })
+  packageNotice.subscribe((v) => {
+    packageWarn = v
   })
   placementGhost.subscribe((v) => {
     placing = !!v
@@ -586,6 +591,9 @@
           <span class="save-hint"> · Saved {formatVersionWhen(saveAt)}</span>
         {:else if saveStatus === 'error'}
           <span class="save-hint warn"> · Save failed</span>
+        {/if}
+        {#if packageWarn}
+          <span class="save-hint warn"> · {packageWarn}</span>
         {/if}
         {#if musicWarn}
           <span class="save-hint warn"> · {musicWarn}</span>

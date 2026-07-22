@@ -100,6 +100,7 @@ export {
   getLoadedAudioMime,
   musicNotice,
 } from './document/domains/musicStore'
+export { packageNotice } from './package/packageNotice'
 export {
   builderPreview,
   builderReplaceTargetId,
