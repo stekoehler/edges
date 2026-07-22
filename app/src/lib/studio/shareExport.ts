@@ -1,11 +1,8 @@
 import { get } from 'svelte/store'
-import { getLoadedAudioBytes, getLoadedAudioMime, loaded, program } from '../store'
-import {
-  createExportDownloadUrl,
-  exportFilename,
-  prepareProgramExport,
-  revokeExportDownloadUrl,
-} from '../package/edges'
+import { loaded, program } from '../document/core'
+import { documentStorage } from '../document/storage/browser'
+import { createExportDownloadUrl, revokeExportDownloadUrl } from '../package/edges'
+import { getLoadedAudioBytes, getLoadedAudioMime } from '../store'
 
 export type ShareExportPhase = 'idle' | 'preparing' | 'ready' | 'error'
 
@@ -28,14 +25,14 @@ export async function runShareExport(includeMusic: boolean): Promise<{
     throw new Error('No local audio — attach music or turn off Include music')
   }
 
-  const blob = await prepareProgramExport(doc, {
+  const blob = await documentStorage.prepareProgramExport(doc, {
     embedAudio: includeMusic,
     audioBytes,
     audioMime: getLoadedAudioMime(),
   })
   if (!blob.length) throw new Error('Export produced an empty file')
 
-  const downloadName = exportFilename(doc.meta?.title)
+  const downloadName = documentStorage.exportFilename(doc.meta?.title)
   const downloadUrl = createExportDownloadUrl(blob)
   const kb = (blob.length / 1024).toFixed(1)
   const mode = includeMusic ? 'with music' : 'reference'

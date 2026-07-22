@@ -1,13 +1,12 @@
 <script lang="ts">
+  import { documentStorage } from '../../document/storage/browser'
   import {
     autosaveAt,
     autosaveStatus,
     formatVersionWhen,
-    listProgramVersions,
-    loadProgramVersion,
   } from '../../studio/documentAutosave'
   import { restoreProgramVersion } from '../../store'
-  import type { ProgramVersionEntry } from '../../studio/documentAutosave'
+  import type { ProgramVersionEntry } from '../../document/storage/types'
 
   interface Props {
     open?: boolean
@@ -39,7 +38,7 @@
   async function refreshVersions() {
     const gen = ++fetchGen
     loading = true
-    const rows = await listProgramVersions()
+    const rows = await documentStorage.listProgramVersions()
     if (gen !== fetchGen) return
     versions = rows
     loading = false
@@ -58,7 +57,7 @@
 
   async function restore(id: number) {
     restoreError = null
-    const doc = await loadProgramVersion(id)
+    const doc = await documentStorage.loadProgramVersion(id)
     if (!doc) {
       restoreError = 'Could not load that version.'
       return

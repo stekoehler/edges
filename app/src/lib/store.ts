@@ -67,15 +67,25 @@ import {
   duplicateOffsetPos,
   duplicateStartSec,
 } from './studio/eventEditor'
-import { checkpointVersion } from './studio/documentAutosave'
+import { documentStorage } from './document/storage/browser'
+import { checkpointCurrentProgram } from './document/lifecycle'
+import { canRedo, canUndo } from './studio/programHistory'
 import {
-  canRedo,
-  canUndo,
-  pushProgramHistory,
-  redoProgram,
-  resetProgramHistory,
-  undoProgram,
-} from './studio/programHistory'
+  applyDocumentRedo,
+  applyDocumentUndo,
+  applySequenceSync,
+  beginSpatialEdit,
+  loaded,
+  program,
+  registerPackageLoadEffect,
+  restoreProgramVersion,
+  setPackage,
+  setProgramSegment,
+  setProgramTitle,
+  updateProgram,
+  updateProgramContext,
+} from './document/core'
+import { registerUiReset } from './document/resetRegistry'
 import { canvasZoom } from './studio/canvasView'
 import { resolveGlideSpeedMps } from './studio/glideSpeed'
 import { resolveComplianceCategory } from './studio/ageGroupResolver'
@@ -108,12 +118,10 @@ import {
 import { grantConsent } from './governance/consent'
 import { personalizationAllowed } from './governance/featureGate'
 import { attachMusicToProgram } from './music/attachMusic'
-import { cacheAudioBlob } from './music/audioCache'
 import { snapSecToBeat } from './music/beatMap'
 import {
   audioBytesFromBlob,
   mimeFromLoadedAudio,
-  workspaceLoadedPackage,
 } from './package/edges'
 import { createBlankProgram, blankProgramOptionsFromAthlete } from './package/programFactory'
 import {
@@ -153,48 +161,19 @@ import type {
   ProtocolPlanItem,
 } from './types'
 
+export {
+  applySequenceSync,
+  beginSpatialEdit,
+  loaded,
+  program,
+  restoreProgramVersion,
+  setPackage,
+  setProgramSegment,
+  setProgramTitle,
+  updateProgram,
+  updateProgramContext,
+} from './document/core'
 export { canRedo, canUndo } from './studio/programHistory'
-
-function applySequenceSync(doc: ProgramDocument): ProgramDocument {
-  const synced = applyChoreoSequenceSync(applyStepSequenceSync(doc))
-  return { ...synced, events: repairPathLegs(synced.events) }
-}
-
-export function updateProgram(
-  mutator: (doc: ProgramDocument) => ProgramDocument,
-  options?: { recordHistory?: boolean },
-) {
-  if (options?.recordHistory !== false) pushProgramHistory(get(program))
-  program.update((doc) => {
-    if (!doc) return doc
-    return applySequenceSync(mutator(doc))
-  })
-}
-
-export function setProgramTitle(title: string) {
-  const trimmed = title.trim() || 'Untitled program'
-  updateProgram(
-    (doc) => ({
-      ...doc,
-      meta: { ...doc.meta, title: trimmed },
-    }),
-    { recordHistory: false },
-  )
-}
-
-/** Update program competition context; re-derives ruleset when mode is auto. */
-export function updateProgramContext(patch: ProgramContextPatch) {
-  updateProgram((doc) => syncDocumentRuleset(applyProgramContextPatch(doc, patch)))
-}
-
-export function setProgramSegment(segment: ProgramSegment) {
-  updateProgramContext({ segment })
-}
-
-/** Snapshot before a drag gesture (rink move or timeline scrub on clip). */
-export function beginSpatialEdit() {
-  pushProgramHistory(get(program))
-}
 
 export function undo() {
   pathDrawSession.set(null)
@@ -202,8 +181,7 @@ export function undo() {
   rinkMenu.set(null)
   chapterMenu.set(null)
   annotationMenu.set(null)
-  const next = undoProgram(get(program))
-  if (next) program.set(applySequenceSync(next))
+  applyDocumentUndo()
 }
 
 export function redo() {
@@ -212,8 +190,7 @@ export function redo() {
   rinkMenu.set(null)
   chapterMenu.set(null)
   annotationMenu.set(null)
-  const next = redoProgram(get(program))
-  if (next) program.set(applySequenceSync(next))
+  applyDocumentRedo()
 }
 
 export function openElementMenu(opts: {
@@ -766,8 +743,6 @@ export function restorePlanItem(itemId: string): string | null {
   return newId
 }
 
-export const loaded = writable<LoadedPackage | null>(null)
-export const program = writable<ProgramDocument | null>(null)
 export const athleteProfile = writable<AthleteProfile | null>(null)
 
 export const glideSpeedMps = derived(athleteProfile, ($p) => resolveGlideSpeedMps($p))
@@ -970,7 +945,7 @@ export interface PathDrawSession {
 /** In-progress path edit — commit with savePathDrawSession or discard with cancelPathDrawSession. */
 export const pathDrawSession = writable<PathDrawSession | null>(null)
 
-function resetStudioUiState() {
+registerUiReset(() => {
   selectedId.set(null)
   selectedMovementIds.set([])
   selectedAnnotationId.set(null)
@@ -984,56 +959,31 @@ function resetStudioUiState() {
   pathDrawSession.set(null)
   drawMode.set(false)
   activeChapterId.set(null)
-}
+})
 
-export async function restoreProgramVersion(doc: ProgramDocument) {
-  const current = get(program)
-  if (current) {
-    await checkpointVersion(current, 'Before restore')
-    resetProgramHistory()
-    pushProgramHistory(current)
-  }
-  resetStudioUiState()
-  loaded.update((l) => (l ? { ...l, program: structuredClone(doc) } : l))
-  program.set(applySequenceSync(structuredClone(doc)))
-}
-
-export function setPackage(
-  pkg: LoadedPackage,
-  options?: { checkpointLabel?: string | false },
-) {
-  loaded.set(pkg)
-  program.set(applySequenceSync(pkg.program))
+registerPackageLoadEffect((pkg) => {
   audioUrl.update((old) => {
     if (old) URL.revokeObjectURL(old)
     return pkg.audioBlob ? URL.createObjectURL(pkg.audioBlob) : null
   })
   musicNotice.set(
-    pkg.musicMissing
-      ? 'Music not bundled — import or re-link audio'
-      : null,
+    pkg.musicMissing ? 'Music not bundled — import or re-link audio' : null,
   )
   currentTime.set(0)
   isPlaying.set(false)
-  resetStudioUiState()
-  resetProgramHistory()
   canvasZoom.set(1)
-  if (options?.checkpointLabel !== false) {
-    const label =
-      options?.checkpointLabel ?? `Opened ${pkg.program.meta?.title ?? 'program'}`
-    void checkpointVersion(pkg.program, label)
-  }
-}
+})
 
-/** Replace current document with a blank program (checkpoint when replacing). */
 export async function createNewProgram(options?: { checkpointLabel?: string }) {
-  const current = get(program)
-  if (current) {
-    await checkpointVersion(current, options?.checkpointLabel ?? 'Before new program')
-  }
+  await checkpointCurrentProgram(
+    get(program),
+    options?.checkpointLabel ?? 'Before new program',
+  )
   const profile = get(athleteProfile)
   const blank = createBlankProgram(blankProgramOptionsFromAthlete(profile))
-  setPackage(await workspaceLoadedPackage(blank), { checkpointLabel: 'New program' })
+  setPackage(await documentStorage.workspaceLoadedPackage(blank), {
+    checkpointLabel: 'New program',
+  })
   await ensureAthleteProfile()
 }
 
@@ -1041,7 +991,12 @@ export async function attachMusic(file: File): Promise<void> {
   const doc = get(program)
   if (!doc) throw new Error('No program loaded')
   const attached = await attachMusicToProgram(doc, file)
-  await cacheAudioBlob(attached.audioRef, attached.blob, attached.mime, attached.sourceLabel)
+  await documentStorage.cacheAudioBlob(
+    attached.audioRef,
+    attached.blob,
+    attached.mime,
+    attached.sourceLabel,
+  )
   const pkg: LoadedPackage = {
     manifest: get(loaded)?.manifest ?? {
       packageVersion: '1.0',
@@ -1078,7 +1033,7 @@ export async function clearMusic(): Promise<void> {
   )
   const cleared = get(program)
   if (!cleared) return
-  const pkg = await workspaceLoadedPackage(cleared)
+  const pkg = await documentStorage.workspaceLoadedPackage(cleared)
   setPackage(pkg, { checkpointLabel: 'Removed music' })
 }
 

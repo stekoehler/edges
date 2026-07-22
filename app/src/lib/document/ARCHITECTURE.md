@@ -2,7 +2,7 @@
 
 *Phase 0 of WP-01 (`store.ts` refactor). Living contract for `app/src/lib/document/`.*
 
-**Status:** Phase 0 shipped — inventory, persistence map, reset registry API, storage scaffold, CI scan, prep tests. Extraction begins in Phase 1 commit 1.
+**Status:** Phase 1 shipped — `core.ts` spine, reset registry wired, persistence routed via `documentStorage` + `lifecycle.ts`. Domain extraction (Phase 2) next.
 
 ---
 
@@ -55,7 +55,7 @@ engine/, studio/* helpers, package/edges.ts, studio/documentAutosave.ts
 
 **API:** [`resetRegistry.ts`](resetRegistry.ts) — `registerUiReset(fn)`, `runUiResets()`.
 
-**Today (`resetStudioUiState` in `store.ts`) — migrate to registrations in Phase 1:**
+**Today (`resetStudioUiState` in `store.ts`) — migrated to `registerUiReset` in Phase 1:**
 
 | Store / action | Target module |
 |----------------|---------------|
@@ -88,22 +88,22 @@ engine/, studio/* helpers, package/edges.ts, studio/documentAutosave.ts
 
 ## Persistence call-site map
 
-All paths must route through [`documentStorage`](storage/browser.ts) by Phase 1 commit 3.
+All paths route through [`documentStorage`](storage/browser.ts) and [`lifecycle.ts`](lifecycle.ts) (Phase 1).
 
-| Operation | Current location | Routed via storage? |
-|-----------|------------------|---------------------|
-| Boot workspace restore | `App.svelte` onMount | No — commit 3 |
-| `initDocumentAutosave` | `App.svelte` onMount | No — commit 3 |
-| Open `.edges` file | `App.svelte` onOpen | No — commit 3 |
-| Open sample | `App.svelte` onOpenSample | No — commit 3 |
-| Checkpoint before open/sample | `App.svelte` | No — commit 3 |
-| `setPackage` checkpoint on open | `store.ts` | No — commit 3 |
-| `createNewProgram` checkpoint | `store.ts` | No — commit 3 |
-| `restoreProgramVersion` checkpoint | `store.ts` | No — commit 3 |
-| `attachMusic` cache + reload | `store.ts` | No — commit 3 |
-| `clearMusic` workspace reload | `store.ts` | No — commit 3 |
-| Share export | `shareExport.ts` | No — commit 3 |
-| Version list / restore UI | `VersionHistoryPanel.svelte` via store | No — commit 3 |
+| Operation | Location | Routed via storage? |
+|-----------|----------|---------------------|
+| Boot workspace restore | `lifecycle.bootFromWorkspace` ← `App.svelte` | Yes |
+| `initDocumentAutosave` | `documentStorage.initAutosave` ← `App.svelte` | Yes |
+| Open `.edges` file | `lifecycle.openEdgesFile` ← `App.svelte` | Yes |
+| Open sample | `lifecycle.openSampleProgram` ← `App.svelte` | Yes |
+| Checkpoint before open/sample | `lifecycle.*` | Yes |
+| `setPackage` checkpoint on open | `core.setPackage` → `documentStorage` | Yes |
+| `createNewProgram` checkpoint | `store.ts` → `lifecycle.checkpointCurrentProgram` | Yes |
+| `restoreProgramVersion` checkpoint | `core.restoreProgramVersion` | Yes |
+| `attachMusic` cache + reload | `store.ts` → `documentStorage` | Yes |
+| `clearMusic` workspace reload | `store.ts` → `documentStorage` | Yes |
+| Share export pack | `shareExport.ts` → `documentStorage.prepareProgramExport` | Yes |
+| Version list / restore UI | `VersionHistoryPanel` → `documentStorage` | Yes |
 | Autosave on program subscribe | `documentAutosave.ts` | Impl behind storage |
 | Pack/unpack bytes | `package/edges.ts` | Impl behind storage |
 

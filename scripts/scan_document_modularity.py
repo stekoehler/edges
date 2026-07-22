@@ -14,9 +14,19 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 DOCUMENT_DIR = ROOT / "app" / "src" / "lib" / "document"
 
+# R1 — only these may write program/loaded writables directly.
+PROGRAM_WRITE_ALLOWLIST = {
+    DOCUMENT_DIR / "core.ts",
+    ROOT / "app" / "src" / "lib" / "store.ts",  # path-draw cancel until domains/pathDrawStore
+}
+
+PROGRAM_WRITE_RE = re.compile(r"\bprogram\.(set|update)\s*\(")
+
 # R5 — only these may import documentAutosave / edges pack-unpack directly.
 STORAGE_IMPL_ALLOWLIST = {
     DOCUMENT_DIR / "storage" / "browser.ts",
+    DOCUMENT_DIR / "core.ts",
+    DOCUMENT_DIR / "lifecycle.ts",
 }
 
 # R3 — document package must not import the store barrel.
@@ -63,6 +73,11 @@ def scan_document_modularity() -> list[str]:
 
     if not DOCUMENT_DIR.is_dir():
         return errors
+
+    app_lib = ROOT / "app" / "src" / "lib"
+    for path in sorted(app_lib.rglob("*.ts")):
+        if path not in PROGRAM_WRITE_ALLOWLIST and PROGRAM_WRITE_RE.search(path.read_text()):
+            errors.append(f"{_rel(path)}: R1 — program.set/update outside core.ts")
 
     for path in sorted(DOCUMENT_DIR.rglob("*.ts")):
         text = path.read_text()

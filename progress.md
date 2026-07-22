@@ -1,16 +1,67 @@
 # EDGES — Project Status Tracker
 
-*Last updated: 2026-07-21 — WP-01 Phase 0 (document package prep).*
+*Last updated: 2026-07-21 — WP-01 Phase 1 (document core spine + persistence routing).*
+
+## North Star
+- Declarative program document is the standard; coach-to-coach = `.edges` opened in EDGES. TypeScript runtime in browser; Python reference + CI parity only.
+
+## Current Goal
+**Highest-leverage Studio sequence (user-locked):**
+1. ~~**Finish Bézier primitive**~~ — shipped
+2. ~~**Physics metadata → placement hints**~~ — shipped
+3. ~~**Governance gate before any import**~~ — shipped (`provenance.consent`, v1 attestation gate)
+4. ~~**Optimizer-in-UI**~~ — shipped
+5. ~~**Music pipeline (desktop)**~~ — M1–M4 shipped; M5 swap deferred
+6. **Rinkside** — not started (next major surface)
+
+| Music phase | Status |
+|-------------|--------|
+| M1 Import | Shipped |
+| M2 Playback | Shipped |
+| M3 Analysis | Shipped |
+| M4 Timeline | Shipped |
+| M5 Swap | Deferred |
 
 ## Ideas / Backlog
 
-- **Store refactor WP-01** — Phase 0 shipped; Phase 1 (core spine extraction) next. See `app/src/lib/document/ARCHITECTURE.md`.
+- **Store refactor WP-01** — Phase 1 shipped; Phase 2 (domain extraction, steps 1–5) next. See `app/src/lib/document/ARCHITECTURE.md`.
 - **Per-preset glass overrides** — dark/light glass bundles beyond border lock
 - **Responsive pane layout (stretch)** — intra-pane reflow via `@container` + optional wide layouts. `docs/STUDIO_CHROME.md` § Stretch goals.
 - **Replace mode: rink highlight** — dashed/glow on target marker + timeline row while `builderReplaceTargetId` armed (deferred).
 - **Control tokens Phase 4** — CI grep for new literal heights. See `docs/DESIGN_CONTROLS.md` § Deferred.
 - **Docs drift** — `COLOR_TOKENS.md` still references annotations for playhead/scrub in places; playhead + scrub chrome now follow UI accent.
 - **shadowStrength knob** — optional light-mode shadow intensity (deferred after bug scan)
+- **UI font scale** — global density control (timeline, protocol, design bar); today fixed ~9–13px
+- Docked pane defaults (incremental on floating panes — no grid rewrite)
+- **Pane fit-to-content** — explicit Fit action; see `layout.ts` snap helpers as foundation
+- PWA service worker (offline rinkside)
+- Body-channel timeline lane
+- Profile `extends` inheritance
+- Hosting / Netlify (deferred; `netlify.toml` present)
+- Program `meta.notes` field in Athlete or header UI
+- Annotation authoring (roles + anchor + body + mediaRef)
+- **Ice coverage / stretch** — v1 heatmap + v3a constraints shipped; v2 lasso + v3b optimizer placement filed
+- **Age groups & PCS presets** — domestic ladders pass; see `docs/AGE_GROUPS_AND_PCS.md`
+- **Edit path mode (PLAN §9 E1–E6)** — partial via draw-session edit; full dedicated mode not built
+- **Coach export projection** — visual handoff artifact (rink + timeline + cues); `.edges` data exchange works
+- **Pairs / ice dance Studio enablement** — pairs profiles exist; UI still "coming soon"
+
+## 2026-07-21 — WP-01 Phase 1: document core spine + persistence routing
+
+**Why:** Extract the mutation spine from `store.ts` without changing component import paths; centralize open/boot/checkpoint/version I/O behind `documentStorage`.
+
+**What shipped:**
+- `document/core.ts` — `program`/`loaded` writables, `updateProgram`, `setPackage`, `restoreProgramVersion`, undo/redo program slice, package-load effect registry
+- `document/lifecycle.ts` — `bootFromWorkspace`, `openEdgesFile`, `openSampleProgram`, `checkpointCurrentProgram`
+- `store.ts` — re-exports core; `registerUiReset` replaces inline `resetStudioUiState`; music/new-program paths use `documentStorage`
+- `App.svelte` — boot/open/sample via lifecycle + `documentStorage.initAutosave`
+- `VersionHistoryPanel.svelte` — version list/load via `documentStorage`
+- `shareExport.ts` — export pack via `documentStorage`
+- CI R1 rule — `program.set/update` allowlist: `core.ts` + temporary `store.ts` (path-draw)
+
+**Guarantee:** `uv run python scripts/ci_gate.py` passes; component imports unchanged (`$lib/store` barrel).
+
+**Next:** Phase 2 domain extraction per `docs/STORE_REFACTOR.md` steps 1–5 (athlete → chapters → menus → clipboard → music).
 
 ## 2026-07-21 — WP-01 Phase 0: document package prep
 
@@ -27,6 +78,40 @@
 **Guarantee:** `uv run python scripts/ci_gate.py` green; Studio behaviour unchanged (no production routing yet).
 
 **Next:** Phase 1 commit 1 — extract `document/core.ts` spine; wire reset registry into `setPackage`.
+
+## 2026-07-21 — Palette tuning round
+
+**Why:** Curate existing palettes for light+dark separation; fix Tangerine contrast character; add Catppuccin.
+
+**What shipped:**
+- **Tangerine** — warm orange UI (`tint`/`chrome`/`warn`); cool teal `elements` + `path`; grey notes. Contrast palette.
+- **Wine dark** — brighter plum `elements` `#dcb0d8` off wine surface; light unchanged.
+- **Frost dark** — brighter `elements` `#58a8e0` for jump markers on calm ice.
+- **Catppuccin** — Latte/Mocha published hexes; `darkSystem` for Mocha warn/success; Community group.
+- Theme chips regrouped: Default / Shipped / Faithful / Adventurous / Community.
+- `theme-derivation-test` — all presets both modes: ink/ice, anchor separation, dark jump/ice-surface.
+
+**Guarantee:** `ci_gate.py` green.
+
+## 2026-07-21 — Status sweep + doc reconciliation
+
+**Why:** `progress.md` patchy; pillar docs (`PLAN`, `ARCHITECTURE`, `GOVERNANCE`) lagged shipped Studio work.
+
+**What shipped (docs only):**
+- Reconciled pillar docs to match code: governance v1 shipped, Studio sequence items 1–5 complete, Svelte + TS engine chosen, dark-mode foundation live
+- `progress.md` hygiene: merged duplicate backlog, fixed orphaned anchors-v4 journal fragment, checked off steps roster gating
+
+**Guarantee:** `uv run python scripts/ci_gate.py` green (verified 2026-07-21).
+
+**Next:** Rinkside design brief; coach export projection; edit-path mode spec (E1–E6).
+
+## 2026-07-20 — Tangerine shipped preset
+
+**Why:** Requested warm light palette with pure red UI tint and elements.
+
+**What shipped:** `tangerine` in `THEME_SHIPPED_PRESETS` — peach ice surface, `#ff0000` tint + elements, `#ff6a00` blade path, `#e60000` chrome; dark bundle for mode toggle.
+
+**Guarantee:** `theme-derivation-test` contrast OK; studio-theme-test applies preset.
 
 ## 2026-07-20 — Theme bug fixes (parity, prefs, shipped dark)
 
@@ -138,8 +223,9 @@
 
 **Guarantee:** `ci_gate.py` green; `npm run check` 0 errors; Context + Design tabs clickable again.
 
-**Next:** Manual smoke Blade path / Annotations lanes; Phase 5 dark mode.
+**Next:** Manual smoke Blade path / Annotations lanes. *(Dark-mode foundation shipped same day — see entries below.)*
 
+## 2026-07-20 — Anchors v4 (program + chrome split)
 
 **Why:** `accent` tinted frost + UI + elements lane; `fail` duplicated annotations.
 
@@ -809,28 +895,6 @@
 
 **Guarantee:** Design → Expression tab same vertical footprint as other builder tabs; scores display `1,234.50` not `1.234,50`.
 
-## Current Goal
-**Highest-leverage Studio sequence (user-locked):**
-1. ~~**Finish Bézier primitive**~~ — shipped (anchor-preserving rink drag + draw-mode handles; no saved-path handle edit)
-2. ~~**Physics metadata → placement hints**~~ — shipped (`placementPhysics.ts`)
-3. ~~**Governance gate before any import**~~ — shipped (`provenance.consent`, feature gate, attestation UI, import default none)
-4. ~~**Optimizer-in-UI**~~ — shipped (per-slot advisor in Protocol panel; propose-only; Python↔TS parity)
-5. ~~**Music pipeline (desktop)**~~ — M1+M2 shipped; M3 assist + M4 grid shipped (see below)
-6. **Rinkside**
-
-### Music pipeline (filed — towards end, after canvas + optimizer)
-~~Desktop complete (M1+M2)~~ shipped 2026-07-18. M3 assist + M4 grid also shipped; M5 swap deferred.
-
-| Phase | Status |
-|-------|--------|
-| **M1 Import** | Shipped — attach audio, hybrid pack (reference default / embed on share), IDB cache |
-| **M2 Playback** | Shipped — bidirectional seek, duration from metadata, no 2s clamp |
-| **M3 Analysis** | Shipped — manual beat/phrase editor + assist-only suggest |
-| **M4 Timeline** | Shipped — beat/bar ruler + snap-to-beat toggle |
-| **M5 Swap** | Deferred — retime via beatMap layer |
-
-**Not in scope:** auto-choreography from audio; video sync (filed separately).
-
 ## 2026-07-18 — ChSq compile (choreo sequence)
 
 **Why:** Expressions catalogue gave named moves; coaches need ChSq as a derived container like StSq — but fixed `ChSq1` + distinct-movement rule, not turn-level math.
@@ -934,57 +998,6 @@
 **Guarantee:** `skater-trajectory-test.ts` in CI (gap-clock reveal regression).
 
 **Next:** Optional skater on scrub; stroke reveal per-leg on multi-hop paths.
-
-
-## North Star
-- Declarative program document is the standard; coach-to-coach = `.edges` opened in EDGES. TypeScript runtime in browser; Python reference + CI parity only.
-
-## Ideas / Backlog
-- **UI font scale** — global density control (timeline, protocol, design bar); today fixed ~9–13px
-- Docked pane defaults (incremental on floating panes — no grid rewrite)
-- **Pane fit-to-content** — explicit Fit action (double-click header or control): shrink/grow to `scrollHeight`, clamp to viewport, nudge if overlap. Skip continuous auto-resize (fights manual layout + dynamic collapsibles). See `layout.ts` snap helpers as foundation.
-- **Grid LOD polish** — overlapping multi-tier LOD and `{#key}` fade both tried 2026-07-18; rejected (perf / jank). Shipped: instant single-tier LOD + zoom opacity ramp only.
-- PWA service worker (offline rinkside)
-- Body-channel timeline lane
-- Profile `extends` inheritance
-- Hosting / Netlify (deferred)
-- Program `meta.notes` field in Athlete or header UI
-- Annotation authoring (roles + anchor + body + mediaRef)
-- **Ice coverage / stretch** — v1 heatmap + v3a constraints shipped (`docs/ICE_COVERAGE.md`); v2 lasso + v3b optimizer placement filed
-- **Age groups & PCS presets** — dedicated pass needed: domestic/regional ladders (DEU Grundstufe, US Aspire, …) before ISU junior; grassroots PCS ~2–3 (8yo anchor). See `docs/AGE_GROUPS_AND_PCS.md`. Not a blocker for scoring v1 (manual PCS override).
-
-### Design tab — steps builder (individual units)
-- [x] **Step builder scaffold** — Seq (StSq/ChSq/Cho + level) and Turn (Br/Ro/Ch/…) inline in design bar
-- [x] **Choreo step tokens** — `catalogue.expressions.core.v1.json` + Expression builder chip picker (`kind=choreo|pose|theatrical`)
-- [x] **Step sequence shell** — StSq container + `stepSequenceRef` linking; compile from movement selection
-- [x] **Substep ordering** — ordered turns nested under StSq in protocol; level derived from catalogue rules
-- [ ] **Roster-aware gating** for steps (same grey-out rules as jumps)
-
-### Design tab — builder refinements (from review)
-- [x] Rotations as numeric field 0–4, placed before type
-- [x] Jumps: info strip down to `+` only; remove GOE scale from Design tab
-- [x] Spins: maximal grain (fly-in, change foot, position features, …)
-- [x] Contextual intelligence: grey type/rotation when not in athlete roster
-- [x] PCS tab: text fields only, no sliders
-- [x] Theatrical tab inline (label · duration · clear · stage); design rows wrap when pane is narrow
-
----
-
----
-
----
-
----
-
----
-
----
-
----
-
----
-
----
 
 ## 2026-07-18 — Canvas grid LOD + pane snap (shipped)
 - **Why:** Zooming in left + marks hundreds of px apart; floating panes hard to align; protocol element names generic.

@@ -1,6 +1,6 @@
 # Store refactor plan (`store.ts`)
 
-*Status: **Phase 0 shipped** (2026-07-21) — see `app/src/lib/document/ARCHITECTURE.md`. Extraction Phase 1 next.*
+*Status: **Phase 1 shipped** (2026-07-21) — `document/core.ts`, `lifecycle.ts`, persistence routing. Domain extraction (Phase 2) next. See `app/src/lib/document/ARCHITECTURE.md`.*
 
 ## Why this exists
 

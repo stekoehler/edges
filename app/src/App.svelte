@@ -20,18 +20,16 @@
   import WelcomeScreen from './lib/components/studio/WelcomeScreen.svelte'
   import MusicBeatPanel from './lib/components/studio/MusicBeatPanel.svelte'
   import VersionHistoryPanel from './lib/components/studio/VersionHistoryPanel.svelte'
+  import { documentStorage } from './lib/document/storage/browser'
   import {
-    loadPackageFile,
-    loadSampleProgramPackage,
-    workspaceLoadedPackage,
-  } from './lib/package/edges'
+    bootFromWorkspace,
+    openEdgesFile,
+    openSampleProgram,
+  } from './lib/document/lifecycle'
   import {
     autosaveAt,
     autosaveStatus,
-    checkpointVersion,
     formatVersionWhen,
-    initDocumentAutosave,
-    loadWorkspaceSnapshot,
   } from './lib/studio/documentAutosave'
   import {
     DEFAULT_PANE_STACK,
@@ -79,7 +77,6 @@
     redo,
     selectedId,
     selectedAnnotationId,
-    setPackage,
     setProgramTitle,
     timelineNotice,
     musicNotice,
@@ -350,7 +347,7 @@
   }
 
   onMount(() => {
-    const stopAutosave = initDocumentAutosave(
+    const stopAutosave = documentStorage.initAutosave(
       program,
       () => get(loaded)?.audioBlob ?? null,
       () => get(program)?.music?.sourceLabel ?? get(program)?.meta?.title,
@@ -359,10 +356,7 @@
 
     void (async () => {
       try {
-        const ws = await loadWorkspaceSnapshot()
-        if (!bootUserAction && ws?.program) {
-          setPackage(await workspaceLoadedPackage(ws.program, ws.audio), { checkpointLabel: false })
-        }
+        if (!bootUserAction) await bootFromWorkspace()
       } catch {
         /* cold start — welcome screen */
       }
@@ -384,10 +378,7 @@
       const file = input.files?.[0]
       if (!file) return
       try {
-        const current = get(program)
-        if (current) await checkpointVersion(current, 'Before open')
-        const pkg = await loadPackageFile(file)
-        setPackage(pkg, { checkpointLabel: `Opened ${file.name}` })
+        await openEdgesFile(file, { checkpointBefore: get(program) })
         await ensureAthleteProfile()
       } catch (err) {
         onExportStatus(err instanceof Error ? err.message : 'Could not open file', 'error')
@@ -417,9 +408,7 @@
     bootUserAction = true
     sampleBusy = true
     try {
-      const current = get(program)
-      if (current) await checkpointVersion(current, 'Before sample')
-      setPackage(await loadSampleProgramPackage(), { checkpointLabel: 'Sample program' })
+      await openSampleProgram({ checkpointBefore: get(program) })
       await ensureAthleteProfile()
     } catch (err) {
       onExportStatus(err instanceof Error ? err.message : 'Sample load failed', 'error')
