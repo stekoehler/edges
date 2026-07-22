@@ -1,5 +1,7 @@
 import type { ProgramDocument, RulesetMode } from '../types'
 import type { AthleteProfile } from '../types-athlete'
+import { CURRENT_PROGRAM_FORMAT_VERSION } from './formatVersion'
+import { normalizeLoadedProgram } from './normalizeProgram'
 import { resolveComplianceCategory } from '../studio/ageGroupResolver'
 import {
   DEFAULT_COMPETITION_SEASON,
@@ -35,7 +37,7 @@ export function createBlankProgram(options?: BlankProgramOptions): ProgramDocume
   const season = options?.season ?? DEFAULT_COMPETITION_SEASON
 
   let doc: ProgramDocument = {
-    formatVersion: '0.4',
+    formatVersion: CURRENT_PROGRAM_FORMAT_VERSION,
     meta: {
       title: options?.title ?? 'Untitled program',
     },
@@ -73,7 +75,7 @@ export function createBlankProgram(options?: BlankProgramOptions): ProgramDocume
     doc = { ...doc, music: { ...doc.music, durationSec: options.durationSec } }
   }
 
-  return syncDocumentRuleset(doc)
+  return normalizeLoadedProgram(syncDocumentRuleset(doc)).program
 }
 
 /** Seed competition context from athlete profile when opening a new program. */

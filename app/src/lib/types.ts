@@ -118,6 +118,8 @@ export interface ProgramCompetition {
 
 export interface ProgramDocument {
   formatVersion: string
+  /** Stable program identity — independent of filename (WP-02). */
+  documentId?: string
   meta?: {
     title?: string
     skater?: string
@@ -185,6 +187,8 @@ export interface LoadedPackage {
   audioBlob: Blob | null
   /** True when program references audioRef but zip had no bundled audio and cache miss. */
   musicMissing?: boolean
+  /** Non-fatal load notices (e.g. newer formatVersion than app). */
+  warnings?: string[]
 }
 
 export type FindingStatus = 'PASS' | 'FAIL' | 'WARN'

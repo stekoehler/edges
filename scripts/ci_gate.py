@@ -127,6 +127,7 @@ def main() -> int:
         "uv", "run", "python", "scripts/compliance_checker.py", "--adversarial",
     ])
     code |= run_cmd("package round-trip", ["uv", "run", "python", "scripts/roundtrip_package.py"])
+    code |= run_cmd("format version py", ["uv", "run", "python", "scripts/format_version_test.py"])
     code |= run_cmd("music pack", ["uv", "run", "python", "scripts/music_pack_test.py"])
     code |= run_cmd("scratch export round-trip", ["uv", "run", "python", "scripts/scratch_export_test.py"])
     code |= run_cmd("ice coverage parity", ["uv", "run", "python", "scripts/ice_coverage_parity_test.py"])
@@ -206,6 +207,16 @@ def main() -> int:
         cwd=ROOT / "app",
     )
     code |= run_cmd(
+        "format version ts",
+        ["npx", "vite-node", "scripts/format-version-test.ts"],
+        cwd=ROOT / "app",
+    )
+    code |= run_cmd(
+        "format normalize ts",
+        ["npx", "vite-node", "scripts/format-normalize-test.ts"],
+        cwd=ROOT / "app",
+    )
+    code |= run_cmd(
         "timeline zoom ts",
         ["npx", "vite-node", "scripts/timeline-zoom-test.ts"],
         cwd=ROOT / "app",
@@ -263,6 +274,11 @@ def main() -> int:
     code |= run_cmd(
         "event store ts",
         ["npx", "vite-node", "scripts/event-store-test.ts"],
+        cwd=ROOT / "app",
+    )
+    code |= run_cmd(
+        "studio session ts",
+        ["npx", "vite-node", "scripts/studio-session-test.ts"],
         cwd=ROOT / "app",
     )
     code |= run_cmd(

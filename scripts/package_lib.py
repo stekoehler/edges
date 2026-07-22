@@ -11,10 +11,11 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-PACKAGE_VERSION = "1.0"
+from format_version import EXPORTED_BY_PACK, PACKAGE_VERSION, PROGRAM_FORMAT_VERSION
+
 PROGRAM_FILENAME = "program.json"
 MANIFEST_FILENAME = "manifest.json"
-EXPORTED_BY = "edges-pack/1.0"
+EXPORTED_BY = EXPORTED_BY_PACK
 
 MIME_EXT = {
     "audio/wav": ".wav",
@@ -88,7 +89,7 @@ def build_manifest(
         "exportedBy": exported_by,
         "program": {
             "filename": PROGRAM_FILENAME,
-            "formatVersion": program.get("formatVersion", "0.2"),
+            "formatVersion": program.get("formatVersion", PROGRAM_FORMAT_VERSION),
             "title": meta.get("title"),
         },
         "ruleset": infer_ruleset_meta(program),

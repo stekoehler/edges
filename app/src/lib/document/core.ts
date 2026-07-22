@@ -21,6 +21,7 @@ import {
 } from '../studio/rulesetResolver'
 import { documentStorage } from './storage/browser'
 import { runUiResets } from './resetRegistry'
+import { normalizeLoadedProgram } from '../package/normalizeProgram'
 import type { LoadedPackage, ProgramDocument, ProgramSegment } from '../types'
 
 export const program = writable<ProgramDocument | null>(null)
@@ -114,14 +115,22 @@ export function setPackage(
   pkg: LoadedPackage,
   options?: { checkpointLabel?: string | false },
 ) {
-  loaded.set(pkg)
-  program.set(applySequenceSync(pkg.program))
+  const normalized = normalizeLoadedProgram(pkg.program)
+  const loadedPkg: LoadedPackage = {
+    ...pkg,
+    program: normalized.program,
+    warnings: [...(pkg.warnings ?? []), ...normalized.warnings],
+  }
+  if (loadedPkg.warnings?.length === 0) delete loadedPkg.warnings
+
+  loaded.set(loadedPkg)
+  program.set(applySequenceSync(loadedPkg.program))
   runUiResets()
   resetProgramHistory()
-  runPackageLoadEffects(pkg)
+  runPackageLoadEffects(loadedPkg)
   if (options?.checkpointLabel !== false) {
     const label =
-      options?.checkpointLabel ?? `Opened ${pkg.program.meta?.title ?? 'program'}`
-    void documentStorage.checkpointVersion(pkg.program, label)
+      options?.checkpointLabel ?? `Opened ${loadedPkg.program.meta?.title ?? 'program'}`
+    void documentStorage.checkpointVersion(loadedPkg.program, label)
   }
 }

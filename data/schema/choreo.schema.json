@@ -14,8 +14,8 @@
   "properties": {
     "formatVersion": {
       "type": "string",
-      "const": "0.3",
-      "description": "Superset of v0.2: singles docs unchanged. Adds optional partnering layer + roster for pairs/dance. Absence of partnering == singles == identical behavior."
+      "enum": ["0.2", "0.3", "0.4"],
+      "description": "Document schema generation. 0.2 = base; 0.3 adds pairs partnering layer; 0.4 adds pathCurve (cubic Bézier blade tracing). Current write version is 0.4."
     },
     "meta": {
       "type": "object",

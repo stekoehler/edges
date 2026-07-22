@@ -3,11 +3,11 @@ import { unzipSync, zipSync } from 'fflate'
 import { loadCachedAudio } from '../music/audioCache'
 import { musicAssetPath } from '../music/audioMeta'
 import type { LoadedPackage, PackageManifest, ProgramDocument } from '../types'
+import { EXPORTED_BY_APP, PACKAGE_VERSION } from './formatVersion'
+import { normalizeLoadedProgram } from './normalizeProgram'
 
-const PACKAGE_VERSION = '1.0'
 const PROGRAM_FILENAME = 'program.json'
 const MANIFEST_FILENAME = 'manifest.json'
-const EXPORTED_BY = 'edges-app/0.1.0'
 const REQUIRED_PROGRAM_KEYS = ['formatVersion', 'discipline', 'rink', 'music', 'events'] as const
 
 /** Structural checks aligned with scripts/package_lib.py validate_package(). */
@@ -122,7 +122,7 @@ export async function packProgram(
 ): Promise<Uint8Array> {
   const options = resolvePackOptions(audioOrOptions, exportedByLegacy)
   const embedAudio = options.embedAudio ?? true
-  const exportedBy = options.exportedBy ?? EXPORTED_BY
+  const exportedBy = options.exportedBy ?? EXPORTED_BY_APP
   const programOut: ProgramDocument = structuredClone(program)
 
   const files: Record<string, Uint8Array> = {}
@@ -197,6 +197,8 @@ export async function unpackPackage(data: Uint8Array): Promise<LoadedPackage> {
   }
   validateLoadedPackage(manifest, program)
 
+  const normalized = normalizeLoadedProgram(program)
+
   let audioBlob: Blob | null = null
   const music = findMusicAsset(manifest, files)
   if (music) {
@@ -208,14 +210,19 @@ export async function unpackPackage(data: Uint8Array): Promise<LoadedPackage> {
     audioBlob = new Blob([raw], { type: asset.mimeType ?? 'audio/wav' })
   }
 
-  const audioRef = program.music?.audioRef ?? ''
+  const audioRef = normalized.program.music?.audioRef ?? ''
   if (audioRef.startsWith('sha256:') && audioBlob) {
     const buf = new Uint8Array(await audioBlob.arrayBuffer())
     const actual = await sha256Hex(buf)
     if (actual !== audioRef.slice(7)) throw new Error('program.music.audioRef mismatch')
   }
 
-  return { manifest, program, audioBlob }
+  return {
+    manifest,
+    program: normalized.program,
+    audioBlob,
+    warnings: normalized.warnings.length ? normalized.warnings : undefined,
+  }
 }
 
 /** Resolve audio from IndexedDB when reference-only package has no bundled asset. */
@@ -238,6 +245,9 @@ export async function workspaceLoadedPackage(
   program: ProgramDocument,
   audio?: ArrayBuffer | null,
 ): Promise<LoadedPackage> {
+  const normalized = normalizeLoadedProgram(program)
+  const programOut = normalized.program
+
   const manifest: PackageManifest = {
     packageVersion: PACKAGE_VERSION,
     format: 'edges',
@@ -245,35 +255,39 @@ export async function workspaceLoadedPackage(
     exportedBy: 'edges-autosave',
     program: {
       filename: PROGRAM_FILENAME,
-      formatVersion: program.formatVersion,
-      title: program.meta?.title,
+      formatVersion: programOut.formatVersion,
+      title: programOut.meta?.title,
     },
-    ruleset: inferRulesetMeta(program),
+    ruleset: inferRulesetMeta(programOut),
     assets: [],
   }
+
+  const warnings = normalized.warnings.length ? normalized.warnings : undefined
 
   if (audio) {
     return {
       manifest,
-      program,
+      program: programOut,
       audioBlob: new Blob([audio], { type: 'audio/wav' }),
+      warnings,
     }
   }
 
-  const audioRef = program.music?.audioRef
+  const audioRef = programOut.music?.audioRef
   if (audioRef) {
     const cached = await loadCachedAudio(audioRef)
     if (cached) {
-      return { manifest, program, audioBlob: cached }
+      return { manifest, program: programOut, audioBlob: cached, warnings }
     }
   }
 
-  const placeholderDur = Math.max(0.5, program.music?.durationSec ?? 2)
+  const placeholderDur = Math.max(0.5, programOut.music?.durationSec ?? 2)
   return {
     manifest,
-    program,
+    program: programOut,
     audioBlob: new Blob([makeSilentWav(placeholderDur)], { type: 'audio/wav' }),
     musicMissing: Boolean(audioRef),
+    warnings,
   }
 }
 

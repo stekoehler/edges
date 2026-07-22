@@ -1,13 +1,15 @@
 /** Shape checks for blank program factory. */
 
 import { createBlankProgram } from '../src/lib/package/programFactory'
+import { CURRENT_PROGRAM_FORMAT_VERSION } from '../src/lib/package/formatVersion'
 
 function assert(cond: boolean, msg: string) {
   if (!cond) throw new Error(msg)
 }
 
 const blank = createBlankProgram()
-assert(blank.formatVersion === '0.4', 'formatVersion 0.4')
+assert(blank.formatVersion === CURRENT_PROGRAM_FORMAT_VERSION, 'formatVersion from SOT')
+assert(Boolean(blank.documentId), 'documentId assigned at creation')
 assert(blank.meta?.title === 'Untitled program', 'default title')
 assert(blank.events.length === 0, 'empty events')
 assert(blank.music.durationSec === 150, '150s placeholder duration')
