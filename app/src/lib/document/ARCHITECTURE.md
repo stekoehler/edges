@@ -2,7 +2,7 @@
 
 *Phase 0 of WP-01 (`store.ts` refactor). Living contract for `app/src/lib/document/`.*
 
-**Status:** Phase 2 step 3 shipped — `contextMenuStore`, `selectionStore`, `clipboardStore` stub. Clipboard (step 4) next.
+**Status:** Phase 2 step 4 shipped — `clipboardStore` complete; music + transport (step 5) next.
 
 ---
 

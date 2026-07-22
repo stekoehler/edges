@@ -231,6 +231,11 @@ def main() -> int:
         cwd=ROOT / "app",
     )
     code |= run_cmd(
+        "clipboard store ts",
+        ["npx", "vite-node", "scripts/clipboard-store-test.ts"],
+        cwd=ROOT / "app",
+    )
+    code |= run_cmd(
         "theme build",
         ["npm", "run", "theme:build"],
         cwd=ROOT / "app",

@@ -62,11 +62,6 @@ import {
   resolvePlacementStartSec,
 } from './studio/placementTiming'
 import { analyzePlacementPhysics, type PlacementPhysicsHint } from './studio/placementPhysics'
-import {
-  cloneEventAt,
-  duplicateOffsetPos,
-  duplicateStartSec,
-} from './studio/eventEditor'
 import { documentStorage } from './document/storage/browser'
 import { checkpointCurrentProgram } from './document/lifecycle'
 import { canRedo, canUndo } from './studio/programHistory'
@@ -95,13 +90,13 @@ import {
   activeChapter,
   activeChapterId,
 } from './document/domains/chapterUiStore'
-import { pasteRinkAnchor } from './document/domains/clipboardStore'
 import {
   annotationMenu,
   chapterMenu,
   closeContextMenus,
   rinkMenu,
 } from './document/domains/contextMenuStore'
+import { flashPlacementNotice } from './document/domains/placementNoticeStore'
 import {
   selectedAnnotationId,
   selectedId,
@@ -110,14 +105,11 @@ import {
 import { currentTime } from './document/domains/transportStore'
 import { canvasZoom } from './studio/canvasView'
 import {
-  buildIceCoverageSnapshot,
-  computeIceCoverage,
-} from './studio/iceCoverage'
-import {
   analyzeEventTimelinePlacement,
   formatTimelineIssues,
   partitionPlacementIssues,
 } from './studio/pathTimeConflict'
+import { syncProgramIceCoverage } from './studio/syncProgramIceCoverage'
 import { setStudioConfig, studioConfig, type StudioConfig } from './studio/studioConfig'
 import {
   initStudioTheme,
@@ -198,7 +190,13 @@ export {
   toggleActiveChapter,
   updateChapter,
 } from './document/domains/chapterUiStore'
-export { pasteRinkAnchor } from './document/domains/clipboardStore'
+export {
+  copyEvent,
+  duplicateEvent,
+  eventClipboard,
+  pasteEvent,
+  pasteRinkAnchor,
+} from './document/domains/clipboardStore'
 export {
   annotationMenu,
   chapterMenu,
@@ -212,7 +210,12 @@ export {
   selectedId,
   selectedMovementIds,
 } from './document/domains/selectionStore'
+export {
+  flashPlacementNotice,
+  placementNotice,
+} from './document/domains/placementNoticeStore'
 export { currentTime } from './document/domains/transportStore'
+export { syncProgramIceCoverage } from './studio/syncProgramIceCoverage'
 export { canRedo, canUndo } from './studio/programHistory'
 
 export function undo() {
@@ -742,7 +745,6 @@ export function restorePlanItem(itemId: string): string | null {
 
 export const audioUrl = writable<string | null>(null)
 export const musicNotice = writable<string | null>(null)
-export const placementNotice = writable<string | null>(null)
 export const timelineNotice = writable<string | null>(null)
 export const drawMode = writable(false)
 export const isPlaying = writable(false)
@@ -758,17 +760,6 @@ export const nextInsertSec = derived(
     })
   },
 )
-
-let placementNoticeTimer: ReturnType<typeof setTimeout> | undefined
-
-export function flashPlacementNotice(text: string, ms = 5000) {
-  placementNotice.set(text)
-  if (placementNoticeTimer) clearTimeout(placementNoticeTimer)
-  placementNoticeTimer = setTimeout(() => {
-    placementNotice.set(null)
-    placementNoticeTimer = undefined
-  }, ms)
-}
 
 let timelineNoticeTimer: ReturnType<typeof setTimeout> | undefined
 
@@ -791,26 +782,6 @@ export {
   type StudioConfig,
   type StudioThemePrefs,
   type StudioThemeState,
-}
-
-export function syncProgramIceCoverage() {
-  const doc = get(program)
-  if (!doc) return
-  const result = doc.events.length
-    ? computeIceCoverage(doc.events, { speedMps: get(glideSpeedMps) })
-    : null
-  updateProgram(
-    (d) => ({
-      ...d,
-      meta: {
-        ...d.meta,
-        analytics: result
-          ? { ...d.meta?.analytics, iceCoverage: buildIceCoverageSnapshot(result) }
-          : { ...d.meta?.analytics, iceCoverage: undefined },
-      },
-    }),
-    { recordHistory: false },
-  )
 }
 
 /** Code built in the design bar — available for place / drag / context menu. */
@@ -875,9 +846,6 @@ export const placementPhysicsHint = derived(
     return analyzePlacementPhysics(prior, payload)
   },
 )
-
-/** Copied event for paste (deep clone without reusing id). */
-export const eventClipboard = writable<ProgramEvent | null>(null)
 
 export interface SavedEventPath {
   pathCurve?: PathCurve
@@ -1408,67 +1376,6 @@ export function deleteEvent(id: string) {
   selectedMovementIds.update((ids) => ids.filter((x) => x !== id))
   rinkMenu.set(null)
   syncProgramIceCoverage()
-}
-
-export function copyEvent(id: string) {
-  const doc = get(program)
-  const event = doc?.events.find((e) => e.id === id)
-  if (!event) return
-  eventClipboard.set(structuredClone(event))
-}
-
-export function pasteEvent(anchorPos?: Point, startSec?: number): string | null {
-  const clip = get(eventClipboard)
-  const doc = get(program)
-  if (!clip || !doc) return null
-
-  const pos = clampToRink(anchorPos ?? get(pasteRinkAnchor))
-  const durationSec = clip.time.durationSec ?? 1.6
-  const chapter = findChapter(doc.chapters, get(activeChapterId))
-  const playheadAtPlace = get(currentTime)
-  const t = resolvePlacementStartSec(doc.events, playheadAtPlace, durationSec, {
-    chapter,
-    musicDurationSec: doc.music.durationSec,
-    explicitStartSec: startSec,
-  })
-  const newId = nextEventId(doc.events)
-  const event = cloneEventAt(clip, newId, pos, t)
-
-  updateProgram((d) => {
-    const events = [...d.events, event].sort((a, b) => a.time.startSec - b.time.startSec)
-    return { ...d, events }
-  })
-  currentTime.set(t)
-  const after = placementAfterEventHint(doc.events, playheadAtPlace, startSec)
-  const code = clip.element?.code ?? clip.label ?? 'element'
-  flashPlacementNotice(formatPlacementHint(t, after, code))
-  selectedId.set(newId)
-  rinkMenu.set(null)
-  syncProgramIceCoverage()
-  return newId
-}
-
-export function duplicateEvent(id: string): string | null {
-  const doc = get(program)
-  const source = doc?.events.find((e) => e.id === id)
-  if (!source || !doc) return null
-
-  const newId = nextEventId(doc.events)
-  const event = cloneEventAt(
-    source,
-    newId,
-    duplicateOffsetPos(source),
-    duplicateStartSec(source),
-  )
-
-  updateProgram((d) => {
-    const events = [...d.events, event].sort((a, b) => a.time.startSec - b.time.startSec)
-    return { ...d, events }
-  })
-  selectedId.set(newId)
-  rinkMenu.set(null)
-  syncProgramIceCoverage()
-  return newId
 }
 
 export function clearEventPath(id: string) {
