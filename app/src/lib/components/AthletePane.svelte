@@ -198,7 +198,7 @@
 </script>
 
 <div class="athlete-pane pane-fill">
-  <div class="tabs">
+  <div class="tabs material-shell-chrome" data-surface="chrome">
     <button type="button" class:active={tab === 'athlete'} onclick={() => (tab = 'athlete')}>Skater</button>
     <button type="button" class:active={tab === 'program'} onclick={() => (tab = 'program')}>Program</button>
     <button type="button" class:active={tab === 'config'} onclick={() => (tab = 'config')}>Config</button>

@@ -11,8 +11,10 @@ import {
   materialFromLegacy,
   type Material,
 } from './material'
+import type { ChromaDerive } from './types'
 import defaultInput from './anchors.default.json'
 import darkAnchorsFile from './anchors.dark.json'
+import { SHOWCASE_THEME_PRESETS } from './showcasePresets'
 import type { ThemeInput } from './types'
 
 const shipped = defaultInput as ThemeInput
@@ -23,10 +25,11 @@ const defaultSystem = (): ThemeSystemColors => ({
   success: shipped.status.successText,
 })
 
-export type ThemePresetGroup = 'shipped' | PaletteProposalGroup | 'community'
+export type ThemePresetGroup = 'shipped' | 'showcase' | PaletteProposalGroup | 'community'
 
 export const THEME_PRESET_GROUP_ORDER: ThemePresetGroup[] = [
   'shipped',
+  'showcase',
   'faithful',
   'adventurous',
   'community',
@@ -34,6 +37,7 @@ export const THEME_PRESET_GROUP_ORDER: ThemePresetGroup[] = [
 
 export const THEME_PRESET_GROUP_LABELS: Record<ThemePresetGroup, string> = {
   shipped: 'Shipped',
+  showcase: 'Showcase',
   faithful: 'Faithful',
   adventurous: 'Adventurous',
   community: 'Community',
@@ -51,6 +55,12 @@ export interface ThemePreset {
   description?: string
   /** Paired dark anchors — Light/Dark toggle swaps bundle. */
   darkAnchors?: ThemeAnchors
+  /** Full material bundle — gradient, grain, pointer; chroma-only presets omit this. */
+  materialBundle?: Material
+  /** Dev material chip id when bundle maps to a known preset. */
+  materialId?: string
+  /** Optional rink depth override for bundled appearances. */
+  chromaDerive?: ChromaDerive
 }
 
 export { PALETTE_PROPOSAL_TEMPLATES }
@@ -76,6 +86,9 @@ export function glassForPreset(preset: ThemePreset, mode: ThemeMode): ThemeGlass
 }
 
 export function materialForPreset(preset: ThemePreset, mode: ThemeMode): Material {
+  if (preset.materialBundle) {
+    return materialForMode(structuredClone(preset.materialBundle), mode)
+  }
   const glass = glassForPreset(preset, mode)
   const derive = defaultDeriveForMode(mode)
   return materialForMode(materialFromLegacy(glass, derive), mode)
@@ -294,9 +307,10 @@ const COMMUNITY_PRESETS: ThemePreset[] = [
   },
 ]
 
-/** Shipped presets + palette proposals + community themes. */
+/** Shipped presets + showcase bundles + palette proposals + community themes. */
 export const THEME_PRESETS: ThemePreset[] = [
   ...THEME_SHIPPED_PRESETS,
+  ...SHOWCASE_THEME_PRESETS,
   ...proposalPresets,
   ...COMMUNITY_PRESETS,
 ]

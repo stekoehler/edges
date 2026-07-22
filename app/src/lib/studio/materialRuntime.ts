@@ -1,4 +1,4 @@
-/** Pointer + ambient material runtime — orthogonal to buildTheme. */
+/** Pointer + ambient material runtime — hue-shift, sweep-angle, ambient phase. */
 
 import type { Material } from '../theme/material'
 
@@ -12,12 +12,20 @@ let activeMaterial: Material | null = null
 
 function setPointerVars(x: number, y: number) {
   const root = document.documentElement
+  const material = activeMaterial
+  const inf = material?.pointer.influence ?? 0
+  const axis = material?.pointer.axis
+
   root.style.setProperty('--material-pointer-x', String(Math.round(x * 1000) / 1000))
   root.style.setProperty('--material-pointer-y', String(Math.round(y * 1000) / 1000))
-  const angle = Math.round(Math.atan2(y - 0.5, x - 0.5) * (180 / Math.PI) + 90)
-  root.style.setProperty('--material-sweep-angle', `${angle}deg`)
-  if (activeMaterial?.pointer.axis === 'hue' && activeMaterial.pointer.influence > 0) {
-    const shift = (x - 0.5) * activeMaterial.pointer.influence * 120
+
+  if (inf > 0 && axis === 'angle') {
+    const angle = Math.round(Math.atan2(y - 0.5, x - 0.5) * (180 / Math.PI) + 90)
+    root.style.setProperty('--material-sweep-angle', `${angle}deg`)
+  }
+
+  if (inf > 0 && axis === 'hue') {
+    const shift = (x - 0.5) * inf * 120
     root.style.setProperty('--material-hue-shift', `${shift.toFixed(1)}deg`)
   } else {
     root.style.removeProperty('--material-hue-shift')
@@ -65,7 +73,11 @@ export function startMaterialRuntime(container: HTMLElement, material: Material)
   activeMaterial = material
   studioEl = container
 
-  if (material.pointer.influence > 0) {
+  const needsStudioPointer =
+    material.pointer.influence > 0 &&
+    material.pointer.axis !== 'position'
+
+  if (needsStudioPointer) {
     studioEl.addEventListener('pointermove', onPointerMoveThrottled, { passive: true })
   }
 
@@ -75,7 +87,8 @@ export function startMaterialRuntime(container: HTMLElement, material: Material)
 }
 
 export function syncMaterialRuntime(container: HTMLElement | null, material: Material) {
-  const needsPointer = material.pointer.influence > 0
+  const needsPointer =
+    material.pointer.influence > 0 && material.pointer.axis !== 'position'
   const needsAmbient = material.ambient.speed > 0
   if (!needsPointer && !needsAmbient) {
     stopMaterialRuntime()
@@ -88,7 +101,6 @@ export function syncMaterialRuntime(container: HTMLElement | null, material: Mat
   startMaterialRuntime(container, material)
 }
 
-/** Test hook — write pointer vars without listener. */
 export function setMaterialPointerVarsForTest(x: number, y: number) {
   setPointerVars(x, y)
 }

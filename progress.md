@@ -1,6 +1,56 @@
 # EDGES — Project Status Tracker
 
-*Last updated: 2026-07-22 — Material layer (Steps 1–8) shipped.*
+*Last updated: 2026-07-22 — Quicksilver liquid metal pass (multi-pool sheen, no frost).*
+
+## 2026-07-22 — Quicksilver liquid metal pass
+
+**Why** — Prism landed; Quicksilver still read flat/solid (frost + weak contrast).
+
+**What shipped**
+- Liquid metal sheen: hot pool + counter-reflection + cylindrical band (header/body)
+- Metal pane-body specular + rim; `overlay` blend in dark; backdrop-filter off when `blur: 0`
+- Quicksilver preset: opaque steel plate (pane 0.3/0.4), zero blur, stronger specular
+
+**Guarantee** — `showcase-presets-test` + `ci_gate` green; Prism unchanged.
+
+## 2026-07-22 — Static tier-anchored showcase sheen
+
+**Why** — Pointer/ambient-driven gradients felt busy; Prism light invisible; Quicksilver panes still frosted.
+
+**What shipped**
+- Gradients anchored per tier (header top-right, body bottom-right, chrome left) — no `--material-pointer-*` in sheen
+- Prism: pointer/ambient off; spectral sheen in **light** (chrome + pane body) and calmer static dark
+- Quicksilver: blur 5, lower saturation, higher pane opacity, brushed steel pane-body layer
+
+**Guarantee** — `showcase-presets-test` + `ci_gate` green.
+
+## 2026-07-22 — Showcase gradient tuning (Prism + Quicksilver dark)
+
+**Why** — Visual sign-off: Prism dark read as purple tint (not iridescent); Quicksilver metal was banded/jagged.
+
+**What shipped**
+- `gradientStrategies`: dark iridescent chrome uses spectral-first hsla stops + `screen` blend; metal uses pointer-tracked radial pool + smooth bell sweep (restored `darkBand`); wider liquid specular for metal
+- `materialShell.css` + pipeline: per-tier `--material-*-sheen-blend` token
+- Showcase preset rebalance: Prism ↑chromaPeak/ambient; Quicksilver ↓hardness/grain/stops
+
+**Guarantee** — `showcase-presets-test` asserts prism dark spectral + quicksilver radial; `ci_gate` green; Ice default light unchanged (`gradient.kind: none`).
+
+## 2026-07-22 — Material v2 shell lighting (schema v2 frozen)
+
+**Why** — Third material pass: final architecture — tier model, compositor pipeline, shell CSS, extensible gradient strategies. Chroma owns program; material owns studio frame.
+
+**What shipped**
+- `materialTiers`, `materialTokenSchema` (v2), `materialSurfaces` registry, `gradientStrategies`, `materialPipeline` compositor
+- Per-tier tokens: `--material-{tier}-{sheen|specular|rim}` + legacy v1 aliases
+- `materialShell.css` — sole consumer of lighting tokens; components use shell classes only
+- Wired: FloatingPane header/body, TopBar, design bar, context tabs, timeline gutter, overlays, accent chips
+- Specular/rim/grain emitted from prefs; mode profiles (light refined / dark dramatic)
+- Showcase presets rebalanced (calmer Prism chroma); CI: schema, layers, token-guard tests
+- Docs: `MATERIAL_LAYER.md` v2 contract + freeze banner; `MATERIAL_ACCEPTANCE.md` updated
+
+**Guarantee** — `uv run python scripts/ci_gate.py` passes; Default/Ice parity unchanged.
+
+**Next** — Manual screenshot sign-off per `MATERIAL_ACCEPTANCE.md`; Rinkside scaffold.
 
 ## 2026-07-22 — Material layer (Steps 1–8)
 

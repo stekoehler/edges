@@ -52,9 +52,10 @@
     { id: 'iridescent', label: 'Irid' },
   ]
 
-  const POINTER_AXIS_OPTIONS: { id: 'angle' | 'hue'; label: string }[] = [
+  const POINTER_AXIS_OPTIONS: { id: 'angle' | 'hue' | 'position'; label: string }[] = [
     { id: 'angle', label: 'Angle' },
     { id: 'hue', label: 'Hue' },
+    { id: 'position', label: 'Position' },
   ]
 
   const EDGE_RIM_OPTIONS: { id: 'far' | 'near'; label: string }[] = [
@@ -109,7 +110,7 @@
     commitMaterial({ ...prefs.material, pointer: { ...prefs.material.pointer, [key]: value } })
   }
 
-  function setPointerAxis(axis: 'hue' | 'angle') {
+  function setPointerAxis(axis: 'hue' | 'angle' | 'position') {
     commitMaterial({ ...prefs.material, pointer: { ...prefs.material.pointer, axis } })
   }
 
@@ -224,7 +225,7 @@
     <p class="dev-error">{importError}</p>
   {/if}
 
-  <div class="dev-section-label">Material presets</div>
+  <div class="dev-section-label">Material presets (strategy)</div>
   <ThemePresetChips
     chips={MATERIAL_PRESETS.map((p) => ({ id: p.id, label: p.label, description: p.description }))}
     activeId={prefs.materialId}
@@ -238,7 +239,7 @@
     </p>
   {/if}
 
-  <div class="dev-section-label">Material tuning</div>
+  <div class="dev-section-label">Glass — all tiers</div>
   <label class="toggle-row link-toggle">
     <span class="switch">
       <input type="checkbox" bind:checked={linkPane} />
@@ -431,7 +432,7 @@
     </div>
   </div>
 
-  <div class="dev-section-label">Gradient</div>
+  <div class="dev-section-label">Gradient strategy</div>
   <div class="glass-grid">
     <div class="glass-field-wide">
       <span class="mini-label">Kind</span>
@@ -537,7 +538,7 @@
     {/if}
   </div>
 
-  <div class="dev-section-label">Grain &amp; specular</div>
+  <div class="dev-section-label">Chrome / header passes (specular, rim, grain)</div>
   <div class="glass-grid">
     <label class="mini-field">
       <span>Grain strength</span>
@@ -626,7 +627,7 @@
     </div>
   </div>
 
-  <div class="dev-section-label">Motion</div>
+  <div class="dev-section-label">Motion (runtime vars)</div>
   <div class="glass-grid">
     <label class="mini-field">
       <span>Pointer</span>

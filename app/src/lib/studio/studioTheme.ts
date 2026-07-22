@@ -283,6 +283,17 @@ function parseStoredPrefs(raw: string): StudioThemePrefs {
   return migrateV2Prefs(parsed as Record<string, unknown>)
 }
 
+function hydrateMaterialFromPreset(prefs: StudioThemePrefs): StudioThemePrefs {
+  if (!prefs.presetId) return prefs
+  const preset = themePresetById(prefs.presetId)
+  if (!preset?.materialBundle) return prefs
+  return {
+    ...prefs,
+    material: materialForPreset(preset, prefs.mode),
+    materialId: preset.materialId ?? prefs.materialId,
+  }
+}
+
 export function loadStudioThemePrefs(): StudioThemePrefs {
   try {
     const raw =
@@ -290,7 +301,7 @@ export function loadStudioThemePrefs(): StudioThemePrefs {
       localStorage.getItem(LEGACY_STORAGE_KEY_V2) ??
       localStorage.getItem(LEGACY_STORAGE_KEY_V1)
     if (!raw) return defaultPrefs()
-    return parseStoredPrefs(raw)
+    return hydrateMaterialFromPreset(parseStoredPrefs(raw))
   } catch {
     return defaultPrefs()
   }
@@ -404,14 +415,15 @@ export function applyThemePreset(presetId: string) {
   const preset = themePresetById(presetId)
   if (!preset) return
   const mode = legacy?.mode ?? get(studioTheme).prefs.mode
+  const material = materialForPreset(preset, mode)
   setStudioThemePrefs({
     anchors: anchorsForPreset(preset, mode),
-    material: materialForPreset(preset, mode),
-    chromaDerive: defaultChromaDeriveForPreset(preset.id, mode),
+    material,
+    chromaDerive: preset.chromaDerive ?? defaultChromaDeriveForPreset(preset.id, mode),
     system: { ...systemForPreset(preset, mode) },
     mode,
     presetId: preset.id,
-    materialId: get(studioTheme).prefs.materialId,
+    materialId: preset.materialId ?? 'default',
   })
 }
 
@@ -438,31 +450,33 @@ export function setStudioThemeMode(mode: ThemeMode) {
   const preset = resolveActivePreset(current)
   const linkedPreset = preset && presetMatchesPrefs(preset, current) ? preset : null
   const anchors = linkedPreset ? anchorsForPreset(linkedPreset, mode) : current.anchors
-  const material = linkedPreset
-    ? {
-        ...materialForPreset(linkedPreset, mode),
-        veilStrength: current.material.veilStrength,
-        glowStrength: current.material.glowStrength,
-        elevationStyle: current.material.elevationStyle,
-        radius: current.material.radius,
-        specular: current.material.specular,
-        gradient: current.material.gradient,
-        edgeRim: current.material.edgeRim,
-        grain: current.material.grain,
-        pointer: current.material.pointer,
-        ambient: current.material.ambient,
-        enabledOn: current.material.enabledOn,
-      }
-    : materialForMode(current.material, mode)
+  const material = linkedPreset?.materialBundle
+    ? materialForPreset(linkedPreset, mode)
+    : linkedPreset
+      ? {
+          ...materialForPreset(linkedPreset, mode),
+          veilStrength: current.material.veilStrength,
+          glowStrength: current.material.glowStrength,
+          elevationStyle: current.material.elevationStyle,
+          radius: current.material.radius,
+          specular: current.material.specular,
+          gradient: current.material.gradient,
+          edgeRim: current.material.edgeRim,
+          grain: current.material.grain,
+          pointer: current.material.pointer,
+          ambient: current.material.ambient,
+          enabledOn: current.material.enabledOn,
+        }
+      : materialForMode(current.material, mode)
   const system = linkedPreset ? systemForPreset(linkedPreset, mode) : current.system
   setStudioThemePrefs({
     mode,
     anchors,
     material,
     system: { ...system },
-    chromaDerive: { ...current.chromaDerive },
+    chromaDerive: linkedPreset?.chromaDerive ?? current.chromaDerive,
     presetId: linkedPreset?.id ?? null,
-    materialId: current.materialId,
+    materialId: linkedPreset?.materialId ?? current.materialId,
   })
 }
 

@@ -177,6 +177,7 @@
 
   <p class="config-note">
     Program identity vs studio chrome. Warn covers Clear and caution; Good covers Stage and Save.
+    Showcase presets bundle chroma + material (iridescent / liquid metal).
   </p>
 
   <div class="preset-section">

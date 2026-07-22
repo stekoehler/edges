@@ -385,7 +385,7 @@ export function buildTheme(input: ThemeInput): ThemeOutput {
     '--track-chapters': trackLanes.chapters?.color ?? '#6b5b95',
     ...trackClipVars,
     ...progressFillVars,
-    ...emitMaterialTokens(material, glass, rgbTriplet(anchors.chrome, '118, 159, 205')),
+    ...emitMaterialTokens(material, glass, rgbTriplet(anchors.chrome, '118, 159, 205'), mode),
     ...buildChromeTokens(
       surfaces,
       anchors,

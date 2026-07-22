@@ -10,7 +10,7 @@ const HEX = /#[0-9a-fA-F]{3,8}\b/g
 const RGBA = /rgba?\(\s*[\d.,\s%]+\s*\)/g
 
 const SKIP_DIR_NAMES = new Set(['generated'])
-const SKIP_PATH_PARTS = ['/theme/anchors', '/theme/themePresets', '/theme/paletteProposalTemplates', '/theme/paletteProposalDark']
+const SKIP_PATH_PARTS = ['/theme/anchors', '/theme/themePresets', '/theme/showcasePresets', '/theme/paletteProposalTemplates', '/theme/paletteProposalDark']
 const SKIP_FILE_SUFFIXES = ['.json']
 
 function shouldScanFile(path: string): boolean {

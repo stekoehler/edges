@@ -60,7 +60,7 @@ export interface Material {
   gradient: GradientSpec
   edgeRim: { strength: number; side: 'far' | 'near' }
   grain: { strength: number; scale: number }
-  pointer: { influence: number; axis: 'hue' | 'angle' }
+  pointer: { influence: number; axis: 'hue' | 'angle' | 'position' }
   ambient: { speed: number; amplitude: number }
   enabledOn: MaterialClass[]
 }

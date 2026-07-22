@@ -1,9 +1,10 @@
-/** Material preset snapshot — liquidMetal cssVar keys hash. */
+/** Material preset snapshot — tier tokens + legacy aliases. */
 
 import { createHash } from 'node:crypto'
 import defaultInput from '../src/lib/theme/anchors.default.json'
 import { buildTheme } from '../src/lib/theme/buildTheme'
 import { materialPresetById } from '../src/lib/theme/materialPresets'
+import { tierToken } from '../src/lib/theme/materialTokenSchema'
 import type { ThemeInput } from '../src/lib/theme/types'
 
 function assert(cond: boolean, msg: string) {
@@ -29,11 +30,12 @@ const hash = createHash('sha256').update(payload).digest('hex')
 
 assert(hash.length === 64, 'hash length')
 assert(output.cssVars['--material-grain-opacity'] === '0.108', 'liquid metal grain opacity')
-assert(output.cssVars['--material-pane-gradient'] !== 'none', 'liquid metal pane gradient emitted')
+assert(output.cssVars[tierToken('chrome', 'sheen')] !== 'none', 'liquid metal chrome sheen')
+assert(output.cssVars['--material-pane-gradient'] !== 'none', 'legacy pane gradient alias')
 
 const defaultOut = buildTheme({ ...input, mode: 'light', derive: { iceDepth: 0.8, veilStrength: 0.12, elevationStyle: 'auto', glowStrength: 0 } })
 assert(defaultOut.cssVars['--material-grain-opacity'] === '0', 'default grain off')
-assert(defaultOut.cssVars['--material-pane-gradient'] === 'none', 'default pane gradient off')
+assert(defaultOut.cssVars[tierToken('chrome', 'sheen')] === 'none', 'default chrome sheen off')
 
 const irid = materialPresetById('iridescent')
 assert(irid != null, 'iridescent preset exists')
@@ -43,11 +45,11 @@ const iridOut = buildTheme({
   chromaDerive: { iceDepth: 0.8 },
   mode: 'light',
 })
-assert(iridOut.cssVars['--material-pane-gradient'] !== 'none', 'iridescent pane sheen emitted')
-assert(iridOut.cssVars['--material-accent-gradient'] !== 'none', 'iridescent accent gradient emitted')
+assert(iridOut.cssVars[tierToken('paneBody', 'sheen')] !== 'none', 'iridescent pane body sheen')
+assert(iridOut.cssVars['--material-accent-gradient'] !== 'none', 'iridescent accent alias')
 assert(
-  iridOut.cssVars['--material-pane-gradient'] !== iridOut.cssVars['--material-accent-gradient'],
-  'iridescent pane vs accent gradients differ',
+  iridOut.cssVars[tierToken('accent', 'sheen')] !== iridOut.cssVars[tierToken('paneBody', 'sheen')],
+  'iridescent accent vs pane body differ',
 )
 
 console.log('[SUCCESS]: material-snapshot-test passed', hash.slice(0, 12))

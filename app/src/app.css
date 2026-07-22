@@ -1,5 +1,5 @@
 @import './generated/theme.css';
-@import './lib/theme/materialGrain.css';
+@import './lib/theme/materialShell.css';
 
 :root {
   /* Spacing scale (4/8/12/16) */
@@ -393,11 +393,6 @@ select.ui-select option:disabled {
   color: var(--ink);
   border-color: var(--border-accent-medium);
   background: var(--surface-input-strong);
-  background-image: var(--material-accent-gradient, none);
-}
-
-.btn-affirm:not(:disabled) {
-  background-image: var(--material-accent-gradient, none);
 }
 
 /* Three-option segmented toggle — full width, equal panes (e.g. elevation Auto/Shadow/Glow) */

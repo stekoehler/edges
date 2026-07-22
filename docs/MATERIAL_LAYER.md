@@ -1,30 +1,102 @@
-# Material layer
+# Material layer (schema v2)
 
-Studio chrome material contract: `{ chroma, material }` prefs → `buildTheme()` → class-keyed CSS vars + legacy `--glass-*` aliases.
+> **Architecture frozen** at `MATERIAL_TOKEN_SCHEMA = 2`. Post-v2 changes: preset values, strategy alphas, blend modes, registry rows — not pipeline stages or token names.
 
-## Types
+Studio chrome material contract: `{ chroma, material }` prefs → `composeMaterialTokens()` → CSS vars → `materialShell.css` → components (`shellClass` + `data-surface` only).
 
-- **`ChromaDerive`** — `iceDepth` only (rink surface depth)
-- **`Material`** — pane glass opacities, blur, elevation, `radius.window`, grain, gradient, pointer, `enabledOn` classes
+## Chroma vs material
 
-## Emission
+| Layer | Owns |
+|-------|------|
+| **Chroma** | Rink, lane clips, waveform, element/path/note colors (`anchors` + `chromaDerive`) |
+| **Material** | Studio frame: top bar, pane header/body, chrome rails, accents |
 
-`emitMaterialTokens()` in `app/src/lib/theme/emitMaterialTokens.ts` writes `--material-*` tokens and legacy aliases. Chrome blur absorbs the former TopBar ×0.64 hack; overlay blur uses ×0.67.
+Showcase presets bundle both via `materialBundle` on `ThemePreset`.
 
-## Surface classes
+## Pipeline
 
-See `app/src/lib/theme/surfaceClasses.ts`. Components use `data-surface="pane|chrome|overlay|…"`.
+```
+StudioThemePrefs + ChromaContext
+  → gradientStrategies (metalSweep | iridescent | none)
+  → materialPipeline.composeMaterialTokens()
+  → MaterialTokenSet (--material-*)
+  → materialShell.css tier classes
+  → components (no inline --material-*)
+```
 
-## Chroma / material independence (spike)
+Runtime (`materialRuntime.ts`) sets pointer/ambient vars only — never calls `buildTheme`.
 
-| Option | Behaviour |
-|--------|-----------|
-| A | Material presets reset glass only; chroma presets reset anchors only (current) |
-| B | Cross-product chips (chroma × material) |
-| C | Single “appearance” bundle merges both |
+## MaterialTier (rendering axis)
 
-**Recommendation:** Option A for v1 — matches separate `presetId` / `materialId` on prefs.
+| Tier | Shell class | Passes |
+|------|-------------|--------|
+| `chrome` | `.material-shell-chrome` | sheen, specular, rim, grain |
+| `paneHeader` | `.material-shell-pane-header` | sheen, specular, rim |
+| `paneBody` | `.material-shell-pane-body` | sheen (lower peak) |
+| `accent` | `.material-shell-accent` | accent sheen / spectral |
+| `overlay` | `.material-shell-overlay` | sheen (lighter) |
+| `plain` | *(none)* | program-sacred — rink, lane clips |
 
-## Runtime
+`MaterialClass` (`enabledOn`) maps to tiers via `materialTiers.classToTier()`.
 
-`materialRuntime.ts` — pointer vars (`--material-sweep-angle`, etc.) and ambient phase; default off unless preset enables.
+## Token schema v2
+
+Defined in `app/src/lib/theme/materialTokenSchema.ts`.
+
+Per tier `T` ∈ {chrome, paneHeader, paneBody, accent, overlay}:
+
+- `--material-{T}-sheen`
+- `--material-{T}-specular`
+- `--material-{T}-rim`
+
+Global: grain, sweep-angle, hue-shift, ambient-phase, pointer-x/y.
+
+**Legacy v1 (emit, do not consume in new code):**
+
+| Legacy | Maps to |
+|--------|---------|
+| `--material-pane-gradient` | `paneBody` sheen (or `none`) |
+| `--material-accent-gradient` | `accent` sheen |
+
+## Surface registry
+
+`app/src/lib/theme/materialSurfaces.ts` — single source of truth for glass/backdrop consumers. New surfaces = one registry row + shell class on component.
+
+## Mode profiles
+
+`TIER_MODE_PROFILE` in `materialTiers.ts` — per-tier sheen/specular/rim multipliers for light vs dark. Compositor applies after strategy derivation.
+
+## Runtime contract
+
+| Var | Affects |
+|-----|---------|
+| `--material-sweep-angle` | Sheen + specular angle on chrome, paneHeader |
+| `--material-hue-shift` | Iridescent accent + chrome rim |
+| `--material-ambient-phase` | Iridescent spectral stops |
+| `--material-pointer-x/y` | Reserved |
+
+## Files
+
+| File | Role |
+|------|------|
+| `material.ts` | `Material` prefs type |
+| `materialTiers.ts` | Tier model + mode profiles |
+| `materialTokenSchema.ts` | Token name constants |
+| `materialSurfaces.ts` | Surface registry |
+| `gradientStrategies.ts` | Extensible gradient kinds |
+| `materialPipeline.ts` | Compositor |
+| `emitMaterialTokens.ts` | Thin export / glass slice |
+| `materialShell.css` | Sole CSS consumer of tier tokens |
+| `materialRuntime.ts` | Pointer + ambient loop |
+
+## Adding a new gradient kind
+
+1. Implement `GradientStrategy` in `gradientStrategies.ts`
+2. Register in `GRADIENT_STRATEGIES`
+3. Add material preset or showcase bundle — no component or shell CSS changes
+
+## Adding a new surface
+
+1. Row in `SURFACE_REGISTRY`
+2. Component: `class="{shellClass}"` + `data-surface`
+3. Update `surface-class-test.ts` if needed

@@ -619,7 +619,7 @@
         style="--lane:{track.laneColor}"
       >
         {#if track.id === 'chapters'}
-          <div class="row-label row-label-with-tools">
+          <div class="row-label material-shell-chrome row-label-with-tools">
             <span class="row-label-text">{track.label}</span>
             <div class="row-label-actions">
               <button type="button" class="chip" title="Add chapter at playhead" onclick={onAddChapter}>+</button>
@@ -631,7 +631,7 @@
             </div>
           </div>
         {:else if track.id === 'steps'}
-          <div class="row-label row-label-with-tools">
+          <div class="row-label material-shell-chrome row-label-with-tools">
             <span class="row-label-text">{track.label}</span>
             {#if canCompileSelection || canCompileChoreoSelection}
               <div class="row-label-actions">
@@ -659,14 +659,14 @@
             {/if}
           </div>
         {:else if track.id === 'expression'}
-          <div class="row-label row-label-with-tools">
+          <div class="row-label material-shell-chrome row-label-with-tools">
             <span class="row-label-text">{track.label}</span>
             <div class="row-label-actions">
               <button type="button" class="chip" title="Add note at playhead" onclick={onAddNote}>+</button>
             </div>
           </div>
         {:else if track.id === 'music'}
-          <div class="row-label row-label-with-tools">
+          <div class="row-label material-shell-chrome row-label-with-tools">
             <span class="row-label-text">{track.label}</span>
             {#if hasBeatMap}
               <div class="row-label-actions">
@@ -683,11 +683,11 @@
             {/if}
           </div>
         {:else if track.id === 'ruler'}
-          <div class="row-label ruler-label">
+          <div class="row-label material-shell-chrome ruler-label">
             <TimelineZoomControls {playheadSec} durationSec={duration} />
           </div>
         {:else}
-          <div class="row-label">{track.label}</div>
+          <div class="row-label material-shell-chrome">{track.label}</div>
         {/if}
         <!-- svelte-ignore a11y_no_static_element_interactions -->
         <div
@@ -975,6 +975,9 @@
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+  }
+  .row-label.material-shell-chrome {
+    position: relative;
   }
   .ruler-row .row-label {
     color: var(--edge);

@@ -19,6 +19,7 @@
       type="button"
       class="preset-chip"
       class:current={activeId === chip.id}
+      class:material-shell-accent={activeId === chip.id}
       title={chip.description ?? chip.label}
       onclick={() => onSelect(chip.id)}
     >
@@ -72,7 +73,6 @@
   .preset-chip.current {
     border-color: var(--active-accent-border);
     background: var(--hover-accent-medium);
-    background-image: var(--material-accent-gradient);
     font-weight: 600;
   }
   .chip-delete {

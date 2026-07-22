@@ -1,5 +1,6 @@
 <script lang="ts">
   import type { Snippet } from 'svelte'
+  import { headerGlint } from '../../studio/headerGlintAction'
   import EditMenu from './EditMenu.svelte'
   import ProgramMenu from './ProgramMenu.svelte'
   import UndoRedoButtons from './UndoRedoButtons.svelte'
@@ -39,7 +40,7 @@
   }: Props = $props()
 </script>
 
-<header class="topbar" data-surface="chrome">
+<header class="topbar material-shell-chrome" data-surface="chrome" use:headerGlint>
   <div class="brand">EDGES</div>
   <div class="file data">
     {@render context()}
@@ -75,7 +76,6 @@
     padding: 10px 18px;
     border-bottom: 1px solid var(--border-frost-chip);
     background: var(--surface-glass-veil);
-    background-image: var(--material-pane-gradient);
     backdrop-filter: blur(var(--material-chrome-blur)) saturate(var(--material-chrome-saturation));
     -webkit-backdrop-filter: blur(var(--material-chrome-blur)) saturate(var(--material-chrome-saturation));
     box-shadow: 0 1px 0 var(--inset-glass-highlight) inset;

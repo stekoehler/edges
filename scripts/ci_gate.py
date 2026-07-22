@@ -356,6 +356,36 @@ def main() -> int:
         cwd=ROOT / "app",
     )
     code |= run_cmd(
+        "material token schema ts",
+        ["npx", "vite-node", "scripts/material-token-schema-test.ts"],
+        cwd=ROOT / "app",
+    )
+    code |= run_cmd(
+        "material layers ts",
+        ["npx", "vite-node", "scripts/material-layers-test.ts"],
+        cwd=ROOT / "app",
+    )
+    code |= run_cmd(
+        "material runtime position ts",
+        ["npx", "vite-node", "scripts/material-runtime-position-test.ts"],
+        cwd=ROOT / "app",
+    )
+    code |= run_cmd(
+        "material header glint ts",
+        ["npx", "vite-node", "scripts/material-header-glint-test.ts"],
+        cwd=ROOT / "app",
+    )
+    code |= run_cmd(
+        "material token guard ts",
+        ["npx", "vite-node", "scripts/material-token-guard.ts"],
+        cwd=ROOT / "app",
+    )
+    code |= run_cmd(
+        "showcase presets ts",
+        ["npx", "vite-node", "scripts/showcase-presets-test.ts"],
+        cwd=ROOT / "app",
+    )
+    code |= run_cmd(
         "color literals guard ts",
         ["npx", "vite-node", "scripts/color-literals-guard.ts"],
         cwd=ROOT / "app",

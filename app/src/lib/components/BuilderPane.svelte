@@ -191,7 +191,7 @@
 </script>
 
 <div class="builder-pane pane-fill">
-  <div class="bar">
+  <div class="bar material-shell-chrome" data-surface="chrome">
     <div class="tabs">
       <button
         type="button"

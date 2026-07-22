@@ -12,7 +12,7 @@ do not cross-tier unless designing a new row layout.
 
 | Tier | Where | Key tokens / classes | Role |
 |------|--------|----------------------|------|
-| **Chrome** | Top bar, floating pane headers, transport | Top bar padding; `FloatingPane` header ~34px; `UndoRedoButtons` 28px icons | Shell breathing room — not dense form rows |
+| **Chrome** | Top bar, floating pane headers, transport, design bar, timeline row labels | Top bar padding; `FloatingPane` header ~34px; `.material-shell-chrome` on shell rails | Shell breathing room — material v2 lighting; see `docs/MATERIAL_LAYER.md` |
 | **Design dense** | Builder / Edit / PCS / Expression / Roster filter | `--control-height-input` (28px), `--design-labeled-row`, `.design-segment-control`, `.design-filter-btn`, `.decimal-stepper` | Precision authoring — controls in one row must share input/chip height |
 | **Design bar** | `BuilderPane` tab strip | `--design-bar-height` (36px); tab buttons padding-sized; bar chips `--control-height-chip` | Taller bar; chips align to each other, tabs float inside bar |
 | **Context form** | Context → Skater / Program / Config | Padding-sized `.ui-select`; `.switch` 18×34px; stacked label rows | Settings density — toggles intentionally compact |

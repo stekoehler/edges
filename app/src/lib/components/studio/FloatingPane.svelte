@@ -1,5 +1,6 @@
 <script lang="ts">
   import type { Snippet } from 'svelte'
+  import { headerGlint } from '../../studio/headerGlintAction'
 
   interface Props {
     title: string
@@ -110,7 +111,7 @@
 
 <!-- svelte-ignore a11y_no_static_element_interactions -->
 <div
-  class="pane material-grain"
+  class="pane"
   data-surface="pane"
   class:dragging
   class:resizing
@@ -120,7 +121,12 @@
   aria-label={title}
 >
   <!-- svelte-ignore a11y_no_static_element_interactions -->
-  <div class="header" data-surface="paneHeader" onmousedown={onHeaderDown}>
+  <div
+    class="header material-shell-pane-header"
+    data-surface="paneHeader"
+    use:headerGlint
+    onmousedown={onHeaderDown}
+  >
     <span class="title">{title}</span>
     {#if headerEnd}
       <div class="header-end">
@@ -129,7 +135,12 @@
     {/if}
   </div>
   <!-- svelte-ignore a11y_no_static_element_interactions -->
-  <div class="body pane-fill" onmousedown={onBodyDown}>
+  <div
+    class="body pane-fill material-shell-pane-body"
+    data-surface="pane"
+    use:headerGlint
+    onmousedown={onBodyDown}
+  >
     {@render children()}
   </div>
   <!-- svelte-ignore a11y_no_static_element_interactions -->
@@ -142,9 +153,14 @@
     display: flex;
     flex-direction: column;
     background: var(--glass-bg);
-    background-image: var(--material-pane-gradient);
-    backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturation));
-    -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturation));
+    backdrop-filter: var(
+      --material-pane-backdrop,
+      blur(var(--glass-blur)) saturate(var(--glass-saturation))
+    );
+    -webkit-backdrop-filter: var(
+      --material-pane-backdrop,
+      blur(var(--glass-blur)) saturate(var(--glass-saturation))
+    );
     border: 1px solid var(--glass-border);
     border-top: 1px solid var(--glass-highlight);
     border-radius: var(--material-pane-radius);
@@ -176,7 +192,6 @@
     color: var(--edge);
     border-bottom: 1px solid var(--border-frost-subtle);
     background: var(--glass-bg-header);
-    background-image: var(--material-pane-gradient);
     user-select: none;
     flex: 0 0 auto;
     min-height: 34px;
@@ -187,6 +202,7 @@
   }
   .title {
     flex: 0 0 auto;
+    margin-right: auto;
   }
   @container pane-header (max-width: 340px) {
     .header:has(.header-end) .title {
@@ -217,6 +233,10 @@
     flex: 1;
     min-height: 0;
     overflow: hidden;
+    border-radius: 0 0 var(--material-pane-radius) var(--material-pane-radius);
+  }
+  .pane.dock-bottom .body {
+    border-radius: 0;
   }
   .resize {
     position: absolute;

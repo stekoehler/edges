@@ -1,0 +1,150 @@
+/** Material shell — sole CSS consumer of tier tokens (schema v2). */
+
+.material-shell-chrome,
+.material-shell-pane-header,
+.material-shell-pane-body,
+.material-shell-overlay {
+  position: relative;
+}
+
+.material-shell-chrome {
+  --material-header-glint-x: 6%;
+}
+
+.material-shell-pane-header {
+  --material-header-glint-x: 92%;
+}
+
+.material-shell-chrome::before,
+.material-shell-pane-header::before,
+.material-shell-pane-body::before,
+.material-shell-overlay::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.material-shell-chrome::after,
+.material-shell-pane-header::after,
+.material-shell-pane-body::after,
+.material-shell-overlay::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.material-shell-chrome::before {
+  background-image: var(--material-chrome-sheen, none);
+  mix-blend-mode: var(--material-chrome-sheen-blend, soft-light);
+  opacity: var(--material-chrome-sheen-opacity, 0.95);
+}
+
+.material-shell-pane-header::before {
+  background-image: var(--material-paneHeader-sheen, none);
+  mix-blend-mode: var(--material-paneHeader-sheen-blend, soft-light);
+  opacity: var(--material-paneHeader-sheen-opacity, 0.9);
+}
+
+.material-shell-chrome.material-pointer-sheen-active::before,
+.material-shell-pane-header.material-pointer-sheen-active::before,
+.material-shell-pane-body.material-pointer-sheen-active::before {
+  background-image: var(--material-pointer-sheen-layer);
+  background-repeat: no-repeat;
+  background-size: cover;
+  background-blend-mode: var(--material-pointer-sheen-blend, soft-light);
+}
+
+.material-shell-chrome.material-pointer-sheen-active::before {
+  mix-blend-mode: var(--material-chrome-sheen-blend, soft-light);
+}
+
+.material-shell-pane-header.material-pointer-sheen-active::before {
+  mix-blend-mode: var(--material-paneHeader-sheen-blend, soft-light);
+}
+
+.material-shell-pane-body.material-pointer-sheen-active::before {
+  mix-blend-mode: var(--material-paneBody-sheen-blend, soft-light);
+  opacity: var(--material-paneBody-sheen-opacity, 0.75);
+}
+
+.material-shell-pane-body::before {
+  background-image: var(--material-paneBody-sheen, none);
+  mix-blend-mode: var(--material-paneBody-sheen-blend, soft-light);
+  opacity: var(--material-paneBody-sheen-opacity, 0.75);
+}
+
+.material-shell-overlay::before {
+  background-image: var(--material-overlay-sheen, none);
+  mix-blend-mode: var(--material-overlay-sheen-blend, soft-light);
+  opacity: var(--material-overlay-sheen-opacity, 0.85);
+}
+
+.material-shell-chrome::after {
+  background-image: var(--material-chrome-specular, none), var(--material-chrome-rim, none),
+    var(--material-grain-image, none);
+  background-repeat: no-repeat, no-repeat, repeat;
+  background-size: cover, cover, 64px 64px;
+  mix-blend-mode: overlay, normal, overlay;
+  opacity: 1;
+}
+
+.material-shell-pane-header::after {
+  background-image: var(--material-paneHeader-specular, none), var(--material-paneHeader-rim, none);
+  background-repeat: no-repeat;
+  background-size: cover;
+  mix-blend-mode: overlay, normal;
+}
+
+.material-shell-pane-body::after {
+  background-image: var(--material-paneBody-specular, none), var(--material-paneBody-rim, none);
+  background-repeat: no-repeat;
+  background-size: cover;
+  mix-blend-mode: overlay, normal;
+}
+
+.material-shell-overlay::after {
+  background-image: var(--material-overlay-specular, none), var(--material-overlay-rim, none);
+  background-repeat: no-repeat;
+  background-size: cover;
+  mix-blend-mode: overlay, normal;
+}
+
+.material-shell-chrome {
+  --_grain-op: var(--material-grain-opacity, 0);
+}
+
+.material-shell-chrome::after {
+  mask-image: linear-gradient(rgba(0, 0, 0, var(--_grain-op)), rgba(0, 0, 0, var(--_grain-op)));
+}
+
+.material-shell-accent {
+  background-image: var(--material-accent-sheen, none);
+  background-repeat: no-repeat;
+  background-size: cover;
+}
+
+:global(.design-segment-btn.active) {
+  background-image: var(--material-accent-sheen, none);
+  background-repeat: no-repeat;
+  background-size: cover;
+}
+
+:global(.btn-affirm:not(:disabled)) {
+  background-image: var(--material-accent-sheen, none);
+  background-repeat: no-repeat;
+  background-size: cover;
+}
+
+.material-shell-chrome > *,
+.material-shell-pane-header > *,
+.material-shell-pane-body > *,
+.material-shell-overlay > * {
+  position: relative;
+  z-index: 2;
+}

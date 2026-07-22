@@ -3,8 +3,8 @@
 import {
   GLASS_BACKDROP_CLASS_MAP,
   GLASS_BACKDROP_SELECTORS,
-  SURFACE_CLASS_BINDINGS,
-} from '../src/lib/theme/surfaceClasses'
+  SURFACE_REGISTRY,
+} from '../src/lib/theme/materialSurfaces'
 import { ALL_MATERIAL_CLASSES } from '../src/lib/theme/material'
 
 function assert(cond: boolean, msg: string) {
@@ -17,8 +17,9 @@ for (const selector of GLASS_BACKDROP_SELECTORS) {
   assert(ALL_MATERIAL_CLASSES.includes(cls), `${selector} → invalid class ${cls}`)
 }
 
-for (const cls of Object.values(SURFACE_CLASS_BINDINGS)) {
-  assert(ALL_MATERIAL_CLASSES.includes(cls), `binding class invalid: ${cls}`)
+for (const surface of SURFACE_REGISTRY) {
+  if (surface.programSacred) continue
+  assert(surface.shellClass.length > 0, `${surface.id} needs shellClass`)
 }
 
 console.log('[SUCCESS]: surface-class-test passed')
