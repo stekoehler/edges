@@ -23,3 +23,10 @@ __pycache__/
 
 # OS
 .DS_Store
+
+# Brand logo experiments (parked — see progress.md 2026-07-22 logo entry)
+# Handwriting→font work lives in a separate project; assets kept local only.
+brand/logo/
+experiments/generate_logo.py
+experiments/generate_rink_wordmark.py
+experiments/generate_edges_trace_logo.py

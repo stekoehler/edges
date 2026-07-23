@@ -1,8 +1,23 @@
 # EDGES — Project Status Tracker
 
-*Last updated: 2026-07-22 — Design docs aligned to Material v2 model.*
+*Last updated: 2026-07-22 — Logo effort parked (gitignored); handwriting→font is separate project.*
 
-*Last updated: 2026-07-22 — Design docs aligned to Material v2 + portable architecture.*
+## 2026-07-22 — Logo effort parked
+
+**Why** — Multiple agent passes on a single-stroke cubic-Bézier “Edges” wordmark did not reach
+legibility at 48px (scribble / script-font failure mode). Stefan is pursuing a **separate
+handwriting→font project** instead; EDGES does not need to solve lettering in-repo.
+
+**What changed**
+- **`brand/logo/`** and logo generator scripts under **`experiments/generate_*.py`** added to
+  **`.gitignore`** — assets remain on disk locally but are not part of the repo going forward.
+- Tracked logo files removed from git index (`git rm --cached`); commit when ready.
+
+**Interim brand** — Rink capsule + sans **EDGES** lockup was the last usable placeholder before
+this line stopped; nothing in-app depends on the blade-trace SVGs.
+
+**Next** — When the font project produces a typeface, revisit wordmark tier (likely filled paths or
+`<text>` with licensed font), not coordinate-tuned single paths in Python.
 
 ## 2026-07-22 — Design documentation refresh
 
