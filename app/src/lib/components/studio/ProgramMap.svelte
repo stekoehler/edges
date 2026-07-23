@@ -43,7 +43,7 @@
     playbackRevealOpacity,
     skaterPositionAtSec,
   } from '../../studio/skaterTrajectory'
-  import { glideSpeedMps } from '../../store'
+  import { glideSpeedMps, placementAnchorPos } from '../../store'
   import type { ProgramChapter, ProgramDocument, ProgramEvent } from '../../types'
   import type { PathRevealProgress } from '../../studio/skaterTrajectory'
   import type { CanvasNav } from '../../studio/canvasNav'
@@ -86,6 +86,7 @@
     existingEventId?: string
     pos: { x: number; y: number }
   } | null>(null)
+  let anchorPos = $state<{ x: number; y: number } | null>(null)
   let dragOver = $state(false)
   let ghostDragging = $state(false)
   let svgEl = $state<SVGSVGElement | undefined>(undefined)
@@ -149,6 +150,9 @@
   placementGhost.subscribe((v) => {
     ghost = v
     if (!v) ghostDragging = false
+  })
+  placementAnchorPos.subscribe((v) => {
+    anchorPos = v
   })
   pathDrawSession.subscribe((v) => {
     drawSession = v
@@ -748,6 +752,22 @@
     <g class="skater-live" pointer-events="none">
       <circle cx={sx} cy={sy} r="14" class="skater-halo" />
       <circle cx={sx} cy={sy} r="5.5" class="skater-core" />
+    </g>
+  {/if}
+
+  {#if anchorPos && !ghost}
+    {@const { sx, sy } = toSvg(anchorPos.x, anchorPos.y, width, height)}
+    <g class="placement-anchor" pointer-events="none">
+      <circle cx={sx} cy={sy} r="11" class="anchor-ring" />
+      <circle cx={sx} cy={sy} r="3" class="anchor-dot" />
+      <text
+        x={sx + 12}
+        y={sy + 4}
+        font-size="9"
+        font-weight="600"
+        fill="var(--path)"
+        font-family="Nunito Sans, system-ui, sans-serif"
+      >Place here</text>
     </g>
   {/if}
 

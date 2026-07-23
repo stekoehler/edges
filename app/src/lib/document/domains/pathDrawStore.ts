@@ -25,7 +25,7 @@ import type { CubicSegment, PathCurve, Point, ProgramEvent } from '../../types'
 import { program, updateProgram } from '../core'
 import { registerUiReset } from '../resetRegistry'
 import { rinkMenu } from './contextMenuStore'
-import { placementGhost, registerPlacementArmHook } from './placementStore'
+import { placementGhost, placementAnchorPos, registerPlacementArmHook } from './placementStore'
 
 export const drawMode = writable(false)
 
@@ -152,6 +152,7 @@ export function beginPathDrawSession(eventId: string, options?: { edit?: boolean
   drawMode.set(true)
   rinkMenu.set(null)
   placementGhost.set(null)
+  placementAnchorPos.set(null)
 }
 
 export function cancelPathDrawSession() {

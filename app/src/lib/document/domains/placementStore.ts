@@ -122,6 +122,41 @@ export const placementGhost = writable<{
   pos: Point
 } | null>(null)
 
+/** Rink position chosen via blank-ice Place element… — consumed on next ghost/place. */
+export const placementAnchorPos = writable<Point | null>(null)
+
+export type BuilderPaneRequest = { tab: 'roster'; focus: true }
+
+export const builderPaneRequest = writable<BuilderPaneRequest | null>(null)
+
+function takePlacementAnchorPos(): Point | null {
+  const anchored = get(placementAnchorPos)
+  if (!anchored) return null
+  placementAnchorPos.set(null)
+  return anchored
+}
+
+function resolvePlacementPos(
+  explicit: Point | undefined,
+  docEvents: ProgramEvent[],
+  opts?: { excludeEventId?: string; extra?: Point[] },
+): Point {
+  if (explicit !== undefined) return clampToRink(explicit)
+  const anchored = takePlacementAnchorPos()
+  if (anchored) return clampToRink(anchored)
+  return resolveStagingPosition(docEvents, opts)
+}
+
+export function clearPlacementAnchor() {
+  placementAnchorPos.set(null)
+}
+
+export function requestPlaceElementAt(pos: Point) {
+  placementAnchorPos.set(clampToRink(pos))
+  builderPaneRequest.set({ tab: 'roster', focus: true })
+  flashPlacementNotice('Pick an element from Roster to place here')
+}
+
 export const placementPhysicsHint = derived(
   [program, placementGhost, builderPreview, nextInsertSec],
   ([$program, $ghost, $preview, $insertSec]): PlacementPhysicsHint | null => {
@@ -235,10 +270,7 @@ export function beginPlacementGhost(payload: PlacementPayload, pos?: Point) {
   const existing = doc ? findUnplacedEventForPayload(doc.events, payload) : null
   const currentGhost = get(placementGhost)
   const stagingExtra = currentGhost ? [currentGhost.pos] : []
-  const resolvedPos =
-    pos !== undefined
-      ? clampToRink(pos)
-      : resolveStagingPosition(doc?.events ?? [], { extra: stagingExtra })
+  const resolvedPos = resolvePlacementPos(pos, doc?.events ?? [], { extra: stagingExtra })
   if (existing) {
     beginPlaceExistingEvent(existing.id, resolvedPos)
     return
@@ -253,13 +285,10 @@ export function beginPlaceExistingEvent(eventId: string, pos?: Point) {
   const doc = get(program)
   const currentGhost = get(placementGhost)
   const stagingExtra = currentGhost ? [currentGhost.pos] : []
-  const resolvedPos =
-    pos !== undefined
-      ? clampToRink(pos)
-      : resolveStagingPosition(doc?.events ?? [], {
-          excludeEventId: eventId,
-          extra: stagingExtra,
-        })
+  const resolvedPos = resolvePlacementPos(pos, doc?.events ?? [], {
+    excludeEventId: eventId,
+    extra: stagingExtra,
+  })
   placementGhost.set({ existingEventId: eventId, pos: resolvedPos })
   selectedId.set(eventId)
   pendingPlacement.set(null)
@@ -294,18 +323,20 @@ export function commitPlacementGhost(): string | null {
 export function clearPlacement() {
   pendingPlacement.set(null)
   placementGhost.set(null)
+  placementAnchorPos.set(null)
   rinkMenu.set(null)
 }
 
 export function placeElementAt(
   payload: PlacementPayload,
-  pos: Point,
+  pos?: Point,
   startSec?: number,
 ): string | null {
   const doc = get(program)
   if (!doc) return null
 
   placementGhost.set(null)
+  const rinkPos = resolvePlacementPos(pos, doc.events)
 
   const existing = findUnplacedEventForPayload(doc.events, payload)
   if (existing) {
@@ -314,7 +345,7 @@ export function placeElementAt(
       ...d,
       events: d.events.map((e) => {
         if (e.id !== existing.id) return e
-        const placed = placePayloadOnEvent(e, pos)
+        const placed = placePayloadOnEvent(e, rinkPos)
         if (placed.element && placed.element.plannedGOE == null) {
           return {
             ...placed,
@@ -335,7 +366,6 @@ export function placeElementAt(
   let placedCode = payload.code
   const playheadAtPlace = get(currentTime)
   updateProgram((d) => {
-    const rinkPos = clampToRink(pos)
     const inferred = inferEventFromPlacement(payload.code, payload.mode, {
       theatrical: payload.theatrical,
       expressionId: payload.expressionId,
@@ -428,4 +458,6 @@ registerUiReset(() => {
   builderPreview.set(null)
   clearBuilderReplace()
   placementGhost.set(null)
+  placementAnchorPos.set(null)
+  builderPaneRequest.set(null)
 })

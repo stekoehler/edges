@@ -69,6 +69,9 @@
     nextInsertSec,
     pasteEvent,
     pathDrawSession,
+    builderPaneRequest,
+    clearPlacementAnchor,
+    placementAnchorPos,
     placementGhost,
     placementNotice,
     placementPhysicsHint,
@@ -198,6 +201,12 @@
   placementNotice.subscribe((v) => {
     placementMsg = v
   })
+  builderPaneRequest.subscribe((req) => {
+    if (req?.focus) {
+      focusPane('builder')
+      builderPaneRequest.set(null)
+    }
+  })
   timelineNotice.subscribe((v) => {
     timelineMsg = v
   })
@@ -230,6 +239,10 @@
       if (editingTitle) return
       if (pathDrawing) {
         cancelPathDrawSession()
+        return
+      }
+      if (get(placementAnchorPos)) {
+        clearPlacementAnchor()
         return
       }
       if (placing) clearPlacement()

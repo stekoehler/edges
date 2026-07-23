@@ -108,16 +108,21 @@ export {
 } from './document/domains/musicStore'
 export { packageNotice } from './package/packageNotice'
 export {
+  builderPaneRequest,
   builderPreview,
   builderReplaceTargetId,
+  clearPlacementAnchor,
   flashPlacementNotice,
   flashTimelineNotice,
   nextInsertSec,
   pendingPlacement,
+  placementAnchorPos,
   placementGhost,
   placementNotice,
   placementPhysicsHint,
+  requestPlaceElementAt,
   timelineNotice,
+  type BuilderPaneRequest,
   type BuilderReplaceTab,
 } from './document/domains/placementStore'
 export {

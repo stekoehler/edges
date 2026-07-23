@@ -33,6 +33,7 @@
     placeElementAt,
     placementGhost,
     program,
+    requestPlaceElementAt,
     rinkMenu,
     movementSelect,
   } from '../../store'
@@ -274,6 +275,12 @@
     close()
   }
 
+  function doPlaceElement() {
+    if (!menu?.rinkPos) return
+    requestPlaceElementAt(menu.rinkPos)
+    close()
+  }
+
   function doAddCoachNote(e: MouseEvent) {
     e.stopPropagation()
     const currentMenu = get(rinkMenu)
@@ -425,6 +432,7 @@
         </button>
       {/if}
       {#if !canPlace && !ghost && !canPaste}
+        <button type="button" role="menuitem" onclick={doPlaceElement}>Place element…</button>
         <span class="empty">Right-click an element to edit · build in design bar to place</span>
       {/if}
     {/if}

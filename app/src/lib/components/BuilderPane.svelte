@@ -11,10 +11,12 @@
     type ExpressionSection,
   } from '../data/expressions'
   import {
+    builderPaneRequest,
     builderPreview,
     builderReplaceTargetId,
     clearBuilderReplace,
     glideSpeedMps,
+    placementAnchorPos,
     placementPhysicsHint,
     program,
     setBuilderPreview,
@@ -50,9 +52,17 @@
   let expressionSection = $state<ExpressionSection>('moves')
   let physicsHint = $state<PlacementPhysicsHint | null>(null)
   let speedMps = $state(5.5)
+  let anchorActive = $state(false)
 
   glideSpeedMps.subscribe((v) => {
     speedMps = v
+  })
+  placementAnchorPos.subscribe((v) => {
+    anchorActive = v != null
+  })
+
+  builderPaneRequest.subscribe((req) => {
+    if (req?.tab === 'roster') chooseTab('roster')
   })
   let doc = $state<ProgramDocument | null>(null)
   let replaceTargetId = $state<string | null>(null)
@@ -172,6 +182,12 @@
   })
 
   const tabFootnote = $derived.by(() => {
+    if (anchorActive) {
+      return {
+        message: 'Placing at marked spot on ice — pick from Roster or Stage below',
+        class: 'physics-info',
+      }
+    }
     if (replaceTargetId && replaceTargetEvent) {
       const message = replacePreviewCode
         ? `${replaceFromLabel} → ${replacePreviewCode} — click Replace`
