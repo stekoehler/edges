@@ -83,7 +83,7 @@ Tag: **I** intentional · **A** accidental (same-row mismatch) · **M** maintena
 | `DecimalStepper` | `--control-height-input` | **I** | Reference for dense rows |
 | `ElementEditor` inputs / selects | `--control-height-input` | **I** | |
 | `ExpressionBuilder` `.token-select` | `--control-height-chip` | **I** | Same 28px as input token |
-| `ElementBuilder` `.type-select` | Padding only | **A** | Same row as stepper + `plus-btn` — fixed Phase 2 |
+| `ElementBuilder` jump type chips | `.feat-btn` row | — | Matches spin builder; segment clusters per combo leg |
 | `.design-segment-control` | `--control-height-chip` | **I** | |
 | `BuilderPane` tab buttons | Padding in 36px bar | **I** | |
 | `BuilderPane` draw-path / replace chip | `--control-height-chip` | **I** | |

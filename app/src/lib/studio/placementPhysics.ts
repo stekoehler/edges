@@ -3,7 +3,8 @@
  * See docs/PHYSICS_METADATA.md
  */
 
-import type { JumpType } from '../elementCode'
+import type { JumpSegment, JumpType } from '../elementCode'
+import { buildJumpFromSegments } from '../elementCode'
 import { parseSingleJump } from '../rosterIntel'
 import type { PlacementPayload } from './placement'
 import type { ProgramEvent } from '../types'
@@ -134,6 +135,36 @@ export function validateComboInternalLegs(code: string): PlacementPhysicsHint | 
 
 export function comboInternalLegsValid(code: string): boolean {
   return validateComboInternalLegs(code)?.severity !== 'block'
+}
+
+const SECOND_LEG_PROBE_TYPES: JumpType[] = ['T', 'S', 'Lo', 'F', 'Lz', 'A']
+
+function legSpecified(seg: JumpSegment): seg is { rotations: number; type: JumpType } {
+  return seg.type != null && seg.rotations != null
+}
+
+function hasValidDirectSecondLeg(completedLegs: JumpSegment[]): boolean {
+  return SECOND_LEG_PROBE_TYPES.some((type) => {
+    const code = buildJumpFromSegments([...completedLegs, { type, rotations: 1 }])
+    return comboInternalLegsValid(code)
+  })
+}
+
+/**
+ * When appending a combo leg, prefill 1Eu if a connector is required before the next jump.
+ * Flip-first combos (e.g. 3F+1Eu+3S) always suggest Euler on + even when 3F+1T is valid.
+ */
+export function suggestComboConnectorSegment(
+  completedLegs: JumpSegment[],
+): JumpSegment | null {
+  if (!completedLegs.length || !completedLegs.every(legSpecified)) return null
+  if (hasValidDirectSecondLeg(completedLegs)) {
+    if (completedLegs.length === 1 && completedLegs[0].type === 'F') {
+      return { type: 'Eu', rotations: 1 }
+    }
+    return null
+  }
+  return { type: 'Eu', rotations: 1 }
 }
 
 /** Analyze a jump placement against the prior timeline element and internal combo legs. */

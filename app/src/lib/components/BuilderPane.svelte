@@ -19,7 +19,7 @@
     setBuilderPreview,
     type BuilderReplaceTab,
   } from '../store'
-  import { physicsHintClass, type PlacementPhysicsHint } from '../studio/placementPhysics'
+  import { physicsHintClass, validateComboInternalLegs, type PlacementPhysicsHint } from '../studio/placementPhysics'
   import type { BuilderMode, PlacementPayload } from '../studio/placement'
   import { designEditTitle, isDesignEditable } from '../studio/designEdit'
   import { untrack } from 'svelte'
@@ -172,6 +172,18 @@
       return {
         message,
         class: replacePreviewCode ? 'replace-ready' : 'physics-info',
+      }
+    }
+    if (activeTab === 'jump' && builderPreviewPayload?.mode === 'jump') {
+      const code = builderPreviewPayload.code?.trim()
+      if (code?.includes('+')) {
+        const comboHint = validateComboInternalLegs(code)
+        if (comboHint) {
+          return {
+            message: comboHint.message,
+            class: physicsHintClass(comboHint.severity),
+          }
+        }
       }
     }
     if (activeTab === 'jump' && physicsHint) {

@@ -27,6 +27,7 @@
   import { hasSpinCapability } from '../../studio/spinRoster'
   import { isStepCodeKnown } from '../../studio/stepRoster'
   import { resolveTurnsCatalogue, turnStepOptions } from '../../data/registry'
+  import { suggestComboConnectorSegment } from '../../studio/placementPhysics'
   import { athleteProfile, applyBuilderToSelected, beginPlacementGhost, clearBuilderReplace, deselectAll, placeElementAt, program, builderReplaceTargetId } from '../../store'
   import { get } from 'svelte/store'
   import {
@@ -65,6 +66,7 @@
   let profile = $state<AthleteProfile | null>(null)
 
   let segments = $state<JumpSegment[]>([{}])
+  let suggestedEulerIndex = $state<number | null>(null)
   let spin: SpinBuild = $state({})
   let step: StepBuild = $state({ kind: 'sequence' })
   let stagedCode = $state<string | null>(null)
@@ -127,7 +129,27 @@
   const showReplace = $derived(Boolean(replaceTargetId || selected))
 
   function updateSegment(index: number, patch: Partial<JumpSegment>) {
+    if (index === 0 && patch.type === 'Eu') return
     segments = segments.map((s, i) => (i === index ? { ...s, ...patch } : s))
+    if (index === suggestedEulerIndex) suggestedEulerIndex = null
+  }
+
+  function typesForSegment(index: number) {
+    return index === 0 ? jumpTypes.filter((t) => t.id !== 'Eu') : jumpTypes
+  }
+
+  function onTypeChip(index: number, type: JumpType) {
+    const seg = segments[index]
+    updateSegment(index, { type: seg.type === type ? undefined : type })
+  }
+
+  function jumpTypeClass(seg: JumpSegment, type: JumpType, index: number): string {
+    const parts = [
+      seg.type === type ? 'active' : '',
+      typeUnknown({ ...seg, type }) ? 'unknown' : '',
+      type === 'Eu' && index === suggestedEulerIndex && seg.type === 'Eu' ? 'suggested' : '',
+    ]
+    return parts.filter(Boolean).join(' ')
   }
 
   function onRotationsChange(index: number, value: number) {
@@ -135,13 +157,16 @@
     updateSegment(index, { rotations: n })
   }
 
-  function onTypeSelect(index: number, e: Event) {
-    const v = (e.target as HTMLSelectElement).value as JumpType | ''
-    updateSegment(index, { type: v || undefined })
-  }
 
   function appendSegment() {
-    segments = [...segments, {}]
+    const completed = segments.filter(
+      (s): s is { rotations: number; type: JumpType } =>
+        s.type != null && s.rotations != null,
+    )
+    const connector = suggestComboConnectorSegment(completed)
+    const nextIndex = segments.length
+    segments = [...segments, connector ?? {}]
+    suggestedEulerIndex = connector?.type === 'Eu' ? nextIndex : null
   }
 
   function setStepKind(kind: StepKind) {
@@ -182,8 +207,10 @@
   }
 
   function clearEntry() {
-    if (mode === 'jump') segments = [{}]
-    else if (mode === 'spin') spin = {}
+    if (mode === 'jump') {
+      segments = [{}]
+      suggestedEulerIndex = null
+    } else if (mode === 'spin') spin = {}
     else step = { kind: step.kind }
     if (get(builderReplaceTargetId)) clearBuilderReplace()
   }
@@ -306,7 +333,7 @@
             {stagedCode}
           </div>
         {/if}
-        <button type="button" class="clear btn-warn-outline" onclick={clearEntry}>Clear</button>
+        <button type="button" class="clear btn-error-outline" onclick={clearEntry}>Clear</button>
         <button type="button" class="add btn-affirm" disabled={!canAdd} onclick={stageElement}>Stage</button>
         {#if showReplace}
           <button
@@ -327,38 +354,41 @@
   {#if mode === 'jump'}
     <div class="jump-inline">
       {#each segments as seg, i (i)}
-        <div class="rot-stepper" class:unknown={rotUnknown(seg)}>
-          <DecimalStepper
-            value={seg.rotations ?? 0}
-            min={0}
-            max={4}
-            step={1}
-            format={(n) => String(Math.round(n))}
-            ariaLabel="Rotations"
-            title="Rotations (0–4)"
-            onChange={(v) => onRotationsChange(i, v)}
-          />
+        <div class="jump-segment">
+          <div class="rot-stepper" class:unknown={rotUnknown(seg)}>
+            <DecimalStepper
+              value={seg.rotations ?? 0}
+              min={0}
+              max={4}
+              step={1}
+              format={(n) => String(Math.round(n))}
+              ariaLabel="Rotations"
+              title="Rotations (0–4)"
+              onChange={(v) => onRotationsChange(i, v)}
+            />
+          </div>
+          <div class="jump-type-chips" role="group" aria-label="Jump type">
+            {#each typesForSegment(i) as t (t.id)}
+              <button
+                type="button"
+                class="feat-btn {jumpTypeClass(seg, t.id, i)}"
+                title={t.id === 'Eu' ? `${t.label} — connector (e.g. 1Eu between jumps)` : t.label}
+                onclick={() => onTypeChip(i, t.id)}
+              >
+                <span class="feat-code">{t.id === 'Lo' ? 'Lo' : t.id}</span>
+              </button>
+            {/each}
+          </div>
+          {#if i < segments.length - 1}
+            <span class="join data">+</span>
+          {:else}
+            <button type="button" class="plus-btn" title="Add jump to combination" onclick={appendSegment}>+</button>
+          {/if}
         </div>
-        <select
-          class="ui-select type-select"
-          class:unknown={typeUnknown(seg)}
-          value={seg.type ?? ''}
-          onchange={(e) => onTypeSelect(i, e)}
-        >
-          <option value="">Type</option>
-          {#each jumpTypes as t}
-            <option value={t.id}>{t.label}</option>
-          {/each}
-        </select>
-        {#if i < segments.length - 1}
-          <span class="join data">+</span>
-        {:else}
-          <button type="button" class="plus-btn" title="Add jump to combination" onclick={appendSegment}>+</button>
-        {/if}
       {/each}
       {#if horizontal && !showModeTabs}
         <span class="sep"></span>
-        <button type="button" class="clear inline-btn btn-warn-outline" onclick={clearEntry}>Clear</button>
+        <button type="button" class="clear inline-btn btn-error-outline" onclick={clearEntry}>Clear</button>
         <button type="button" class="add inline-btn btn-affirm" disabled={!canAdd} onclick={stageElement}>Stage</button>
         {#if showReplace}
           <button
@@ -418,7 +448,7 @@
       </div>
       {#if horizontal && !showModeTabs}
         <span class="sep"></span>
-        <button type="button" class="clear inline-btn btn-warn-outline" onclick={clearEntry}>Clear</button>
+        <button type="button" class="clear inline-btn btn-error-outline" onclick={clearEntry}>Clear</button>
         <button type="button" class="add inline-btn btn-affirm" disabled={!canAdd} onclick={stageElement}>Stage</button>
         {#if showReplace}
           <button
@@ -529,7 +559,7 @@
 
         {#if horizontal && !showModeTabs}
           <span class="sep step-actions-sep" aria-hidden="true"></span>
-          <button type="button" class="clear inline-btn btn-warn-outline" onclick={clearEntry}>Clear</button>
+          <button type="button" class="clear inline-btn btn-error-outline" onclick={clearEntry}>Clear</button>
           <button type="button" class="add inline-btn btn-affirm" disabled={!canAdd} onclick={stageElement}>Stage</button>
           {#if showReplace}
             <button
@@ -660,7 +690,7 @@
     white-space: nowrap;
   }
   .inline-btn.clear {
-    /* caution — see .btn-warn-outline in app.css */
+    /* destructive — see .btn-error-outline in app.css */
   }
   .inline-btn.add {
     /* affirmative — see .btn-affirm in app.css */
@@ -719,6 +749,27 @@
     gap: var(--space-1);
     flex: 0 0 auto;
   }
+  .jump-segment {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-1);
+    flex: 0 0 auto;
+    padding: 2px 4px;
+    border: 1px solid var(--border-frost);
+    border-radius: var(--control-radius);
+    background: color-mix(in oklab, var(--surface-input) 55%, transparent);
+  }
+  .jump-type-chips {
+    display: flex;
+    align-items: center;
+    gap: var(--space-1);
+    flex: 0 0 auto;
+  }
+  .feat-btn.suggested {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 1px color-mix(in oklab, var(--accent) 45%, transparent);
+  }
   .rot-stepper {
     flex: 0 0 68px;
     width: 68px;
@@ -730,16 +781,6 @@
   }
   .rot-stepper :global(.decimal-stepper) {
     width: 100%;
-  }
-  .type-select.unknown {
-    opacity: 0.45;
-    border-style: dashed;
-  }
-  .type-select {
-    width: 88px;
-    flex: 0 0 auto;
-    height: var(--control-height-input);
-    box-sizing: border-box;
   }
   .join {
     font-size: 14px;
