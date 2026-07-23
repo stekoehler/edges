@@ -41,6 +41,8 @@ export interface PathDrawSession {
   /** Last event anchor snapped to while extending this path. */
   lastSnapEventId: string
   eventLabel: string
+  /** True when arming from an existing path (edit), not a fresh draw. */
+  editing?: boolean
   draftSegments: CubicSegment[]
   /** Per-event snapshots before draw touched them (cancel restores all). */
   savedByEventId: Record<string, SavedEventPath>
@@ -142,6 +144,7 @@ export function beginPathDrawSession(eventId: string, options?: { edit?: boolean
     startEventId: ownerId,
     lastSnapEventId: lastSnapEventIdInDraft(draftSegments, ownerId, doc.events),
     eventLabel: eventLabel(ownerEvent),
+    editing: options?.edit ?? false,
     draftSegments,
     savedByEventId: { [ownerId]: snapshotEventPath(ownerEvent) },
     warnings: [],

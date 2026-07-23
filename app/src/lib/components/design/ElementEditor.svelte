@@ -23,8 +23,11 @@
     applyBuilderToSelected,
     armBuilderReplace,
     beginPathDrawSession,
+    cancelPathDrawSession,
     clearEventPath,
     deleteEvent,
+    drawMode,
+    pathDrawSession,
     updateElement,
     updateEvent,
   } from '../../store'
@@ -53,6 +56,20 @@
   const pathOwnerId = $derived(findPathOwnerEventId(event.id, doc.events))
   const canEditPath = $derived(Boolean(event.pathCurve?.segments?.length || pathOwnerId))
   const canDeletePath = $derived(canEditPath)
+
+  let drawing = $state(false)
+  let drawSession = $state<{ eventId: string; edit?: boolean } | null>(null)
+
+  drawMode.subscribe((v) => {
+    drawing = !!v
+  })
+  pathDrawSession.subscribe((v) => {
+    drawSession = v
+  })
+
+  const pathDrawingThisEvent = $derived(
+    drawing && drawSession != null && drawSession.eventId === event.id,
+  )
 
   const expressionTokens = $derived.by((): ExpressionToken[] => {
     if (!grammar || grammar.layout !== 'expressive') return []
@@ -141,6 +158,14 @@
   function editPath() {
     if (!canEditPath) return
     beginPathDrawSession(event.id, { edit: true })
+  }
+
+  function drawPath() {
+    beginPathDrawSession(event.id)
+  }
+
+  function cancelDraw() {
+    cancelPathDrawSession()
   }
 
   function deletePath() {
@@ -266,22 +291,26 @@
         <button
           type="button"
           class="path-btn inline-btn"
-          disabled={!canEditPath}
-          title={canEditPath ? 'Edit blade path points' : 'No path on this event'}
-          onclick={editPath}
+          class:active={pathDrawingThisEvent}
+          title={pathDrawingThisEvent
+            ? 'Cancel blade path session'
+            : canEditPath
+              ? 'Edit blade path points'
+              : 'Draw blade path for this event'}
+          onclick={() => (pathDrawingThisEvent ? cancelDraw() : canEditPath ? editPath() : drawPath())}
         >
-          Edit path
+          {pathDrawingThisEvent ? 'Cancel draw' : canEditPath ? 'Edit path' : 'Draw path'}
         </button>
         <button
           type="button"
-          class="path-btn inline-btn"
+          class="path-btn inline-btn btn-error-outline"
           disabled={!canDeletePath}
           title={canDeletePath ? 'Remove blade path' : 'No path to remove'}
           onclick={deletePath}
         >
           Delete path
         </button>
-        <button type="button" class="clear inline-btn btn-warn-outline" title="Delete event" onclick={deleteSelected}>
+        <button type="button" class="clear inline-btn btn-error-outline" title="Delete event" onclick={deleteSelected}>
           Delete
         </button>
       </div>
@@ -399,7 +428,7 @@
     font-family: inherit;
   }
   .inline-btn.clear {
-    /* caution — see .btn-warn-outline in app.css */
+    /* destructive — see .btn-error-outline in app.css */
   }
   .replace {
     border: 1px solid var(--border-frost-strong);

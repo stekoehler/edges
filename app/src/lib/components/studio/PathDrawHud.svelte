@@ -53,6 +53,7 @@
     session ? pathDrawAnchorLabel(events, session.lastSnapEventId) : '—',
   )
   const sameAnchor = $derived(session != null && session.lastSnapEventId === session.startEventId)
+  const hudTitle = $derived(session?.editing ? 'Editing path' : 'Drawing path')
 </script>
 
 {#if session}
@@ -64,10 +65,10 @@
     onkeydown={(e) => e.stopPropagation()}
     role="toolbar"
     tabindex="-1"
-    aria-label="Path drawing"
+    aria-label={hudTitle}
   >
     <div class="head">
-      <span class="title">Drawing path</span>
+      <span class="title">{hudTitle}</span>
       <span class="event data">{session.eventLabel}</span>
     </div>
     <div class="anchor-chain" role="status">

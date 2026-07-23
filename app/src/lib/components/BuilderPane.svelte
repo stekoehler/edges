@@ -14,12 +14,14 @@
     builderPreview,
     builderReplaceTargetId,
     clearBuilderReplace,
+    glideSpeedMps,
     placementPhysicsHint,
     program,
     setBuilderPreview,
     type BuilderReplaceTab,
   } from '../store'
   import { physicsHintClass, validateComboInternalLegs, type PlacementPhysicsHint } from '../studio/placementPhysics'
+  import { eventPathMetrics, formatPathMetrics } from '../studio/pathMetrics'
   import type { BuilderMode, PlacementPayload } from '../studio/placement'
   import { designEditTitle, isDesignEditable } from '../studio/designEdit'
   import { untrack } from 'svelte'
@@ -47,6 +49,11 @@
   let statusMsg = $state('')
   let expressionSection = $state<ExpressionSection>('moves')
   let physicsHint = $state<PlacementPhysicsHint | null>(null)
+  let speedMps = $state(5.5)
+
+  glideSpeedMps.subscribe((v) => {
+    speedMps = v
+  })
   let doc = $state<ProgramDocument | null>(null)
   let replaceTargetId = $state<string | null>(null)
   let builderPreviewPayload = $state<PlacementPayload | null>(null)
@@ -194,6 +201,15 @@
     }
     if (activeTab === 'theatrical') {
       return { message: EXPRESSION_SECTION_HINTS[expressionSection], class: 'physics-info' }
+    }
+    if (activeTab === 'edit' && editableEvent) {
+      const pathStat = eventPathMetrics(editableEvent, speedMps)
+      if (pathStat) {
+        return {
+          message: `Path · ${formatPathMetrics(pathStat)}`,
+          class: 'physics-info',
+        }
+      }
     }
     if (activeTab === 'edit' && !editableEvent) {
       return { message: '', class: 'physics-info' }
