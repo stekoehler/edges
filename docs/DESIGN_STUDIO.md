@@ -44,17 +44,18 @@ All tools except the canvas are **panes** — semi-transparent cards over the vo
 
 | Property | Value |
 |----------|--------|
-| Background | `rgba(242, 246, 249, 0.88)` + `backdrop-filter: blur(12px)` |
-| Border | 1px `--frost` |
-| Shadow | soft, low — pane floats, doesn't dominate |
+| Background | Material tier `paneBody` — glass from `materialShell.css` + runtime prefs (not a fixed rgba) |
+| Border | 1px frost border tokens |
+| Shadow | Mode-aware elevation (`shadow` light / `glow` dark) |
 | Chrome | drag handle (title bar), resize grip (bottom-right) |
+| Corners | `--material-pane-radius` (default 20px, coach-tunable) |
 | Persistence | Layout saved to `localStorage` (`edges.studio.panes.v5`) per device |
 
 **Default panes (current):**
 
 | Pane id | Contents | Default shape |
 |---------|----------|---------------|
-| `athlete` | Profile (age, club, federation, ruleset, roster) + **Config** tab (consent, import) | Vertical, left |
+| `athlete` | **Athlete** tab (identity + collapsible Known elements) · **Program** · **Config** (consent, Appearance) | Vertical, left |
 | `builder` | **Jumps \| Spins \| Steps \| PCS** — modular element construction + PCS baseline | Horizontal bar (~640px), above timeline |
 | `timeline` | Multi-track timeline + **transport strip** (timecode, music, play/pause glyph, top-right above tracks) | Full width, bottom |
 | `protocol` | TES table + compliance + selected-element detail | Vertical, right |

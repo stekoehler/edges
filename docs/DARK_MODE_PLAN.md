@@ -1,6 +1,6 @@
 # Dark mode — transition plan
 
-*Status: foundation shipped + prefs hardening. Replaces stale `DARK_MODE.md`. Last updated: 2026-07-20.*
+*Status: foundation shipped + material v2 + showcase bundles. Replaces stale `DARK_MODE.md`. Last updated: 2026-07-22.*
 
 ## Goal
 
@@ -42,22 +42,25 @@ StudioThemePrefs → ThemeInput { anchors, glass, system, mode, derive }
 
 ### Preset bundles
 
-| Preset group | `darkAnchors` |
-|--------------|---------------|
-| Ice (shipped) | `anchors.dark.json` |
-| Frost, Ember, Slate (shipped) | Hand-tuned in `themePresets.ts` |
-| Tangerine (shipped) | Warm orange UI; cool teal content |
-| Catppuccin (community) | Latte / Mocha published palette |
-| Palette proposals (6) | `paletteProposalDark.ts` |
+| Preset group | `darkAnchors` | `darkMaterialBundle` |
+|--------------|---------------|----------------------|
+| Ice (shipped) | `anchors.dark.json` | — |
+| Frost, Ember, Slate (shipped) | Hand-tuned in `themePresets.ts` | — |
+| Tangerine (shipped) | Warm orange UI; cool teal content | — |
+| Catppuccin (community) | Latte / Mocha published palette | — |
+| Palette proposals (6) | `paletteProposalDark.ts` | — |
+| Smoked Glass (showcase) | Cool grey anchors | `smokedGlassDarkMaterial` (blur, saturation, pane opacity) |
+| Quicksilver / Prism (showcase) | Paired dark anchors | Optional material overrides |
 
 Legacy chip ids (`dark-proof`, `*-night`) redirect via `LEGACY_PRESET_REDIRECT`.
 
 ## Runtime prefs (`studioTheme.ts`)
 
-- **Storage:** `edges.studio.theme.v2` (v1 migrated on read).
+- **Storage:** `edges.studio.theme.v3` (v2/v1 migrated on read).
 - **`presetId`:** Drives chip highlight; reconciled on load and every prefs save — cleared when anchors/glass no longer match the preset bundle.
-- **Mode toggle:** Swaps paired `darkAnchors` only when prefs still match the active preset; **derive knobs are preserved** across light/dark.
-- **Derive on reload:** `defaultDeriveForPreset(presetId, mode)` fills missing derive fields (Ice light → `iceDepth: 0.8`).
+- **Mode toggle:** Swaps paired `darkAnchors` and optional `darkMaterialBundle` when prefs still match the active preset; **derive knobs preserved** across light/dark.
+- **Derive on reload:** `defaultDeriveForPreset(presetId, mode)` + `chromaDeriveForPreset()` fill missing fields (Ice light → `iceDepth: 0.8`).
+- **Material radius:** `material.radius.window` / `control` (defaults 20px / 12px) persist in prefs; independent of chroma preset match.
 
 ## Scrim model
 
@@ -80,9 +83,10 @@ Implementation: [`scrim.ts`](../app/src/lib/theme/scrim.ts). All former `rgba(25
 ## Appearance UI
 
 - **Top:** Light / Dark toggle
-- **Themes:** Ice (default) + proposals A–Z (single chip per palette)
-- **Glass grid:** blur, saturation, pane controls, veil, ice depth, elevation tri-toggle; pane glow when applicable
-- **Reset:** restores Ice defaults including `iceDepth: 0.8`
+- **Themes:** Ice (default) + proposals + showcase presets (Quicksilver, Prism, Smoked Glass, …)
+- **Corners:** Window (pane shell) + Control (buttons/inputs/chips) — coach tier
+- **Glass grid (dev):** blur, saturation, pane controls, veil, ice depth, elevation tri-toggle; pane glow when applicable
+- **Reset:** restores Ice defaults including `iceDepth: 0.8`, window 20px, control 12px
 
 ## Deferred
 
@@ -96,7 +100,10 @@ Implementation: [`scrim.ts`](../app/src/lib/theme/scrim.ts). All former `rgba(25
 - Anchors (light): [`anchors.default.json`](../app/src/lib/theme/anchors.default.json)
 - Anchors (Ice dark): [`anchors.dark.json`](../app/src/lib/theme/anchors.dark.json)
 - Proposal dark bundles: [`paletteProposalDark.ts`](../app/src/lib/theme/paletteProposalDark.ts)
+- Showcase bundles: [`showcasePresets.ts`](../app/src/lib/theme/showcasePresets.ts)
 - Presets: [`themePresets.ts`](../app/src/lib/theme/themePresets.ts)
+- Material pipeline: [`materialPipeline.ts`](../app/src/lib/theme/materialPipeline.ts), [`MATERIAL_LAYER.md`](MATERIAL_LAYER.md)
 - Derivation: [`deriveTheme.ts`](../app/src/lib/theme/deriveTheme.ts), [`buildTheme.ts`](../app/src/lib/theme/buildTheme.ts)
 - Runtime: [`studioTheme.ts`](../app/src/lib/studio/studioTheme.ts)
+- Portable architecture: [`DESIGN_SYSTEM_ARCHITECTURE.md`](DESIGN_SYSTEM_ARCHITECTURE.md)
 - Baseline: [`theme-baseline.json`](theme-baseline.json)

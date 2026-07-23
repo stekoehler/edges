@@ -3,11 +3,34 @@
 *Authoritative input: [`app/src/lib/theme/anchors.default.json`](../app/src/lib/theme/anchors.default.json)*  
 *Generated output: [`app/src/generated/theme.css`](../app/src/generated/theme.css) + [`theme.ts`](../app/src/generated/theme.ts)*  
 *Frozen parity reference: [`theme-baseline.json`](theme-baseline.json)*  
-*Last updated: 2026-07-20*
+*Last updated: 2026-07-22*
 
 Run `npm run theme:build` (from `app/`) after editing anchors. `ci_gate.py` runs build + parity test.
 
 ---
+
+## Material geometry (runtime — not in anchors file)
+
+Emitted by `materialPipeline.ts` from `StudioThemePrefs.material.radius`:
+
+| Token | Default | Role |
+|-------|---------|------|
+| `--material-pane-radius` | 20px | Pane / HUD shell |
+| `--material-control-radius` | 12px | Dense controls |
+| `--control-radius` | alias | Component CSS |
+| `--control-radius-inner` | control − 2px | Segment inset buttons |
+
+Coach-editable in Config → Appearance. See `DESIGN_CONTROLS.md` §6.
+
+## Destructive / status chrome
+
+| Token | Value | Role |
+|-------|-------|------|
+| `--status-error` | `#ff3b30` | Delete, clear, menu danger text |
+| `--border-error` | derived | `btn-error-outline` border |
+| `--border-error-subtle` | derived | Hover fills |
+
+Destructive actions use **error**, not `--warn` (`#ff9500`).
 
 ## Decisions (locked 2026-07-20)
 
@@ -118,5 +141,7 @@ Phase **3** — palette/surfaces/lanes derived in `deriveTheme.ts` + `oklch.ts`;
 ## Related
 
 - [`DESIGN_IDENTITY.md`](DESIGN_IDENTITY.md) — principles (defers here for hex)
+- [`MATERIAL_LAYER.md`](MATERIAL_LAYER.md) — frame lighting tokens
+- [`DESIGN_SYSTEM_ARCHITECTURE.md`](DESIGN_SYSTEM_ARCHITECTURE.md) — portable layer model
 - [`DARK_MODE.md`](DARK_MODE.md) — Phase 5 dark anchors
 - [`data/render-themes/default.studio.json`](../data/render-themes/default.studio.json) — regenerated on theme build

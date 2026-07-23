@@ -51,6 +51,19 @@ Per tier `T` ∈ {chrome, paneHeader, paneBody, accent, overlay}:
 
 Global: grain, sweep-angle, hue-shift, ambient-phase, pointer-x/y.
 
+**Geometry (coach-tunable, not tier lighting):**
+
+| Token | Default | Role |
+|-------|---------|------|
+| `--material-pane-radius` | 20px | Floating pane / HUD shell corners |
+| `--material-overlay-radius` | 20px | Overlay shells (alias of pane) |
+| `--material-control-radius` | 12px | Buttons, inputs, selects, chips |
+| `--control-radius` | alias | App-wide control surfaces |
+| `--control-radius-inner` | control − 2px | Inset segment children |
+
+**Pointer sheen:** when `gradientStrategies.tracksPositionPointer()` is true for metal/iridescent,
+static baked header sheen/specular is suppressed — runtime linear sheen on `::before` owns lighting.
+
 **Legacy v1 (emit, do not consume in new code):**
 
 | Legacy | Maps to |
@@ -73,7 +86,14 @@ Global: grain, sweep-angle, hue-shift, ambient-phase, pointer-x/y.
 | `--material-sweep-angle` | Sheen + specular angle on chrome, paneHeader |
 | `--material-hue-shift` | Iridescent accent + chrome rim |
 | `--material-ambient-phase` | Iridescent spectral stops |
-| `--material-pointer-x/y` | Reserved |
+| `--material-pointer-x/y` | Reserved; linear sheen uses pointer on metal/iridescent when enabled |
+
+## Related
+
+- [`DESIGN_SYSTEM_ARCHITECTURE.md`](DESIGN_SYSTEM_ARCHITECTURE.md) — portable pattern (content vs material, tiers, CI)
+- [`DESIGN_CONTROLS.md`](DESIGN_CONTROLS.md) — control corner tokens + pane tiers
+- [`APPEARANCE_PANEL.md`](APPEARANCE_PANEL.md) — coach vs dev UI
+- [`MATERIAL_ACCEPTANCE.md`](MATERIAL_ACCEPTANCE.md) — sign-off checklist
 
 ## Files
 

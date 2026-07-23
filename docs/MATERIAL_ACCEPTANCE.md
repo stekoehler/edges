@@ -6,10 +6,17 @@ Manual sign-off after Material v2 shell lighting. **Success = chrome spectacle +
 
 - [ ] Default (Ice + Frosted glass) visually unchanged vs pre-v2 baseline
 - [ ] `theme-parity-test` + Default `material-snapshot-test` pass
+- [ ] Default window 20px / control 12px corners read intentional on panes and dense controls
+
+## Control corners
+
+- [ ] Appearance **Control corners** slider moves chips, selects, inputs, segment buttons, steppers
+- [ ] **Window corners** slider moves floating pane shells only (not lane clips)
 
 ## Quicksilver (light)
 
 - [ ] Metal band visible on design bar + pane header — not flat gray wallpaper
+- [ ] Pointer-tracked linear sheen; no double static + pointer highlight
 - [ ] Rink, lane clip colors, waveform unchanged vs Ice
 
 ## Prism (light)
@@ -17,14 +24,29 @@ Manual sign-off after Material v2 shell lighting. **Success = chrome spectacle +
 - [ ] Spectral edges on pane header + Stage/Save / active chips
 - [ ] Rink and timeline clips unchanged; not lavender wallpaper on program field
 
+## Smoked Glass
+
+- [ ] **Light:** neutral grey frost — not purple/teal tint on chrome
+- [ ] **Dark:** liquid glass (blur + vibrancy); pane body/header depth readable
+- [ ] Program field identity unchanged in both modes
+
 ## Deepwater (dark)
 
 - [ ] Glow + metal read as transformative in dark mode
+
+## Destructive actions
+
+- [ ] Clear / Delete / menu danger use error red (`btn-error-outline`), not warn orange
 
 ## Full pane (Context / Design / Protocol / Timeline)
 
 - [ ] Header + body + inner rails (tabs, design bar, timeline gutter) read as glass
 - [ ] Form fields, protocol table rows, swatches remain crisp
+
+## Context Athlete tab
+
+- [ ] Single scroll (no nested profile + roster scrollbars)
+- [ ] **Known elements** collapsible section; badge shows known/total
 
 ## Automated gates
 

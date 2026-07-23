@@ -31,6 +31,32 @@ terracotta). This design earns its lightness from the sport's own materials inst
 - **Precision + expression duality** — the sport is both athletic and artistic; the type system carries
   both.
 
+*Last updated: 2026-07-22 — Material v2, dual corner radii, Smoked Glass showcase.*
+
+## Current implementation model (2026-07-22)
+
+The design language is now **two coupled systems** — do not conflate them:
+
+| System | Doc | Owns |
+|--------|-----|------|
+| **Content chroma** | `COLOR_TOKENS.md` | Rink, lanes, clips, traces, semantic status — coach anchor pickers + OKLCH derivation |
+| **Studio material** | `MATERIAL_LAYER.md` | Pane glass, tier sheen/specular/rim, showcase presets, blur/saturation |
+| **Control grammar** | `DESIGN_CONTROLS.md` | Pane tiers (Chrome / Design dense / Context form / Timeline), heights, action vocabulary |
+| **Portable architecture** | `DESIGN_SYSTEM_ARCHITECTURE.md` | Generalizable pattern for other repos |
+
+**Appearance (Config tab):** Light/Dark · chroma presets · program + chrome swatches · saved appearances ·
+**Window corners** (pane shell, default 20px) · **Control corners** (buttons/inputs/chips, default 12px) ·
+collapsed Theme developer (glass steppers, material presets incl. Quicksilver / Prism / **Smoked Glass**).
+See `APPEARANCE_PANEL.md`.
+
+**Material v2 (frozen schema):** components use `materialShell.css` tier classes only — no inline
+`--material-*`. Pointer-tracked linear sheen on metals/iridescent; static header sheen suppressed when
+pointer owns lighting. Destructive actions use fixed error red (`btn-error-outline`), not warn orange.
+
+**Context pane:** **Athlete** · Program · Config. Athlete tab = single scroll; identity grid +
+collapsible **Known elements** roster (`CollapsibleSection` + known/total badge). Config numeric prefs
+(success rate, stretch floors) use `DecimalStepper`.
+
 ## Token system
 
 **Color:** canonical anchors, roles, and lane map live in **`docs/COLOR_TOKENS.md`**. Generated CSS/TS from `app/src/lib/theme/anchors.default.json` via `npm run theme:build`.
@@ -75,11 +101,18 @@ IS the product's core object. Spend the boldness here; keep everything else quie
   separate brief (phone at the boards, glanceable, cold hands), handed off in `DESIGN_HANDOVER.md`.
 - Next visual step when building: propose 2–3 distinct Rinkside directions, and refine tokens from
   first-pass to tested. See `DESIGN_HANDOVER.md` for the full design brief incl. the non-AI-look mandate.
-- **Dark mode (foundation shipped 2026-07-20):** runtime Light/Dark toggle via OKLCH derivation (`docs/DARK_MODE_PLAN.md`, `studioTheme.ts` prefs v2, Config → Appearance). Static exploration mockup: `mockups/dark-mode-explore.html`. Polish backlog: per-preset glass overrides, `shadowStrength`.
+- **Dark mode (foundation shipped 2026-07-20; material bundles 2026-07-22):** runtime Light/Dark toggle
+  via OKLCH derivation (`docs/DARK_MODE_PLAN.md`, `studioTheme.ts` prefs v3, Config → Appearance).
+  Showcase presets may ship paired `darkAnchors` + `darkMaterialBundle` (e.g. Smoked Glass liquid
+  glass in dark). Static exploration mockup: `mockups/dark-mode-explore.html`.
 - **Color inventory:** live token map in `docs/COLOR_TOKENS.md` (canonical `app.css` + `colors.ts` + hardcoded gaps).
 
 ## Status
-- **Active Studio identity** — app shipped in `app/`; runtime theme overrides via Appearance (Config tab).
+- **Active Studio identity** — app shipped in `app/`; runtime theme via Config → Appearance (chroma +
+  material prefs v3).
+- **Material v2 shell lighting** — frozen token schema; showcase presets (Quicksilver, Prism, Smoked
+  Glass, …). See `MATERIAL_LAYER.md`, `MATERIAL_ACCEPTANCE.md`.
 - Rinkside mode is **not yet designed** — separate brief in `DESIGN_HANDOVER.md`.
-- The projection system (EXPORT_PROJECTIONS.md) and this identity are the same problem from two sides:
+- The projection system (`EXPORT_PROJECTIONS.md`) and this identity are the same problem from two sides:
   projections = which dimensions a view shows; identity = how it shows them legibly and beautifully.
+- **Portable pattern** for new products: `DESIGN_SYSTEM_ARCHITECTURE.md`.

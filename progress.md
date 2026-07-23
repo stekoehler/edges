@@ -1,6 +1,22 @@
 # EDGES — Project Status Tracker
 
-*Last updated: 2026-07-22 — Theme polish, control corners, Context Athlete pane UX.*
+*Last updated: 2026-07-22 — Design docs aligned to Material v2 model.*
+
+*Last updated: 2026-07-22 — Design docs aligned to Material v2 + portable architecture.*
+
+## 2026-07-22 — Design documentation refresh
+
+**Why** — Material v2, dual corner radii, Smoked Glass, and Context Athlete UX shipped; repo docs still
+described v1 glass, Skater tab, and v2 prefs.
+
+**What shipped**
+- **`docs/DESIGN_SYSTEM_ARCHITECTURE.md`** — portable pattern (content vs material, tier model, CI
+  gates, adoption checklist) for other repos
+- Updated **`DESIGN_IDENTITY.md`**, **`MATERIAL_LAYER.md`**, **`APPEARANCE_PANEL.md`**, **`DARK_MODE_PLAN.md`**,
+  **`COLOR_TOKENS.md`**, **`MATERIAL_ACCEPTANCE.md`**, **`DESIGN_STUDIO.md`**, **`DESIGN_CONTROLS.md`**,
+  **`.cursor/rules/project.mdc`**
+
+**Next** — Manual Smoked Glass acceptance per `MATERIAL_ACCEPTANCE.md`.
 
 ## 2026-07-22 — Theme polish, control corners, Context Athlete pane
 

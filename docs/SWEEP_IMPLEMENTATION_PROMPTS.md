@@ -32,12 +32,12 @@ and centralize.
 **Rule A — kill stacked-sublabel height mismatches** (get secondary text off its own line):
 - Spins builder tab: `[F fly-in]` / `[C chg foot]` two-line chips → single-height; move "fly-in" /
   "chg foot" to tooltip or inline suffix.
-- Roster grid cells (Skater tab): known cells stack `75%` under the code → move success-rate to a
+- Roster grid cells (Athlete tab): known cells stack `75%` under the code → move success-rate to a
   corner badge or hover so all grid cells are uniform height.
 - Result: all builder controls + all roster cells share ONE height.
 
 **Rule B — apply the two label tiers everywhere:**
-- Audit every section header vs field label across Context (Skater/Program/Config), Design builder
+- Audit every section header vs field label across Context (Athlete/Program/Config), Design builder
   tabs, Protocol inspector.
 - Demote Program tab's `SEGMENT` / `DISCIPLINE` / etc. from header-styling to FIELD-LABEL styling
   (they're field labels, not sections).

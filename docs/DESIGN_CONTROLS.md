@@ -173,3 +173,4 @@ row controls pixel-align and no clipping.
 - Full SWEEP Batch 2 conformance
 
 See also: `docs/SWEEP_IMPLEMENTATION_PROMPTS.md` (aggressive; use with caution).
+`docs/DESIGN_SYSTEM_ARCHITECTURE.md` — portable design-system pattern for other repos.
