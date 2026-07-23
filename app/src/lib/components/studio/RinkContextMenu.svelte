@@ -331,7 +331,8 @@
   <!-- svelte-ignore a11y_no_static_element_interactions -->
   <div
     bind:this={menuEl}
-    class="menu"
+    class="menu overlay-shell material-shell-overlay"
+    data-surface="overlay"
     style="left:{menuPos.left}px;top:{menuPos.top}px"
     onclick={(e) => e.stopPropagation()}
     onkeydown={(e) => e.stopPropagation()}
@@ -448,12 +449,6 @@
     max-height: min(80vh, 420px);
     overflow-y: auto;
     padding: 4px;
-    border-radius: 8px;
-    background: var(--surface-popover);
-    backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturation));
-    -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturation));
-    border: 1px solid var(--border-frost);
-    box-shadow: var(--shadow-ink);
   }
   .head {
     display: flex;

@@ -71,7 +71,7 @@
   <!-- svelte-ignore a11y_click_events_have_key_events -->
   <!-- svelte-ignore a11y_no_static_element_interactions -->
   <div class="backdrop" onclick={onClose} role="presentation"></div>
-  <div class="panel" data-surface="overlay" role="dialog" aria-label="Version history">
+  <div class="panel overlay-shell material-shell-overlay" data-surface="overlay" role="dialog" aria-label="Version history">
     <header>
       <div>
         <h2>Version history</h2>
@@ -128,10 +128,6 @@
     max-height: min(480px, calc(100vh - 80px));
     display: flex;
     flex-direction: column;
-    background: var(--surface-popover-solid);
-    border: 1px solid var(--border-frost-strong);
-    border-radius: var(--material-overlay-radius);
-    box-shadow: 0 16px 40px var(--surface-ink-muted);
     z-index: 201;
     overflow: hidden;
   }

@@ -83,7 +83,12 @@
 {#if open}
   <!-- svelte-ignore a11y_click_events_have_key_events a11y_no_static_element_interactions -->
   <div class="backdrop" onclick={onClose}></div>
-  <div class="panel" role="dialog" aria-label="Music beat map editor">
+  <div
+    class="panel overlay-shell material-shell-overlay"
+    data-surface="overlay"
+    role="dialog"
+    aria-label="Music beat map editor"
+  >
     <header>
       <h2>Music grid</h2>
       <button type="button" onclick={onClose}>Close</button>
@@ -188,10 +193,7 @@
     max-height: 76vh;
     overflow: auto;
     z-index: 1201;
-    background: var(--ice);
-    border: 1px solid var(--border-accent-medium);
     padding: 14px 16px;
-    box-shadow: var(--shadow-panel-deep);
   }
   header {
     display: flex;
@@ -237,6 +239,7 @@
     padding: 4px 6px;
     font: inherit;
     font-size: 11px;
+    border-radius: var(--control-radius);
   }
   button {
     border: 1px solid var(--border-frost-strong);
@@ -244,6 +247,8 @@
     padding: 5px 10px;
     font-size: 11px;
     font-family: inherit;
+    border-radius: var(--control-radius);
+    cursor: pointer;
   }
   .primary {
     /* uses .btn-affirm from app.css */

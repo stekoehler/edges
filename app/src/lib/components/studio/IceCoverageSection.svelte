@@ -78,7 +78,7 @@
       {/each}
     {/if}
     <p class="coverage-disclaimer">
-      Planning hint from paths + placements — not a judge PCS score. See docs/ICE_COVERAGE.md.
+      Planning hint from paths + placements — not a judge PCS score.
     </p>
   {:else if doc.events?.length}
     <p class="coverage-empty">Place elements and draw paths to estimate ice coverage.</p>

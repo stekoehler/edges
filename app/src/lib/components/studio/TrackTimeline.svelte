@@ -987,7 +987,7 @@
     display: flex;
     align-items: center;
     border-right: 1px solid var(--border-neutral);
-    background: var(--glass-bg);
+    background: var(--material-chrome-bg);
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;

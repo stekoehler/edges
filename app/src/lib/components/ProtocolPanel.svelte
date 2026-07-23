@@ -258,27 +258,14 @@
   const derivedStepSequence = $derived(selectedTurnChildren.length > 0)
   const derivedChoreoSequence = $derived(selectedChoreoChildren.length > 0)
   const derivedSequence = $derived(derivedStepSequence || derivedChoreoSequence)
-
-  function displayRulesetId(id: string, maxLen = 36): string {
-    if (id.length <= maxLen) return id
-    const segments = id.split('.')
-    let out = ''
-    for (const seg of segments) {
-      const next = out ? `${out}.${seg}` : seg
-      if (next.length > maxLen) break
-      out = next
-    }
-    if (out && out.length < id.length) return `${out}…`
-    return `${id.slice(0, maxLen)}…`
-  }
 </script>
 
 <div class="protocol pane-fill">
   <div class="bar">
-    <span class="profile data" title={profileId}>{displayRulesetId(profileId)}</span>
     {#if chapterFilter}
       <span class="chapter-view">Chapter · {chapterFilter.label}</span>
     {/if}
+    <span class="profile data" title={profileId}>{profileId}</span>
   </div>
 
   {#if rulesetWarning}
@@ -459,12 +446,15 @@
 
 <style>
   .protocol {
-    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    overflow-y: auto;
+    overflow-x: hidden;
     min-width: 0;
+    min-height: 0;
   }
   .protocol-upper {
     flex: 0 0 auto;
-    min-height: 0;
     min-width: 0;
     display: flex;
     flex-direction: column;
@@ -472,22 +462,31 @@
   .bar {
     display: flex;
     justify-content: space-between;
-    align-items: center;
+    align-items: flex-start;
+    gap: 8px;
     padding: 6px 12px;
     font-size: 9px;
-    letter-spacing: 1.2px;
-    text-transform: uppercase;
+    letter-spacing: 0.4px;
+    text-transform: none;
     color: var(--edge);
     border-bottom: 1px solid var(--border-frost-row);
     flex: 0 0 auto;
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    background: var(--surface-ice-sticky);
+    backdrop-filter: blur(var(--material-overlay-blur)) saturate(var(--material-overlay-saturation));
+    -webkit-backdrop-filter: blur(var(--material-overlay-blur)) saturate(var(--material-overlay-saturation));
   }
   .profile {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    max-width: 50%;
+    min-width: 0;
+    flex: 1 1 auto;
+    margin-left: auto;
+    text-align: right;
+    word-break: break-word;
   }
   .chapter-view {
+    flex: 0 1 auto;
     color: var(--accent-coral);
     font-weight: 500;
     letter-spacing: 0.6px;
@@ -506,8 +505,7 @@
   }
   .table-wrap {
     flex: 0 0 auto;
-    max-height: min(38cqb, 260px);
-    overflow: auto;
+    overflow: visible;
     min-height: 0;
   }
   table {
@@ -677,7 +675,7 @@
     margin-bottom: 10px;
     padding: 7px 10px;
     border: 1px solid var(--border-accent);
-    border-radius: 6px;
+    border-radius: var(--control-radius);
     background: var(--surface-accent-soft);
     font-size: 10px;
     font-weight: 500;
@@ -689,19 +687,16 @@
   }
   .detail {
     flex: 0 0 auto;
-    min-height: 0;
     min-width: 0;
     display: flex;
     flex-direction: column;
     border-top: 1px solid var(--border-frost-medium);
-    overflow: auto;
+    overflow: visible;
   }
   .lower-sections {
-    flex: 1 1 0;
-    min-height: 64px;
+    flex: 0 0 auto;
     min-width: 0;
-    overflow-y: auto;
-    overflow-x: hidden;
+    overflow: visible;
     background: var(--surface-glass-faint);
   }
   .compliance-list {

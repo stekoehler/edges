@@ -40,6 +40,7 @@ export const MATERIAL_GLOBAL_TOKENS = [
   '--material-pane-shadow',
   '--material-pane-header-blur',
   '--material-overlay-bg',
+  '--material-overlay-bg-strong',
   '--material-overlay-blur',
   '--material-overlay-saturation',
   '--material-overlay-border',

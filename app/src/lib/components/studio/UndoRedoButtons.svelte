@@ -67,7 +67,7 @@
     border: 1px solid var(--border-frost);
     background: var(--surface-control-bg);
     color: var(--ink);
-    border-radius: 0;
+    border-radius: var(--control-radius);
     font-family: inherit;
     cursor: pointer;
     padding: 0;

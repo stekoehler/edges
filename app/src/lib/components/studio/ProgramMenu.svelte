@@ -172,7 +172,7 @@
     padding: 6px 12px;
     font-size: 11px;
     color: var(--ink);
-    border-radius: 0;
+    border-radius: var(--control-radius);
     font-family: inherit;
     text-align: center;
     text-decoration: none;

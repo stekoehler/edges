@@ -74,7 +74,8 @@
   <!-- svelte-ignore a11y_no_static_element_interactions -->
   <div
     bind:this={menuEl}
-    class="menu"
+    class="menu overlay-shell material-shell-overlay"
+    data-surface="overlay"
     style="left:{menuPos.left}px;top:{menuPos.top}px"
     onclick={(e) => e.stopPropagation()}
     onkeydown={(e) => e.stopPropagation()}
@@ -128,12 +129,6 @@
     min-width: 188px;
     max-width: 220px;
     padding: 4px;
-    border-radius: 8px;
-    background: var(--surface-popover-strong);
-    backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturation));
-    -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturation));
-    border: 1px solid var(--border-frost);
-    box-shadow: 0 12px 32px var(--surface-ink-muted);
   }
   .head {
     display: flex;
@@ -172,12 +167,12 @@
     cursor: pointer;
   }
   .preset:hover {
-    background: rgba(var(--teal-rgb), 0.12);
-    border-color: rgba(var(--teal-rgb), 0.45);
+    background: var(--surface-teal-light);
+    border-color: var(--border-teal-muted);
   }
   .preset.current {
     background: var(--surface-teal-selected);
-    border-color: rgba(var(--forest-rgb), 0.55);
+    border-color: var(--border-teal-muted);
     color: var(--accent-forest);
   }
   .custom {
@@ -216,7 +211,7 @@
     padding: 5px 8px;
     font-size: 10px;
     font-weight: 500;
-    border: 1px solid rgba(var(--forest-rgb), 0.45);
+    border: 1px solid var(--border-teal-muted);
     border-radius: var(--control-radius);
     background: var(--surface-teal-chip);
     color: var(--accent-forest);
@@ -224,7 +219,7 @@
     white-space: nowrap;
   }
   .apply:hover {
-    background: rgba(var(--teal-rgb), 0.22);
+    background: var(--surface-teal-light);
   }
   .note {
     margin: 0;

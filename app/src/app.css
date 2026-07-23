@@ -132,6 +132,47 @@ textarea {
   border-radius: var(--control-radius);
 }
 
+/* Appearance / anchor pickers — native color input needs pseudo-element radius */
+input[type='color'].color-swatch {
+  padding: 0;
+  border: 1px solid var(--border-frost);
+  border-radius: var(--control-radius);
+  background: transparent;
+  box-sizing: border-box;
+  cursor: pointer;
+  overflow: hidden;
+  -webkit-appearance: none;
+  appearance: none;
+}
+input[type='color'].color-swatch::-webkit-color-swatch-wrapper {
+  padding: 0;
+  border-radius: var(--control-radius);
+}
+input[type='color'].color-swatch::-webkit-color-swatch {
+  border: none;
+  border-radius: var(--control-radius);
+}
+input[type='color'].color-swatch::-moz-color-swatch {
+  border: none;
+  border-radius: var(--control-radius);
+}
+
+/* Overlay tier — context menus, create popovers, dropdown panels */
+.overlay-shell {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--material-overlay-radius);
+  background: var(--material-overlay-bg);
+  border: 1px solid var(--material-overlay-border);
+  backdrop-filter: blur(var(--material-overlay-blur)) saturate(var(--material-overlay-saturation));
+  -webkit-backdrop-filter: blur(var(--material-overlay-blur)) saturate(var(--material-overlay-saturation));
+  box-shadow: var(--shadow-ink);
+}
+.overlay-shell--dropdown {
+  background: var(--material-overlay-bg-strong, var(--material-overlay-bg));
+  box-shadow: var(--shadow-menu-subtle);
+}
+
 /* Secondary actions — config / import / revoke */
 .btn-secondary {
   align-self: flex-start;

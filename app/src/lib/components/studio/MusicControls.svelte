@@ -118,7 +118,7 @@
     padding: 6px 10px;
     font-size: 11px;
     color: var(--ink);
-    border-radius: 0;
+    border-radius: var(--control-radius);
     font-family: inherit;
   }
   .music-controls button:disabled {

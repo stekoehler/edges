@@ -567,7 +567,7 @@
     line-height: 1.2;
   }
   .chip.selected {
-    border-color: rgba(var(--forest-rgb), 0.55);
+    border-color: var(--border-teal-muted);
     background: var(--surface-teal-selected);
     font-weight: 600;
   }

@@ -11,7 +11,7 @@ import {
 import { analyzePlacementPhysics, type PhysicsHintSeverity } from '../studio/placementPhysics'
 import { priorEventForInsert } from '../studio/placementTiming'
 import { programElementsPlacementComplete } from '../studio/placement'
-import { candidatesForSlot } from '../studio/rosterCandidates'
+import { candidatesForSlot, isKnownRosterCode } from '../studio/rosterCandidates'
 import { turnCodesFromCatalogue } from '../studio/turnCandidates'
 import type { AthleteProfile } from '../types-athlete'
 import type { ProgramDocument, ProgramEvent } from '../types'
@@ -298,6 +298,8 @@ function proposeElementAlternatives(
 
   const proposals: SlotProposal[] = []
   for (const code of candidatesForSlot(profile, target)) {
+    if (code !== currentCode && !isKnownRosterCode(profile, code, elementType)) continue
+
     const physics = physicsForCandidate(prior, code, elementType)
     if (physics.severity === 'block' && code !== currentCode) continue
 

@@ -4,7 +4,7 @@ import type { Material } from './material'
 import type { ThemeGlass, ThemeMode } from './types'
 import { emitMaterialTokens as composeEmit } from './materialPipeline'
 
-export { CHROME_BLUR_FACTOR, OVERLAY_BLUR_FACTOR } from './emitMaterialTokensConstants'
+export { CHROME_BLUR_FACTOR, OVERLAY_BLUR_MIN_PX } from './emitMaterialTokensConstants'
 
 export function emitMaterialTokens(
   material: Material,

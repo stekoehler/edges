@@ -67,6 +67,20 @@ export interface Material {
 
 export const DEFAULT_MATERIAL_RADIUS: MaterialRadius = { window: 20, control: 12 }
 
+/** Overlay menus/popovers track window corners but stay tighter for spatial economy. */
+export const OVERLAY_RADIUS_RATIO = 0.6
+
+/** Overlay blur matches pane blur 1:1 with a minimum (popout parity). */
+export const OVERLAY_BLUR_MIN_PX = 4
+
+/** Overlay scrim — modest lift over pane; blur carries legibility on busy surfaces. */
+export const OVERLAY_BG_OPACITY_MULTIPLIER = 1.12
+export const OVERLAY_BG_OPACITY_ADD = 0.08
+/** When pane glass is nearly clear, a light floor keeps labels readable. */
+export const OVERLAY_BG_READABILITY_FLOOR = 0.18
+/** Dropdown menus stack on timeline chrome. */
+export const OVERLAY_BG_OPACITY_DROPDOWN_ADD = 0.05
+
 export const ALL_MATERIAL_CLASSES: MaterialClass[] = [
   'chrome',
   'pane',

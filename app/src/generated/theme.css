@@ -103,10 +103,11 @@
   --material-header-glint-alpha: 0;
   --material-header-glint-y: 6%;
   --material-hue-shift: 0deg;
-  --material-overlay-bg: rgba(254, 254, 253, 0);
-  --material-overlay-blur: calc(8px * 0.67);
+  --material-overlay-bg: rgba(254, 254, 253, 0.26);
+  --material-overlay-bg-strong: rgba(254, 254, 253, 0.31);
+  --material-overlay-blur: 8px;
   --material-overlay-border: rgba(254, 254, 253, 0.42);
-  --material-overlay-radius: 20px;
+  --material-overlay-radius: 12px;
   --material-overlay-rim: none;
   --material-overlay-saturation: 1.4;
   --material-overlay-sheen: none;

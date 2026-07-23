@@ -1,7 +1,8 @@
 /** Roster-legal candidate codes per program slot (incl. derived combos). */
 
 import { comboInternalLegsValid } from './placementPhysics'
-import { explicitSingleJumps, isComboJumpCode } from './jumpRoster'
+import { explicitSingleJumps, isComboJumpCode, resolveJumpCell } from './jumpRoster'
+import { impliedSpinCodes } from './spinRoster'
 import { turnCodesFromCatalogue } from './turnCandidates'
 import { isCompileableTurnEvent } from '../engine/stepSequence'
 import type { AthleteProfile, RosterEntry } from '../types-athlete'
@@ -20,6 +21,34 @@ function combosFromSingles(singles: string[]): string[] {
     }
   }
   return [...out]
+}
+
+/** Whether a code is in the athlete roster (explicit or implied easier), for optimizer gating. */
+export function isKnownRosterCode(
+  profile: AthleteProfile,
+  code: string,
+  elementType: string,
+): boolean {
+  if (isComboJumpCode(code)) {
+    return code.split('+').every((part) => {
+      const leg = part.trim()
+      return resolveJumpCell(profile.roster.jumps, leg).state !== 'absent'
+    })
+  }
+  if (elementType.includes('jump')) {
+    return resolveJumpCell(profile.roster.jumps, code).state !== 'absent'
+  }
+  if (elementType === 'spin' || elementType.includes('spin')) {
+    return impliedSpinCodes(profile.roster.spins).has(code)
+  }
+  if (elementType === 'step_sequence' || elementType.includes('step')) {
+    return profile.roster.steps.some((e) => e.enabled !== false && e.code === code)
+  }
+  return (
+    profile.roster.jumps.some((e) => e.enabled !== false && e.code === code) ||
+    profile.roster.spins.some((e) => e.enabled !== false && e.code === code) ||
+    profile.roster.steps.some((e) => e.enabled !== false && e.code === code)
+  )
 }
 
 function uniqueOrdered(codes: string[], currentCode?: string): string[] {
@@ -73,7 +102,7 @@ export function candidatesForSlot(profile: AthleteProfile, event: ProgramEvent):
     return uniqueOrdered(singles, current)
   }
   if (t === 'spin') {
-    return uniqueOrdered(enabledCodes(profile.roster.spins), current)
+    return uniqueOrdered([...impliedSpinCodes(profile.roster.spins)], current)
   }
   if (t === 'step_sequence') {
     return uniqueOrdered(enabledCodes(profile.roster.steps), current)

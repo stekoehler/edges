@@ -38,7 +38,7 @@
     border: none;
     background: none;
     color: var(--ink);
-    border-radius: 0;
+    border-radius: var(--control-radius);
     cursor: pointer;
     padding: 3px 4px;
     flex-shrink: 0;

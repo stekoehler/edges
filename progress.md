@@ -1,6 +1,30 @@
 # EDGES — Project Status Tracker
 
-*Last updated: 2026-07-22 — Logo effort parked (gitignored); handwriting→font is separate project.*
+*Last updated: 2026-07-23 — Overlay/menu material parity shipped; dock-bottom next.*
+
+## 2026-07-23 — Overlay material parity + chrome token sweep
+
+**Why** — Overlay menus used pane-body opacity (invisible on Ice), nested `backdrop-filter` killed blur on
+dropdowns inside panes, Music ▾ clipped/scrub-stole clicks, and scattered hardcoded radii / legacy
+`--glass-*` lingered on panes.
+
+**What shipped**
+- **`materialPipeline`** — `--material-overlay-bg` / `--material-overlay-bg-strong` derived from pane
+  glass (multiplier + increment + readability floor); `--material-overlay-blur` = `max(4px, pane blur)` 1:1
+- **`.overlay-shell`** — global shell; dropdown variant uses stronger fill token
+- **`MenuButton`** — portaled to `document.body` (`portalAction.ts`), fixed position, pointer isolation;
+  Program/Edit/Music triggers on `--control-radius`
+- **`FloatingPane`** — `overflow: visible` on shell for header dropdowns; pane glass → `--material-pane-*`
+- **Surfaces aligned** — `MusicBeatPanel`, `VersionHistoryPanel`, context menus, dialogs; chrome controls
+  (undo/redo, transport, welcome CTAs); `BuilderPane` / `RosterSuccessRateMenu` / `ExpressionBuilder`
+  semantic tokens; `PathDrawHud` anchor pills
+- **Docs** — `DESIGN_CONTROLS.md` overlay blur + portal note
+
+**Also in tree** — optimizer roster gating (`isKnownRosterCode`), advisor sort/confidence labels.
+
+**Result** — `uv run python scripts/ci_gate.py` passes.
+
+**Next** — **`FloatingPane` `dock="bottom"`** — CSS exists, no caller yet; wire timeline dock layout.
 
 ## 2026-07-22 — Logo effort parked
 

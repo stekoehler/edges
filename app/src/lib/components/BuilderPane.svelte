@@ -392,7 +392,8 @@
   }
   .tabs button.has-selection:not(.active) {
     color: var(--accent-slate);
-    border-color: rgba(var(--accent-rgb), 0.35);
+    border-color: var(--border-accent);
+    background: var(--surface-accent-soft);
   }
   .tab-sep {
     width: 1px;
@@ -414,7 +415,7 @@
   }
   .draw-path.active {
     color: var(--ink);
-    background: rgba(var(--accent-rgb), 0.28);
+    background: var(--surface-accent-soft);
     border-color: var(--active-accent-border);
   }
   .draw-path:disabled {
@@ -463,7 +464,7 @@
     color: var(--ink);
     padding: 0 8px;
     border: 1px solid var(--border-accent);
-    background: rgba(var(--accent-rgb), 0.16);
+    background: var(--surface-accent-muted);
     overflow: hidden;
     text-overflow: ellipsis;
     min-width: 0;

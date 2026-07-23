@@ -17,7 +17,7 @@ do not cross-tier unless designing a new row layout.
 | **Design bar** | `BuilderPane` tab strip | `--design-bar-height` (36px); tab buttons padding-sized; bar chips `--control-height-chip` | Taller bar; chips align to each other, tabs float inside bar |
 | **Context form** | Context → Athlete / Program / Config | Padding-sized `.ui-select`; `.switch` 18×34px; stacked label rows; `CollapsibleSection` for **Known elements** + **Appearance** | Settings density — toggles intentionally compact |
 | **Timeline** | Track lanes | Lane `min-height` 22 / 28 / 44px | Independent geometry — do not unify with form controls |
-| **Overlays** | Menus, HUD, beat panel | Ad hoc padding | Low priority for token sweep |
+| **Overlays** | Menus, HUD, beat panel | `.overlay-shell` + `--material-overlay-*` | Material tier; window corners |
 
 ---
 
@@ -57,7 +57,7 @@ When a select enables a dependent value, put the satellite **beside** the parent
 | `.inline-btn.replace` (+ `.armed`) | Arm builder replace handoff |
 | `.inline-btn.clear` | Clear builder draft (not cancel replace) |
 | `.path-btn` | Path geometry actions (draw / delete path) |
-| `PathDrawHud` embedded in `BuilderPane` | Path draw/edit session UI — not a timeline overlay |
+| `PathDrawHud` embedded in `BuilderPane` | Path draw/edit session UI — flat bar tier inside Design pane (no overlay glass) |
 | Bar `.replace-chip` + `.cancel-replace` | Armed replace mode in `BuilderPane` header |
 
 **Path draw row** (embedded `PathDrawHud`): anchor pills left; **Cancel · Save · Undo** right —
@@ -76,12 +76,22 @@ Coach-tunable in Config → Appearance (**Window corners** / **Control corners**
 
 | Token | Default | Applies to |
 |-------|---------|------------|
-| `--material-pane-radius` / window | 20px | Floating panes, HUD shells, modal chrome |
-| `--material-control-radius` / `--control-radius` | 12px | Buttons, inputs, selects, chips, segment controls |
+| `--material-pane-radius` / window | 20px | Floating panes, HUD shells |
+| `--material-overlay-radius` | 60% of window (rounded) | Menus, popovers, context menus — linked to window, tighter for spatial economy |
+| `--material-control-radius` / `--control-radius` | 12px | Buttons, inputs, selects, chips, segment controls, menu rows |
 | `--control-radius-inner` | control − 2px | Inset children inside `.design-segment-control` |
 
-Use `var(--control-radius)` in component CSS — do not hardcode `2–4px` on dense controls. Popover
-panels (8px) follow overlay chrome, not control corners.
+Overlay shells use global `.overlay-shell` + `material-shell-overlay` (`--material-overlay-bg`, blur, border, sheen). Coach-tunable via **Window corners** only.
+
+**Overlay blur:** `--material-overlay-blur` = `max(4px, pane blur)` — same strength as pane glass, with a 4px floor.
+
+**Overlay fill:** `--material-overlay-bg` is slightly more opaque than pane body (theme-linked increment); dropdowns use `--material-overlay-bg-strong`.
+
+**Dropdowns inside panes:** `MenuButton` portals its panel to `document.body` so backdrop-filter works and timeline scrub cannot steal clicks (nested pane stacks break both).
+
+**Modals:** `MusicBeatPanel`, `VersionHistoryPanel` use the same overlay shell as context menus.
+
+Use `var(--control-radius)` in component CSS — do not hardcode `2–4px` on dense controls.
 
 **Destructive outline:** `.btn-error-outline` uses fixed `--status-error` (not warn orange).
 

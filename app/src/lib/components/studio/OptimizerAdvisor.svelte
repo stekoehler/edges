@@ -109,8 +109,20 @@
 
   function tierLabel(tier: SlotProposal['evTier']): string {
     if (tier === 'base-only') return 'generic BV'
-    if (tier === 'land-rate') return 'land rate'
+    if (tier === 'land-rate') return 'success rate'
     return 'outcome dist'
+  }
+
+  function confidenceLabel(conf: SlotProposal['confidence']): string {
+    if (conf === 'assumption') return 'assumed'
+    if (conf === 'single-sample') return 'n=1'
+    if (conf === 'multi-sample-stale') return 'stale'
+    return 'solid'
+  }
+
+  function rowKey(row: SlotProposal, index: number): string {
+    const id = row.turnSwap ? `${row.turnSwap.turnEventId}:${row.turnSwap.toCode}` : row.code
+    return `${sortKey}:${id}:${index}`
   }
 
   function formatDelta(v: number): string {
@@ -207,7 +219,7 @@
       <p class="defer-note">Place all elements on ice before compliance checks run.</p>
     {/if}
     <ul class="proposal-list">
-      {#each sorted as row, i (row.turnSwap ? `${row.turnSwap.turnEventId}:${row.turnSwap.toCode}` : row.code + i)}
+      {#each sorted as row, i (rowKey(row, i))}
         <li>
           <button
             type="button"
@@ -217,8 +229,16 @@
             onclick={() => onApply(row)}
           >
             <span class="code data">{proposalLabel(row)}</span>
-            <span class="delta data {deltaClass(row.deltaEv)}">{formatDelta(row.deltaEv)}</span>
-            <span class="abs data">{formatDecimal(row.absoluteEv)}</span>
+            {#if sortKey === 'absolute'}
+              <span class="primary data">{formatDecimal(row.absoluteEv)}</span>
+              <span class="secondary data {deltaClass(row.deltaEv)}">{formatDelta(row.deltaEv)}</span>
+            {:else if sortKey === 'confidence'}
+              <span class="primary data conf-label">{confidenceLabel(row.confidence)}</span>
+              <span class="secondary data {deltaClass(row.deltaEv)}">{formatDelta(row.deltaEv)}</span>
+            {:else}
+              <span class="primary data {deltaClass(row.deltaEv)}">{formatDelta(row.deltaEv)}</span>
+              <span class="secondary data">{formatDecimal(row.absoluteEv)}</span>
+            {/if}
             <span class="meta-line">
               {#if row.derivedCode && row.detail}
                 <span class="tier">{row.derivedCode}</span>
@@ -364,6 +384,35 @@
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+  }
+  .primary {
+    font-size: 11px;
+    font-weight: 600;
+    justify-self: end;
+    align-self: end;
+  }
+  .secondary {
+    font-size: 9px;
+    color: var(--edge);
+    justify-self: end;
+    align-self: start;
+  }
+  .conf-label {
+    font-size: 9px;
+    letter-spacing: 0.4px;
+    text-transform: uppercase;
+    color: var(--ink);
+  }
+  .primary.gain,
+  .secondary.gain {
+    color: var(--status-success-text);
+  }
+  .primary.loss,
+  .secondary.loss {
+    color: var(--status-error);
+  }
+  .primary.even {
+    color: var(--edge);
   }
   .delta {
     font-size: 11px;

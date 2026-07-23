@@ -73,7 +73,7 @@
 {#if session}
   <!-- svelte-ignore a11y_no_static_element_interactions -->
   <div
-    class="hud material-shell-overlay"
+    class="hud overlay-shell material-shell-overlay"
     class:embedded
     data-surface="overlay"
     onclick={(e) => e.stopPropagation()}
@@ -128,12 +128,6 @@
     z-index: 50;
     width: min(360px, calc(100% - 32px));
     padding: 10px 12px;
-    border-radius: var(--material-pane-radius);
-    background: var(--surface-popover);
-    backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturation));
-    -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturation));
-    border: 1px solid var(--border-frost-emphasis);
-    box-shadow: var(--shadow-ink);
   }
   .hud.embedded {
     position: static;
@@ -205,7 +199,7 @@
     font-weight: 600;
     letter-spacing: 0.35px;
     padding: 0 8px;
-    border-radius: 999px;
+    border-radius: var(--control-radius);
     border: 1px solid var(--border-frost-strong);
     background: var(--surface-input-strong);
     color: var(--edge);
@@ -239,7 +233,7 @@
   .warn {
     margin-top: 4px;
     padding: 5px 7px;
-    border-radius: 6px;
+    border-radius: var(--control-radius);
     background: var(--surface-warn-medium);
     border: 1px solid var(--border-warn);
     font-size: 9px;

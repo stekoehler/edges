@@ -1,5 +1,8 @@
 <script lang="ts">
   import type { Snippet } from 'svelte'
+  import { tick } from 'svelte'
+  import { fitDropdownBelowTrigger } from '../../studio/menuPosition'
+  import { portal } from '../../studio/portalAction'
 
   interface Props {
     label: string
@@ -12,6 +15,9 @@
 
   let open = $state(false)
   let rootEl: HTMLDivElement | undefined = $state()
+  let triggerEl: HTMLButtonElement | undefined = $state()
+  let panelEl: HTMLDivElement | undefined = $state()
+  let menuPos = $state({ left: 0, top: 0 })
 
   function toggle() {
     if (disabled) return
@@ -22,9 +28,19 @@
     open = false
   }
 
+  function containsMenuTarget(target: Node | null): boolean {
+    if (!target) return false
+    return Boolean(rootEl?.contains(target) || panelEl?.contains(target))
+  }
+
+  function onDocPointerDown(e: PointerEvent) {
+    if (!open) return
+    if (!containsMenuTarget(e.target as Node)) close()
+  }
+
   function onDocClick(e: MouseEvent) {
-    if (!open || !rootEl) return
-    if (!rootEl.contains(e.target as Node)) close()
+    if (!open) return
+    if (!containsMenuTarget(e.target as Node)) close()
   }
 
   function onDocKey(e: KeyboardEvent) {
@@ -33,9 +49,36 @@
       close()
     }
   }
+
+  function onPanelPointerDown(e: PointerEvent) {
+    e.stopPropagation()
+  }
+
+  function syncMenuPos() {
+    if (!open || !triggerEl || !panelEl) return
+    menuPos = fitDropdownBelowTrigger(triggerEl, panelEl)
+  }
+
+  $effect(() => {
+    if (!open) return
+    let cancelled = false
+    void (async () => {
+      await tick()
+      if (cancelled) return
+      syncMenuPos()
+    })()
+    const onLayout = () => syncMenuPos()
+    window.addEventListener('resize', onLayout)
+    window.addEventListener('scroll', onLayout, true)
+    return () => {
+      cancelled = true
+      window.removeEventListener('resize', onLayout)
+      window.removeEventListener('scroll', onLayout, true)
+    }
+  })
 </script>
 
-<svelte:window onclick={onDocClick} onkeydown={onDocKey} />
+<svelte:window onpointerdown={onDocPointerDown} onclick={onDocClick} onkeydown={onDocKey} />
 
 <div class="menu-root" bind:this={rootEl}>
   <button
@@ -44,6 +87,7 @@
     class:open
     class:compact
     {disabled}
+    bind:this={triggerEl}
     aria-haspopup="menu"
     aria-expanded={open}
     onclick={toggle}
@@ -52,7 +96,16 @@
     <span class="caret" aria-hidden="true">▾</span>
   </button>
   {#if open}
-    <div class="menu-panel" role="menu">
+    <div
+      bind:this={panelEl}
+      use:portal
+      class="menu-panel overlay-shell overlay-shell--dropdown material-shell-overlay"
+      data-surface="overlay"
+      role="menu"
+      style:left="{menuPos.left}px"
+      style:top="{menuPos.top}px"
+      onpointerdown={onPanelPointerDown}
+    >
       {@render menu()}
     </div>
   {/if}
@@ -73,7 +126,7 @@
     font-weight: 500;
     letter-spacing: 0.3px;
     color: var(--ink);
-    border-radius: 0;
+    border-radius: var(--control-radius);
     line-height: 1.2;
     font-family: inherit;
     cursor: pointer;
@@ -97,17 +150,10 @@
     opacity: 0.75;
   }
   .menu-panel {
-    position: absolute;
-    top: calc(100% + 4px);
-    right: 0;
+    position: fixed;
     min-width: 200px;
     padding: 4px 0;
-    background: var(--surface-popover-strong);
-    border: 1px solid var(--border-frost-popover);
-    box-shadow: var(--shadow-menu-subtle);
-    backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturation));
-    -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturation));
-    z-index: 200;
+    z-index: 5000;
   }
   :global(.menu-item) {
     display: block;

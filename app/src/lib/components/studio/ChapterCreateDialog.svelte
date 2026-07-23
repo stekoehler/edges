@@ -88,7 +88,8 @@
 {#if open && draft}
   <form
     bind:this={popoverEl}
-    class="popover"
+    class="popover overlay-shell material-shell-overlay"
+    data-surface="overlay"
     style="left:{popoverPos.left}px;top:{popoverPos.top}px"
     role="dialog"
     aria-label="Add chapter"
@@ -154,12 +155,6 @@
     z-index: 200;
     width: 228px;
     padding: 6px 8px 8px;
-    border-radius: 8px;
-    background: var(--surface-popover);
-    backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturation));
-    -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturation));
-    border: 1px solid var(--border-frost);
-    box-shadow: var(--shadow-ink);
     --control-height-input: 22px;
   }
   .head {

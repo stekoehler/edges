@@ -58,7 +58,7 @@
     font-size: 12px;
     font-family: inherit;
     cursor: pointer;
-    border-radius: 0;
+    border-radius: var(--control-radius);
   }
   .primary {
     background: var(--surface-accent-emphasis);

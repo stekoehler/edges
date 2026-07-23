@@ -409,12 +409,6 @@
   .color-swatch {
     width: 100%;
     height: 26px;
-    padding: 0;
-    border: 1px solid var(--border-frost);
-    border-radius: var(--control-radius);
-    cursor: pointer;
-    background: transparent;
-    box-sizing: border-box;
   }
   .swatch-label {
     font-size: 8px;

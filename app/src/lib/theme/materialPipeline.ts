@@ -1,6 +1,13 @@
 /** Material token compositor — prefs + chroma context → CSS vars. */
 
 import type { Material } from './material'
+import {
+  OVERLAY_BG_OPACITY_ADD,
+  OVERLAY_BG_OPACITY_DROPDOWN_ADD,
+  OVERLAY_BG_OPACITY_MULTIPLIER,
+  OVERLAY_BG_READABILITY_FLOOR,
+  OVERLAY_RADIUS_RATIO,
+} from './material'
 import type { ThemeGlass, ThemeMode } from './types'
 import { grainOpacity, grainSvgDataUri } from './grain'
 import {
@@ -20,7 +27,7 @@ import {
   LEGACY_MATERIAL_TOKENS,
   tierToken,
 } from './materialTokenSchema'
-import { CHROME_BLUR_FACTOR, OVERLAY_BLUR_FACTOR } from './emitMaterialTokensConstants'
+import { CHROME_BLUR_FACTOR, OVERLAY_BLUR_MIN_PX } from './emitMaterialTokensConstants'
 
 export interface ComposeMaterialInput {
   material: Material
@@ -38,14 +45,42 @@ function scaleSheen(stack: string | null, peak: number): string | null {
   return stack
 }
 
+function parseRgbaAlpha(rgba: string): number {
+  const m = /^rgba\(\s*[\d.]+\s*,\s*[\d.]+\s*,\s*[\d.]+\s*,\s*([\d.]+)\s*\)$/.exec(rgba.trim())
+  return m ? parseFloat(m[1]) : 0
+}
+
+function withRgbaAlpha(rgba: string, alpha: number): string {
+  const m = /^rgba\(\s*([\d.]+)\s*,\s*([\d.]+)\s*,\s*([\d.]+)\s*,\s*[\d.]+\s*\)$/.exec(rgba.trim())
+  if (!m) return rgba
+  const a = Math.round(alpha * 1000) / 1000
+  return `rgba(${m[1]}, ${m[2]}, ${m[3]}, ${a})`
+}
+
+/** Overlays sit on busy surfaces — slightly more opaque than pane glass. */
+function deriveOverlayBg(glass: ThemeGlass, extraAdd = 0): string {
+  const paneA = parseRgbaAlpha(glass.bg)
+  const headerA = parseRgbaAlpha(glass.bgHeader)
+  const base = Math.max(paneA, headerA)
+  const readableLift = Math.max(0, OVERLAY_BG_READABILITY_FLOOR - base)
+  const boosted = Math.min(
+    1,
+    base * OVERLAY_BG_OPACITY_MULTIPLIER + OVERLAY_BG_OPACITY_ADD + readableLift + extraAdd,
+  )
+  return withRgbaAlpha(glass.bgHeader || glass.bg, boosted)
+}
+
 export function composeMaterialTokens(input: ComposeMaterialInput): Record<string, string> {
   const { material, glass, chroma } = input
   const strategy = strategyFor(material)
 
   const paneRadius = `${material.radius.window}px`
+  const overlayRadiusPx = Math.round(material.radius.window * OVERLAY_RADIUS_RATIO)
+  const overlayRadius = `${overlayRadiusPx}px`
   const controlRadius = `${material.radius.control}px`
   const chromeBlur = `calc(${material.blur}px * ${CHROME_BLUR_FACTOR})`
-  const overlayBlur = `calc(${material.blur}px * ${OVERLAY_BLUR_FACTOR})`
+  const overlayBlurPx = Math.max(OVERLAY_BLUR_MIN_PX, material.blur)
+  const overlayBlur = `${overlayBlurPx}px`
 
   const grainImage = material.grain.strength > 0 ? grainSvgDataUri(2) : 'none'
   const grainOp = grainOpacity(material.grain.strength)
@@ -90,7 +125,7 @@ export function composeMaterialTokens(input: ComposeMaterialInput): Record<strin
 
   const tokens: Record<string, string> = {
     '--material-pane-radius': paneRadius,
-    '--material-overlay-radius': paneRadius,
+    '--material-overlay-radius': overlayRadius,
     '--material-control-radius': controlRadius,
     '--control-radius': controlRadius,
 
@@ -110,7 +145,8 @@ export function composeMaterialTokens(input: ComposeMaterialInput): Record<strin
 
     '--material-pane-header-blur': `${material.blur}px`,
 
-    '--material-overlay-bg': glass.bg,
+    '--material-overlay-bg': deriveOverlayBg(glass),
+    '--material-overlay-bg-strong': deriveOverlayBg(glass, OVERLAY_BG_OPACITY_DROPDOWN_ADD),
     '--material-overlay-blur': overlayBlur,
     '--material-overlay-saturation': String(material.saturation),
     '--material-overlay-border': glass.border,
