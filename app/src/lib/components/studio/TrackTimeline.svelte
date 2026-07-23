@@ -1187,8 +1187,8 @@
   .clip.annotation-clip.empty {
     top: 2px;
     bottom: 2px;
-    background: var(--surface-path-clip);
-    border: 1px dashed var(--border-path-clip);
+    background: color-mix(in oklab, var(--track-expression-clip) 30%, transparent);
+    border: 1px dashed color-mix(in oklab, var(--track-expression) 50%, transparent);
     color: var(--ink);
     font-size: 7px;
     font-weight: 600;
@@ -1196,7 +1196,7 @@
     z-index: 0;
   }
   .clip.annotation-clip.empty.sel {
-    background: var(--surface-path-clip-active);
+    background: color-mix(in oklab, var(--track-expression-clip) 45%, transparent);
     border-color: var(--track-expression);
   }
   .clip.label-hidden {

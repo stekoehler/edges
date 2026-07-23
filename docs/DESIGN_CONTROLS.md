@@ -57,7 +57,16 @@ When a select enables a dependent value, put the satellite **beside** the parent
 | `.inline-btn.replace` (+ `.armed`) | Arm builder replace handoff |
 | `.inline-btn.clear` | Clear builder draft (not cancel replace) |
 | `.path-btn` | Path geometry actions (draw / delete path) |
+| `PathDrawHud` embedded in `BuilderPane` | Path draw/edit session UI — not a timeline overlay |
 | Bar `.replace-chip` + `.cancel-replace` | Armed replace mode in `BuilderPane` header |
+
+**Path draw row** (embedded `PathDrawHud`): anchor pills left; **Cancel · Save · Undo** right —
+same color roles as **Clear · Stage · Replace** (`btn-error-outline` / `btn-affirm` / `.replace`).
+
+**Placement anchor:** blank-ice **Place element…** sets `placementAnchorPos`; Roster pick or builder
+**Stage** calls `placeElementAt` immediately (no ghost) while anchor is active.
+
+**Empty note clips:** keep notes lane color at lower opacity + dashed border (movement vs path analogy).
 
 Left-align actions in labeled rows; use `.sep` at chip height between groups.
 

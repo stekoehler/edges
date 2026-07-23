@@ -2,6 +2,7 @@
   import ElementBuilder from './design/ElementBuilder.svelte'
   import ElementEditor from './design/ElementEditor.svelte'
   import ExpressionBuilder from './design/ExpressionBuilder.svelte'
+  import PathDrawHud from './studio/PathDrawHud.svelte'
   import PcsTab from './design/PcsTab.svelte'
   import RosterTab from './design/RosterTab.svelte'
   import type { ProgramDocument } from '../types'
@@ -163,8 +164,12 @@
           : undefined,
     })
   }
-  function onRosterPicked(detail: { code: string; applied: boolean }) {
-    statusMsg = detail.applied ? `Applied ${detail.code}` : `Staged ${detail.code}`
+  function onRosterPicked(detail: { code: string; applied: boolean; placed?: boolean }) {
+    statusMsg = detail.placed
+      ? `Placed ${detail.code}`
+      : detail.applied
+        ? `Applied ${detail.code}`
+        : `Staged ${detail.code}`
     setTimeout(() => {
       statusMsg = ''
     }, 2200)
@@ -182,6 +187,9 @@
   })
 
   const tabFootnote = $derived.by(() => {
+    if (pathDrawing) {
+      return { message: '', class: 'physics-info' }
+    }
     if (anchorActive) {
       return {
         message: 'Placing at marked spot on ice — pick from Roster or Stage below',
@@ -293,7 +301,9 @@
 
   <div class="tab-body design-tab-body">
     <div class="tab-main design-tab-main">
-      {#if activeTab === 'edit'}
+      {#if pathDrawing}
+        <PathDrawHud embedded />
+      {:else if activeTab === 'edit'}
         {#if editableEvent && doc}
           <ElementEditor {doc} event={editableEvent} onReplaceArm={onReplaceArm} />
         {:else}

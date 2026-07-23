@@ -1,6 +1,24 @@
 # EDGES — Project Status Tracker
 
-*Last updated: 2026-07-22 — Studio menu UX pass (jumps, notes, paths, placement).*
+*Last updated: 2026-07-22 — Studio menu UX follow-up (anchor place, path HUD, note clips).*
+
+## 2026-07-22 — Studio menu UX — follow-up polish
+
+**Why** — Sign-off pass on the first UX ship: placement anchor should commit in one step, path draw
+must live in the compressed Design pane, and control/color grammar must match Jump/Spin builder rows.
+
+**What shipped**
+- **Placement anchor:** Roster pick and builder **Stage** (all tabs) place immediately at pin — no ghost;
+  pin consumed on place
+- **Jumps:** **−** on incomplete combo tail to undo accidental **+**
+- **Notes:** empty clips keep notes coral at lower opacity + dashed border (not path teal)
+- **Path draw:** `PathDrawHud` embedded in `BuilderPane` (not timeline overlay); compact row
+  (anchor chips + **Cancel · Save · Undo**); single footnote line (`guide | stats`); buttons match
+  **Clear · Stage · Replace** classes (`docs/DESIGN_CONTROLS.md`)
+
+**Guarantee** — `uv run python scripts/ci_gate.py` green.
+
+**Next** — Manual rink/timeline smoke on real program; Rinkside scaffold (Current Goal #6).
 
 ## 2026-07-22 — Studio menu UX pass
 

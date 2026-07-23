@@ -5,7 +5,6 @@
   import BuilderPane from './lib/components/BuilderPane.svelte'
   import ProtocolPanel from './lib/components/ProtocolPanel.svelte'
   import InfiniteCanvas from './lib/components/studio/InfiniteCanvas.svelte'
-  import PathDrawHud from './lib/components/studio/PathDrawHud.svelte'
   import RinkStage from './lib/components/studio/RinkStage.svelte'
   import RinkContextMenu from './lib/components/studio/RinkContextMenu.svelte'
   import ChapterContextMenu from './lib/components/studio/ChapterContextMenu.svelte'
@@ -638,8 +637,6 @@
           />
         {/snippet}
       </InfiniteCanvas>
-
-      <PathDrawHud />
 
       {#if snapGuides.length}
         <div class="snap-guides" aria-hidden="true">

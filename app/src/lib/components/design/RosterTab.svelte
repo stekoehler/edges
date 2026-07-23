@@ -6,6 +6,8 @@
     beginPlacementGhost,
     builderReplaceTargetId,
     clearBuilderReplace,
+    placeElementAt,
+    placementAnchorPos,
     program,
     updateTurnCode,
   } from '../../store'
@@ -23,7 +25,7 @@
 
   interface Props {
     selected?: string | null
-    onPicked?: (detail: { code: string; applied: boolean }) => void
+    onPicked?: (detail: { code: string; applied: boolean; placed?: boolean }) => void
   }
 
   let { selected = null, onPicked }: Props = $props()
@@ -73,6 +75,7 @@
     if (!profile) return
     const mode = filter as BuilderMode
     let applied = false
+    let placed = false
 
     if (selectedEvent && doc && slotLegal.has(code)) {
       if (isCompileableTurnEvent(selectedEvent)) {
@@ -82,11 +85,14 @@
       }
       applied = true
       if (get(builderReplaceTargetId)) clearBuilderReplace()
+    } else if (get(placementAnchorPos)) {
+      placeElementAt({ code, mode })
+      placed = true
     } else {
       beginPlacementGhost({ code, mode })
     }
 
-    onPicked?.({ code, applied })
+    onPicked?.({ code, applied, placed })
   }
 
   const emptyLabel = $derived(

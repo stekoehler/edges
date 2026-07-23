@@ -8,7 +8,6 @@
     clearBuilderReplace,
     deselectAll,
     placeElementAt,
-    program,
   } from '../../store'
   import {
     defaultDurationForToken,
@@ -24,7 +23,7 @@
   } from '../../data/expressions'
   import { snapDecimal } from '../../studio/decimalStep'
   import { formatDecimal } from '../../studio/formatNumber'
-  import { encodePlacementPayload, PLACEMENT_MIME, resolveStagingPosition } from '../../studio/placement'
+  import { encodePlacementPayload, PLACEMENT_MIME } from '../../studio/placement'
   import DecimalStepper from './DecimalStepper.svelte'
 
   const DURATION_STEP = 0.5
@@ -156,9 +155,7 @@
   function stageElement() {
     if (!built) return
     deselectAll()
-    const doc = get(program)
-    const pos = resolveStagingPosition(doc?.events ?? [])
-    placeElementAt(payloadFromBuilt(built), pos)
+    placeElementAt(payloadFromBuilt(built))
     onBuilt?.(built)
     clearEntry()
   }
@@ -309,7 +306,7 @@
 
       <span class="sep" aria-hidden="true"></span>
 
-      <button type="button" class="clear inline-btn btn-warn-outline" onclick={clearEntry}>Clear</button>
+      <button type="button" class="clear inline-btn btn-error-outline" onclick={clearEntry}>Clear</button>
       <button type="button" class="add inline-btn btn-affirm" disabled={!canAdd} onclick={stageElement}>Stage</button>
       {#if showReplace}
         <button
@@ -417,7 +414,7 @@
         </div>
       {/if}
 
-      <button type="button" class="clear inline-btn btn-warn-outline" onclick={clearEntry}>Clear</button>
+      <button type="button" class="clear inline-btn btn-error-outline" onclick={clearEntry}>Clear</button>
       <button type="button" class="add inline-btn btn-affirm" disabled={!canAdd} onclick={stageElement}>Stage</button>
       {#if showReplace}
         <button
@@ -475,7 +472,7 @@
     font-family: inherit;
   }
   .inline-btn.clear {
-    /* caution — see .btn-warn-outline in app.css */
+    /* destructive — see .btn-error-outline in app.css */
   }
   .inline-btn.add {
     /* affirmative — see .btn-affirm in app.css */

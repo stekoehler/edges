@@ -35,7 +35,6 @@
     inferEventFromPlacement,
     markerGlyphFromInferred,
     PLACEMENT_MIME,
-    resolveStagingPosition,
   } from '../../studio/placement'
   import type { BuilderMode as PlacementMode } from '../../studio/placement'
   import type { AthleteProfile } from '../../types-athlete'
@@ -169,6 +168,14 @@
     suggestedEulerIndex = connector?.type === 'Eu' ? nextIndex : null
   }
 
+  function removeLastSegment() {
+    if (segments.length <= 1) return
+    segments = segments.slice(0, -1)
+    if (suggestedEulerIndex != null && suggestedEulerIndex >= segments.length) {
+      suggestedEulerIndex = null
+    }
+  }
+
   function setStepKind(kind: StepKind) {
     if (kind === 'sequence') {
       step = { kind, seqType: step.seqType, level: step.level }
@@ -218,9 +225,7 @@
   function stageElement() {
     if (!canAdd || !builtCode) return
     deselectAll()
-    const doc = get(program)
-    const pos = resolveStagingPosition(doc?.events ?? [])
-    placeElementAt({ code: builtCode, mode }, pos)
+    placeElementAt({ code: builtCode, mode })
     onBuilt?.({ code: builtCode, kind: mode })
     stagedCode = null
     clearEntry()
@@ -381,6 +386,13 @@
           </div>
           {#if i < segments.length - 1}
             <span class="join data">+</span>
+          {:else if segments.length > 1 && !segmentsComplete([seg])}
+            <button
+              type="button"
+              class="plus-btn minus"
+              title="Remove last jump from combination"
+              onclick={removeLastSegment}
+            >−</button>
           {:else}
             <button type="button" class="plus-btn" title="Add jump to combination" onclick={appendSegment}>+</button>
           {/if}
@@ -805,6 +817,13 @@
   }
   .plus-btn:hover {
     background: var(--hover-accent-subtle);
+  }
+  .plus-btn.minus {
+    color: var(--status-error);
+    border-color: color-mix(in oklab, var(--status-error) 35%, var(--border-frost));
+  }
+  .plus-btn.minus:hover {
+    background: color-mix(in oklab, var(--status-error) 12%, var(--surface-input));
   }
   .sep {
     width: 1px;
