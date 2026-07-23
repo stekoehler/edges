@@ -216,6 +216,15 @@
     selectedAnnotation = v
   })
 
+  $effect(() => {
+    const id = selectedAnnotation
+    if (!id || !tracksEl) return
+    queueMicrotask(() => {
+      const el = tracksEl?.querySelector(`[data-annotation-id="${id}"]`)
+      el?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+    })
+  })
+
   const compileableChoreoSelection = $derived(
     movementSelect.ids.filter((id) => {
       const ev = doc.events.find((e) => e.id === id)
@@ -253,6 +262,7 @@
     label: string
     kind?: 'event' | 'path' | 'annotation'
     bodyPreview?: string
+    isEmpty?: boolean
     ownerEventId?: string
     pathOwnerEventId?: string
     targetEventId?: string
@@ -828,11 +838,15 @@
               {:else if clip.kind === 'annotation'}
                 <button
                   type="button"
-                  class="clip draggable"
+                  class="clip draggable annotation-clip"
+                  class:empty={clip.isEmpty}
                   class:sel={selectedAnnotation === clip.id}
                   class:grabbing={grabbingId === clip.id}
                   class:label-hidden={!clipLabel}
-                  style="left:{secPx(clip.start)}px;width:{Math.max(secPx(clip.dur), 6)}px;background:{track.clipColor}"
+                  data-annotation-id={clip.id}
+                  style="left:{secPx(clip.start)}px;width:{Math.max(secPx(clip.dur), 6)}px;{clip.isEmpty
+                    ? ''
+                    : `background:${track.clipColor}`}"
                   title="{clip.bodyPreview} — drag to retime · right-click to edit"
                   onpointerdown={(e) =>
                     startAnnotationPointer(e, clip, e.currentTarget.parentElement as HTMLElement)}
@@ -1169,6 +1183,21 @@
   .clip.path-clip.sel {
     background: var(--surface-path-clip-active);
     border-color: var(--track-elements);
+  }
+  .clip.annotation-clip.empty {
+    top: 2px;
+    bottom: 2px;
+    background: var(--surface-path-clip);
+    border: 1px dashed var(--border-path-clip);
+    color: var(--ink);
+    font-size: 7px;
+    font-weight: 600;
+    letter-spacing: 0.2px;
+    z-index: 0;
+  }
+  .clip.annotation-clip.empty.sel {
+    background: var(--surface-path-clip-active);
+    border-color: var(--track-expression);
   }
   .clip.label-hidden {
     color: transparent;

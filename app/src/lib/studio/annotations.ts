@@ -111,6 +111,7 @@ export interface AnnotationMarkerClip {
   dur: number
   label: string
   bodyPreview: string
+  isEmpty: boolean
   kind: 'annotation'
 }
 
@@ -121,13 +122,17 @@ export function buildAnnotationMarkers(
   phrases?: { id: string; startSec: number }[],
 ): AnnotationMarkerClip[] {
   return annotations
-    .map((a) => ({
-      id: a.id,
-      start: annotationAtSec(a, events, phrases),
-      dur: annotationDurationSec(a, events),
-      label: annotationClipLabel(a),
-      bodyPreview: legacyBody(a) || 'Empty note',
-      kind: 'annotation' as const,
-    }))
+    .map((a) => {
+      const body = legacyBody(a)
+      return {
+        id: a.id,
+        start: annotationAtSec(a, events, phrases),
+        dur: annotationDurationSec(a, events),
+        label: annotationClipLabel(a),
+        bodyPreview: body || 'Empty note',
+        isEmpty: !body,
+        kind: 'annotation' as const,
+      }
+    })
     .sort((a, b) => a.start - b.start || a.id.localeCompare(b.id))
 }

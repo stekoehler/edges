@@ -136,6 +136,7 @@
   >
     <div class="head">
       <span class="head-label">Note</span>
+      <span class="head-kind">{annotation.id}</span>
     </div>
 
     <div class="fields">
@@ -228,12 +229,22 @@
     --control-height-input: 22px;
   }
   .head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 8px;
     padding: 2px 2px 6px;
   }
   .head-label {
     font-size: 11px;
     font-weight: 600;
     color: var(--ink);
+  }
+  .head-kind {
+    font-size: 8px;
+    font-weight: 500;
+    color: var(--edge);
+    font-variant-numeric: tabular-nums;
   }
   .fields {
     display: flex;
