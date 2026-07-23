@@ -7,7 +7,8 @@ import {
   type Material,
 } from './material'
 import type { ChromaDerive, ThemeAnchors, ThemeInput, ThemeSystemColors } from './types'
-import type { ThemePreset } from './themePresets'
+import type { ThemePreset, ThemeCatalogTier } from './themePresets'
+import type { ThemeMode } from './types'
 
 const shipped = defaultInput as ThemeInput
 
@@ -42,6 +43,8 @@ function showcasePreset(
   id: string,
   label: string,
   description: string,
+  tier: ThemeCatalogTier,
+  modes: ThemeMode[],
   anchors: ThemeAnchors,
   darkAnchors: ThemeAnchors,
   materialBundle: Material,
@@ -57,6 +60,8 @@ function showcasePreset(
   return {
     id,
     label,
+    tier,
+    modes,
     group: 'showcase',
     description,
     anchors,
@@ -173,34 +178,34 @@ const lumeslateMaterial = bundle({
 })
 
 const smokedGlassLightMaterial = bundle({
-  paneBg: 0,
-  paneHeader: 0,
-  blur: 4,
-  saturation: 1,
-  veilStrength: 0.12,
-  gradient: { kind: 'none' },
-  specular: { strength: 0, hardness: 0 },
-  edgeRim: { strength: 0.18, side: 'far' },
+  paneBg: 0.03,
+  paneHeader: 0.14,
+  blur: 8,
+  saturation: 1.08,
+  veilStrength: 0.1,
+  gradient: { kind: 'liquidGlass' },
+  specular: { strength: 0.3, hardness: 0.7 },
+  edgeRim: { strength: 0.44, side: 'near' },
   grain: { strength: 0, scale: 1 },
   pointer: { influence: 0, axis: 'angle' },
   ambient: { speed: 0, amplitude: 0 },
 })
 
 const smokedGlassDarkMaterial = bundle({
-  paneBg: 0.22,
-  paneHeader: 0.28,
-  blur: 24,
-  saturation: 1.65,
-  border: 0.24,
-  edge: 0.16,
-  highlight: 0.14,
-  veilStrength: 0.28,
-  glowStrength: 0.12,
+  paneBg: 0.14,
+  paneHeader: 0.38,
+  blur: 28,
+  saturation: 1.78,
+  border: 0.28,
+  edge: 0.2,
+  highlight: 0.2,
+  veilStrength: 0.18,
+  glowStrength: 0.08,
   elevationStyle: 'auto',
-  gradient: { kind: 'none' },
-  specular: { strength: 0.32, hardness: 0.88 },
-  edgeRim: { strength: 0.24, side: 'far' },
-  grain: { strength: 0.012, scale: 1 },
+  gradient: { kind: 'liquidGlass' },
+  specular: { strength: 0.44, hardness: 0.82 },
+  edgeRim: { strength: 0.58, side: 'near' },
+  grain: { strength: 0.01, scale: 1 },
   pointer: { influence: 0, axis: 'angle' },
   ambient: { speed: 0, amplitude: 0 },
 })
@@ -210,6 +215,8 @@ export const SHOWCASE_THEME_PRESETS: ThemePreset[] = [
     'prism',
     'Prism',
     'Violet chrome + spectral glass — static iridescent sheen (light-first); calm in dark.',
+    'shipping',
+    ['light', 'dark'],
     {
       surface: '#f4f4f6',
       ink: '#2a2840',
@@ -236,7 +243,9 @@ export const SHOWCASE_THEME_PRESETS: ThemePreset[] = [
   showcasePreset(
     'quicksilver',
     'Quicksilver',
-    'Steel monochrome + pointer-tracked header glint — 1px frost, liquid pane body.',
+    'Steel monochrome + pointer-tracked header glint — liquid metal panes (dark).',
+    'shipping',
+    ['dark'],
     {
       surface: '#eef2f5',
       ink: '#2a343c',
@@ -264,6 +273,8 @@ export const SHOWCASE_THEME_PRESETS: ThemePreset[] = [
     'copperlight',
     'Copperlight',
     'Rose-gold chrome + warm iridescent drift — teal blade keeps the rink legible.',
+    'archived',
+    ['light', 'dark'],
     {
       surface: '#faf6f2',
       ink: '#3a3028',
@@ -291,6 +302,8 @@ export const SHOWCASE_THEME_PRESETS: ThemePreset[] = [
     'deepwater',
     'Deepwater',
     'Jewel teal chrome + specular metal band — glow elevation in dark mode.',
+    'archived',
+    ['light', 'dark'],
     {
       surface: '#f0f8f8',
       ink: '#1a3438',
@@ -322,6 +335,8 @@ export const SHOWCASE_THEME_PRESETS: ThemePreset[] = [
     'lumeslate',
     'Lume Slate',
     'Cool gray chrome + whisper iridescent — subtle sheen without rainbow overload.',
+    'shipping',
+    ['light'],
     {
       surface: '#f4f6f8',
       ink: '#2c3440',
@@ -349,6 +364,8 @@ export const SHOWCASE_THEME_PRESETS: ThemePreset[] = [
     'smoked-glass',
     'Smoked Glass',
     'Apple liquid glass in dark — neutral grey frost in light; vibrancy blur + pane depth at night.',
+    'wip',
+    ['light', 'dark'],
     {
       surface: '#f2f2f4',
       ink: '#1d1d1f',

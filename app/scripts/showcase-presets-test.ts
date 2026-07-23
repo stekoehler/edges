@@ -5,12 +5,13 @@ import defaultInput from '../src/lib/theme/anchors.default.json'
 import { buildTheme } from '../src/lib/theme/buildTheme'
 import { SHOWCASE_THEME_PRESETS } from '../src/lib/theme/showcasePresets'
 import { tierToken } from '../src/lib/theme/materialTokenSchema'
-import { materialForPreset } from '../src/lib/theme/themePresets'
+import { materialForPreset, chromaDeriveForPreset, systemForPreset } from '../src/lib/theme/themePresets'
 import type { ThemeInput } from '../src/lib/theme/types'
 import {
   applyMaterialPreset,
   applyThemePreset,
   resetStudioThemePrefs,
+  setStudioThemeMode,
   setStudioThemePrefs,
   studioTheme,
 } from '../src/lib/studio/studioTheme'
@@ -38,7 +39,7 @@ for (const preset of SHOWCASE_THEME_PRESETS) {
     output.cssVars[tierToken('chrome', 'sheen')] !== 'none' ||
     output.cssVars['--material-pane-gradient'] !== 'none'
   const isGlassFirst =
-    material.gradient.kind === 'none' &&
+    (material.gradient.kind === 'none' || material.gradient.kind === 'liquidGlass') &&
     (material.blur >= 4 || material.paneBg >= 0.1 || material.paneHeader >= 0.1)
   assert(hasSheen || isGlassFirst, `${preset.id} emits sheen or glass-first material`)
   if (material.gradient.kind === 'iridescent') {
@@ -86,7 +87,10 @@ assert(
   'prism light chrome sheen deferred to pointer runtime',
 )
 
+const qsPreset = SHOWCASE_THEME_PRESETS.find((p) => p.id === 'quicksilver')!
 applyThemePreset('quicksilver')
+assert(get(studioTheme).prefs.mode === 'dark', 'quicksilver forces dark on coach apply')
+assert(get(studioTheme).prefs.presetId === 'quicksilver', 'quicksilver presetId')
 assert(get(studioTheme).prefs.material.gradient.kind === 'metalSweep', 'quicksilver metal')
 assert(get(studioTheme).prefs.material.pointer.influence > 0, 'quicksilver header glint tracking')
 assert(get(studioTheme).prefs.material.pointer.axis === 'position', 'quicksilver position axis')
@@ -108,7 +112,6 @@ assert(
   'prism dark chrome screen blend',
 )
 
-const qsPreset = SHOWCASE_THEME_PRESETS.find((p) => p.id === 'quicksilver')!
 const qsDark = buildTheme({
   ...input,
   anchors: qsPreset.darkAnchors!,
@@ -146,12 +149,14 @@ assert(
   'quicksilver header soft-light sheen',
 )
 
-applyThemePreset('smoked-glass')
+setStudioThemeMode('light')
+applyThemePreset('smoked-glass', { allowWip: true })
 assert(get(studioTheme).prefs.presetId === 'smoked-glass', 'smoked glass presetId')
-assert(get(studioTheme).prefs.material.gradient.kind === 'none', 'smoked glass pure glass')
-assert(get(studioTheme).prefs.material.blur === 4, 'smoked glass light blur')
-assert(get(studioTheme).prefs.material.paneBg === 0, 'smoked glass no pane fill')
-assert(get(studioTheme).prefs.material.saturation === 1, 'smoked glass full saturation')
+assert(get(studioTheme).prefs.material.gradient.kind === 'liquidGlass', 'smoked glass liquid glass strategy')
+assert(get(studioTheme).prefs.material.blur === 8, 'smoked glass light blur')
+assert(get(studioTheme).prefs.material.paneBg < 0.08, 'smoked glass light lens body')
+assert(get(studioTheme).prefs.material.paneHeader > get(studioTheme).prefs.material.paneBg, 'smoked glass header/body split')
+assert(get(studioTheme).prefs.material.saturation > 1, 'smoked glass light saturation lift')
 assert(get(studioTheme).prefs.chromaDerive.iceDepth === 1, 'smoked glass ice depth 1')
 assert(get(studioTheme).prefs.anchors.chrome === '#636366', 'smoked glass neutral chrome')
 
@@ -162,16 +167,20 @@ const smokeLight = buildTheme({
   chromaDerive: { iceDepth: 1 },
   mode: 'light',
 })
-assert(smokeLight.cssVars['--glass-blur'] === '4px', 'smoked glass blur token')
-assert(smokeLight.cssVars['--glass-saturation'] === '1', 'smoked glass saturation token')
-assert(smokeLight.cssVars[tierToken('paneHeader', 'sheen')] === 'none', 'smoked glass no header sheen')
+assert(smokeLight.cssVars['--glass-blur'] === '8px', 'smoked glass blur token')
+assert(smokeLight.cssVars['--glass-saturation'] === '1.08', 'smoked glass saturation token')
+assert(smokeLight.cssVars[tierToken('paneHeader', 'sheen')] !== 'none', 'smoked glass liquid header sheen')
+assert(
+  smokeLight.cssVars['--material-pane-inset-highlight'] !== 'none',
+  'smoked glass inset bevel token',
+)
 
 setStudioThemePrefs({ mode: 'dark' })
-applyThemePreset('smoked-glass')
+applyThemePreset('smoked-glass', { allowWip: true })
 const smokeDarkMat = get(studioTheme).prefs.material
-assert(smokeDarkMat.blur === 24, 'smoked glass dark liquid blur')
-assert(smokeDarkMat.paneBg === 0.22, 'smoked glass dark pane depth')
-assert(smokeDarkMat.saturation > 1.5, 'smoked glass dark vibrancy')
+assert(smokeDarkMat.blur === 28, 'smoked glass dark liquid blur')
+assert(smokeDarkMat.paneBg === 0.14, 'smoked glass dark lens body')
+assert(smokeDarkMat.paneHeader > smokeDarkMat.paneBg + 0.15, 'smoked glass dark header/body split')
 assert(smokeDarkMat.border > 0, 'smoked glass dark glass border')
 assert(get(studioTheme).prefs.chromaDerive.iceDepth === 0.35, 'smoked glass dark ice depth')
 
@@ -182,7 +191,7 @@ const smokeDark = buildTheme({
   chromaDerive: { iceDepth: 0.35 },
   mode: 'dark',
 })
-assert(smokeDark.cssVars['--glass-blur'] === '24px', 'smoked glass dark blur token')
+assert(smokeDark.cssVars['--glass-blur'] === '28px', 'smoked glass dark blur token')
 assert(smokeDark.cssVars[tierToken('paneHeader', 'rim')] !== 'none', 'smoked glass dark header rim')
 
 console.log('[SUCCESS]: showcase-presets-test passed')

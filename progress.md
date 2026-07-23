@@ -1,8 +1,37 @@
 # EDGES — Project Status Tracker
 
-*Last updated: 2026-07-23 — Docked pane layout shipped (default) + header Fixed | Floating.*
+*Last updated: 2026-07-23 — Quicksilver shipping (dark) + Smoked Glass lens/bevel.*
 
-## 2026-07-23 — Docked pane layout + minimize (default studio shell)
+## 2026-07-23 — Quicksilver shipping + Smoked Glass lens/bevel
+
+**Why** — Quicksilver is a shipped dark-mode theme (not archived lab); Smoked Glass needs visible lens + docked exterior bevel.
+
+**What shipped**
+- **Quicksilver** — `tier: shipping`, `modes: ['dark']`; coach Themes chip when Dark active (7 dark chips)
+- **Smoked Glass** — header/body opacity split (body ~0.14, header ~0.38 dark); docked exterior-corner inset bevel on `dock-corners-*` panes
+- **Fixed dock** — Design pane no longer rounds interior Context joint
+
+**Result** — `uv run python scripts/ci_gate.py` passes.
+
+**Next** — Smoked Glass visual sign-off for WIP → shipping promotion.
+
+## 2026-07-23 — Theme catalog v1 + liquid glass foundation
+
+**Why** — Codify shipping themes, simplify coach Appearance UI, and give Smoked Glass a real liquid-glass material path (not blur-on-grey).
+
+**What shipped**
+- **`themeCatalog.ts`** — `tier` + `modes` on presets; `coachThemePresets()` / `devWipPresets()`; ember → lavender legacy redirect
+- **9 shipping themes** — 7 light chips / 7 dark chips (Quicksilver + Nocturne dark-only; Lavender + Lume Slate light-only)
+- **Appearance UI** — single Themes row + collapsible **Advanced** (swatches, saved looks, corners, reset, theme developer)
+- **WIP dev chips** — Aurora, Smoked Glass, Tangerine (`allowWip` apply path)
+- **Phase 2 material** — `liquidGlass` gradient strategy; dual-edge rim/specular on pane body; `--material-pane-inset-highlight` bevel token; Smoked Glass bundles wired
+- **Tests** — `theme-catalog-test.ts`, `liquid-glass-test.ts`; CI gate wired
+
+**Result** — `uv run python scripts/ci_gate.py` passes.
+
+**Next** — Manual MATERIAL_ACCEPTANCE pass on Smoked Glass (docked + floating); Smoked Glass promotion gate.
+
+## 2026-07-23 — Docked pane layout shipped (default studio shell)
 
 **Why** — Choreographers need a flush video-editor grid by default, with quick collapse, persisted splits, and an obvious path back to floating panes.
 

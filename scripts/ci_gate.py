@@ -356,6 +356,16 @@ def main() -> int:
         cwd=ROOT / "app",
     )
     code |= run_cmd(
+        "theme catalog ts",
+        ["npx", "vite-node", "scripts/theme-catalog-test.ts"],
+        cwd=ROOT / "app",
+    )
+    code |= run_cmd(
+        "liquid glass ts",
+        ["npx", "vite-node", "scripts/liquid-glass-test.ts"],
+        cwd=ROOT / "app",
+    )
+    code |= run_cmd(
         "user theme ts",
         ["npx", "vite-node", "scripts/user-theme-test.ts"],
         cwd=ROOT / "app",

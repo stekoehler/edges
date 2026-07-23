@@ -82,8 +82,9 @@ Implementation: [`scrim.ts`](../app/src/lib/theme/scrim.ts). All former `rgba(25
 
 ## Appearance UI
 
-- **Top:** Light / Dark toggle
-- **Themes:** Ice (default) + proposals + showcase presets (Quicksilver, Prism, Smoked Glass, …)
+- **Top:** Light / Dark toggle (filters theme chip pool)
+- **Themes:** flat shipping pool — 7 light / 7 dark chips; see [`APPEARANCE_PANEL.md`](APPEARANCE_PANEL.md) for matrix (Quicksilver + Nocturne dark-only; Lavender + Lume Slate light-only)
+- **Advanced:** swatches, saved appearances, corners, Theme developer (WIP + archived lab presets)
 - **Corners:** Window (pane shell) + Control (buttons/inputs/chips) — coach tier
 - **Glass grid (dev):** blur, saturation, pane controls, veil, ice depth, elevation tri-toggle; pane glow when applicable
 - **Reset:** restores Ice defaults including `iceDepth: 0.8`, window 20px, control 12px

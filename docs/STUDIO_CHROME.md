@@ -33,7 +33,7 @@ The pane title hides only when the header is narrower than ~340px (container que
 
 ## Docked pane layout (default)
 
-Flush **4-pane grid** below the top bar: Context | Design + rink | Protocol over Timeline. No gaps between panes; internal corners are square; outer corners use `--material-pane-radius`.
+Flush **4-pane grid** below the top bar: Context | Design + rink | Protocol over Timeline. No gaps between panes; **internal corners are square**; **outer corners only** use `--material-pane-radius` (Design pane has no dock corner radius). Liquid-glass themes add `--material-pane-inset-highlight` bevel on exterior dock corners only (`dock-corners-*` on Context, Protocol, Timeline).
 
 | Area | Pane | Notes |
 |------|------|--------|

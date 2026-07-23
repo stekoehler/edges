@@ -58,8 +58,8 @@ export const MATERIAL_PRESETS: MaterialPreset[] = [
     },
   },
   {
-    id: 'smokedGlass',
-    label: 'Smoked glass (light)',
+    id: 'greyFrost',
+    label: 'Grey frost',
     description: 'Neutral grey frost — 4px blur, no pane fill (dev).',
     material: {
       ...defaultMaterial(),

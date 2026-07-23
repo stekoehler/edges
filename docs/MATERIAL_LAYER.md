@@ -17,7 +17,7 @@ Showcase presets bundle both via `materialBundle` on `ThemePreset`.
 
 ```
 StudioThemePrefs + ChromaContext
-  → gradientStrategies (metalSweep | iridescent | none)
+  → gradientStrategies (metalSweep | iridescent | liquidGlass | none)
   → materialPipeline.composeMaterialTokens()
   → MaterialTokenSet (--material-*)
   → materialShell.css tier classes
@@ -108,6 +108,17 @@ static baked header sheen/specular is suppressed — runtime linear sheen on `::
 | `emitMaterialTokens.ts` | Thin export / glass slice |
 | `materialShell.css` | Sole CSS consumer of tier tokens |
 | `materialRuntime.ts` | Pointer + ambient loop |
+
+## Gradient kinds (v2)
+
+| Kind | Role |
+|------|------|
+| `none` | Default frosted glass |
+| `metalSweep` | Quicksilver liquid metal |
+| `iridescent` | Prism spectral sheen |
+| `liquidGlass` | Smoked Glass — dual-edge rim, header/body specular, `--material-pane-inset-highlight` bevel |
+
+**Pane shell bevel:** `FloatingPane` composes `--material-pane-inset-highlight` on floating shells and on docked panes with exterior `dock-corners-*` only.
 
 ## Adding a new gradient kind
 

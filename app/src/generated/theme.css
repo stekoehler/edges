@@ -122,6 +122,7 @@
   --material-pane-header-bg: rgba(254, 254, 253, 0);
   --material-pane-header-blur: 8px;
   --material-pane-highlight: rgba(254, 254, 253, 0.55);
+  --material-pane-inset-highlight: none;
   --material-pane-radius: 20px;
   --material-pane-saturation: 1.4;
   --material-pane-shadow: var(--shadow-ink-pane);

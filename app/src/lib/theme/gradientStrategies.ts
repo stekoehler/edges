@@ -298,11 +298,18 @@ export function deriveSpecular(
 ): string | null {
   const { strength, hardness } = material.specular
   const isMetal = material.gradient.kind === 'metalSweep'
+  const isLiquidGlass = material.gradient.kind === 'liquidGlass'
   if (strength <= 0 || tier === 'accent' || tier === 'plain') return null
   if (headerUsesPointerLighting(material, tier) && isMetal) return null
-  if (tier === 'paneBody' && !isMetal) return null
+  if (tier === 'paneBody' && !isMetal && !isLiquidGlass) return null
 
   const anchor = tierAnchor(tier)
+
+  if (tier === 'paneBody' && isLiquidGlass) {
+    const pool = (strength * 0.14 * peakScale).toFixed(3)
+    const glint = (strength * 0.06 * peakScale).toFixed(3)
+    return `radial-gradient(ellipse 110% 40% at 50% 0%, rgba(255,255,255,${pool}) 0%, transparent 58%), radial-gradient(ellipse 80% 30% at 82% 96%, rgba(255,255,255,${glint}) 0%, transparent 52%)`
+  }
 
   if (tier === 'paneBody' && isMetal) {
     const pool = (strength * 0.18 * peakScale).toFixed(3)
@@ -311,18 +318,23 @@ export function deriveSpecular(
   }
 
   const headerMetal = isMetal && (tier === 'chrome' || tier === 'paneHeader')
+  const headerGlass = isLiquidGlass && (tier === 'chrome' || tier === 'paneHeader')
   const angle = `${anchor.sweepDeg}deg`
   const band = headerMetal
     ? 0.1 + (1 - hardness) * 0.1
-    : isMetal
-      ? 0.22 + (1 - hardness) * 0.18
-      : 0.08 + hardness * 0.12
+    : headerGlass
+      ? 0.12 + (1 - hardness) * 0.08
+      : isMetal
+        ? 0.22 + (1 - hardness) * 0.18
+        : 0.08 + hardness * 0.12
   const center = headerMetal
     ? 0.72
-    : isMetal
-      ? 0.46 + (1 - hardness) * 0.1
-      : 0.4 + (1 - hardness) * 0.18
-  const strengthScale = headerMetal ? 0.14 : isMetal ? 0.3 : 0.32
+    : headerGlass
+      ? 0.22
+      : isMetal
+        ? 0.46 + (1 - hardness) * 0.1
+        : 0.4 + (1 - hardness) * 0.18
+  const strengthScale = headerMetal ? 0.14 : headerGlass ? 0.22 : isMetal ? 0.3 : 0.32
   const alpha = (strength * strengthScale * peakScale).toFixed(3)
   const low = Math.max(0, center - band)
   const high = Math.min(1, center + band)
@@ -335,6 +347,9 @@ export function deriveSpecular(
   if (isMetal) {
     return `linear-gradient(${angle}, transparent ${l}%, rgba(255,255,255,${(Number(alpha) * 0.28).toFixed(3)}) ${midL}%, rgba(255,255,255,${alpha}) ${c}%, rgba(255,255,255,${(Number(alpha) * 0.32).toFixed(3)}) ${midR}%, transparent ${h}%)`
   }
+  if (isLiquidGlass) {
+    return `linear-gradient(${angle}, rgba(255,255,255,${(Number(alpha) * 0.55).toFixed(3)}) 0%, rgba(255,255,255,${alpha}) ${c}%, transparent ${h}%)`
+  }
   return `linear-gradient(${angle}, transparent ${l}%, rgba(255,255,255,${alpha}) ${c}%, rgba(${accentRgb},${(Number(alpha) * 0.55).toFixed(3)}) ${c}%, transparent ${h}%)`
 }
 
@@ -346,13 +361,21 @@ export function deriveRim(
 ): string | null {
   const { strength, side } = material.edgeRim
   const isMetal = material.gradient.kind === 'metalSweep'
+  const isLiquidGlass = material.gradient.kind === 'liquidGlass'
   if (strength <= 0 || tier === 'accent' || tier === 'plain') return null
-  if (tier === 'paneBody' && !isMetal) return null
+  if (tier === 'paneBody' && !isMetal && !isLiquidGlass) return null
 
-  if (tier === 'paneBody' && isMetal) {
-    const top = (strength * 0.28 * peakScale).toFixed(3)
-    const base = (strength * 0.18 * peakScale).toFixed(3)
-    return `linear-gradient(180deg, rgba(255,255,255,${top}) 0%, transparent 10%), linear-gradient(180deg, transparent 90%, rgba(24,30,36,${base}) 100%)`
+  if (tier === 'paneBody' && (isMetal || isLiquidGlass)) {
+    const top = (strength * (isLiquidGlass ? 0.34 : 0.28) * peakScale).toFixed(3)
+    const base = (strength * (isLiquidGlass ? 0.2 : 0.18) * peakScale).toFixed(3)
+    const bottomTint = isLiquidGlass ? `rgba(12,16,22,${base})` : `rgba(24,30,36,${base})`
+    return `linear-gradient(180deg, rgba(255,255,255,${top}) 0%, transparent 11%), linear-gradient(180deg, transparent 89%, ${bottomTint} 100%)`
+  }
+
+  if (isLiquidGlass && (tier === 'chrome' || tier === 'paneHeader')) {
+    const top = (strength * 0.48 * peakScale).toFixed(3)
+    const bottom = (strength * 0.16 * peakScale).toFixed(3)
+    return `linear-gradient(180deg, rgba(255,255,255,${top}) 0%, transparent 15%), linear-gradient(180deg, transparent 85%, rgba(${accentRgb},${bottom}) 100%)`
   }
 
   if (strength <= 0 || tier === 'paneBody') return null
@@ -401,10 +424,27 @@ const iridescentStrategy: GradientStrategy = {
   },
 }
 
+const liquidGlassStrategy: GradientStrategy = {
+  id: 'liquidGlass',
+  deriveSheen(material, tier, ctx) {
+    if (material.gradient.kind !== 'liquidGlass') return null
+    if (tier === 'accent' || tier === 'plain') return null
+    const { mode } = ctx
+    const tierScale = tierChromaScale(tier)
+    const lift = mode === 'dark' ? 0.075 : 0.05
+    const alpha = (lift * tierScale).toFixed(3)
+    const lower = (Number(alpha) * 0.28).toFixed(3)
+    return `linear-gradient(180deg, rgba(255,255,255,${alpha}) 0%, transparent 42%, rgba(255,255,255,${lower}) 100%)`
+  },
+  deriveAccentSheen: () => null,
+  sheenBlendMode: () => 'soft-light',
+}
+
 export const GRADIENT_STRATEGIES: Record<GradientKind, GradientStrategy> = {
   none: noneStrategy,
   metalSweep: metalSweepStrategy,
   iridescent: iridescentStrategy,
+  liquidGlass: liquidGlassStrategy,
 }
 
 export function strategyFor(material: Material): GradientStrategy {

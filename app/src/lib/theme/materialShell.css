@@ -1,6 +1,9 @@
 /** Material shell — sole CSS consumer of tier tokens (schema v2). */
 
-.material-shell-chrome,
+.material-shell-chrome {
+  position: relative;
+}
+
 .material-shell-pane-header,
 .material-shell-pane-body,
 .material-shell-overlay {

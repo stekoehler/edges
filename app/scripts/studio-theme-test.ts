@@ -54,7 +54,7 @@ applyThemePreset('frost')
 assert(get(studioTheme).prefs.anchors.chrome === '#5f8fbf', 'frost preset applies chrome')
 assert(get(studioTheme).prefs.anchors.elements === '#3a7fc4', 'frost preset applies elements')
 
-applyThemePreset('tangerine')
+applyThemePreset('tangerine', { allowWip: true })
 assert(get(studioTheme).prefs.anchors.tint === '#ff6600', 'tangerine warm UI tint')
 assert(get(studioTheme).prefs.anchors.elements === '#1a6578', 'tangerine cool elements')
 assert(get(studioTheme).prefs.anchors.path === '#0a8f8a', 'tangerine teal blade path')
@@ -66,20 +66,52 @@ assert(get(studioTheme).prefs.anchors.surface === '#1e1e2e', 'catppuccin mocha d
 assert(get(studioTheme).prefs.system.warn === '#f9e2af', 'catppuccin mocha warn')
 
 setStudioThemeMode('light')
+applyThemePreset('frost')
+const frostChrome = get(studioTheme).prefs.anchors.chrome
 applyThemePreset('glacier')
-assert(get(studioTheme).prefs.anchors.chrome === '#2b6ca8', 'glacier proposal template applies chrome')
+assert(get(studioTheme).prefs.anchors.chrome === frostChrome, 'archived glacier is no-op on coach apply')
 
 applyThemePreset('nocturne')
 assert(get(studioTheme).prefs.presetId === 'nocturne', 'nocturne stores presetId')
-assert(get(studioTheme).prefs.mode === 'light', 'nocturne chip starts light')
-assert(get(studioTheme).prefs.anchors.surface === '#f3f4f7', 'nocturne light anchors')
+assert(get(studioTheme).prefs.mode === 'dark', 'nocturne forces dark mode')
+assert(get(studioTheme).prefs.anchors.surface === '#16182a', 'nocturne dark anchors on apply')
+
+setStudioThemeMode('light')
+assert(get(studioTheme).prefs.presetId === 'ice', 'nocturne light toggle falls back to ice')
+assert(get(studioTheme).prefs.mode === 'light', 'ice light after nocturne fallback')
+
+applyThemePreset('lavender')
+assert(get(studioTheme).prefs.presetId === 'lavender', 'lavender preset id')
+assert(get(studioTheme).prefs.mode === 'light', 'lavender forces light')
+assert(get(studioTheme).prefs.anchors.chrome === '#8f7a9e', 'lavender chrome')
 
 setStudioThemeMode('dark')
-assert(get(studioTheme).prefs.presetId === 'nocturne', 'presetId preserved on mode toggle')
-assert(get(studioTheme).prefs.mode === 'dark', 'mode toggle sets dark')
-assert(get(studioTheme).prefs.anchors.surface === '#16182a', 'nocturne dark anchors via toggle')
+assert(get(studioTheme).prefs.presetId === 'ice', 'lavender dark toggle falls back to ice')
+assert(get(studioTheme).prefs.mode === 'dark', 'ice dark after lavender fallback')
+
+applyThemePreset('ember')
+assert(get(studioTheme).prefs.presetId === 'lavender', 'ember redirect applies lavender')
+assert(get(studioTheme).prefs.mode === 'light', 'ember redirect forces light')
+
+applyThemePreset('quicksilver')
+assert(get(studioTheme).prefs.presetId === 'quicksilver', 'quicksilver stores presetId')
+assert(get(studioTheme).prefs.mode === 'dark', 'quicksilver forces dark')
+assert(get(studioTheme).prefs.anchors.surface === '#14181c', 'quicksilver dark anchors')
+
+setStudioThemeMode('light')
+assert(get(studioTheme).prefs.presetId === 'ice', 'quicksilver light toggle falls back to ice')
+
+applyThemePreset('nocturne')
+setStudioThemeMode('dark')
+assert(get(studioTheme).prefs.presetId === 'nocturne', 'presetId preserved on dark re-toggle')
+assert(get(studioTheme).prefs.mode === 'dark', 'nocturne stays dark')
+assert(get(studioTheme).prefs.anchors.surface === '#16182a', 'nocturne dark anchors')
+
+applyThemePreset('frost')
+setStudioThemeMode('dark')
+assert(get(studioTheme).prefs.presetId === 'frost', 'frost presetId on dark toggle')
 assert(get(studioTheme).prefs.material.border === 0, 'dark material border locked to 0')
-assert(get(studioTheme).prefs.material.veilStrength === 0.12, 'material veil preserved on mode toggle')
+assert(get(studioTheme).prefs.material.veilStrength === 0.3, 'dark frost veil from derive')
 assert(get(studioTheme).prefs.material.glowStrength === 0, 'material glow preserved on mode toggle')
 
 setStudioThemePrefs({

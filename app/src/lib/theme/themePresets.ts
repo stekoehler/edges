@@ -27,6 +27,8 @@ const defaultSystem = (): ThemeSystemColors => ({
 
 export type ThemePresetGroup = 'shipped' | 'showcase' | PaletteProposalGroup | 'community'
 
+export type ThemeCatalogTier = 'shipping' | 'archived' | 'wip'
+
 export const THEME_PRESET_GROUP_ORDER: ThemePresetGroup[] = [
   'shipped',
   'showcase',
@@ -46,6 +48,8 @@ export const THEME_PRESET_GROUP_LABELS: Record<ThemePresetGroup, string> = {
 export interface ThemePreset {
   id: string
   label: string
+  tier: ThemeCatalogTier
+  modes: ThemeMode[]
   anchors: ThemeAnchors
   glass: ThemeGlassConfig
   system: ThemeSystemColors
@@ -71,6 +75,7 @@ export { PALETTE_PROPOSAL_TEMPLATES }
 
 /** Retired chip ids → base preset + mode (localStorage / bookmarks). */
 export const LEGACY_PRESET_REDIRECT: Record<string, { id: string; mode: ThemeMode }> = {
+  ember: { id: 'lavender', mode: 'light' },
   'dark-proof': { id: 'ice', mode: 'dark' },
   'glacier-night': { id: 'glacier', mode: 'dark' },
   'aurora-night': { id: 'aurora', mode: 'dark' },
@@ -78,6 +83,15 @@ export const LEGACY_PRESET_REDIRECT: Record<string, { id: string; mode: ThemeMod
   'sencha-night': { id: 'sencha', mode: 'dark' },
   'wine-night': { id: 'wine', mode: 'dark' },
   'nocturne-night': { id: 'nocturne', mode: 'dark' },
+}
+
+const PROPOSAL_CATALOG: Record<string, { tier: ThemeCatalogTier; modes: ThemeMode[] }> = {
+  glacier: { tier: 'archived', modes: ['light', 'dark'] },
+  aurora: { tier: 'wip', modes: ['light', 'dark'] },
+  'dusk-ice': { tier: 'archived', modes: ['light', 'dark'] },
+  sencha: { tier: 'archived', modes: ['light', 'dark'] },
+  wine: { tier: 'archived', modes: ['light', 'dark'] },
+  nocturne: { tier: 'shipping', modes: ['dark'] },
 }
 
 export function anchorsForPreset(preset: ThemePreset, mode: ThemeMode): ThemeAnchors {
@@ -156,6 +170,8 @@ export const THEME_SHIPPED_PRESETS: ThemePreset[] = [
   {
     id: 'ice',
     label: 'Ice',
+    tier: 'shipping',
+    modes: ['light', 'dark'],
     group: 'shipped',
     anchors: { ...shipped.anchors },
     glass: { ...shipped.glass },
@@ -165,6 +181,8 @@ export const THEME_SHIPPED_PRESETS: ThemePreset[] = [
   {
     id: 'frost',
     label: 'Frost',
+    tier: 'shipping',
+    modes: ['light', 'dark'],
     group: 'shipped',
     anchors: {
       surface: '#f0f7fb',
@@ -190,8 +208,10 @@ export const THEME_SHIPPED_PRESETS: ThemePreset[] = [
     },
   },
   {
-    id: 'ember',
-    label: 'Ember',
+    id: 'lavender',
+    label: 'Lavender',
+    tier: 'shipping',
+    modes: ['light'],
     group: 'shipped',
     anchors: {
       surface: '#faf6f3',
@@ -205,20 +225,12 @@ export const THEME_SHIPPED_PRESETS: ThemePreset[] = [
     },
     glass: { ...shipped.glass, saturation: 1.25 },
     system: { warn: '#9a4500', success: '#3d8b5c' },
-    darkAnchors: {
-      surface: '#1e1a18',
-      ink: '#ece8e4',
-      slate: '#8a8280',
-      elements: '#9a88c0',
-      path: '#2ab8a0',
-      annotations: '#e07850',
-      tint: '#6a5878',
-      chrome: '#a088a8',
-    },
   },
   {
     id: 'slate',
     label: 'Slate',
+    tier: 'shipping',
+    modes: ['light', 'dark'],
     group: 'shipped',
     anchors: {
       surface: '#f4f6f8',
@@ -243,9 +255,14 @@ export const THEME_SHIPPED_PRESETS: ThemePreset[] = [
       chrome: '#5a7890',
     },
   },
+]
+
+const THEME_WIP_PRESETS: ThemePreset[] = [
   {
     id: 'tangerine',
     label: 'Tangerine',
+    tier: 'wip',
+    modes: ['light', 'dark'],
     group: 'shipped',
     description: 'Warm orange UI chrome; cool teal elements and blade — contrast palette.',
     anchors: {
@@ -275,9 +292,12 @@ export const THEME_SHIPPED_PRESETS: ThemePreset[] = [
 
 const proposalPresets: ThemePreset[] = PALETTE_PROPOSAL_TEMPLATES.map((t) => {
   const dark = darkBundleForProposal(t.id)
+  const catalog = PROPOSAL_CATALOG[t.id] ?? { tier: 'archived' as const, modes: ['light', 'dark'] as ThemeMode[] }
   return {
     id: t.id,
     label: t.label,
+    tier: catalog.tier,
+    modes: catalog.modes,
     group: t.group,
     description: t.description,
     anchors: { ...t.anchors },
@@ -291,6 +311,8 @@ const COMMUNITY_PRESETS: ThemePreset[] = [
   {
     id: 'catppuccin',
     label: 'Catppuccin',
+    tier: 'shipping',
+    modes: ['light', 'dark'],
     group: 'community',
     description: 'Catppuccin Latte / Mocha — Blue elements, Mauve chrome, Teal path.',
     anchors: {
@@ -325,6 +347,7 @@ export const THEME_PRESETS: ThemePreset[] = [
   ...SHOWCASE_THEME_PRESETS,
   ...proposalPresets,
   ...COMMUNITY_PRESETS,
+  ...THEME_WIP_PRESETS,
 ]
 
 export function themePresetById(id: string): ThemePreset | undefined {

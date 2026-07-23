@@ -20,7 +20,7 @@ export type MaterialClass =
   | 'rinkField'
   | 'data'
 
-export type GradientKind = 'none' | 'metalSweep' | 'iridescent'
+export type GradientKind = 'none' | 'metalSweep' | 'iridescent' | 'liquidGlass'
 
 export interface GradientSpec {
   kind: GradientKind

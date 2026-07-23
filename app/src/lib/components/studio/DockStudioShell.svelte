@@ -84,7 +84,6 @@
     layoutMode="docked"
     gridArea="builder"
     minimized={dockState.minimized.builder}
-    dockCorners={['tl']}
     collapseAxis="up"
     onToggleMinimize={() => toggleMinimize('builder')}
   >

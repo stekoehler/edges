@@ -35,6 +35,7 @@ export const MATERIAL_GLOBAL_TOKENS = [
   '--material-pane-border',
   '--material-pane-edge',
   '--material-pane-highlight',
+  '--material-pane-inset-highlight',
   '--material-pane-blur',
   '--material-pane-saturation',
   '--material-pane-shadow',

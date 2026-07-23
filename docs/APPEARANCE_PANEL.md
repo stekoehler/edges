@@ -4,29 +4,41 @@ Coach vs developer tiers for Studio theme editing.
 
 ## Coach tier (default)
 
-1. Light / Dark
-2. Chroma presets (Ice default + shipped / proposal / showcase groups)
-3. Program swatches (ice, text, neutral, elements, blade, notes)
-4. Studio chrome swatches (UI tint, UI accent, warn, good)
-5. **My appearances** — saved chips; apply on click; highlight when active prefs match
-6. **Save appearance…** — inline name field + Save
-7. **Window corners** — `material.radius.window` (0–20px, default 20px); does not clear preset or material chips
-8. **Control corners** — `material.radius.control` (0–12px, default 12px); emits `--control-radius` + `--control-radius-inner`
-9. Reset to Ice
+1. Light / Dark — filters the theme chip pool
+2. **Themes** — flat shipping pool (**7 light / 7 dark**); Ice (default) first; unsupported mode → Ice fallback
+
+### Shipping themes (coach chips)
+
+| Theme | Light | Dark | Notes |
+|-------|-------|------|-------|
+| Ice | yes | yes | Default |
+| Frost | yes | yes | |
+| Slate | yes | yes | |
+| Lavender | yes | no | Light-only |
+| Catppuccin | yes | yes | |
+| Lume Slate | yes | no | Light-only |
+| Prism | yes | yes | Iridescent material |
+| Nocturne | no | yes | Dark-only |
+| Quicksilver | no | yes | Dark-only; liquid metal material |
+
+WIP (dev panel only): Aurora, Smoked Glass, Tangerine. Archived (dev lab): Copperlight, Deepwater, Glacier, …
+3. **Advanced** (collapsed) — Program swatches, Studio chrome, Saved appearances, Window/Control corners, Reset to Ice, Theme developer
 
 Glass steppers and material presets are **not** in the coach tier.
 
-## Developer tier (collapsed “Theme developer”)
+## Developer tier (inside Advanced → “Theme developer”)
 
 Persisted open state: `edges.studio.appearanceDevOpen` in localStorage.
 
-1. Authoring: Duplicate current · Export JSON · Import JSON
-2. Material presets: Default · Liquid metal · Iridescent · Smoked Glass · …
-3. Material tuning: glass steppers, veil, ice depth, elevation, glow
-4. Gradient kind + params (metal / iridescent)
-5. Grain, specular, edge rim
-6. Pointer + ambient motion
-7. Delete (×) on saved appearance chips
+1. **Archived themes** — Copperlight, Deepwater, Glacier, … (mode-filtered; dev lab only)
+2. **WIP themes** — Aurora, Smoked Glass, Tangerine (mode-filtered)
+3. Authoring: Duplicate current · Export JSON · Import JSON
+4. Material presets: Default · Liquid metal · Iridescent · Grey frost · …
+5. Material tuning: glass steppers, veil, ice depth, elevation, glow
+6. Gradient kind + params (glass / metal / iridescent)
+7. Grain, specular, edge rim
+8. Pointer + ambient motion
+9. Delete (×) on saved appearance chips
 
 ## Persistence
 
@@ -47,13 +59,13 @@ v2 prefs migrate automatically on load (`glass` + `derive` → `material` + `chr
 | Control corners | no | no |
 | Save appearance | no | no |
 
-## Showcase presets (material bundles)
+## Material showcase reference
 
-| Preset | Light character | Dark character |
-|--------|-----------------|----------------|
-| Quicksilver | Brushed liquid metal, pointer sheen | Metal plate, low blur |
-| Prism | Spectral iridescent edges | Calmer static spectral |
-| Smoked Glass | Neutral grey frost, minimal blur | Apple-style liquid glass (higher blur/saturation via `darkMaterialBundle`) |
+| Preset | Tier | Light character | Dark character |
+|--------|------|-----------------|----------------|
+| Quicksilver | **shipping (dark)** | — | Liquid metal, pointer sheen |
+| Prism | shipping | Spectral iridescent edges | Calmer static spectral |
+| Smoked Glass | WIP | Liquid glass lens + light header band | Liquid glass lens + vibrancy (`darkMaterialBundle`) |
 
 Program lane colors and rink field remain chroma-anchored — material presets affect frame only.
 See `docs/MATERIAL_LAYER.md` and `docs/DESIGN_SYSTEM_ARCHITECTURE.md` §1.

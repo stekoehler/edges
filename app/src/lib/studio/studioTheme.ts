@@ -33,6 +33,7 @@ import {
   THEME_SHIPPED_PRESETS,
   type ThemePreset,
 } from '../theme/themePresets'
+import { presetSupportsMode, shouldClearPresetIdOnLoad } from '../theme/themeCatalog'
 import { materialPresetById } from '../theme/materialPresets'
 import { adjustOklch } from '../theme/oklch'
 import {
@@ -50,6 +51,13 @@ import {
 } from '../theme/types'
 
 export { THEME_PRESETS, THEME_SHIPPED_PRESETS }
+export {
+  coachThemePresets,
+  devArchivedPresets,
+  devWipPresets,
+  isCoachApplicable,
+  presetSupportsMode,
+} from '../theme/themeCatalog'
 export {
   defaultDeriveForMode,
   DEFAULT_DERIVE_LIGHT,
@@ -212,6 +220,19 @@ function normalizeMaterial(raw: Partial<Material>): Material {
   }
 }
 
+function clearNonCoachPresetId(prefs: StudioThemePrefs): StudioThemePrefs {
+  if (prefs.presetId && shouldClearPresetIdOnLoad(prefs.presetId)) {
+    return { ...prefs, presetId: null }
+  }
+  return prefs
+}
+
+function effectiveModeForPreset(preset: ThemePreset, currentMode: ThemeMode): ThemeMode {
+  if (preset.modes.length === 1) return preset.modes[0]
+  if (presetSupportsMode(preset, currentMode)) return currentMode
+  return preset.modes[0]
+}
+
 function presetMatchesPrefs(preset: ThemePreset, prefs: StudioThemePrefs): boolean {
   const bundleAnchors = anchorsForPreset(preset, prefs.mode)
   const bundleGlass = glassForPreset(preset, prefs.mode)
@@ -232,7 +253,10 @@ function reconcilePresetId(prefs: StudioThemePrefs): StudioThemePrefs {
       return { ...prefs, presetId: preset.id }
     }
   }
-  return { ...prefs, presetId: matched?.id ?? null }
+  if (matched?.tier === 'shipping') {
+    return { ...prefs, presetId: matched.id }
+  }
+  return { ...prefs, presetId: null }
 }
 
 function migrateV2Prefs(parsed: Record<string, unknown>): StudioThemePrefs {
@@ -279,10 +303,11 @@ function parseStoredPrefs(raw: string): StudioThemePrefs {
       materialId: parsed.materialId ?? 'default',
     }
     prefs = reconcilePresetId(prefs)
+    prefs = clearNonCoachPresetId(prefs)
     return prefs
   }
 
-  return migrateV2Prefs(parsed as Record<string, unknown>)
+  return clearNonCoachPresetId(migrateV2Prefs(parsed as Record<string, unknown>))
 }
 
 function hydrateMaterialFromPreset(prefs: StudioThemePrefs): StudioThemePrefs {
@@ -413,11 +438,22 @@ export function resetStudioThemePrefs() {
   studioTheme.set({ prefs, output })
 }
 
-export function applyThemePreset(presetId: string) {
+export interface ApplyThemePresetOptions {
+  allowWip?: boolean
+  allowArchived?: boolean
+  /** Override current mode when applying (e.g. Ice fallback after mode toggle). */
+  mode?: ThemeMode
+}
+
+export function applyThemePreset(presetId: string, options?: ApplyThemePresetOptions) {
   const legacy = LEGACY_PRESET_REDIRECT[presetId]
   const preset = themePresetById(presetId)
   if (!preset) return
-  const mode = legacy?.mode ?? get(studioTheme).prefs.mode
+  if (preset.tier === 'archived' && !options?.allowArchived) return
+  if (preset.tier === 'wip' && !options?.allowWip) return
+
+  const currentMode = options?.mode ?? get(studioTheme).prefs.mode
+  const mode = legacy?.mode ?? effectiveModeForPreset(preset, currentMode)
   const material = materialForPreset(preset, mode)
   setStudioThemePrefs({
     anchors: anchorsForPreset(preset, mode),
@@ -452,6 +488,12 @@ export function setStudioThemeMode(mode: ThemeMode) {
   const current = get(studioTheme).prefs
   const preset = resolveActivePreset(current)
   const linkedPreset = preset && presetMatchesPrefs(preset, current) ? preset : null
+
+  if (linkedPreset && !presetSupportsMode(linkedPreset, mode)) {
+    applyThemePreset('ice', { mode })
+    return
+  }
+
   const anchors = linkedPreset ? anchorsForPreset(linkedPreset, mode) : current.anchors
   const material = linkedPreset?.materialBundle
     ? materialForPreset(linkedPreset, mode)

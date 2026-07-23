@@ -108,17 +108,22 @@ export function composeMaterialTokens(input: ComposeMaterialInput): Record<strin
     tierSheen[tier] = scaleSheen(sheen, mult.sheenPeak) ?? noneStack()
 
     const metalBody = material.gradient.kind === 'metalSweep' && tier === 'paneBody'
+    const liquidGlassBody = material.gradient.kind === 'liquidGlass' && tier === 'paneBody'
+    const glassBody = metalBody || liquidGlassBody
     const specMult =
-      metalBody && mult.specularPeak <= 0 ? mult.sheenPeak : mult.specularPeak
-    const rimMult = metalBody && mult.rimPeak <= 0 ? mult.sheenPeak * 0.9 : mult.rimPeak
+      glassBody && mult.specularPeak <= 0
+        ? mult.sheenPeak * (liquidGlassBody ? 0.65 : 1)
+        : mult.specularPeak
+    const rimMult =
+      glassBody && mult.rimPeak <= 0 ? mult.sheenPeak * (liquidGlassBody ? 0.85 : 0.9) : mult.rimPeak
 
     tierSpecular[tier] =
-      (passes.includes('specular') || metalBody) && specMult > 0
+      (passes.includes('specular') || glassBody) && specMult > 0
         ? deriveSpecular(material, tier, chroma.accentRgb, specMult) ?? noneStack()
         : noneStack()
 
     tierRim[tier] =
-      (passes.includes('rim') || metalBody) && rimMult > 0
+      (passes.includes('rim') || glassBody) && rimMult > 0
         ? deriveRim(material, tier, chroma.accentRgb, rimMult) ?? noneStack()
         : noneStack()
   }
@@ -196,6 +201,15 @@ export function composeMaterialTokens(input: ComposeMaterialInput): Record<strin
   tokens['--material-pane-backdrop'] = metalNoFrost
     ? 'none'
     : 'blur(var(--glass-blur)) saturate(var(--glass-saturation))'
+
+  if (material.gradient.kind === 'liquidGlass') {
+    const insetTop = Math.min(0.42, material.highlight * 0.9 + 0.06).toFixed(3)
+    const insetBottom = Math.min(0.35, material.edge * 0.75 + 0.04).toFixed(3)
+    tokens['--material-pane-inset-highlight'] =
+      `inset 0 1px 0 rgba(255,255,255,${insetTop}), inset 0 -1px 0 rgba(0,0,0,${insetBottom})`
+  } else {
+    tokens['--material-pane-inset-highlight'] = 'none'
+  }
 
   const paneBodySheen = tierSheen.paneBody ?? noneStack()
   const chromeSheen = tierSheen.chrome ?? noneStack()

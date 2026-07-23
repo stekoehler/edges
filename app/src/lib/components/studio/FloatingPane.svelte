@@ -294,8 +294,8 @@
     border: 1px solid var(--material-pane-border);
     border-top: 1px solid var(--material-pane-highlight);
     border-radius: var(--material-pane-radius);
-    box-shadow: var(--shadow-ink-pane);
-    overflow: visible;
+    box-shadow: var(--shadow-ink-pane), var(--material-pane-inset-highlight, none);
+    overflow: hidden;
     transform: translateY(0);
     transition: box-shadow 0.2s ease, transform 0.2s ease;
   }
@@ -312,6 +312,7 @@
     box-shadow: none;
     transform: none;
     transition: none;
+    overflow: hidden;
   }
   .pane.docked.dock-corners-tl {
     border-top-left-radius: var(--material-pane-radius);
@@ -324,6 +325,20 @@
   }
   .pane.docked.dock-corners-br {
     border-bottom-right-radius: var(--material-pane-radius);
+  }
+  /* Liquid-glass inset bevel — exterior dock corners only (not interior flush joints). */
+  .pane.docked:is(.dock-corners-tl, .dock-corners-tr, .dock-corners-bl, .dock-corners-br) {
+    box-shadow: var(--material-pane-inset-highlight, none);
+  }
+  .pane:not(.docked) > .header:not(.minimized) {
+    border-radius: var(--material-pane-radius) var(--material-pane-radius) 0 0;
+    overflow: hidden;
+  }
+  .pane.docked.dock-corners-tl > .header {
+    border-top-left-radius: var(--material-pane-radius);
+  }
+  .pane.docked.dock-corners-tr > .header {
+    border-top-right-radius: var(--material-pane-radius);
   }
   .pane.docked.minimized:not(.side-strip) .header {
     border-bottom: none;

@@ -3,8 +3,10 @@
   import DecimalStepper from '../design/DecimalStepper.svelte'
   import ThemePresetChips from './ThemePresetChips.svelte'
   import ThemeAppearanceDevPanel from './ThemeAppearanceDevPanel.svelte'
+  import CollapsibleSection from './CollapsibleSection.svelte'
   import {
     applyThemePreset,
+    coachThemePresets,
     DEFAULT_THEME_INPUT,
     defaultStudioThemePrefs,
     deleteUserTheme,
@@ -20,12 +22,6 @@
     studioThemeIsCustom,
     type StudioThemePrefs,
   } from '../../studio/studioTheme'
-  import {
-    THEME_PRESET_GROUP_LABELS,
-    THEME_PRESET_GROUP_ORDER,
-    THEME_PRESETS,
-    type ThemePresetGroup,
-  } from '../../theme/themePresets'
   import type { ThemeAnchors, ThemeMode, ThemeSystemColors } from '../../theme/types'
   import type { ThemeBundle } from '../../studio/userThemes'
 
@@ -53,26 +49,14 @@
     { kind: 'system', key: 'success', label: 'Good' },
   ]
 
-  const themePresetSections = $derived.by(() => {
-    const ice = THEME_PRESETS.find((p) => p.id === 'ice')
-    const sections: { group: ThemePresetGroup; label: string; presets: typeof THEME_PRESETS }[] = []
-    for (const group of THEME_PRESET_GROUP_ORDER) {
-      const presets = THEME_PRESETS.filter((p) => p.group === group && p.id !== 'ice').sort((a, b) =>
-        a.label.localeCompare(b.label, undefined, { sensitivity: 'base' }),
-      )
-      if (presets.length) {
-        sections.push({ group, label: THEME_PRESET_GROUP_LABELS[group], presets })
-      }
-    }
-    return { ice, sections }
-  })
-
   let prefs = $state<StudioThemePrefs>(defaultStudioThemePrefs())
 
   let userThemes = $state<ThemeBundle[]>([])
   let saveOpen = $state(false)
   let saveName = $state('')
   let devOpen = $state(false)
+
+  const coachPresets = $derived(coachThemePresets(prefs.mode))
 
   studioTheme.subscribe((state) => {
     prefs = {
@@ -185,55 +169,28 @@
   </div>
 
   <p class="config-note">
-    Clear and Delete use status error red; Warn is caution only; Good covers Stage and Save.
-    Showcase presets bundle chroma + material (iridescent / liquid metal).
+    Themes filter by mode. Advanced: swatches, saved looks, corners.
   </p>
 
   <div class="preset-section">
-    {#if themePresetSections.ice}
-      {@const icePreset = themePresetSections.ice}
-      <div class="preset-section-label">Default</div>
-      <ThemePresetChips
-        chips={[{ id: icePreset.id, label: 'Ice (default)', description: icePreset.description }]}
-        activeId={activePresetId}
-        ariaLabel="Default theme"
-        onSelect={(id) => applyThemePreset(id)}
-      />
-    {/if}
-    {#each themePresetSections.sections as section (section.group)}
-      <div class="preset-section-label">{section.label}</div>
-      <ThemePresetChips
-        chips={section.presets.map((p) => ({ id: p.id, label: p.label, description: p.description }))}
-        activeId={activePresetId}
-        ariaLabel="{section.label} themes"
-        onSelect={(id) => applyThemePreset(id)}
-      />
-    {/each}
+    <div class="preset-section-label">Themes</div>
+    <ThemePresetChips
+      chips={coachPresets.map((p) => ({
+        id: p.id,
+        label: p.id === 'ice' ? 'Ice (default)' : p.label,
+        description: p.description,
+      }))}
+      activeId={activePresetId}
+      ariaLabel="Themes"
+      onSelect={(id) => applyThemePreset(id)}
+    />
   </div>
 
-  <section class="meta-group">
-    <div class="meta-heading">Program</div>
-    <div class="swatch-grid" role="group" aria-label="Program colors">
-      {#each PROGRAM_ROWS as row (row.key)}
-        <label class="swatch-cell" title="{row.label} · {prefs.anchors[row.key]}">
-          <input
-            type="color"
-            class="color-swatch"
-            value={prefs.anchors[row.key]}
-            aria-label="{row.label}"
-            oninput={(e) => patchAnchor(row.key, (e.target as HTMLInputElement).value)}
-          />
-          <span class="swatch-label">{row.label}</span>
-        </label>
-      {/each}
-    </div>
-  </section>
-
-  <section class="meta-group">
-    <div class="meta-heading">Studio chrome</div>
-    <div class="swatch-grid" role="group" aria-label="Studio chrome colors">
-      {#each CHROME_SWATCHES as row (row.kind === 'anchor' ? row.key : row.key)}
-        {#if row.kind === 'anchor'}
+  <CollapsibleSection title="Advanced" expanded={false}>
+    <section class="meta-group meta-group-first">
+      <div class="meta-heading">Program</div>
+      <div class="swatch-grid" role="group" aria-label="Program colors">
+        {#each PROGRAM_ROWS as row (row.key)}
           <label class="swatch-cell" title="{row.label} · {prefs.anchors[row.key]}">
             <input
               type="color"
@@ -244,100 +201,120 @@
             />
             <span class="swatch-label">{row.label}</span>
           </label>
-        {:else}
-          <label class="swatch-cell" title="{row.label} · {prefs.system[row.key]}">
-            <input
-              type="color"
-              class="color-swatch"
-              value={prefs.system[row.key]}
-              aria-label="{row.label}"
-              oninput={(e) => patchSystem(row.key, (e.target as HTMLInputElement).value)}
-            />
-            <span class="swatch-label">{row.label}</span>
-          </label>
-        {/if}
-      {/each}
-    </div>
-  </section>
-
-  <section class="meta-group">
-    <div class="meta-heading">My appearances</div>
-    {#if userThemes.length}
-      <ThemePresetChips
-        chips={userThemes.map((b) => ({ id: b.id, label: b.label }))}
-        activeId={activeUserThemeId}
-        ariaLabel="Saved appearances"
-        showDelete={devOpen}
-        onSelect={(id) => {
-          const bundle = userThemes.find((b) => b.id === id)
-          if (bundle) applyUserTheme(bundle)
-        }}
-        onDelete={(id) => {
-          deleteUserTheme(id)
-          userThemes = loadUserThemes()
-        }}
-      />
-    {:else}
-      <p class="config-note">No saved appearances yet.</p>
-    {/if}
-    {#if saveOpen}
-      <div class="save-row">
-        <input type="text" class="save-input" placeholder="Appearance name" bind:value={saveName} />
-        <button type="button" class="btn-secondary" onclick={handleSave}>Save</button>
-        <button type="button" class="inline-btn" onclick={() => (saveOpen = false)}>Cancel</button>
+        {/each}
       </div>
-    {:else}
-      <button type="button" class="btn-secondary" onclick={() => (saveOpen = true)}>Save appearance…</button>
-    {/if}
-  </section>
+    </section>
 
-  <section class="meta-group">
-    <div class="radius-row">
-      <label class="mini-field">
-        <span>Window corners</span>
-        <DecimalStepper
-          value={prefs.material.radius.window}
-          min={0}
-          max={20}
-          step={2}
-          format={(n) => `${Math.round(n)}px`}
-          editable
-          ariaLabel="Window corner radius"
-          onChange={(n) => patchWindowRadius(n)}
-          onManualChange={(n) => patchWindowRadius(n)}
+    <section class="meta-group">
+      <div class="meta-heading">Studio chrome</div>
+      <div class="swatch-grid" role="group" aria-label="Studio chrome colors">
+        {#each CHROME_SWATCHES as row (row.kind === 'anchor' ? row.key : row.key)}
+          {#if row.kind === 'anchor'}
+            <label class="swatch-cell" title="{row.label} · {prefs.anchors[row.key]}">
+              <input
+                type="color"
+                class="color-swatch"
+                value={prefs.anchors[row.key]}
+                aria-label="{row.label}"
+                oninput={(e) => patchAnchor(row.key, (e.target as HTMLInputElement).value)}
+              />
+              <span class="swatch-label">{row.label}</span>
+            </label>
+          {:else}
+            <label class="swatch-cell" title="{row.label} · {prefs.system[row.key]}">
+              <input
+                type="color"
+                class="color-swatch"
+                value={prefs.system[row.key]}
+                aria-label="{row.label}"
+                oninput={(e) => patchSystem(row.key, (e.target as HTMLInputElement).value)}
+              />
+              <span class="swatch-label">{row.label}</span>
+            </label>
+          {/if}
+        {/each}
+      </div>
+    </section>
+
+    <section class="meta-group">
+      <div class="meta-heading">Saved appearances</div>
+      {#if userThemes.length}
+        <ThemePresetChips
+          chips={userThemes.map((b) => ({ id: b.id, label: b.label }))}
+          activeId={activeUserThemeId}
+          ariaLabel="Saved appearances"
+          showDelete={devOpen}
+          onSelect={(id) => {
+            const bundle = userThemes.find((b) => b.id === id)
+            if (bundle) applyUserTheme(bundle)
+          }}
+          onDelete={(id) => {
+            deleteUserTheme(id)
+            userThemes = loadUserThemes()
+          }}
         />
-      </label>
-      <label class="mini-field">
-        <span>Control corners</span>
-        <DecimalStepper
-          value={prefs.material.radius.control}
-          min={0}
-          max={12}
-          step={1}
-          format={(n) => `${Math.round(n)}px`}
-          editable
-          ariaLabel="Control corner radius"
-          onChange={(n) => patchControlRadius(n)}
-          onManualChange={(n) => patchControlRadius(n)}
-        />
-      </label>
+      {:else}
+        <p class="config-note">No saved appearances yet.</p>
+      {/if}
+      {#if saveOpen}
+        <div class="save-row">
+          <input type="text" class="save-input" placeholder="Appearance name" bind:value={saveName} />
+          <button type="button" class="btn-secondary" onclick={handleSave}>Save</button>
+          <button type="button" class="inline-btn" onclick={() => (saveOpen = false)}>Cancel</button>
+        </div>
+      {:else}
+        <button type="button" class="btn-secondary" onclick={() => (saveOpen = true)}>Save appearance…</button>
+      {/if}
+    </section>
+
+    <section class="meta-group">
+      <div class="radius-row">
+        <label class="mini-field">
+          <span>Window corners</span>
+          <DecimalStepper
+            value={prefs.material.radius.window}
+            min={0}
+            max={20}
+            step={2}
+            format={(n) => `${Math.round(n)}px`}
+            editable
+            ariaLabel="Window corner radius"
+            onChange={(n) => patchWindowRadius(n)}
+            onManualChange={(n) => patchWindowRadius(n)}
+          />
+        </label>
+        <label class="mini-field">
+          <span>Control corners</span>
+          <DecimalStepper
+            value={prefs.material.radius.control}
+            min={0}
+            max={12}
+            step={1}
+            format={(n) => `${Math.round(n)}px`}
+            editable
+            ariaLabel="Control corner radius"
+            onChange={(n) => patchControlRadius(n)}
+            onManualChange={(n) => patchControlRadius(n)}
+          />
+        </label>
+      </div>
+    </section>
+
+    <div class="actions">
+      <button type="button" class="btn-secondary" disabled={!isCustom} onclick={resetStudioThemePrefs}>
+        Reset to Ice
+      </button>
     </div>
-  </section>
 
-  <div class="actions">
-    <button type="button" class="btn-secondary" disabled={!isCustom} onclick={resetStudioThemePrefs}>
-      Reset to Ice
-    </button>
-  </div>
-
-  <details class="dev-collapse" open={devOpen}>
-    <summary class="dev-summary" onclick={(e) => { e.preventDefault(); toggleDev() }}>
-      Theme developer
-    </summary>
-    {#if devOpen}
-      <ThemeAppearanceDevPanel {prefs} />
-    {/if}
-  </details>
+    <details class="dev-collapse" open={devOpen}>
+      <summary class="dev-summary" onclick={(e) => { e.preventDefault(); toggleDev() }}>
+        Theme developer
+      </summary>
+      {#if devOpen}
+        <ThemeAppearanceDevPanel {prefs} />
+      {/if}
+    </details>
+  </CollapsibleSection>
 </div>
 
 <style>
@@ -368,6 +345,11 @@
     padding-top: 8px;
     margin-top: 8px;
     border-top: 1px solid var(--border-frost-light);
+  }
+  .meta-group-first {
+    margin-top: 0;
+    padding-top: 4px;
+    border-top: none;
   }
   .meta-heading {
     font-size: 10px;

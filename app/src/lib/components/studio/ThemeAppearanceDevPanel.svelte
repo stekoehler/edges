@@ -3,7 +3,10 @@
   import ThemePresetChips from './ThemePresetChips.svelte'
   import {
     applyMaterialPreset,
+    applyThemePreset,
     DEFAULT_THEME_INPUT,
+    devArchivedPresets,
+    devWipPresets,
     duplicateThemePrefs,
     exportThemeBundle,
     importThemeBundle,
@@ -48,6 +51,7 @@
 
   const GRADIENT_OPTIONS: { id: GradientKind; label: string }[] = [
     { id: 'none', label: 'None' },
+    { id: 'liquidGlass', label: 'Glass' },
     { id: 'metalSweep', label: 'Metal' },
     { id: 'iridescent', label: 'Irid' },
   ]
@@ -69,6 +73,8 @@
 
   const showPaneGlow = $derived(prefs.mode === 'dark' || prefs.material.elevationStyle === 'glow')
   const gradientKind = $derived(prefs.material.gradient.kind)
+  const wipPresets = $derived(devWipPresets(prefs.mode))
+  const archivedPresets = $derived(devArchivedPresets(prefs.mode))
 
   function commitMaterial(material: MaterialType) {
     setStudioThemePrefs({ material, presetId: null, materialId: null })
@@ -153,6 +159,16 @@
       })
       return
     }
+    if (kind === 'liquidGlass') {
+      commitMaterial({
+        ...prefs.material,
+        gradient: { kind: 'liquidGlass' },
+        specular: { strength: 0.32, hardness: 0.8 },
+        edgeRim: { strength: 0.45, side: 'near' },
+        pointer: { influence: 0, axis: 'angle' },
+      })
+      return
+    }
     commitMaterial({ ...prefs.material, gradient: { kind: 'none' } })
   }
 
@@ -224,6 +240,23 @@
   {#if importError}
     <p class="dev-error">{importError}</p>
   {/if}
+
+  <div class="dev-section-label">Archived themes</div>
+  <p class="dev-hint">Material comparison lab — not in coach Appearance.</p>
+  <ThemePresetChips
+    chips={archivedPresets.map((p) => ({ id: p.id, label: p.label, description: p.description }))}
+    activeId={prefs.presetId}
+    ariaLabel="Archived themes"
+    onSelect={(id) => applyThemePreset(id, { allowArchived: true })}
+  />
+
+  <div class="dev-section-label">WIP themes</div>
+  <ThemePresetChips
+    chips={wipPresets.map((p) => ({ id: p.id, label: p.label, description: p.description }))}
+    activeId={prefs.presetId}
+    ariaLabel="WIP themes"
+    onSelect={(id) => applyThemePreset(id, { allowWip: true })}
+  />
 
   <div class="dev-section-label">Material presets (strategy)</div>
   <ThemePresetChips
