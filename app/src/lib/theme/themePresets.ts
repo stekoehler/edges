@@ -61,6 +61,10 @@ export interface ThemePreset {
   materialId?: string
   /** Optional rink depth override for bundled appearances. */
   chromaDerive?: ChromaDerive
+  /** Dark-mode material when light/dark bundles diverge (e.g. Smoked Glass). */
+  darkMaterialBundle?: Material
+  /** Dark-mode ice depth when it differs from light. */
+  darkChromaDerive?: ChromaDerive
 }
 
 export { PALETTE_PROPOSAL_TEMPLATES }
@@ -86,12 +90,20 @@ export function glassForPreset(preset: ThemePreset, mode: ThemeMode): ThemeGlass
 }
 
 export function materialForPreset(preset: ThemePreset, mode: ThemeMode): Material {
+  if (mode === 'dark' && preset.darkMaterialBundle) {
+    return structuredClone(preset.darkMaterialBundle)
+  }
   if (preset.materialBundle) {
     return materialForMode(structuredClone(preset.materialBundle), mode)
   }
   const glass = glassForPreset(preset, mode)
   const derive = defaultDeriveForMode(mode)
   return materialForMode(materialFromLegacy(glass, derive), mode)
+}
+
+export function chromaDeriveForPreset(preset: ThemePreset, mode: ThemeMode): ChromaDerive {
+  if (mode === 'dark' && preset.darkChromaDerive) return { ...preset.darkChromaDerive }
+  return { ...(preset.chromaDerive ?? { iceDepth: 0 }) }
 }
 
 export function systemForPreset(preset: ThemePreset, mode: ThemeMode): ThemeSystemColors {

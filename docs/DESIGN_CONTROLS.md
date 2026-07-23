@@ -15,7 +15,7 @@ do not cross-tier unless designing a new row layout.
 | **Chrome** | Top bar, floating pane headers, transport, design bar, timeline row labels | Top bar padding; `FloatingPane` header ~34px; `.material-shell-chrome` on shell rails | Shell breathing room — material v2 lighting; see `docs/MATERIAL_LAYER.md` |
 | **Design dense** | Builder / Edit / PCS / Expression / Roster filter | `--control-height-input` (28px), `--design-labeled-row`, `.design-segment-control`, `.design-filter-btn`, `.decimal-stepper` | Precision authoring — controls in one row must share input/chip height |
 | **Design bar** | `BuilderPane` tab strip | `--design-bar-height` (36px); tab buttons padding-sized; bar chips `--control-height-chip` | Taller bar; chips align to each other, tabs float inside bar |
-| **Context form** | Context → Skater / Program / Config | Padding-sized `.ui-select`; `.switch` 18×34px; stacked label rows | Settings density — toggles intentionally compact |
+| **Context form** | Context → Athlete / Program / Config | Padding-sized `.ui-select`; `.switch` 18×34px; stacked label rows; `CollapsibleSection` for **Known elements** + **Appearance** | Settings density — toggles intentionally compact |
 | **Timeline** | Track lanes | Lane `min-height` 22 / 28 / 44px | Independent geometry — do not unify with form controls |
 | **Overlays** | Menus, HUD, beat panel | Ad hoc padding | Low priority for token sweep |
 
@@ -70,6 +70,21 @@ same color roles as **Clear · Stage · Replace** (`btn-error-outline` / `btn-af
 
 Left-align actions in labeled rows; use `.sep` at chip height between groups.
 
+### 6 — Corner radius tokens
+
+Coach-tunable in Config → Appearance (**Window corners** / **Control corners**).
+
+| Token | Default | Applies to |
+|-------|---------|------------|
+| `--material-pane-radius` / window | 20px | Floating panes, HUD shells, modal chrome |
+| `--material-control-radius` / `--control-radius` | 12px | Buttons, inputs, selects, chips, segment controls |
+| `--control-radius-inner` | control − 2px | Inset children inside `.design-segment-control` |
+
+Use `var(--control-radius)` in component CSS — do not hardcode `2–4px` on dense controls. Popover
+panels (8px) follow overlay chrome, not control corners.
+
+**Destructive outline:** `.btn-error-outline` uses fixed `--status-error` (not warn orange).
+
 ---
 
 ## Phase 0 inventory (classification)
@@ -107,6 +122,7 @@ Tag: **I** intentional · **A** accidental (same-row mismatch) · **M** maintena
 | `.switch` | `app.css` + switch tokens | **I** | Context tier; was duplicated in AthletePane + ProgramMenu — unified Phase 3 |
 | `UndoRedoButtons` | `var(--control-height-button)` | **I** | Phase 3 |
 | Age `DecimalStepper` | `--control-height-input` | **I** | Own labeled cell in grid |
+| Config success rate / stretch floors | `DecimalStepper` | **I** | Bounded numerics; success rate satellite width ~80px |
 | `consent-grant` button | Padding-derived | **I** | Standalone action, not inline row |
 
 ### Timeline & overlays

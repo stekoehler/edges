@@ -192,7 +192,7 @@
     padding: 3px 7px;
     font-size: 9px;
     border: 1px solid var(--border-frost);
-    border-radius: 3px;
+    border-radius: var(--control-radius);
     background: var(--surface-input);
     color: var(--ink);
     cursor: pointer;

@@ -16,6 +16,8 @@
   --border-coral: rgba(255, 59, 48, 0.55);
   --border-coral-medium: rgba(255, 59, 48, 0.45);
   --border-coral-strong: rgba(255, 59, 48, 0.65);
+  --border-error: rgba(255, 59, 48, 0.35);
+  --border-error-subtle: rgba(255, 59, 48, 0.2);
   --border-forest-muted: rgba(6, 70, 67, 0.45);
   --border-frost: rgba(216, 228, 243, 0.55);
   --border-frost-chip: rgba(216, 228, 243, 0.5);
@@ -39,6 +41,7 @@
   --border-warn: rgba(255, 149, 0, 0.35);
   --border-warn-subtle: rgba(255, 149, 0, 0.2);
   --canvas-void: #e4eef9;
+  --control-radius: 12px;
   --edge: #3f3f42;
   --ember: #ff3b30;
   --fail: #ff3b30;
@@ -94,7 +97,7 @@
   --material-chrome-sheen-blend: soft-light;
   --material-chrome-specular: none;
   --material-control-bg: rgba(254, 254, 253, 0);
-  --material-control-radius: 3px;
+  --material-control-radius: 12px;
   --material-grain-image: none;
   --material-grain-opacity: 0;
   --material-header-glint-alpha: 0;
@@ -103,7 +106,7 @@
   --material-overlay-bg: rgba(254, 254, 253, 0);
   --material-overlay-blur: calc(8px * 0.67);
   --material-overlay-border: rgba(254, 254, 253, 0.42);
-  --material-overlay-radius: 10px;
+  --material-overlay-radius: 20px;
   --material-overlay-rim: none;
   --material-overlay-saturation: 1.4;
   --material-overlay-sheen: none;
@@ -118,7 +121,7 @@
   --material-pane-header-bg: rgba(254, 254, 253, 0);
   --material-pane-header-blur: 8px;
   --material-pane-highlight: rgba(254, 254, 253, 0.55);
-  --material-pane-radius: 10px;
+  --material-pane-radius: 20px;
   --material-pane-saturation: 1.4;
   --material-pane-shadow: var(--shadow-ink-pane);
   --material-paneBody-rim: none;

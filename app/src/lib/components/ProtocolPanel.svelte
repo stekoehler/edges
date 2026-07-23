@@ -610,7 +610,7 @@
   .refresh-btn {
     border: 1px solid var(--border-frost);
     background: var(--surface-input);
-    border-radius: 3px;
+    border-radius: var(--control-radius);
     padding: 2px 6px;
     font-size: 8px;
     color: var(--ink);
@@ -655,7 +655,7 @@
   .restore-btn {
     border: 1px solid var(--border-frost);
     background: var(--surface-input-muted);
-    border-radius: 4px;
+    border-radius: var(--control-radius);
     padding: 2px 6px;
     font-size: 8px;
     font-weight: 500;

@@ -382,7 +382,7 @@
     color: var(--edge);
     background: transparent;
     border: 1px solid transparent;
-    border-radius: 4px;
+    border-radius: var(--control-radius);
     cursor: pointer;
   }
   .tabs button.active {
@@ -452,7 +452,7 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    border-radius: 4px;
+    border-radius: var(--control-radius);
     font-family: inherit;
     white-space: nowrap;
   }

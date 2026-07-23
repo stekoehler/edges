@@ -28,6 +28,17 @@
   import { formatDecimal } from '../studio/formatNumber'
   import { resolveDefaultSuccessRate } from '../studio/rosterSuccess'
   import {
+    JUMP_COLUMNS,
+    JUMP_ROTATIONS,
+    SPIN_LEVELS,
+    SPIN_TYPES,
+    STEP_LEVELS,
+    STEP_SEQ_TYPES,
+    jumpCode,
+    rosterCellState,
+  } from '../studio/rosterGrid'
+  import { isJumpCellKnown, resolveJumpCell } from '../studio/jumpRoster'
+  import {
     consentAttestation,
     CONSENT_UNLOCK_HINT,
     grantConsent,
@@ -139,6 +150,30 @@
   const rosterPersonalized = $derived(personalizationAllowed('ROSTER_SUCCESS_RATES', profile))
   const stretchFloorsActive = $derived(personalizationAllowed('STRETCH_FLOORS', profile))
 
+  const rosterKnownBadge = $derived.by(() => {
+    const p = profile
+    if (!p) return '0/0'
+    const jumpTotal = JUMP_ROTATIONS.length * JUMP_COLUMNS.length
+    let jumpActive = 0
+    for (const rot of JUMP_ROTATIONS) {
+      for (const col of JUMP_COLUMNS) {
+        const resolution = resolveJumpCell(p.roster.jumps, jumpCode(rot, col.type))
+        if (isJumpCellKnown(resolution)) jumpActive++
+      }
+    }
+    const spinTotal = SPIN_TYPES.length * SPIN_LEVELS.length
+    const spinActive = p.roster.spins.filter(
+      (e) => rosterCellState(p.roster.spins, e.code) === 'active',
+    ).length
+    const stepTotal = STEP_SEQ_TYPES.length * STEP_LEVELS.length
+    const stepActive = p.roster.steps.filter(
+      (e) => rosterCellState(p.roster.steps, e.code) === 'active',
+    ).length
+    const active = jumpActive + spinActive + stepActive
+    const total = jumpTotal + spinTotal + stepTotal
+    return `${active}/${total}`
+  })
+
   function onGrantConsent() {
     if (!profile || !consentChecked) return
     setAthleteProfile(grantConsent(profile))
@@ -152,17 +187,37 @@
     statusMsg = 'Personalization consent revoked'
   }
 
-  function onDefaultSuccessRate(e: Event) {
+  function onDefaultSuccessRateChange(value: number) {
     if (!profile || !rosterPersonalized) return
-    const raw = (e.target as HTMLInputElement).value
-    const pct = Number(raw)
     const planning = { ...profile.planning }
-    if (!Number.isFinite(pct) || pct <= 0) {
+    if (!Number.isFinite(value) || value <= 0) {
       delete planning.defaultSuccessRate
     } else {
-      planning.defaultSuccessRate = Math.max(0.05, Math.min(1, pct / 100))
+      planning.defaultSuccessRate = Math.max(0.05, Math.min(1, value / 100))
     }
     setAthleteProfile({ ...profile, planning })
+  }
+
+  function onMinStretchChange(value: number) {
+    if (!profile || !stretchFloorsActive) return
+    setAthleteProfile({
+      ...profile,
+      planning: {
+        ...profile.planning,
+        minStretchIndex: Math.max(0, Math.round(value)),
+      },
+    })
+  }
+
+  function onMinZonePctChange(value: number) {
+    if (!profile || !stretchFloorsActive) return
+    setAthleteProfile({
+      ...profile,
+      planning: {
+        ...profile.planning,
+        minZoneFraction: Math.max(0, Math.min(50, Math.round(value))) / 100,
+      },
+    })
   }
 
   function applyCode(code: string) {
@@ -199,59 +254,61 @@
 
 <div class="athlete-pane pane-fill">
   <div class="tabs material-shell-chrome" data-surface="chrome">
-    <button type="button" class:active={tab === 'athlete'} onclick={() => (tab = 'athlete')}>Skater</button>
+    <button type="button" class:active={tab === 'athlete'} onclick={() => (tab = 'athlete')}>Athlete</button>
     <button type="button" class:active={tab === 'program'} onclick={() => (tab = 'program')}>Program</button>
     <button type="button" class:active={tab === 'config'} onclick={() => (tab = 'config')}>Config</button>
   </div>
 
   {#if profile}
     {#if tab === 'athlete'}
-      <div class="profile" class:identity-locked={!identityEditable}>
-        {#if !identityEditable}
-          <p class="identity-gate">
-            Name, age, and association are locked. {CONSENT_UNLOCK_HINT}
-          </p>
-        {/if}
-        <label>
-          <span>Name</span>
-          <input value={profile.label} disabled={!identityEditable} oninput={(e) => onText('label', e)} />
-        </label>
-        <label class="age-field">
-          <span>Age</span>
-          <DecimalStepper
-            value={profile.age ?? null}
-            min={MIN_ATHLETE_AGE}
-            max={MAX_ATHLETE_AGE}
-            step={1}
-            format={(n) => String(Math.round(n))}
-            readonly={!identityEditable}
-            editable
-            ariaLabel="Age"
-            title={`Age ${MIN_ATHLETE_AGE}–${MAX_ATHLETE_AGE}`}
-            onChange={onAgeChange}
-            onManualChange={onAgeChange}
-            onClear={onAgeClear}
+      <div class="athlete-scroll">
+        <div class="profile" class:identity-locked={!identityEditable}>
+          {#if !identityEditable}
+            <p class="identity-gate">
+              Name, age, and association are locked. {CONSENT_UNLOCK_HINT}
+            </p>
+          {/if}
+          <label>
+            <span>Name</span>
+            <input value={profile.label} disabled={!identityEditable} oninput={(e) => onText('label', e)} />
+          </label>
+          <label class="age-field">
+            <span>Age</span>
+            <DecimalStepper
+              value={profile.age ?? null}
+              min={MIN_ATHLETE_AGE}
+              max={MAX_ATHLETE_AGE}
+              step={1}
+              format={(n) => String(Math.round(n))}
+              readonly={!identityEditable}
+              editable
+              ariaLabel="Age"
+              title={`Age ${MIN_ATHLETE_AGE}–${MAX_ATHLETE_AGE}`}
+              onChange={onAgeChange}
+              onManualChange={onAgeChange}
+              onClear={onAgeClear}
+            />
+          </label>
+          <label>
+            <span>Club</span>
+            <input value={profile.club ?? ''} disabled={!identityEditable} oninput={(e) => onText('club', e)} />
+          </label>
+          <AthleteLevelPanel
+            {profile}
+            programSegment={doc?.segment}
+            disabled={!identityEditable}
+            onpatch={(partial) => patch(partial)}
           />
-        </label>
-        <label>
-          <span>Club</span>
-          <input value={profile.club ?? ''} disabled={!identityEditable} oninput={(e) => onText('club', e)} />
-        </label>
-        <AthleteLevelPanel
-          {profile}
-          programSegment={doc?.segment}
-          disabled={!identityEditable}
-          onpatch={(partial) => patch(partial)}
-        />
-      </div>
+        </div>
 
-      <div class="roster">
-        <RosterEditor {profile} {selected} onapply={applyCode} />
+        <CollapsibleSection title="Known elements" badge={rosterKnownBadge} expanded={true}>
+          <RosterEditor {profile} {selected} onapply={applyCode} />
+          <p class="hint">
+            Known view: click toggles repertoire · right-click known cell for success rate · double-click to
+            apply to selected element. Rates view: edit all success rates in the grid.
+          </p>
+        </CollapsibleSection>
       </div>
-      <p class="hint">
-        Known view: click toggles repertoire · right-click known cell for success rate · double-click to
-        apply to selected element. Rates view: edit all success rates in the grid.
-      </p>
     {:else if tab === 'program'}
       <ProgramSettingsPanel />
     {:else}
@@ -314,17 +371,19 @@
           Used for path distance → glide-time hints on the rink. Senior default is 5.5 m/s; younger
           skaters use slower presets.
         </p>
-        <label class:locked={!rosterPersonalized}>
+        <label class="success-rate-field" class:locked={!rosterPersonalized}>
           <span>Default success rate (new skills, %)</span>
-          <input
-            class="data"
-            type="number"
-            min="5"
-            max="100"
-            step="1"
-            disabled={!rosterPersonalized}
+          <DecimalStepper
             value={defaultSuccessPct}
-            oninput={onDefaultSuccessRate}
+            min={5}
+            max={100}
+            step={1}
+            format={(n) => String(Math.round(n))}
+            editable
+            readonly={!rosterPersonalized}
+            ariaLabel="Default success rate percent"
+            onChange={onDefaultSuccessRateChange}
+            onManualChange={onDefaultSuccessRateChange}
           />
         </label>
         <p class="config-note">
@@ -370,47 +429,32 @@
         <div class="stretch-floor-row" class:locked={!stretchFloorsActive}>
           <label class="mini-field">
             <span>Min stretch (0 = off)</span>
-            <input
-              class="data"
-              type="number"
-              min="0"
-              max="100"
-              step="1"
-              disabled={!stretchFloorsActive}
+            <DecimalStepper
               value={profile.planning?.minStretchIndex ?? 0}
-              oninput={(e) => {
-                if (!stretchFloorsActive) return
-                setAthleteProfile({
-                  ...profile!,
-                  planning: {
-                    ...profile!.planning,
-                    minStretchIndex: Number((e.target as HTMLInputElement).value) || 0,
-                  },
-                })
-              }}
+              min={0}
+              max={100}
+              step={1}
+              format={(n) => String(Math.round(n))}
+              editable
+              readonly={!stretchFloorsActive}
+              ariaLabel="Minimum stretch index"
+              onChange={onMinStretchChange}
+              onManualChange={onMinStretchChange}
             />
           </label>
           <label class="mini-field">
             <span>Min zone % (0 = off)</span>
-            <input
-              class="data"
-              type="number"
-              min="0"
-              max="50"
-              step="1"
-              disabled={!stretchFloorsActive}
+            <DecimalStepper
               value={Math.round((profile.planning?.minZoneFraction ?? 0) * 100)}
-              oninput={(e) => {
-                if (!stretchFloorsActive) return
-                const pct = Number((e.target as HTMLInputElement).value)
-                setAthleteProfile({
-                  ...profile!,
-                  planning: {
-                    ...profile!.planning,
-                    minZoneFraction: Number.isFinite(pct) ? Math.max(0, pct) / 100 : 0,
-                  },
-                })
-              }}
+              min={0}
+              max={50}
+              step={1}
+              format={(n) => String(Math.round(n))}
+              editable
+              readonly={!stretchFloorsActive}
+              ariaLabel="Minimum zone percent"
+              onChange={onMinZonePctChange}
+              onManualChange={onMinZonePctChange}
             />
           </label>
         </div>
@@ -516,9 +560,6 @@
     padding: 10px 12px;
     flex: 0 0 auto;
     border-bottom: 1px solid var(--border-frost-divider);
-    max-height: 42%;
-    overflow-x: hidden;
-    overflow-y: auto;
     min-width: 0;
     container-type: inline-size;
   }
@@ -550,7 +591,7 @@
     color: var(--warn);
     background: var(--surface-warn);
     border: 1px solid var(--border-warn-subtle);
-    border-radius: 4px;
+    border-radius: var(--control-radius);
   }
   .config label:not(.toggle-row):not(.mini-field) {
     display: flex;
@@ -569,8 +610,21 @@
     padding: 5px 7px;
     border: 1px solid var(--border-frost);
     background: var(--surface-pane-muted);
-    border-radius: 3px;
+    border-radius: var(--control-radius);
     font-size: 11px;
+  }
+  .athlete-scroll {
+    flex: 1;
+    min-height: 0;
+    min-width: 0;
+    overflow-x: hidden;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+  }
+  .athlete-scroll :global(.collapse-section) {
+    flex: 0 0 auto;
+    background: var(--surface-glass-faint);
   }
   .config-scroll {
     flex: 1;
@@ -602,7 +656,7 @@
     padding: 5px 7px;
     border: 1px solid var(--border-frost);
     background: var(--surface-pane-muted);
-    border-radius: 3px;
+    border-radius: var(--control-radius);
     font-size: 11px;
   }
   .config-note {
@@ -639,7 +693,7 @@
     align-self: flex-start;
     padding: 5px 10px;
     font-size: 10px;
-    border-radius: 4px;
+    border-radius: var(--control-radius);
     cursor: pointer;
   }
   .consent-grant:disabled {
@@ -685,8 +739,12 @@
     color: var(--edge);
     min-width: 0;
   }
-  .mini-field input {
+  .mini-field :global(.decimal-stepper) {
     width: 100%;
+  }
+  .success-rate-field :global(.decimal-stepper) {
+    width: min(50%, 80px);
+    max-width: 80px;
   }
   .glide-note {
     grid-column: 1 / -1;
@@ -718,20 +776,13 @@
     color: var(--accent);
     margin: 0;
   }
-  .roster {
-    flex: 1;
-    min-height: 0;
-    min-width: 0;
-    overflow: auto;
-    padding: 4px 12px 10px;
-    container-type: inline-size;
-  }
   .hint {
-    flex: 0 0 auto;
-    padding: 6px 12px 10px;
+    margin: 8px 0 0;
+    padding: 8px 0 0;
     font-size: 9px;
     color: var(--edge);
     border-top: 1px solid var(--border-frost-divider);
+    line-height: 1.35;
   }
   .empty {
     padding: 16px 12px;

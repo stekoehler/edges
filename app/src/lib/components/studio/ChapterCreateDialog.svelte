@@ -190,7 +190,7 @@
     font: inherit;
     font-size: 10px;
     color: var(--ink);
-    border-radius: 4px;
+    border-radius: var(--control-radius);
     height: var(--control-height-input);
   }
   .time-row {

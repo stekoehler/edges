@@ -128,6 +128,12 @@
     opacity: 0.45;
     cursor: not-allowed;
   }
+  :global(.menu-item.danger) {
+    color: var(--status-error);
+  }
+  :global(.menu-item.danger:hover:not(:disabled)) {
+    background: var(--status-error-hover);
+  }
   :global(.menu-sep) {
     height: 1px;
     margin: 4px 0;

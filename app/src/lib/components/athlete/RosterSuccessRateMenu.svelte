@@ -166,7 +166,7 @@
     font-size: 10px;
     font-weight: 500;
     border: 1px solid var(--border-frost);
-    border-radius: 4px;
+    border-radius: var(--control-radius);
     background: var(--surface-input-overlay);
     color: var(--ink);
     cursor: pointer;
@@ -204,7 +204,7 @@
     padding: 4px 6px;
     border: 1px solid var(--border-frost);
     background: var(--surface-input-muted);
-    border-radius: 4px;
+    border-radius: var(--control-radius);
     font-size: 11px;
     color: var(--ink);
   }
@@ -217,7 +217,7 @@
     font-size: 10px;
     font-weight: 500;
     border: 1px solid rgba(var(--forest-rgb), 0.45);
-    border-radius: 4px;
+    border-radius: var(--control-radius);
     background: var(--surface-teal-chip);
     color: var(--accent-forest);
     cursor: pointer;

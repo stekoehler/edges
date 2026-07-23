@@ -142,13 +142,13 @@
   .zone-bar {
     height: 4px;
     background: var(--border-frost-subtle);
-    border-radius: 2px;
+    border-radius: var(--control-radius-inner);
     overflow: hidden;
   }
   .zone-fill {
     height: 100%;
     background: var(--accent-teal);
-    border-radius: 2px;
+    border-radius: var(--control-radius-inner);
     min-width: 1px;
   }
   .coverage-note {

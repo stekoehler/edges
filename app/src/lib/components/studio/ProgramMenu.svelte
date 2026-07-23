@@ -140,7 +140,7 @@
       Versions…
     </button>
     <div class="menu-sep" role="separator"></div>
-    <button type="button" class="menu-item" disabled={!hasDoc} onclick={onClearProgram}>
+    <button type="button" class="menu-item danger" disabled={!hasDoc} onclick={onClearProgram}>
       Clear program…
     </button>
   {/snippet}

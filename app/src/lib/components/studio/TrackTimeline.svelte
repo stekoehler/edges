@@ -1035,7 +1035,7 @@
     top: 2px;
     transform: translateX(-50%);
     padding: 1px 5px;
-    border-radius: 3px;
+    border-radius: var(--control-radius);
     background: var(--surface-scrub-label);
     border: 1px solid var(--border-accent-medium);
     color: var(--ink);
@@ -1131,7 +1131,7 @@
     top: 4px;
     bottom: 4px;
     border: 0;
-    border-radius: 3px;
+    border-radius: var(--control-radius);
     color: var(--ink);
     font-size: inherit;
     font-weight: 500;
@@ -1249,7 +1249,7 @@
   .chip {
     border: 1px solid var(--border-frost);
     background: var(--surface-frost);
-    border-radius: 4px;
+    border-radius: var(--control-radius);
     padding: 1px 5px;
     font-size: 8px;
     font-weight: 600;
@@ -1266,7 +1266,7 @@
     position: absolute;
     top: 4px;
     bottom: 4px;
-    border-radius: 4px;
+    border-radius: var(--control-radius);
     background: var(--surface-neutral-overlay);
     border: 1px solid var(--border-neutral-medium);
     color: var(--ink);

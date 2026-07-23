@@ -499,7 +499,7 @@
     color: var(--ink);
     background: transparent;
     border: none;
-    border-radius: 4px;
+    border-radius: var(--control-radius);
     cursor: pointer;
   }
   button:hover:not(:disabled) {

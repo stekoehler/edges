@@ -92,6 +92,7 @@ export function composeMaterialTokens(input: ComposeMaterialInput): Record<strin
     '--material-pane-radius': paneRadius,
     '--material-overlay-radius': paneRadius,
     '--material-control-radius': controlRadius,
+    '--control-radius': controlRadius,
 
     '--material-chrome-bg': glass.veil,
     '--material-chrome-blur': chromeBlur,

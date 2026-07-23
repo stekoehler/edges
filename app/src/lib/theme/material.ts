@@ -37,7 +37,7 @@ export interface GradientSpec {
 export interface MaterialRadius {
   /** Coach-facing window corners — floating panes, HUD, modal shells. */
   window: number
-  /** Form control corners — fixed 3px. */
+  /** Form control corners — buttons, inputs, chips. */
   control: number
 }
 
@@ -65,7 +65,7 @@ export interface Material {
   enabledOn: MaterialClass[]
 }
 
-export const DEFAULT_MATERIAL_RADIUS: MaterialRadius = { window: 10, control: 3 }
+export const DEFAULT_MATERIAL_RADIUS: MaterialRadius = { window: 20, control: 12 }
 
 export const ALL_MATERIAL_CLASSES: MaterialClass[] = [
   'chrome',

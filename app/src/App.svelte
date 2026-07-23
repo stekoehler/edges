@@ -773,7 +773,7 @@
     font: inherit;
     color: var(--ink);
     cursor: text;
-    border-radius: 3px;
+    border-radius: var(--control-radius);
     max-width: 100%;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -788,7 +788,7 @@
     max-width: min(420px, 100%);
     padding: 3px 6px;
     border: 1px solid var(--border-accent);
-    border-radius: 4px;
+    border-radius: var(--control-radius);
     background: var(--surface-input-strong);
     font-size: 11px;
     color: var(--ink);

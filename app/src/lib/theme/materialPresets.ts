@@ -57,6 +57,25 @@ export const MATERIAL_PRESETS: MaterialPreset[] = [
       enabledOn: ['chrome', 'pane', 'paneHeader', 'overlay', 'accent'],
     },
   },
+  {
+    id: 'smokedGlass',
+    label: 'Smoked glass (light)',
+    description: 'Neutral grey frost — 4px blur, no pane fill (dev).',
+    material: {
+      ...defaultMaterial(),
+      paneBg: 0,
+      paneHeader: 0,
+      blur: 4,
+      saturation: 1,
+      veilStrength: 0.12,
+      gradient: { kind: 'none' },
+      specular: { strength: 0, hardness: 0 },
+      edgeRim: { strength: 0.18, side: 'far' },
+      grain: { strength: 0, scale: 1 },
+      pointer: { influence: 0, axis: 'angle' },
+      ambient: { speed: 0, amplitude: 0 },
+    },
+  },
 ]
 
 export function materialPresetById(id: string): MaterialPreset | undefined {

@@ -42,6 +42,15 @@ function smoothBell(t: number): number {
   return Math.sin(t * Math.PI)
 }
 
+/** Position-axis pointer owns header/chrome lighting — no baked static band underneath. */
+export function tracksPositionPointer(material: Material): boolean {
+  return material.pointer.axis === 'position' && material.pointer.influence > 0
+}
+
+function headerUsesPointerLighting(material: Material, tier: MaterialTier): boolean {
+  return tracksPositionPointer(material) && (tier === 'chrome' || tier === 'paneHeader')
+}
+
 /** Pointer-driven linear sweep — replaces static header radial glint. */
 export function derivePointerSheen(
   material: Material,
@@ -159,9 +168,8 @@ function metalSheen(
   const isHeader = tier === 'paneHeader' || tier === 'chrome'
 
   if (isHeader) {
+    if (tracksPositionPointer(material)) return null
     const lift = mode === 'dark' ? 0.5 : 0.38
-    const tracksPointer =
-      material.pointer.influence > 0 && material.pointer.axis === 'position'
     const parts: string[] = []
     const stopCount = 3
     for (let i = 0; i < stopCount; i++) {
@@ -170,7 +178,6 @@ function metalSheen(
       parts.push(`rgba(188, 196, 206, ${alpha.toFixed(3)}) ${Math.round(t * 100)}%`)
     }
     const flow = `linear-gradient(${angle}, ${parts.join(', ')})`
-    if (tracksPointer) return flow
     const poolA = 0.07 * peakScale * tierScale * lift
     const glint = `radial-gradient(ellipse 42% 115% at ${anchor.radialX} ${anchor.radialY}, rgba(255,255,255,${poolA.toFixed(3)}) 0%, transparent 78%)`
     return `${glint}, ${flow}`
@@ -218,6 +225,7 @@ function iridescentSpectralSheen(
   const angle = `${anchor.sweepDeg}deg`
   const fresnel = g.fresnelBias ?? 0.6
   const bodyScale = tier === 'paneBody' ? 0.45 : tier === 'overlay' ? 0.6 : 1
+  if (headerUsesPointerLighting(material, tier)) return null
   const isLight = mode === 'light'
   const peakBase = (g.chromaPeak ?? 0.18) * fresnel * peakScale * bodyScale
   const peak = isLight ? peakBase * 0.72 : peakBase * 0.82
@@ -291,6 +299,7 @@ export function deriveSpecular(
   const { strength, hardness } = material.specular
   const isMetal = material.gradient.kind === 'metalSweep'
   if (strength <= 0 || tier === 'accent' || tier === 'plain') return null
+  if (headerUsesPointerLighting(material, tier) && isMetal) return null
   if (tier === 'paneBody' && !isMetal) return null
 
   const anchor = tierAnchor(tier)

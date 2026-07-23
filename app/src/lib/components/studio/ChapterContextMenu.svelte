@@ -235,7 +235,7 @@
     font: inherit;
     font-size: 10px;
     color: var(--ink);
-    border-radius: 4px;
+    border-radius: var(--control-radius);
     height: var(--control-height-input);
   }
   .time-row {
@@ -279,7 +279,7 @@
     color: var(--ink);
     background: transparent;
     border: none;
-    border-radius: 4px;
+    border-radius: var(--control-radius);
     cursor: pointer;
     font-family: inherit;
   }

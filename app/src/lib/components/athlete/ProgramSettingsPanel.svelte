@@ -89,22 +89,24 @@
       category follows skater level on the Athlete tab.
     </p>
 
-    <div class="segment-row" aria-label="Program segment">
+    <div class="segment-row">
       <span class="label-field">Segment</span>
-      {#each ['short', 'free'] as seg (seg)}
-        {@const segDisabled = seg === 'short' && !shortEnabled}
-        <button
-          type="button"
-          class="seg-btn"
-          class:active={ctx.segment === seg}
-          class:unavailable={segDisabled}
-          disabled={segDisabled}
-          title={segDisabled ? 'No Short Program for this age group' : undefined}
-          onclick={() => onSegmentSelect(seg as ProgramSegment)}
-        >
-          {segmentLabel(seg as ProgramSegment)}
-        </button>
-      {/each}
+      <div class="design-segment-control" role="group" aria-label="Program segment">
+        {#each ['short', 'free'] as seg (seg)}
+          {@const segDisabled = seg === 'short' && !shortEnabled}
+          <button
+            type="button"
+            class="design-segment-btn"
+            class:active={ctx.segment === seg}
+            class:unavailable={segDisabled}
+            disabled={segDisabled}
+            title={segDisabled ? 'No Short Program for this age group' : undefined}
+            onclick={() => onSegmentSelect(seg as ProgramSegment)}
+          >
+            {segmentLabel(seg as ProgramSegment)}
+          </button>
+        {/each}
+      </div>
     </div>
 
     {#if unsupportedDiscipline}
@@ -239,22 +241,8 @@
     color: var(--edge);
     margin-right: 4px;
   }
-  .seg-btn {
-    padding: 4px 10px;
-    font-size: 10px;
-    font-weight: 500;
-    border: 1px solid var(--border-frost);
-    background: var(--surface-input);
-    border-radius: 3px;
-    color: var(--ink);
-    cursor: pointer;
-    font-family: inherit;
-  }
-  .seg-btn.active {
-    border-color: var(--accent);
-    background: var(--hover-accent-medium);
-  }
-  .seg-btn.unavailable {
+  .seg-btn.unavailable,
+  .design-segment-btn.unavailable {
     opacity: 0.35;
     cursor: not-allowed;
     text-decoration: line-through;
@@ -297,7 +285,7 @@
     padding: 5px 7px;
     border: 1px solid var(--border-frost-subtle);
     background: var(--surface-pane-faint);
-    border-radius: 3px;
+    border-radius: var(--control-radius);
     font-size: 11px;
     color: var(--ink);
   }
@@ -305,7 +293,7 @@
     padding: 5px 7px;
     border: 1px solid var(--border-frost);
     background: var(--surface-input);
-    border-radius: 3px;
+    border-radius: var(--control-radius);
     font-size: 11px;
     font-family: inherit;
   }
@@ -339,7 +327,7 @@
     line-height: 1.35;
     color: var(--warn);
     border: 1px solid var(--border-warn-subtle);
-    border-radius: 3px;
+    border-radius: var(--control-radius);
     background: var(--surface-warn);
   }
   .hint {

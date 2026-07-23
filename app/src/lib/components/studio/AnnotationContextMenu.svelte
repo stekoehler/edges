@@ -266,7 +266,7 @@
     box-sizing: border-box;
     border: 1px solid var(--border-frost);
     background: var(--surface-input-muted);
-    border-radius: 4px;
+    border-radius: var(--control-radius);
     padding: 4px 6px;
     font-size: 10px;
     color: var(--ink);
@@ -327,7 +327,7 @@
     color: var(--ink);
     background: transparent;
     border: none;
-    border-radius: 4px;
+    border-radius: var(--control-radius);
     cursor: pointer;
     font-family: inherit;
   }

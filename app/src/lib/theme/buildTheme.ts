@@ -236,6 +236,8 @@ function buildStatusChrome(status: ThemeInput['status']): Record<string, string>
     '--border-success-subtle': rgbaFromTriplet(successRgb, 0.28),
     '--surface-error': rgbaFromTriplet(errorRgb, 0.1),
     '--status-error-hover': rgbaFromTriplet(errorRgb, 0.14),
+    '--border-error': rgbaFromTriplet(errorRgb, 0.35),
+    '--border-error-subtle': rgbaFromTriplet(errorRgb, 0.2),
   }
 }
 

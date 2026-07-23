@@ -16,7 +16,7 @@ Two gaps:
 
 | Surface | Source |
 |---------|--------|
-| Context pane `ageGroup` (Skater tab) | `AGE_GROUP_OPTIONS` in `types-athlete.ts` |
+| Context pane `ageGroup` (Athlete tab) | `AGE_GROUP_OPTIONS` in `types-athlete.ts` |
 | Glide speed auto | `GLIDE_SPEED_BY_AGE_GROUP` (`glideSpeed.ts`) |
 | PCS baseline | Coach-entered in Design → PCS tab; zeros if unset (`normalizeAthleteProfile`) |
 | Planned PCS-by-age | **Not shipped** — table discussed for scoring engine; see below |

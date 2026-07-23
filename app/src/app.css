@@ -12,7 +12,8 @@
   --control-height-input: 28px;
   --control-height-button: 28px;
   --control-height-chip: 28px;
-  --control-radius: 3px;
+  --control-radius: var(--material-control-radius, 12px);
+  --control-radius-inner: max(0px, calc(var(--control-radius) - 2px));
   --control-padding-y: 5px;
   --control-padding-x: 7px;
 
@@ -85,7 +86,7 @@ select.ui-select,
   padding: 5px 7px;
   border: 1px solid var(--border-frost);
   background: var(--surface-input);
-  border-radius: 3px;
+  border-radius: var(--control-radius);
   appearance: none;
   -webkit-appearance: none;
   background-image: var(--icon-chevron);
@@ -123,6 +124,14 @@ select.ui-select option:disabled {
   color: var(--edge);
 }
 
+input[type='text'],
+input[type='search'],
+input[type='number'],
+input[type='email'],
+textarea {
+  border-radius: var(--control-radius);
+}
+
 /* Secondary actions — config / import / revoke */
 .btn-secondary {
   align-self: flex-start;
@@ -147,6 +156,7 @@ select.ui-select option:disabled {
   background: var(--surface-success-medium);
   color: var(--status-success-text);
   font-weight: 500;
+  border-radius: var(--control-radius);
 }
 .btn-affirm:disabled {
   opacity: 0.45;
@@ -156,12 +166,13 @@ select.ui-select option:disabled {
   background: var(--surface-success);
 }
 
-/* Caution / clear / soft danger — shares warn picker */
+/* Caution — shares warn picker */
 .btn-warn-outline {
   border: 1px solid var(--border-warn);
   background: transparent;
   color: var(--warn);
   font-weight: 500;
+  border-radius: var(--control-radius);
 }
 .btn-warn-outline:disabled {
   opacity: 0.45;
@@ -169,6 +180,22 @@ select.ui-select option:disabled {
 }
 .btn-warn-outline:not(:disabled):hover {
   background: var(--surface-warn);
+}
+
+/* Destructive — Clear / Delete; uses fixed status.error (--status-error) */
+.btn-error-outline {
+  border: 1px solid var(--border-error);
+  background: transparent;
+  color: var(--status-error);
+  font-weight: 500;
+  border-radius: var(--control-radius);
+}
+.btn-error-outline:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.btn-error-outline:not(:disabled):hover {
+  background: var(--surface-error);
 }
 
 /* Context tier — boolean switch (AthletePane, ProgramMenu, etc.) */
@@ -378,7 +405,7 @@ select.ui-select option:disabled {
   letter-spacing: 0.4px;
   text-transform: uppercase;
   border: 1px solid transparent;
-  border-radius: 2px;
+  border-radius: var(--control-radius-inner);
   background: transparent;
   color: var(--edge);
   cursor: pointer;

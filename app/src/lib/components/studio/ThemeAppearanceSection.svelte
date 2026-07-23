@@ -139,6 +139,15 @@
     })
   }
 
+  function patchControlRadius(value: number) {
+    setStudioThemePrefs({
+      material: {
+        ...prefs.material,
+        radius: { ...prefs.material.radius, control: value },
+      },
+    })
+  }
+
   function applyUserTheme(bundle: ThemeBundle) {
     setStudioThemePrefs({ ...bundle.prefs })
   }
@@ -176,7 +185,7 @@
   </div>
 
   <p class="config-note">
-    Program identity vs studio chrome. Warn covers Clear and caution; Good covers Stage and Save.
+    Clear and Delete use status error red; Warn is caution only; Good covers Stage and Save.
     Showcase presets bundle chroma + material (iridescent / liquid metal).
   </p>
 
@@ -283,20 +292,36 @@
   </section>
 
   <section class="meta-group">
-    <label class="mini-field window-corners">
-      <span>Window corners</span>
-      <DecimalStepper
-        value={prefs.material.radius.window}
-        min={0}
-        max={20}
-        step={2}
-        format={(n) => `${Math.round(n)}px`}
-        editable
-        ariaLabel="Window corner radius"
-        onChange={(n) => patchWindowRadius(n)}
-        onManualChange={(n) => patchWindowRadius(n)}
-      />
-    </label>
+    <div class="radius-row">
+      <label class="mini-field">
+        <span>Window corners</span>
+        <DecimalStepper
+          value={prefs.material.radius.window}
+          min={0}
+          max={20}
+          step={2}
+          format={(n) => `${Math.round(n)}px`}
+          editable
+          ariaLabel="Window corner radius"
+          onChange={(n) => patchWindowRadius(n)}
+          onManualChange={(n) => patchWindowRadius(n)}
+        />
+      </label>
+      <label class="mini-field">
+        <span>Control corners</span>
+        <DecimalStepper
+          value={prefs.material.radius.control}
+          min={0}
+          max={12}
+          step={1}
+          format={(n) => `${Math.round(n)}px`}
+          editable
+          ariaLabel="Control corner radius"
+          onChange={(n) => patchControlRadius(n)}
+          onManualChange={(n) => patchControlRadius(n)}
+        />
+      </label>
+    </div>
   </section>
 
   <div class="actions">
@@ -408,7 +433,12 @@
     color: var(--edge);
     min-width: 0;
   }
-  .window-corners :global(.decimal-stepper) {
+  .radius-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .radius-row .mini-field :global(.decimal-stepper) {
     width: 100%;
   }
   .save-row {

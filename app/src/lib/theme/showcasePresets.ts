@@ -48,6 +48,8 @@ function showcasePreset(
   opts?: {
     materialId?: string
     chromaDerive?: ChromaDerive
+    darkChromaDerive?: ChromaDerive
+    darkMaterialBundle?: Material
     system?: ThemeSystemColors
     darkSystem?: ThemeSystemColors
   },
@@ -63,8 +65,10 @@ function showcasePreset(
     system: opts?.system ?? defaultSystem(),
     darkSystem: opts?.darkSystem,
     materialBundle,
+    darkMaterialBundle: opts?.darkMaterialBundle,
     materialId: opts?.materialId,
     chromaDerive: opts?.chromaDerive,
+    darkChromaDerive: opts?.darkChromaDerive,
   }
 }
 
@@ -166,6 +170,39 @@ const lumeslateMaterial = bundle({
   grain: { strength: 0.015, scale: 1 },
   pointer: { influence: 0.2, axis: 'hue' },
   ambient: { speed: 0.014, amplitude: 10 },
+})
+
+const smokedGlassLightMaterial = bundle({
+  paneBg: 0,
+  paneHeader: 0,
+  blur: 4,
+  saturation: 1,
+  veilStrength: 0.12,
+  gradient: { kind: 'none' },
+  specular: { strength: 0, hardness: 0 },
+  edgeRim: { strength: 0.18, side: 'far' },
+  grain: { strength: 0, scale: 1 },
+  pointer: { influence: 0, axis: 'angle' },
+  ambient: { speed: 0, amplitude: 0 },
+})
+
+const smokedGlassDarkMaterial = bundle({
+  paneBg: 0.22,
+  paneHeader: 0.28,
+  blur: 24,
+  saturation: 1.65,
+  border: 0.24,
+  edge: 0.16,
+  highlight: 0.14,
+  veilStrength: 0.28,
+  glowStrength: 0.12,
+  elevationStyle: 'auto',
+  gradient: { kind: 'none' },
+  specular: { strength: 0.32, hardness: 0.88 },
+  edgeRim: { strength: 0.24, side: 'far' },
+  grain: { strength: 0.012, scale: 1 },
+  pointer: { influence: 0, axis: 'angle' },
+  ambient: { speed: 0, amplitude: 0 },
 })
 
 export const SHOWCASE_THEME_PRESETS: ThemePreset[] = [
@@ -307,5 +344,37 @@ export const SHOWCASE_THEME_PRESETS: ThemePreset[] = [
     },
     lumeslateMaterial,
     { materialId: 'iridescent', chromaDerive: { iceDepth: 0.4 } },
+  ),
+  showcasePreset(
+    'smoked-glass',
+    'Smoked Glass',
+    'Apple liquid glass in dark — neutral grey frost in light; vibrancy blur + pane depth at night.',
+    {
+      surface: '#f2f2f4',
+      ink: '#1d1d1f',
+      slate: '#86868b',
+      elements: '#5a7a98',
+      path: '#3d9e95',
+      annotations: '#c45c4a',
+      tint: '#aeaeb2',
+      chrome: '#636366',
+    },
+    {
+      surface: '#1c1c1e',
+      ink: '#f5f5f7',
+      slate: '#98989d',
+      elements: '#6a9ec8',
+      path: '#4db6ac',
+      annotations: '#e07a6a',
+      tint: '#48484a',
+      chrome: '#aeaeb2',
+    },
+    smokedGlassLightMaterial,
+    {
+      materialId: 'default',
+      chromaDerive: { iceDepth: 1 },
+      darkChromaDerive: { iceDepth: 0.35 },
+      darkMaterialBundle: smokedGlassDarkMaterial,
+    },
   ),
 ]

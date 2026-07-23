@@ -19,6 +19,7 @@ import {
   anchorsEqual,
   anchorsForPreset,
   ANCHOR_KEYS,
+  chromaDeriveForPreset,
   findThemePresetForToggle,
   glassEqual,
   glassForPreset,
@@ -61,6 +62,7 @@ export {
 export { materialForMode, materialEqual, glassEqual, defaultMaterial } from '../theme/material'
 export {
   anchorsForPreset,
+  chromaDeriveForPreset,
   glassForPreset,
   materialForPreset,
   matchThemePreset,
@@ -290,6 +292,7 @@ function hydrateMaterialFromPreset(prefs: StudioThemePrefs): StudioThemePrefs {
   return {
     ...prefs,
     material: materialForPreset(preset, prefs.mode),
+    chromaDerive: chromaDeriveForPreset(preset, prefs.mode),
     materialId: preset.materialId ?? prefs.materialId,
   }
 }
@@ -419,7 +422,7 @@ export function applyThemePreset(presetId: string) {
   setStudioThemePrefs({
     anchors: anchorsForPreset(preset, mode),
     material,
-    chromaDerive: preset.chromaDerive ?? defaultChromaDeriveForPreset(preset.id, mode),
+    chromaDerive: chromaDeriveForPreset(preset, mode),
     system: { ...systemForPreset(preset, mode) },
     mode,
     presetId: preset.id,
@@ -469,12 +472,20 @@ export function setStudioThemeMode(mode: ThemeMode) {
         }
       : materialForMode(current.material, mode)
   const system = linkedPreset ? systemForPreset(linkedPreset, mode) : current.system
+  const presetDefinesChroma =
+    linkedPreset != null &&
+    (linkedPreset.chromaDerive != null ||
+      (mode === 'dark' && linkedPreset.darkChromaDerive != null))
   setStudioThemePrefs({
     mode,
     anchors,
     material,
     system: { ...system },
-    chromaDerive: linkedPreset?.chromaDerive ?? current.chromaDerive,
+    chromaDerive: linkedPreset
+      ? presetDefinesChroma
+        ? chromaDeriveForPreset(linkedPreset, mode)
+        : current.chromaDerive
+      : current.chromaDerive,
     presetId: linkedPreset?.id ?? null,
     materialId: linkedPreset?.materialId ?? current.materialId,
   })

@@ -31,7 +31,7 @@
     <div class="menu-sep" role="separator"></div>
     <button
       type="button"
-      class="menu-item"
+      class="menu-item danger"
       disabled={!hasDoc}
       onclick={onClearIce}
       title="Remove ice positions and blade paths. Elements stay in protocol and timeline."

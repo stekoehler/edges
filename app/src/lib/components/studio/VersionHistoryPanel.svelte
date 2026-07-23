@@ -205,7 +205,7 @@
     padding: 4px 10px;
     font-size: 10px;
     border: 1px solid var(--border-frost);
-    border-radius: 4px;
+    border-radius: var(--control-radius);
     background: var(--surface-input-muted);
     cursor: pointer;
   }

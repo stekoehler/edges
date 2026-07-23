@@ -88,7 +88,7 @@
       {#if pcsSource !== 'manual'}
         <p class="pcs-source">
           {#if pcsSource === 'unset'}
-            No level preset resolved — set PCS manually or add jurisdiction / level on Skater tab.
+            No level preset resolved — set PCS manually or add jurisdiction / level on Athlete tab.
           {:else}
             Defaults from {pcs.levelLabel ?? profile.ageGroup ?? 'level'} preset (assumption) — edit to override.
           {/if}

@@ -189,7 +189,7 @@
         ? 'jumps'
         : selectedEvent?.element?.type === 'spin'
           ? 'spins'
-          : 'steps'} in the Context pane (Skater tab).
+          : 'steps'} in the Context pane (Athlete tab).
     </p>
   {:else if !sorted.length}
     <p class="locked">No proposals computed.</p>
@@ -281,7 +281,7 @@
     font-size: 8px;
     border: 1px solid var(--border-frost-medium);
     background: var(--surface-input-light);
-    border-radius: 3px;
+    border-radius: var(--control-radius);
     color: var(--edge);
     cursor: pointer;
   }
@@ -301,7 +301,7 @@
     line-height: 1.35;
     margin: 0 0 6px;
     padding: 4px 6px;
-    border-radius: 3px;
+    border-radius: var(--control-radius);
     background: var(--surface-neutral-strong);
     border: 1px solid var(--border-neutral);
   }
@@ -323,7 +323,7 @@
     text-align: left;
     padding: 6px 8px;
     border: 1px solid var(--border-frost);
-    border-radius: 4px;
+    border-radius: var(--control-radius);
     background: var(--surface-input-overlay);
     cursor: pointer;
   }
@@ -402,7 +402,7 @@
     letter-spacing: 0.6px;
     text-transform: uppercase;
     padding: 1px 4px;
-    border-radius: 2px;
+    border-radius: var(--control-radius-inner);
     background: var(--surface-neutral-muted);
   }
   .illegal-flag {

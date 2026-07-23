@@ -160,7 +160,7 @@
     height: calc(var(--control-height-input) - 4px);
     padding: 0;
     border: none;
-    border-radius: 2px;
+    border-radius: var(--control-radius-inner);
     background: transparent;
     color: var(--edge);
     font-size: 12px;

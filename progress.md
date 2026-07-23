@@ -1,6 +1,29 @@
 # EDGES — Project Status Tracker
 
-*Last updated: 2026-07-22 — Studio menu UX follow-up (anchor place, path HUD, note clips).*
+*Last updated: 2026-07-22 — Theme polish, control corners, Context Athlete pane UX.*
+
+## 2026-07-22 — Theme polish, control corners, Context Athlete pane
+
+**Why** — Smoked Glass sign-off needed neutral light / liquid dark; control corner slider missed
+inputs, chips, and segment buttons; destructive actions should read error-red; Context Athlete tab had
+twin scrollbars and flat roster chrome.
+
+**What shipped**
+- **Smoked Glass** showcase preset: light = neutral grey frost; dark = higher blur/saturation liquid
+  glass via `darkMaterialBundle` + `darkChromaDerive`
+- **Pointer sheen:** static baked header sheen/specular suppressed when position pointer owns metal /
+  iridescent lighting (`gradientStrategies.tracksPositionPointer`)
+- **Control corners:** `--control-radius` + `--control-radius-inner`; Appearance stepper; global
+  wiring for `.ui-select`, inputs, `.design-segment-btn`, dense builder chips; default **20px window /
+  12px control** (`DEFAULT_MATERIAL_RADIUS`)
+- **Destructive actions:** Clear / Delete / menu danger → `btn-error-outline` + `--border-error`
+  tokens (fixed `#ff3b30`, not warn orange)
+- **Context → Athlete:** tab renamed; identity + **Known elements** (`CollapsibleSection`, known/total
+  badge) in one scroll; config fields (success rate, stretch floors) → `DecimalStepper`
+
+**Guarantee** — `uv run python scripts/ci_gate.py` green.
+
+**Next** — Manual Smoked Glass light/dark screenshot sign-off; optional Error swatch in Appearance dev.
 
 ## 2026-07-22 — Studio menu UX — follow-up polish
 

@@ -128,7 +128,7 @@
     min-width: 0;
     border: 1px solid var(--border-frost);
     background: var(--surface-frost);
-    border-radius: 3px;
+    border-radius: var(--control-radius);
     padding: 0 1px;
   }
   .zoom-stepper:focus-within {
@@ -141,7 +141,7 @@
     height: 16px;
     padding: 0;
     border: none;
-    border-radius: 2px;
+    border-radius: var(--control-radius-inner);
     background: transparent;
     color: var(--edge);
     font-size: 10px;

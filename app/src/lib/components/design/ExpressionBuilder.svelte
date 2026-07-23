@@ -533,7 +533,7 @@
     color: var(--edge);
     background: transparent;
     border: 1px solid transparent;
-    border-radius: 3px;
+    border-radius: var(--control-radius);
     cursor: pointer;
     font-family: inherit;
   }
@@ -560,7 +560,7 @@
     font-size: 10px;
     border: 1px solid var(--border-frost-chip);
     background: var(--surface-input-soft);
-    border-radius: 3px;
+    border-radius: var(--control-radius);
     color: var(--ink);
     cursor: pointer;
     font-family: inherit;
@@ -607,7 +607,7 @@
   }
   .staged-chip {
     padding: 5px 8px;
-    border-radius: 4px;
+    border-radius: var(--control-radius);
     border: 1px solid var(--border-teal-muted);
     background: var(--surface-teal-chip);
     font-size: 11px;

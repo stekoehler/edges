@@ -642,7 +642,7 @@
     padding: 3px 7px;
     font-size: 9px;
     border: 1px solid var(--border-frost);
-    border-radius: 3px;
+    border-radius: var(--control-radius);
     background: var(--surface-input);
     color: var(--ink);
     cursor: pointer;
@@ -727,7 +727,7 @@
     text-transform: uppercase;
     border: 1px solid var(--border-frost);
     background: var(--surface-input-light);
-    border-radius: 4px;
+    border-radius: var(--control-radius);
     color: var(--ink);
     cursor: pointer;
   }
@@ -873,7 +873,7 @@
     padding: 5px 10px;
     font-size: 10px;
     font-weight: 500;
-    border-radius: 4px;
+    border-radius: var(--control-radius);
     cursor: pointer;
   }
   .clear {
@@ -912,7 +912,7 @@
     padding: 5px 8px;
     font-size: 11px;
     font-weight: 600;
-    border-radius: 4px;
+    border-radius: var(--control-radius);
     border: 1px solid var(--border-accent);
     background: var(--surface-accent-focused);
     color: var(--ink);
