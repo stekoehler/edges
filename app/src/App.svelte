@@ -704,7 +704,7 @@
 
   {#if doc}
     {@const programDoc = doc}
-    <div class="studio-root" bind:this={studioEl}>
+    <div class="studio-root studio-field" bind:this={studioEl}>
       {#if paneLayoutMode === 'docked'}
         <DockStudioShell
           {dockState}

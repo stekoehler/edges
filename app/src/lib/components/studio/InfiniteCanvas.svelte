@@ -170,11 +170,7 @@
     position: absolute;
     inset: 0;
     overflow: hidden;
-    background: var(--canvas-void);
-    background-image:
-      radial-gradient(ellipse 120% 80% at 50% 0%, var(--surface-ice-spotlight) 0%, transparent 55%),
-      radial-gradient(circle at 1px 1px, var(--surface-accent-muted) 1px, transparent 0);
-    background-size: 100% 100%, 28px 28px;
+    background: transparent;
     cursor: grab;
   }
   .canvas.space-pan {

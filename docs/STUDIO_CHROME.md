@@ -51,6 +51,8 @@ Flush **4-pane grid** below the top bar: Context | Design + rink | Protocol over
 
 **Persistence:** dock splits + minimize → `edges.studio.dock.v1`; floating positions → `edges.studio.panes.v5` (written only while floating).
 
+**Field tint:** `.studio-field` on the studio root applies `--canvas-void` + spotlight/dot grid behind **all** panes in both Fixed and Floating modes (not only the rink cell).
+
 **Chapters:** `+` opens anchored popover (name · start/end steppers · `Enter`/`Escape`) → focuses new chapter.
 
 Timeline zoom: **0.25×–32×** (`−` / editable `×` readout / `+` stepper in ruler row + ⌘/Ctrl+scroll). `1×` = full program in view; double-click readout resets to `1×`. Type any value in range for fine control; ± uses multiplicative steps.
