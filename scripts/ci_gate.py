@@ -262,6 +262,7 @@ def main() -> int:
     )
     code |= run_cmd(
         "chapter ui store ts",
+        ["npx", "vite-node", "scripts/note-create-test.ts"],
         ["npx", "vite-node", "scripts/jump-combo-connector-test.ts"],
         ["npx", "vite-node", "scripts/chapter-ui-store-test.ts"],
         cwd=ROOT / "app",

@@ -28,7 +28,7 @@
     eventClipboard,
     glideSpeedMps,
     moveEventToPlayhead,
-    openAnnotationMenu,
+    openNoteCreateDialog,
     pasteEvent,
     placeElementAt,
     placementGhost,
@@ -281,16 +281,13 @@
     const currentDoc = get(program)
     const event = currentDoc?.events.find((ev) => ev.id === currentMenu.targetEventId)
     if (!event) return
-    const id = addAnnotation({
-      eventId: event.id,
-      atSec: event.time.startSec,
-      pos: currentMenu.rinkPos,
-    })
     close()
-    openAnnotationMenu({
+    openNoteCreateDialog({
       clientX: currentMenu.clientX,
       clientY: currentMenu.clientY,
-      annotationId: id,
+      eventId: event.id,
+      pos: currentMenu.rinkPos,
+      linkedLabel: eventMenuTitle(event),
     })
   }
 
@@ -348,7 +345,7 @@
         <button type="button" role="menuitem" onclick={doDrawPath}>Draw path…</button>
       {/if}
       {#if target.path?.length || target.pathCurve?.segments?.length || pathOwnerId}
-        <button type="button" role="menuitem" onclick={doClearPath}>Clear path</button>
+        <button type="button" role="menuitem" class="danger" onclick={doClearPath}>Clear path</button>
       {/if}
       {#if pathStat}
         <div class="path-metrics data" title={formatPathMetricsHint(speedMps)}>

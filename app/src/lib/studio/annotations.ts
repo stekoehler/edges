@@ -7,6 +7,15 @@ import type { Annotation, ProgramEvent } from '../types'
 export const DEFAULT_ANNOTATION_ROLE = 'coach_cue'
 
 export const ANNOTATION_MIN_DURATION_SEC = 1
+export const ANNOTATION_DEFAULT_SPAN_SEC = 3
+
+export function defaultAnnotationEnd(
+  startSec: number,
+  durationSec: number,
+  spanSec = ANNOTATION_DEFAULT_SPAN_SEC,
+): number {
+  return Math.min(durationSec, startSec + Math.max(ANNOTATION_MIN_DURATION_SEC, spanSec))
+}
 
 /** Pre-anchor schema: flat `atSec` / `text` on the annotation object. */
 type LegacyAnnotationFields = { atSec?: number; text?: string; pos?: { x: number; y: number } }

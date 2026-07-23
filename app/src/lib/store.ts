@@ -76,6 +76,12 @@ export {
   toggleRosterKnown,
 } from './document/domains/athleteStore'
 export {
+  annotationCreateDialog,
+  closeNoteCreateDialog,
+  commitNoteCreateDialog,
+  openNoteCreateDialog,
+} from './document/domains/annotationUiStore'
+export {
   activeChapter,
   activeChapterId,
   chapterCreateDialog,

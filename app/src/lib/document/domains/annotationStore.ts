@@ -65,6 +65,7 @@ export function updateAnnotation(
 
 export function addAnnotation(opts?: {
   atSec?: number
+  endSec?: number
   eventId?: string
   pos?: Point
   role?: string
@@ -78,6 +79,9 @@ export function addAnnotation(opts?: {
     const anchor: Annotation['anchor'] = { atSec }
     if (opts?.eventId) anchor.eventId = opts.eventId
     if (opts?.pos) anchor.pos = opts.pos
+    if (opts?.endSec != null) {
+      anchor.durationSec = Math.max(ANNOTATION_MIN_DURATION_SEC, opts.endSec - atSec)
+    }
     const ann: Annotation = {
       id: newId,
       role: opts?.role ?? DEFAULT_ANNOTATION_ROLE,

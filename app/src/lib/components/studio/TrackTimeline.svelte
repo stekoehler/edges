@@ -10,7 +10,7 @@
   import {
     activeChapter,
     activeChapterId,
-    addAnnotation,
+    openNoteCreateDialog,
     openChapterCreateDialog,
     beginSpatialEdit,
     clearChapterFilter,
@@ -460,17 +460,19 @@
 
   function onAddNote(e: MouseEvent) {
     e.stopPropagation()
-    const { clientX, clientY } = e
-    const id = addAnnotation({ atSec: playheadSec })
-    openAnnotationMenu({ clientX, clientY, annotationId: id })
+    const rect = (e.currentTarget as HTMLElement).getBoundingClientRect()
+    openNoteCreateDialog({ clientX: rect.left, clientY: rect.bottom + 2 })
   }
 
   function onNotesLaneDoubleClick(e: MouseEvent, laneEl: HTMLElement) {
     if (e.button !== 0) return
     e.stopPropagation()
     const sec = clientXToSec(e.clientX, laneEl, duration, viewStart, zoom)
-    const id = addAnnotation({ atSec: sec })
-    openAnnotationMenu({ clientX: e.clientX, clientY: e.clientY, annotationId: id })
+    openNoteCreateDialog({
+      clientX: e.clientX,
+      clientY: e.clientY,
+      startSec: sec,
+    })
   }
 
   function openMenuForAnnotation(annotationId: string, clientX: number, clientY: number) {
