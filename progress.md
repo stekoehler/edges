@@ -1,6 +1,22 @@
 # EDGES — Project Status Tracker
 
-*Last updated: 2026-07-23 — Overlay/menu material parity shipped; dock-bottom next.*
+*Last updated: 2026-07-23 — Docked pane layout shipped (default) + header Fixed | Floating.*
+
+## 2026-07-23 — Docked pane layout + minimize (default studio shell)
+
+**Why** — Choreographers need a flush video-editor grid by default, with quick collapse, persisted splits, and an obvious path back to floating panes.
+
+**What shipped**
+- **`dockLayout.ts`** — ratio splits, minimize map, `floatHeights`; `edges.studio.dock.v1`; `dock-layout-test.ts` + CI gate
+- **`DockStudioShell` / `DockSplitter`** — CSS grid, rink in center cell, four overlay splitters
+- **`FloatingPane`** — docked + floating minimize; directional chevrons; 34px vertical side strips (Context/Protocol)
+- **`PaneLayoutSegmentControl`** — top bar **Fixed \| Floating** (paired with Short \| Free)
+- **`setPaneLayoutMode()`** — shared by header + Config; `dockPanesManual` / `floatPanesManual` for auto-layout overrides
+- **Polish** — Protocol splitter direction; expand double-toggle fix; side-strip rotation scoped to minimized only (Context title no longer upside-down on re-expand)
+
+**Result** — `uv run python scripts/ci_gate.py` passes.
+
+**Next** — Manual acceptance per `STUDIO_CHROME.md` dock section; Phase A pane density `@container` recipes.
 
 ## 2026-07-23 — Overlay material parity + chrome token sweep
 

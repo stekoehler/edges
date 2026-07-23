@@ -14,8 +14,10 @@
   import RosterSuccessRateMenu from './lib/components/athlete/RosterSuccessRateMenu.svelte'
   import TrackTimeline from './lib/components/studio/TrackTimeline.svelte'
   import FloatingPane from './lib/components/studio/FloatingPane.svelte'
+  import DockStudioShell from './lib/components/studio/DockStudioShell.svelte'
   import StudioTopBar from './lib/components/studio/StudioTopBar.svelte'
   import ProgramSegmentControl from './lib/components/studio/ProgramSegmentControl.svelte'
+  import PaneLayoutSegmentControl from './lib/components/studio/PaneLayoutSegmentControl.svelte'
   import TimelineTransportBar from './lib/components/studio/TimelineTransportBar.svelte'
   import WelcomeScreen from './lib/components/studio/WelcomeScreen.svelte'
   import MusicBeatPanel from './lib/components/studio/MusicBeatPanel.svelte'
@@ -45,6 +47,17 @@
     type PaneLayout,
     type SnapGuide,
   } from './lib/studio/layout'
+  import {
+    DOCK_MIN_STUDIO_W,
+    loadDockLayout,
+    PANE_HEADER_H,
+    saveDockLayout,
+    shouldPersistFloatingLayout,
+    toggleFloatingMinimize,
+    toggleMinimized,
+    type DockLayoutState,
+  } from './lib/studio/dockLayout'
+  import { setStudioConfig, studioConfig } from './lib/studio/studioConfig'
   import {
     audioUrl,
     beginPathDrawSession,
@@ -103,6 +116,11 @@
   let audioEl: HTMLAudioElement | undefined = $state()
   let studioEl: HTMLDivElement | undefined = $state()
   let panes = $state<PaneLayout>(loadPaneLayout(1200, 800))
+  let dockState = $state<DockLayoutState>(loadDockLayout())
+  let paneLayoutMode = $state<'docked' | 'floating'>('docked')
+  let floatPanesManual = $state(false)
+  let dockPanesManual = $state(false)
+  let prevPaneLayoutMode = $state<'docked' | 'floating'>('docked')
   let studioSize = $state({ w: 0, h: 0 })
   let studioLayoutReady = false
   let paneStack = $state<PaneId[]>([...DEFAULT_PANE_STACK])
@@ -216,6 +234,63 @@
     physicsHint = v
   })
 
+  studioConfig.subscribe((cfg) => {
+    if (
+      prevPaneLayoutMode === 'docked' &&
+      cfg.paneLayoutMode === 'floating' &&
+      studioSize.w > 0
+    ) {
+      panes = applyFloatingMinimized(loadPaneLayout(studioSize.w, studioSize.h), dockState)
+    }
+    prevPaneLayoutMode = cfg.paneLayoutMode
+    paneLayoutMode = cfg.paneLayoutMode
+    floatPanesManual = cfg.floatPanesManual
+    dockPanesManual = cfg.dockPanesManual
+  })
+
+  /** Auto-float on narrow studio width unless user pinned a layout choice. */
+  $effect(() => {
+    if (!studioLayoutReady || studioSize.w < 1 || floatPanesManual || dockPanesManual) return
+    const next = studioSize.w < DOCK_MIN_STUDIO_W ? 'floating' : 'docked'
+    if (next !== paneLayoutMode) {
+      if (next === 'floating' && studioSize.w > 0) {
+        panes = applyFloatingMinimized(loadPaneLayout(studioSize.w, studioSize.h), dockState)
+      }
+      setStudioConfig({ paneLayoutMode: next })
+    }
+  })
+
+  function onDockChange(state: DockLayoutState) {
+    dockState = state
+    saveDockLayout(state)
+  }
+
+  function togglePaneMinimize(id: PaneId) {
+    if (paneLayoutMode === 'docked') {
+      onDockChange(toggleMinimized(dockState, id))
+      return
+    }
+    const { state, height } = toggleFloatingMinimize(dockState, id, panes[id].h)
+    dockState = state
+    panes = { ...panes, [id]: { ...panes[id], h: height } }
+    saveDockLayout(state)
+    if (shouldPersistFloatingLayout(paneLayoutMode)) savePaneLayout(panes)
+  }
+
+  function floatingPaneH(id: PaneId): number {
+    return dockState.minimized[id] ? PANE_HEADER_H : panes[id].h
+  }
+
+  function applyFloatingMinimized(layout: PaneLayout, dock: DockLayoutState): PaneLayout {
+    const out = { ...layout }
+    for (const id of Object.keys(dock.minimized) as PaneId[]) {
+      if (dock.minimized[id]) {
+        out[id] = { ...out[id], h: PANE_HEADER_H }
+      }
+    }
+    return out
+  }
+
   function onClearProgram() {
     if (!doc) return
     const n = doc.events.filter((e) => e.kind === 'element' && e.element).length
@@ -318,7 +393,11 @@
     const measure = () => {
       if (!syncStudioSize()) return
       if (!studioLayoutReady) {
-        panes = loadPaneLayout(studioSize.w, studioSize.h)
+        if (paneLayoutMode === 'floating') {
+          panes = applyFloatingMinimized(loadPaneLayout(studioSize.w, studioSize.h), dockState)
+        } else {
+          dockState = loadDockLayout()
+        }
         studioLayoutReady = true
       }
       snapGuides = []
@@ -348,7 +427,7 @@
     snapGuides = []
     const snapped = snapPaneRect({ ...panes[id], x, y }, panes, id, studioSize.w, studioSize.h)
     panes = { ...panes, [id]: snapped }
-    savePaneLayout(panes)
+    if (shouldPersistFloatingLayout(paneLayoutMode)) savePaneLayout(panes)
   }
 
   function dragResizePane(id: PaneId, w: number, h: number) {
@@ -361,7 +440,7 @@
     snapGuides = []
     const snapped = snapPaneResize({ ...panes[id], w, h }, panes, id, studioSize.w, studioSize.h)
     panes = { ...panes, [id]: snapped }
-    savePaneLayout(panes)
+    if (shouldPersistFloatingLayout(paneLayoutMode)) savePaneLayout(panes)
   }
 
   onMount(() => {
@@ -598,6 +677,7 @@
           {doc.meta?.title ?? 'Untitled program'}
         </button>
         <ProgramSegmentControl disabled={placing || pathDrawing} />
+        <PaneLayoutSegmentControl disabled={placing || pathDrawing} />
         {#if saveStatus === 'saving'}
           <span class="save-hint"> · Saving…</span>
         {:else if saveStatus === 'saved' && saveAt}
@@ -624,114 +704,175 @@
 
   {#if doc}
     {@const programDoc = doc}
-    <div class="studio" bind:this={studioEl}>
-      <InfiniteCanvas>
-        {#snippet children()}
-          <RinkStage
-            doc={programDoc}
-            selected={sel}
-            drawMode={drawing}
-            playheadSec={time}
-            isPlaying={playing}
-            onSelect={select}
-          />
-        {/snippet}
-      </InfiniteCanvas>
+    <div class="studio-root" bind:this={studioEl}>
+      {#if paneLayoutMode === 'docked'}
+        <DockStudioShell
+          {dockState}
+          studioW={studioSize.w}
+          studioH={studioSize.h}
+          onDockChange={onDockChange}
+        >
+          {#snippet athlete()}
+            <AthletePane selected={sel} />
+          {/snippet}
+          {#snippet builder()}
+            <BuilderPane selected={sel} {pathDrawing} onTogglePathDraw={togglePathDraw} />
+          {/snippet}
+          {#snippet protocol()}
+            <ProtocolPanel doc={programDoc} selected={sel} onSelect={select} />
+          {/snippet}
+          {#snippet timeline()}
+            <TrackTimeline
+              doc={programDoc}
+              playheadSec={time}
+              nextInsertSec={insertAt}
+              selected={sel}
+              onSelect={select}
+              onSeek={seek}
+              onMoveEvent={moveEventTime}
+            />
+          {/snippet}
+          {#snippet timelineHeaderEnd()}
+            <TimelineTransportBar
+              doc={programDoc}
+              timeSec={time}
+              {playing}
+              hasAudio={Boolean(audioSrc)}
+              onTogglePlay={togglePlay}
+              onStatus={onExportStatus}
+              onOpenBeatEditor={() => (musicBeatOpen = true)}
+            />
+          {/snippet}
+          {#snippet canvas()}
+            <RinkStage
+              doc={programDoc}
+              selected={sel}
+              drawMode={drawing}
+              playheadSec={time}
+              isPlaying={playing}
+              onSelect={select}
+            />
+          {/snippet}
+        </DockStudioShell>
+      {:else}
+        <div class="studio floating">
+          <InfiniteCanvas>
+            {#snippet children()}
+              <RinkStage
+                doc={programDoc}
+                selected={sel}
+                drawMode={drawing}
+                playheadSec={time}
+                isPlaying={playing}
+                onSelect={select}
+              />
+            {/snippet}
+          </InfiniteCanvas>
 
-      {#if snapGuides.length}
-        <div class="snap-guides" aria-hidden="true">
-          {#each snapGuides as guide (guide.axis + guide.value)}
-            {#if guide.axis === 'x'}
-              <div class="snap-guide v" style="left:{guide.value}px"></div>
-            {:else}
-              <div class="snap-guide h" style="top:{guide.value}px"></div>
-            {/if}
-          {/each}
+          {#if snapGuides.length}
+            <div class="snap-guides" aria-hidden="true">
+              {#each snapGuides as guide (guide.axis + guide.value)}
+                {#if guide.axis === 'x'}
+                  <div class="snap-guide v" style="left:{guide.value}px"></div>
+                {:else}
+                  <div class="snap-guide h" style="top:{guide.value}px"></div>
+                {/if}
+              {/each}
+            </div>
+          {/if}
+
+          <FloatingPane
+            title="Timeline"
+            x={panes.timeline.x}
+            y={panes.timeline.y}
+            w={panes.timeline.w}
+            h={floatingPaneH('timeline')}
+            minimized={dockState.minimized.timeline}
+            zIndex={paneZ('timeline')}
+            onToggleMinimize={() => togglePaneMinimize('timeline')}
+            onFocus={() => focusPane('timeline')}
+            onMove={(x, y) => dragPane('timeline', x, y)}
+            onMoveEnd={(x, y) => releasePane('timeline', x, y)}
+            onResize={(w, h) => dragResizePane('timeline', w, h)}
+            onResizeEnd={(w, h) => releaseResizePane('timeline', w, h)}
+          >
+            {#snippet headerEnd()}
+              <TimelineTransportBar
+                doc={programDoc}
+                timeSec={time}
+                {playing}
+                hasAudio={Boolean(audioSrc)}
+                onTogglePlay={togglePlay}
+                onStatus={onExportStatus}
+                onOpenBeatEditor={() => (musicBeatOpen = true)}
+              />
+            {/snippet}
+            <TrackTimeline
+              doc={programDoc}
+              playheadSec={time}
+              nextInsertSec={insertAt}
+              selected={sel}
+              onSelect={select}
+              onSeek={seek}
+              onMoveEvent={moveEventTime}
+            />
+          </FloatingPane>
+
+          <FloatingPane
+            title="Protocol"
+            x={panes.protocol.x}
+            y={panes.protocol.y}
+            w={panes.protocol.w}
+            h={floatingPaneH('protocol')}
+            minimized={dockState.minimized.protocol}
+            zIndex={paneZ('protocol')}
+            onToggleMinimize={() => togglePaneMinimize('protocol')}
+            onFocus={() => focusPane('protocol')}
+            onMove={(x, y) => dragPane('protocol', x, y)}
+            onMoveEnd={(x, y) => releasePane('protocol', x, y)}
+            onResize={(w, h) => dragResizePane('protocol', w, h)}
+            onResizeEnd={(w, h) => releaseResizePane('protocol', w, h)}
+          >
+            <ProtocolPanel doc={programDoc} selected={sel} onSelect={select} />
+          </FloatingPane>
+
+          <FloatingPane
+            title="Context"
+            x={panes.athlete.x}
+            y={panes.athlete.y}
+            w={panes.athlete.w}
+            h={floatingPaneH('athlete')}
+            minimized={dockState.minimized.athlete}
+            zIndex={paneZ('athlete')}
+            onToggleMinimize={() => togglePaneMinimize('athlete')}
+            onFocus={() => focusPane('athlete')}
+            onMove={(x, y) => dragPane('athlete', x, y)}
+            onMoveEnd={(x, y) => releasePane('athlete', x, y)}
+            onResize={(w, h) => dragResizePane('athlete', w, h)}
+            onResizeEnd={(w, h) => releaseResizePane('athlete', w, h)}
+          >
+            <AthletePane selected={sel} />
+          </FloatingPane>
+
+          <FloatingPane
+            title="Design"
+            x={panes.builder.x}
+            y={panes.builder.y}
+            w={panes.builder.w}
+            h={floatingPaneH('builder')}
+            minimized={dockState.minimized.builder}
+            zIndex={paneZ('builder')}
+            onToggleMinimize={() => togglePaneMinimize('builder')}
+            onFocus={() => focusPane('builder')}
+            onMove={(x, y) => dragPane('builder', x, y)}
+            onMoveEnd={(x, y) => releasePane('builder', x, y)}
+            onResize={(w, h) => dragResizePane('builder', w, h)}
+            onResizeEnd={(w, h) => releaseResizePane('builder', w, h)}
+          >
+            <BuilderPane selected={sel} {pathDrawing} onTogglePathDraw={togglePathDraw} />
+          </FloatingPane>
         </div>
       {/if}
-
-      <FloatingPane
-        title="Timeline"
-        x={panes.timeline.x}
-        y={panes.timeline.y}
-        w={panes.timeline.w}
-        h={panes.timeline.h}
-        zIndex={paneZ('timeline')}
-        onFocus={() => focusPane('timeline')}
-        onMove={(x, y) => dragPane('timeline', x, y)}
-        onMoveEnd={(x, y) => releasePane('timeline', x, y)}
-        onResize={(w, h) => dragResizePane('timeline', w, h)}
-        onResizeEnd={(w, h) => releaseResizePane('timeline', w, h)}
-      >
-        {#snippet headerEnd()}
-          <TimelineTransportBar
-            doc={programDoc}
-            timeSec={time}
-            {playing}
-            hasAudio={Boolean(audioSrc)}
-            onTogglePlay={togglePlay}
-            onStatus={onExportStatus}
-            onOpenBeatEditor={() => (musicBeatOpen = true)}
-          />
-        {/snippet}
-        <TrackTimeline
-          doc={programDoc}
-          playheadSec={time}
-          nextInsertSec={insertAt}
-          selected={sel}
-          onSelect={select}
-          onSeek={seek}
-          onMoveEvent={moveEventTime}
-        />
-      </FloatingPane>
-
-      <FloatingPane
-        title="Protocol"
-        x={panes.protocol.x}
-        y={panes.protocol.y}
-        w={panes.protocol.w}
-        h={panes.protocol.h}
-        zIndex={paneZ('protocol')}
-        onFocus={() => focusPane('protocol')}
-        onMove={(x, y) => dragPane('protocol', x, y)}
-        onMoveEnd={(x, y) => releasePane('protocol', x, y)}
-        onResize={(w, h) => dragResizePane('protocol', w, h)}
-        onResizeEnd={(w, h) => releaseResizePane('protocol', w, h)}
-      >
-        <ProtocolPanel doc={programDoc} selected={sel} onSelect={select} />
-      </FloatingPane>
-
-      <FloatingPane
-        title="Context"
-        x={panes.athlete.x}
-        y={panes.athlete.y}
-        w={panes.athlete.w}
-        h={panes.athlete.h}
-        zIndex={paneZ('athlete')}
-        onFocus={() => focusPane('athlete')}
-        onMove={(x, y) => dragPane('athlete', x, y)}
-        onMoveEnd={(x, y) => releasePane('athlete', x, y)}
-        onResize={(w, h) => dragResizePane('athlete', w, h)}
-        onResizeEnd={(w, h) => releaseResizePane('athlete', w, h)}
-      >
-        <AthletePane selected={sel} />
-      </FloatingPane>
-
-      <FloatingPane
-        title="Design"
-        x={panes.builder.x}
-        y={panes.builder.y}
-        w={panes.builder.w}
-        h={panes.builder.h}
-        zIndex={paneZ('builder')}
-        onFocus={() => focusPane('builder')}
-        onMove={(x, y) => dragPane('builder', x, y)}
-        onMoveEnd={(x, y) => releasePane('builder', x, y)}
-        onResize={(w, h) => dragResizePane('builder', w, h)}
-        onResizeEnd={(w, h) => releaseResizePane('builder', w, h)}
-      >
-        <BuilderPane selected={sel} {pathDrawing} onTogglePathDraw={togglePathDraw} />
-      </FloatingPane>
 
       <RinkContextMenu />
       <ChapterContextMenu />
@@ -817,7 +958,15 @@
   :global(.save-hint.warn) {
     color: var(--warn);
   }
-  .studio {
+  .studio-root {
+    position: relative;
+    flex: 1;
+    min-height: 0;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+  .studio.floating {
     position: relative;
     flex: 1;
     min-height: 0;
@@ -843,11 +992,11 @@
     right: 0;
     height: 1px;
   }
-  .studio :global(.rink-stack) {
+  .studio-root :global(.rink-stack) {
     position: relative;
   }
-  .studio :global(.rink-origin .sheet),
-  .studio :global(.rink-origin .map) {
+  .studio-root :global(.rink-origin .sheet),
+  .studio-root :global(.rink-origin .map) {
     position: absolute;
     left: 0;
     top: 0;

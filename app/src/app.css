@@ -24,6 +24,11 @@
   --control-switch-inset: 2px;
   --control-switch-travel: 16px;
 
+  /* Docked pane minimize motion */
+  --pane-collapse-duration: 260ms;
+  --pane-collapse-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --pane-body-fade-duration: 220ms;
+
   /* Design pane — shared tab bar + labeled control row */
   --design-label-line: 9px;
   --design-label-gap: 3px;
@@ -171,6 +176,34 @@ input[type='color'].color-swatch::-moz-color-swatch {
 .overlay-shell--dropdown {
   background: var(--material-overlay-bg-strong, var(--material-overlay-bg));
   box-shadow: var(--shadow-menu-subtle);
+}
+
+/* Docked pane header — collapse control (rightmost in header-actions) */
+.pane-collapse-btn {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  min-width: 28px;
+  min-height: 28px;
+  padding: 0;
+  border: none;
+  border-radius: var(--control-radius);
+  background: transparent;
+  color: var(--edge);
+  cursor: pointer;
+}
+.pane-collapse-btn:hover {
+  background: var(--hover-accent-row);
+}
+.pane-collapse-btn:focus-visible {
+  outline: 2px solid var(--border-accent);
+  outline-offset: 1px;
+}
+.pane-collapse-btn svg {
+  transition: transform 200ms ease;
 }
 
 /* Secondary actions — config / import / revoke */

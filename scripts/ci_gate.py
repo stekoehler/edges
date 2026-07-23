@@ -181,6 +181,11 @@ def main() -> int:
         cwd=ROOT / "app",
     )
     code |= run_cmd(
+        "dock layout ts",
+        ["npx", "vite-node", "scripts/dock-layout-test.ts"],
+        cwd=ROOT / "app",
+    )
+    code |= run_cmd(
         "document spine ts",
         ["npx", "vite-node", "scripts/document-spine-test.ts"],
         cwd=ROOT / "app",

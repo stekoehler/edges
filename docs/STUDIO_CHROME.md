@@ -6,7 +6,7 @@ Reference for the Studio shell layout shipped 2026-07-18. Complements `docs/DESI
 
 | Zone | Contents |
 |------|----------|
-| Left | `EDGES` · program title · **Short \| Free** · autosave · mode hints |
+| Left | `EDGES` · program title · **Short \| Free** · **Fixed \| Floating** · autosave · mode hints |
 | Right | Undo · Redo · **Program ▾** · **Edit ▾** |
 
 ### Program ▾
@@ -30,6 +30,26 @@ Undo · Redo · Clear ice · Deselect
 The pane title hides only when the header is narrower than ~340px (container query), so music controls keep space on a squeezed pane.
 
 **Music ▾:** Attach… · Remove · Beats…
+
+## Docked pane layout (default)
+
+Flush **4-pane grid** below the top bar: Context | Design + rink | Protocol over Timeline. No gaps between panes; internal corners are square; outer corners use `--material-pane-radius`.
+
+| Area | Pane | Notes |
+|------|------|--------|
+| Left column | Context | Spans rows 1–2 |
+| Top center | Design | Builder bar |
+| Center | Rink canvas | `InfiniteCanvas` in grid cell — not under side panes |
+| Right column | Protocol | Spans rows 1–2 |
+| Bottom | Timeline | Full width |
+
+**Splitters:** four draggable gutters (6px hit target); ratios persist in `edges.studio.dock.v1`. Hidden when the adjacent pane is minimized.
+
+**Minimize:** every pane header has a **right-aligned** collapse control in **docked and floating** modes. Docked side panes (Context/Protocol) collapse to a **34px vertical strip** with rotated title; chevrons point in the collapse direction (◀ Context, ▶ Protocol). Floating mode collapses pane height to the header strip; expanded heights persist in `dock.v1`.
+
+**Float panes:** Top bar **Fixed \| Floating** segment control (same grammar as Short \| Free) or Config → Studio → **Float panes**. Both call `setPaneLayoutMode()` and stay in sync. **Fixed** sets `dockPanesManual` (blocks auto-float on narrow viewports); **Floating** sets `floatPanesManual` (blocks auto-dock on wide). Below **960px** studio width, layout auto-floats only when neither manual flag is set.
+
+**Persistence:** dock splits + minimize → `edges.studio.dock.v1`; floating positions → `edges.studio.panes.v5` (written only while floating).
 
 **Chapters:** `+` opens anchored popover (name · start/end steppers · `Enter`/`Escape`) → focuses new chapter.
 

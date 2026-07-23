@@ -5,6 +5,7 @@
     importAthleteProfile,
     program,
     setAthleteProfile,
+    setPaneLayoutMode,
     setStudioConfig,
     studioConfig,
     studioTheme,
@@ -75,6 +76,9 @@
     showIceCoverageHeatmap: false,
     snapToBeat: false,
     showBeatGrid: false,
+    paneLayoutMode: 'docked',
+    floatPanesManual: false,
+    dockPanesManual: false,
   })
   let fileInput: HTMLInputElement | undefined = $state()
   let statusMsg = $state('')
@@ -409,6 +413,26 @@
         <p class="config-note toggle-note">
           When off, overlapping a glide path or another element shows a gentle warning. When on,
           timeline drags that cut into path time are rejected.
+        </p>
+        <div class="label-section">Studio layout</div>
+        <label class="toggle-row">
+          <span class="switch">
+            <input
+              type="checkbox"
+              checked={studioPrefs.paneLayoutMode === 'floating'}
+              onchange={(e) => {
+                const floating = (e.target as HTMLInputElement).checked
+                if (floating) setPaneLayoutMode('floating')
+                else setPaneLayoutMode('docked')
+              }}
+            />
+            <span class="switch-track"></span>
+          </span>
+          <span class="toggle-label">Float panes</span>
+        </label>
+        <p class="config-note toggle-note">
+          Drag pane borders to resize. Use ▼ in pane headers to collapse. Below 960px studio width,
+          panes auto-float unless you enable this switch.
         </p>
         <div class="label-section">Ice coverage</div>
         <label class="toggle-row">

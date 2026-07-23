@@ -32,9 +32,18 @@ export function rinkCenterPan(
   rinkScale: number,
   viewH = 0,
 ): Pick<CanvasViewState, 'panX' | 'panY'> {
+  return rinkCenterPanForCell(rinkScale, 0, viewH)
+}
+
+/** Pan offset from canvas **cell** dimensions (docked rink column). */
+export function rinkCenterPanForCell(
+  rinkScale: number,
+  _cellW: number,
+  cellH: number,
+): Pick<CanvasViewState, 'panX' | 'panY'> {
   const biasY =
-    viewH > 0
-      ? Math.min(RINK_TIMELINE_BIAS_PX, Math.round(viewH * 0.09))
+    cellH > 0
+      ? Math.min(RINK_TIMELINE_BIAS_PX, Math.round(cellH * 0.09))
       : RINK_TIMELINE_BIAS_PX
   return {
     panX: -(RINK_LENGTH_M / 2) * rinkScale,

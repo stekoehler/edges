@@ -157,7 +157,7 @@ export {
   undo,
 } from './document/studioSession'
 export { syncProgramIceCoverage } from './studio/syncProgramIceCoverage'
-export { setStudioConfig, studioConfig, type StudioConfig } from './studio/studioConfig'
+export { setPaneLayoutMode, setStudioConfig, studioConfig, type StudioConfig } from './studio/studioConfig'
 export {
   initStudioTheme,
   resetStudioThemePrefs,

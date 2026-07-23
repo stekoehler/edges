@@ -2,14 +2,16 @@
   import type { Snippet } from 'svelte'
   import { setContext } from 'svelte'
   import type { CanvasNav } from '../../studio/canvasNav'
-  import { canvasZoom, canvasView, clampZoom, rinkCenterPan, RINK_PX_PER_M } from '../../studio/canvasView'
+  import { canvasZoom, canvasView, clampZoom, rinkCenterPan, rinkCenterPanForCell, RINK_PX_PER_M } from '../../studio/canvasView'
 
   interface Props {
     children: Snippet
     overlay?: Snippet
+    /** When true, center rink using cell dimensions (docked canvas column). */
+    centerInCell?: boolean
   }
 
-  let { children, overlay }: Props = $props()
+  let { children, overlay, centerInCell = false }: Props = $props()
 
   let panX = $state(0)
   let panY = $state(0)
@@ -118,7 +120,11 @@
     if (!containerEl) return
     syncViewSize()
     if (!centeredOnLoad) {
-      const centered = rinkCenterPan(RINK_PX_PER_M * zoom, containerEl.clientHeight)
+      const cw = containerEl.clientWidth
+      const ch = containerEl.clientHeight
+      const centered = centerInCell
+        ? rinkCenterPanForCell(RINK_PX_PER_M * zoom, cw, ch)
+        : rinkCenterPan(RINK_PX_PER_M * zoom, ch)
       panX = centered.panX
       panY = centered.panY
       syncPan()

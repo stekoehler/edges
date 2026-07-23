@@ -2,6 +2,8 @@
 
 import { writable } from 'svelte/store'
 
+export type PaneLayoutMode = 'docked' | 'floating'
+
 export interface StudioConfig {
   /** When true, timeline drags/placements that cut into path glide time are rejected. */
   blockPathTimeOverlap: boolean
@@ -11,6 +13,12 @@ export interface StudioConfig {
   snapToBeat: boolean
   /** Overlay bar/beat grid on the music waveform lane. */
   showBeatGrid: boolean
+  /** Docked flush grid vs absolute floating panes. */
+  paneLayoutMode: PaneLayoutMode
+  /** User explicitly enabled Float panes — blocks auto re-dock on wide viewport. */
+  floatPanesManual: boolean
+  /** User explicitly chose fixed dock — blocks auto-float on narrow viewport. */
+  dockPanesManual: boolean
 }
 
 const STORAGE_KEY = 'edges.studio.prefs.v2'
@@ -20,6 +28,9 @@ const DEFAULTS: StudioConfig = {
   showIceCoverageHeatmap: false,
   snapToBeat: false,
   showBeatGrid: false,
+  paneLayoutMode: 'docked',
+  floatPanesManual: false,
+  dockPanesManual: false,
 }
 
 export function loadStudioConfig(): StudioConfig {
@@ -49,4 +60,13 @@ export function setStudioConfig(patch: Partial<StudioConfig>) {
     saveStudioConfig(next)
     return next
   })
+}
+
+/** User-driven layout switch (header toggle, Config). Auto-resize uses setStudioConfig directly. */
+export function setPaneLayoutMode(mode: PaneLayoutMode) {
+  if (mode === 'floating') {
+    setStudioConfig({ paneLayoutMode: 'floating', floatPanesManual: true, dockPanesManual: false })
+  } else {
+    setStudioConfig({ paneLayoutMode: 'docked', floatPanesManual: false, dockPanesManual: true })
+  }
 }
