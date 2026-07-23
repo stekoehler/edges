@@ -1,6 +1,20 @@
 # EDGES — Project Status Tracker
 
-*Last updated: 2026-07-22 — Quicksilver liquid metal pass (multi-pool sheen, no frost).*
+*Last updated: 2026-07-22 — Studio menu UX pass (jumps, notes, paths, placement).*
+
+## 2026-07-22 — Studio menu UX pass
+
+**Why** — Coordinated Design/Edit/rink/timeline polish: faster jump building, safer note creation, clearer path draw, and blank-ice placement without hunting the Roster tab.
+
+**What shipped**
+- **Jumps:** type chips (no Euler on segment 0), segment clusters, combo physics footnote, auto-`1Eu` on `+` when connector required (`jump-combo-connector-test`)
+- **Notes:** draft-first Add note dialog (Cancel | Add), +3s default span, rink-linked notes use full element duration, empty clips styled like paths, chapter-parity edit menu, scroll-into-view after Add (`note-create-test`)
+- **Path draw:** contextual Draw/Edit/Cancel on Edit tab (bar button kept), HUD “Drawing” vs “Editing”, metrics footnote
+- **Placement:** blank-ice **Place element…** → Roster tab + rink pin; Esc clears pin; anchor consumed on place; path draw clears anchor
+
+**Guarantee** — `uv run python scripts/ci_gate.py` green (commits `2bafa49` … `233a54b`).
+
+**Next** — Manual rink/timeline smoke on real program; Rinkside scaffold (Current Goal #6).
 
 ## 2026-07-22 — Quicksilver liquid metal pass
 
