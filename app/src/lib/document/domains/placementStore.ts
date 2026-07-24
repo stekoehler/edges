@@ -4,7 +4,7 @@ import { derived, get, writable } from 'svelte/store'
 
 import { elementValue, DEFAULT_PLANNED_GOE } from '../../engine/score'
 import { canArmBuilderReplace } from '../../studio/designEditGrammar'
-import { glideSpeedMps } from './athleteStore'
+import { resolveDocumentDesignSpeedMps } from '../../studio/designInputs'
 import { activeChapter, activeChapterId } from './chapterUiStore'
 import { rinkMenu } from './contextMenuStore'
 import { findChapter } from '../../studio/chapters'
@@ -445,7 +445,7 @@ export function reportTimelinePlacementFeedback(eventId: string) {
     eventId,
     event.time.startSec,
     dur,
-    get(glideSpeedMps),
+    resolveDocumentDesignSpeedMps(doc),
   )
   const { warnings } = partitionPlacementIssues(issues, false)
   if (warnings.length) {

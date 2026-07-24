@@ -117,6 +117,16 @@ export interface ProgramCompetition {
   season?: string
 }
 
+/** Skater-derived inputs captured on the program at design time (WP-A). */
+export interface ProgramDesignInputs {
+  /** Glide speed used for path timing, playback, and ice-coverage analytics. */
+  speedMps: number
+  /** When this snapshot was written (ISO 8601). */
+  capturedAtUtc?: string
+  /** Athlete profile id at capture time, if known. */
+  sourceAthleteId?: string
+}
+
 export interface ProgramDocument {
   formatVersion: string
   /** Stable program identity — independent of filename (WP-02). */
@@ -129,6 +139,8 @@ export interface ProgramDocument {
     choreographer?: string
     /** Schema field — no Studio UI yet; preserved on round-trip. */
     notes?: string
+    /** Design-time skater inputs — snapshot, not live-referenced from athlete profile. */
+    designInputs?: ProgramDesignInputs
     analytics?: {
       iceCoverage?: IceCoverageAnalytics
     }

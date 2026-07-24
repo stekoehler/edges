@@ -157,6 +157,13 @@ export {
   undo,
 } from './document/studioSession'
 export { syncProgramIceCoverage } from './studio/syncProgramIceCoverage'
+export {
+  designSpeedDiffersFromAthlete,
+  programDesignSpeedMps,
+  recaptureProgramDesignInputs,
+  resolveDocumentDesignSpeedMps,
+  withCapturedDesignInputs,
+} from './studio/designInputs'
 export { setPaneLayoutMode, setStudioConfig, studioConfig, type StudioConfig } from './studio/studioConfig'
 export {
   initStudioTheme,

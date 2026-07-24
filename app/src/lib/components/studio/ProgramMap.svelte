@@ -43,7 +43,7 @@
     playbackRevealOpacity,
     skaterPositionAtSec,
   } from '../../studio/skaterTrajectory'
-  import { glideSpeedMps, placementAnchorPos } from '../../store'
+  import { programDesignSpeedMps, placementAnchorPos } from '../../store'
   import type { ProgramChapter, ProgramDocument, ProgramEvent } from '../../types'
   import type { PathRevealProgress } from '../../studio/skaterTrajectory'
   import type { CanvasNav } from '../../studio/canvasNav'
@@ -101,7 +101,7 @@
   let smoothSec = $state(0)
   const playheadClock = { anchorSec: 0, anchorPerf: 0 }
 
-  glideSpeedMps.subscribe((v) => {
+  programDesignSpeedMps.subscribe((v) => {
     speedMps = v
   })
 

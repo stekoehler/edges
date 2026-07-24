@@ -26,7 +26,7 @@
     deleteEvent,
     duplicateEvent,
     eventClipboard,
-    glideSpeedMps,
+    programDesignSpeedMps,
     moveEventToPlayhead,
     openNoteCreateDialog,
     pasteEvent,
@@ -89,7 +89,7 @@
   currentTime.subscribe((v) => {
     playhead = v
   })
-  glideSpeedMps.subscribe((v) => {
+  programDesignSpeedMps.subscribe((v) => {
     speedMps = v
   })
 

@@ -17,7 +17,7 @@
     clearMovementSelection,
     compileChoreoSequence,
     compileStepSequence,
-    glideSpeedMps,
+    programDesignSpeedMps,
     movementSelect,
     openAnnotationMenu,
     openChapterMenu,
@@ -209,7 +209,7 @@
   activeChapterId.subscribe((v) => {
     activeChapterKey = v
   })
-  glideSpeedMps.subscribe((v) => {
+  programDesignSpeedMps.subscribe((v) => {
     speedMps = v
   })
   selectedAnnotationId.subscribe((v) => {

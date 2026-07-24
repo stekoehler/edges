@@ -11,7 +11,7 @@
     activeChapter,
     athleteProfile,
     beginPlaceExistingEvent,
-    glideSpeedMps,
+    programDesignSpeedMps,
     restorePlanItem,
     selectedId,
     updateElement,
@@ -197,7 +197,7 @@
   })
 
   let speedMps = $state(5.5)
-  glideSpeedMps.subscribe((v) => {
+  programDesignSpeedMps.subscribe((v) => {
     speedMps = v
   })
 

@@ -1,9 +1,70 @@
 # EDGES — Project Status Tracker
 
-*Last updated: 2026-07-23 — Smoked Glass promoted to shipping; liquid glass polish.*
+*Last updated: 2026-07-23 — Config surface WP-A stage 1 (design speed on document).*
 
 ## Ideas / Backlog
-- **Glass light mode** — next material pass: refine liquid-glass read in light mode (lens, frost, pane parity with dark sign-off).
+- Rinkside scaffold (Current Goal #6)
+
+## 2026-07-23 — Config surface WP-A stage 1 (design speed on document)
+
+**Why** — Glide speed lived in the athlete profile (`localStorage`), so the same `.edges` file produced
+different path times, placement warnings, and ice-coverage analytics on different machines — a faithful-
+transmission bug independent of the Settings UI work.
+
+**What shipped (WP-A stage A1)**
+- **`meta.designInputs`** on `ProgramDocument` — extensible block; v1 captures `speedMps` (+ optional
+  `capturedAtUtc`, `sourceAthleteId`)
+- **`designInputs.ts`** — `resolveDocumentDesignSpeedMps`, `programDesignSpeedMps` store, capture on
+  new program, `recaptureProgramDesignInputs()` (mutation only; UI pending)
+- **Consumers** — path timing, placement, ice coverage, playback, timeline, rink components read
+  document speed; athlete profile speed remains for profile editing only
+- **Legacy programs** — absent `designInputs` → 5.5 m/s fallback; no silent rewrite on load
+- **Test** — `design-input-speed-test.ts` in CI gate
+
+**Result** — `uv run python scripts/ci_gate.py` passes.
+
+**Next** — WP-A stage A2: recapture banner on Athlete tab; then WP-F schema skeleton or WP-C shell stub
+(per `docs/EDGES_CONFIG_SURFACE_PLAN.md`).
+
+## 2026-07-23 — Config surface plan locked
+
+**Why** — Composer config audit surfaced a faithful-transmission bug (glide speed coach-local) and a
+large Settings/refactor scope; needed one plan file with decisions and per-stage tracking.
+
+**What shipped**
+- **`docs/EDGES_CONFIG_SURFACE_PLAN.md`** — work-packages WP-A–F, planning-session decisions (gear
+  entry, glyph rink-only, duration materialize-on-placement, per-section reset, etc.), stage tables,
+  harness notes for cold-start agents
+
+**Next** — Execute WP-A (in progress); WP-B ∥ WP-C ∥ WP-F in parallel after A2.
+
+## 2026-07-23 — Glass rename + light materiality
+
+**Why** — Coach chip should read **Glass**; light mode looked like flat white panels (white lens wash invisible on void).
+
+**What shipped**
+- **Rename** — `smoked-glass` → `glass` (label **Glass**); legacy redirect + stored `presetId` migration
+- **Light material** — translucent body (0.03), blur 36, saturation 1.52, stronger edge rim
+- **Light lens** — cool-frost gradient wash + bottom shade; side falloff in blue-grey; full-opacity `normal` blend
+- **Bevel** — `--material-pane-inset-highlight` wired on panes (top crown + bottom lip); stronger docked corner rim
+- **Backdrop** — vibrancy via saturation/blur, not opaque fill
+
+**Result** — `uv run python scripts/ci_gate.py` passes.
+
+**Next** — Visual sign-off on Glass light (docked); iterate from screenshot if needed.
+
+## 2026-07-23 — Smoked Glass light liquid glass pass
+
+**Why** — Dark Smoked Glass signed off; light mode read flat/washed (thin body, weak frost/lens vs void).
+
+**What shipped**
+- **Light material bundle** — pane body 0.042, blur 28, saturation 1.38, veil 0.09, edge rim 0.34
+- **Pipeline (light)** — stronger pane lens wash/crown; lifted backdrop (`brightness(1.05) contrast(1.02)`); docked frost parity; exterior rim hairline bump
+- **Tests** — `liquid-glass-test`, `showcase-presets-test` light assertions
+
+**Result** — `uv run python scripts/ci_gate.py` passes.
+
+**Next** — Visual sign-off on light Smoked Glass (docked + floating); tune from screenshots if needed.
 
 ## 2026-07-23 — Smoked Glass shipping + liquid glass polish
 

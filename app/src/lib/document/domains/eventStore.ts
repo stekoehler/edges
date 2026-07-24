@@ -27,7 +27,7 @@ import {
   flashTimelineNotice,
   builderReplaceTargetId,
 } from './placementStore'
-import { glideSpeedMps } from './athleteStore'
+import { resolveDocumentDesignSpeedMps } from '../../studio/designInputs'
 import { clearMovementSelection, removeMovementSelection, selectedId } from './selectionStore'
 import { currentTime } from './transportStore'
 
@@ -87,7 +87,13 @@ export function moveEventStart(
 
   if (Math.abs(t - event.time.startSec) < 0.05) return true
 
-  const issues = analyzeEventTimelinePlacement(doc.events, id, t, dur, get(glideSpeedMps))
+  const issues = analyzeEventTimelinePlacement(
+    doc.events,
+    id,
+    t,
+    dur,
+    resolveDocumentDesignSpeedMps(doc),
+  )
   const { warnings, blocked } = partitionPlacementIssues(
     issues,
     get(studioConfig).blockPathTimeOverlap,

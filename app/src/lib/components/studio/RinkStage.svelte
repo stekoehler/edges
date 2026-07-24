@@ -4,7 +4,7 @@
   import IceCoverageHeatmap from './IceCoverageHeatmap.svelte'
   import ProgramMap from './ProgramMap.svelte'
   import RinkSheet from './RinkSheet.svelte'
-  import { activeChapter, glideSpeedMps, program, studioConfig } from '../../store'
+  import { activeChapter, programDesignSpeedMps, program, studioConfig } from '../../store'
   import { canvasRinkScale } from '../../studio/canvasView'
   import { computeIceCoverage } from '../../studio/iceCoverage'
   import type { ProgramChapter, ProgramDocument } from '../../types'
@@ -39,7 +39,7 @@
   activeChapter.subscribe((v) => {
     chapterFilter = v
   })
-  glideSpeedMps.subscribe((v) => {
+  programDesignSpeedMps.subscribe((v) => {
     speedMps = v
   })
   studioConfig.subscribe((v) => {

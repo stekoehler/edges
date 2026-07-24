@@ -38,6 +38,27 @@
         },
         "notes": {
           "type": "string"
+        },
+        "designInputs": {
+          "type": "object",
+          "description": "Skater-derived inputs captured at design time (not live-referenced from athlete profile).",
+          "properties": {
+            "speedMps": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "description": "Glide speed (m/s) used for path timing and ice-coverage analytics."
+            },
+            "capturedAtUtc": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "sourceAthleteId": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "speedMps"
+          ]
         }
       }
     },

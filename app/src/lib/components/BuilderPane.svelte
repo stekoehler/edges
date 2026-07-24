@@ -16,7 +16,7 @@
     builderPreview,
     builderReplaceTargetId,
     clearBuilderReplace,
-    glideSpeedMps,
+    programDesignSpeedMps,
     placementAnchorPos,
     placementPhysicsHint,
     program,
@@ -55,7 +55,7 @@
   let speedMps = $state(5.5)
   let anchorActive = $state(false)
 
-  glideSpeedMps.subscribe((v) => {
+  programDesignSpeedMps.subscribe((v) => {
     speedMps = v
   })
   placementAnchorPos.subscribe((v) => {

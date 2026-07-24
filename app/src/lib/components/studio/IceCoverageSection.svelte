@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { glideSpeedMps } from '../../store'
+  import { programDesignSpeedMps } from '../../store'
   import {
     computeIceCoverage,
     formatIceCoverageSummary,
@@ -21,7 +21,7 @@
 
   let speedMps = $state(5.5)
 
-  glideSpeedMps.subscribe((v) => {
+  programDesignSpeedMps.subscribe((v) => {
     speedMps = v
   })
 

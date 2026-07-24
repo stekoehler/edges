@@ -7,6 +7,7 @@ import { get } from 'svelte/store'
 
 import { canvasZoom } from '../studio/canvasView'
 import { canRedo, canUndo } from '../studio/programHistory'
+import { withCapturedDesignInputs } from '../studio/designInputs'
 import { createBlankProgram, blankProgramOptionsFromAthlete } from '../package/programFactory'
 import {
   applyDocumentRedo,
@@ -74,7 +75,10 @@ export async function createNewProgram(options?: { checkpointLabel?: string }) {
     options?.checkpointLabel ?? 'Before new program',
   )
   const profile = get(athleteProfile)
-  const blank = createBlankProgram(blankProgramOptionsFromAthlete(profile))
+  const blank = withCapturedDesignInputs(
+    createBlankProgram(blankProgramOptionsFromAthlete(profile)),
+    profile,
+  )
   setPackage(await documentStorage.workspaceLoadedPackage(blank), {
     checkpointLabel: 'New program',
   })

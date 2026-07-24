@@ -6,7 +6,7 @@
   } from '../../studio/pathMetrics'
   import {
     cancelPathDrawSession,
-    glideSpeedMps,
+    programDesignSpeedMps,
     pathDrawSession,
     program,
     savePathDrawSession,
@@ -33,7 +33,7 @@
   program.subscribe((doc) => {
     events = doc?.events ?? []
   })
-  glideSpeedMps.subscribe((v) => {
+  programDesignSpeedMps.subscribe((v) => {
     speedMps = v
   })
 
