@@ -1,10 +1,30 @@
 # EDGES — Project Status Tracker
 
-*Last updated: 2026-07-24 — Config surface reorg (personalization rink controls + athlete path/roster).*
+*Last updated: 2026-07-24 — Chapter marker rings on rink (structural program coloring).*
 
 ## Ideas / Backlog
 - Rinkside scaffold (Current Goal #6)
 - More Settings tab polish (ongoing config menu workstream)
+
+## 2026-07-24 — Chapter marker rings (structural rink coloring)
+
+**Why** — The old temporal progress gradient on element fills was removed; coaches still need to read
+program structure on the ice. Chapters are the coach-authored narrative unit and already drive timeline
+focus — rings reuse the theme progress ladder without fighting playback reveal.
+
+**What shipped**
+- **`resolveEventChapterIndex()`** — overlap at element start → later chapter; gaps → nearest preceding;
+  before first chapter → index 0; inactive when &lt; 2 chapters
+- **Element marker rings** — outer stroke from `ringColorForProgress()` via `chapterMarkerRingMetrics()`
+  (1.5× scale stroke, tight fit); element code label clears ring outer edge
+- **Settings → Personalization → Chapter colors on markers** — `showChapterMarkerColors` (default on);
+  order badges unchanged (`--ink` / `--ice`)
+- **Tests** — `chapter-marker-colors-test.ts` in CI
+- **Docs** — `CHAPTERS.md`, `COLOR_TOKENS.md`, `PLAYBACK.md`
+
+**Result** — `uv run python scripts/ci_gate.py` passes. Playback dim/reveal layers on top unchanged.
+
+**Next** — More config menu polish; then Rinkside scaffold (Current Goal #6).
 
 ## 2026-07-24 — Config surface reorg (personalization + athlete path/roster)
 

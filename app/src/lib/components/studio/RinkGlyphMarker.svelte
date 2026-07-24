@@ -1,6 +1,7 @@
 <script lang="ts">
   import {
     GLYPH_SIZE_DEFAULT,
+    chapterMarkerRingMetrics,
     glyphLayoutMetrics,
     glyphShapeStroke,
     glyphSymbolStroke,
@@ -28,6 +29,8 @@
     outline?: boolean
     outlineColor?: GlyphSwatchId
     glow?: boolean
+    /** Outer ring stroke for chapter progression (theme progress ladder). */
+    chapterRingColor?: string | null
     class?: string
   }
 
@@ -43,6 +46,7 @@
     outline = false,
     outlineColor = GLYPH_OUTLINE_COLOR_DEFAULT,
     glow = true,
+    chapterRingColor = null,
     class: className = '',
   }: Props = $props()
 
@@ -58,9 +62,22 @@
   const symbolSize = $derived(scaledSymbolSize(spec.symbol, spec.shape, ghost, scale))
   const shapeStroke = $derived(glyphShapeStroke(ghost, scale, outline, shapeCss, outlineCss))
   const symbolStroke = $derived(glyphSymbolStroke(ghost, scale, outline, outlineCss))
+  const chapterRing = $derived(chapterRingColor && !ghost ? chapterMarkerRingMetrics(scale, ghost) : null)
 </script>
 
 {#if spec.shape === 'none' && spec.symbol}
+  {#if chapterRing}
+    <circle
+      cx={x}
+      cy={y}
+      r={chapterRing.radius}
+      class="chapter-marker-ring"
+      fill="none"
+      stroke={chapterRingColor}
+      stroke-width={chapterRing.strokeWidth}
+      pointer-events="none"
+    />
+  {/if}
   <text
     class={markerClass}
     class:drag-target={interactive || selected}
@@ -85,6 +102,18 @@
     class:marker-glow={glow && !ghost}
     class:path-anchor-marker={pathAnchor}
   >
+    {#if chapterRing}
+      <circle
+        cx={x}
+        cy={y}
+        r={chapterRing.radius}
+        class="chapter-marker-ring"
+        fill="none"
+        stroke={chapterRingColor}
+        stroke-width={chapterRing.strokeWidth}
+        pointer-events="none"
+      />
+    {/if}
     {#if spec.shape === 'circle'}
       <circle
         cx={x}

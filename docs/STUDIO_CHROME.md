@@ -26,9 +26,9 @@ Undo · Redo · Clear ice · Deselect
 Top-bar icon button (Unicode **GEAR** U+2699) opens the Settings overlay. **⌘,** toggles it;
 **Escape** or **Done** closes. Panes stay mounted underneath.
 
-**Personalization tab** — timeline glide-overlap blocking; rink path markers + element numbering;
-coverage heatmap toggle; stretch floor steppers (consent-gated). Glide speed and default success rate
-live on **Context → Athlete** (`AthletePathRosterPanel`), not Settings.
+**Personalization tab** — timeline glide-overlap blocking; rink path markers, element numbering, and
+chapter marker rings; coverage heatmap toggle; stretch floor steppers (consent-gated). Glide speed and
+default success rate live on **Context → Athlete** (`AthletePathRosterPanel`), not Settings.
 
 **Timeline** label on the left; transport controls right-aligned in the same header row:
 

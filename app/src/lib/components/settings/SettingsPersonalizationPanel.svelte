@@ -19,6 +19,7 @@
     showIceCoverageHeatmap: false,
     showPathDirectionMarkers: false,
     showElementNumbering: false,
+    showChapterMarkerColors: true,
   })
 
   athleteProfile.subscribe((v) => {
@@ -30,6 +31,7 @@
       showIceCoverageHeatmap: v.showIceCoverageHeatmap,
       showPathDirectionMarkers: v.showPathDirectionMarkers,
       showElementNumbering: v.showElementNumbering,
+      showChapterMarkerColors: v.showChapterMarkerColors,
     }
   })
 
@@ -82,10 +84,16 @@
           checked={studioPrefs.showElementNumbering}
           onchange={(checked) => setStudioConfig({ showElementNumbering: checked })}
         />
+        <SettingsToggleRow
+          label="Chapter colors on markers"
+          checked={studioPrefs.showChapterMarkerColors}
+          footnote="Rings deepen with each chapter when the program has two or more. Off or fewer than two chapters keeps today's neutral markers."
+          onchange={(checked) => setStudioConfig({ showChapterMarkerColors: checked })}
+        />
       </div>
       <p class="settings-footnote">
         Path markers place direction chevrons every 3 m along blade paths. Element numbering shows
-        program order beside each rink marker.
+        program order beside each rink marker. Chapter rings tint element markers only — paths stay neutral.
       </p>
     </SettingsSection>
 

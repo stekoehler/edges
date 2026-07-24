@@ -39,6 +39,7 @@ During play, unskated content on the rink map is dimmed (`PLAYBACK_DIM_OPACITY �
 | Layer | Reveal rule |
 |-------|-------------|
 | **Element markers** | Full opacity once playhead ≥ element end (`startSec + durationSec`) |
+| **Element chapter rings** | Structural (not playback): progress-ladder ring when 2+ chapters and pref on — see `CHAPTERS.md` |
 | **Paths** | Progressive `stroke-dashoffset` along arc length; fraction uses the **same inter-element gap** as skater glide (not the shorter physics clip on the Movement lane) |
 | **Annotation pins** | Full opacity once playhead ≥ `anchor.atSec` |
 

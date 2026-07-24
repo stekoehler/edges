@@ -129,6 +129,11 @@ Clips computed by `clipRgba(clipColor ?? color, clipAlpha)` in `buildTheme.ts`.
 
 `#eef6fc` → `#2e4a63` (8 steps). `ringColorForProgress()` uses `ACCENTS.slate` on the three palest fills.
 
+**Chapter marker rings (2026-07-24):** when a program has **2+ chapters** and Settings → Personalization
+**Chapter colors on markers** is on, element markers get an outer ring stroke from this ladder
+(`resolveEventChapterIndex` + `ringColorForProgress`). Order badges stay `--ink` / `--ice`. Paths are
+unchanged. Fewer than two chapters or toggle off → neutral markers (today's rink).
+
 ---
 
 ## Literal migration status

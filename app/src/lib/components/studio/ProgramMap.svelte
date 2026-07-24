@@ -10,7 +10,6 @@
     glyphOverrides,
     glyphScale,
   } from '../../preferences/glyphPrefs'
-  import { glyphLayoutMetrics } from '../../studio/glyphs'
   import { annotationPosition } from '../../studio/annotations'
   import {
     decodePlacementPayload,
@@ -43,7 +42,9 @@
     snapToAnchorsWithOwners,
   } from '../../studio/pathDraw'
   import { pathDrawAnchorPos } from '../../studio/pathDrawAnchor'
-  import { filterEventsByChapter } from '../../studio/chapters'
+  import { filterEventsByChapter, resolveEventChapterIndex } from '../../studio/chapters'
+  import { ringColorForProgress } from '../../studio/colors'
+  import { chapterMarkerRingMetrics, glyphLayoutMetrics } from '../../studio/glyphs'
   import { extrapolatedPlayheadSec } from '../../studio/smoothPlayhead'
   import {
     eventEndSec,
@@ -95,6 +96,19 @@
     return new Map(ordered.map((ev, index) => [ev.id, index + 1]))
   })
 
+  const chapterRingColorByEventId = $derived.by(() => {
+    const chapters = doc.chapters ?? []
+    if (!showChapterMarkerColors || chapters.length < 2) return new Map<string, string>()
+    const map = new Map<string, string>()
+    for (const ev of rinkMarkers) {
+      if (ev.kind !== 'element') continue
+      const index = resolveEventChapterIndex(ev, chapters)
+      if (index == null) continue
+      map.set(ev.id, ringColorForProgress(index, chapters.length))
+    }
+    return map
+  })
+
   function markerLabel(ev: ProgramEvent, glyph: ReturnType<typeof markerGlyphForEvent>): string {
     if (glyph === 'pose') return ev.label ?? 'pose'
     if (glyph === 'expressive') {
@@ -126,6 +140,7 @@
   let smoothSec = $state(0)
   let showPathDirectionMarkers = $state(false)
   let showElementNumbering = $state(false)
+  let showChapterMarkerColors = $state(true)
   const playheadClock = { anchorSec: 0, anchorPerf: 0 }
 
   programDesignSpeedMps.subscribe((v) => {
@@ -134,6 +149,7 @@
   studioConfig.subscribe((v) => {
     showPathDirectionMarkers = v.showPathDirectionMarkers
     showElementNumbering = v.showElementNumbering
+    showChapterMarkerColors = v.showChapterMarkerColors
   })
 
   $effect(() => {
@@ -676,6 +692,8 @@
       {@const glyph = markerGlyphForEvent(ev)}
       {@const spec = resolveGlyphSpec(glyph, $glyphOverrides)}
       {@const labelMetrics = glyphLayoutMetrics(false, $glyphScale)}
+      {@const chapterRingColor = chapterRingColorByEventId.get(ev.id) ?? null}
+      {@const chapterRing = chapterRingColor ? chapterMarkerRingMetrics($glyphScale) : null}
       <g class="rink-marker" opacity={markerRevealOpacity(ev)}>
         <RinkGlyphMarker
           {spec}
@@ -685,6 +703,7 @@
           glow={$glyphGlow}
           outline={glyphOutlineEnabled($glyphOutlineSelection)}
           outlineColor={glyphOutlineColorFromSelection($glyphOutlineSelection)}
+          {chapterRingColor}
           selected={selected === ev.id}
           interactive
           pathAnchor={Boolean(isPathAnchor)}
@@ -711,7 +730,7 @@
           {/if}
         {/if}
         <text
-          x={sx + labelMetrics.labelOffsetX}
+          x={sx + (chapterRing ? chapterRing.outerRadius + 3 * $glyphScale : labelMetrics.labelOffsetX)}
           y={sy + labelMetrics.labelOffsetY}
           font-size={labelMetrics.labelFont}
           font-weight="600"

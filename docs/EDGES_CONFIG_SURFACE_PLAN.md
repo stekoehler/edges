@@ -72,7 +72,7 @@ Context → Config tab is **removed**; consent moves to the Athlete tab.
 
 | Tab | Contents |
 |-----|----------|
-| **Personalization** | Timeline glide-overlap block; rink path markers + element numbering; coverage heatmap + stretch floors |
+| **Personalization** | Timeline glide-overlap block; rink path markers, element numbering, chapter marker rings; coverage heatmap + stretch floors |
 | **Timeline & Music** | Duration defaults (WP-D), snap-to-beat; beat grid toggle stays on timeline header |
 | **Studio** | Section reset for studio prefs (controls live under Personalization) |
 | **Layout** | Pane mode prose, dock split reset, float layout reset |

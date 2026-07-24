@@ -29,6 +29,10 @@ Same field shape as the chapter edit menu (Start + End, not duration).
 
 **After Add:** focus the new chapter (`activeChapterId`) — timeline lanes filter, Protocol filters, placement constrained to bracket.
 
+**Rink marker rings:** with 2+ chapters and **Settings → Personalization → Chapter colors on markers**, element
+markers show an outer ring from the theme progress ladder (pale → deep). Overlap at element start → later
+chapter; gaps → nearest preceding chapter. Chapter focus (hide others) is unchanged.
+
 **On cancel:** no changes.
 
 ---

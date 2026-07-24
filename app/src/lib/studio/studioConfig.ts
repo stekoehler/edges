@@ -15,6 +15,8 @@ export interface StudioConfig {
   showPathDirectionMarkers: boolean
   /** Sequence numbers beside rink element markers. */
   showElementNumbering: boolean
+  /** Progressive chapter rings on element markers (when program has 2+ chapters). */
+  showChapterMarkerColors: boolean
   /** Quantize timeline placement to nearest beat from beatMap. */
   snapToBeat: boolean
   /** Overlay bar/beat grid on the music waveform lane. */
@@ -35,6 +37,7 @@ export const DEFAULT_STUDIO_CONFIG: StudioConfig = {
   showIceCoverageHeatmap: false,
   showPathDirectionMarkers: false,
   showElementNumbering: false,
+  showChapterMarkerColors: true,
   snapToBeat: false,
   showBeatGrid: false,
   paneLayoutMode: 'docked',

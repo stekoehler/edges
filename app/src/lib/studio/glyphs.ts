@@ -133,3 +133,26 @@ export function glyphSymbolStroke(
   const s = clampGlyphScale(scale)
   return { stroke: outlineCss, width: 0.35 * s }
 }
+
+export interface ChapterMarkerRingMetrics {
+  radius: number
+  strokeWidth: number
+  /** Center to outer edge of stroke — for label clearance. */
+  outerRadius: number
+}
+
+/** Chapter ring hugging the glyph; shared by rink marker + label offset. */
+export function chapterMarkerRingMetrics(
+  scale = GLYPH_SIZE_DEFAULT,
+  ghost = false,
+): ChapterMarkerRingMetrics {
+  const layout = glyphLayoutMetrics(ghost, scale)
+  const s = clampGlyphScale(scale)
+  const strokeWidth = 1.5 * s
+  const radius = layout.radius + 0.65 * s + strokeWidth * 0.35
+  return {
+    radius,
+    strokeWidth,
+    outerRadius: radius + strokeWidth * 0.5,
+  }
+}

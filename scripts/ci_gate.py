@@ -297,6 +297,11 @@ def main() -> int:
         cwd=ROOT / "app",
     )
     code |= run_cmd(
+        "chapter marker colors ts",
+        ["npx", "vite-node", "scripts/chapter-marker-colors-test.ts"],
+        cwd=ROOT / "app",
+    )
+    code |= run_cmd(
         "note create ts",
         ["npx", "vite-node", "scripts/note-create-test.ts"],
         cwd=ROOT / "app",

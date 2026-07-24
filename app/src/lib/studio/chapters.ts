@@ -63,3 +63,37 @@ export function clampChapter(chapter: ProgramChapter, durationSec: number): Prog
 export function sortChapters(chapters: ProgramChapter[]): ProgramChapter[] {
   return [...chapters].sort((a, b) => a.startSec - b.startSec || a.id.localeCompare(b.id))
 }
+
+/** Minimum chapter count before rink marker rings use the progress ladder. */
+export const CHAPTER_MARKER_COLORS_MIN_COUNT = 2
+
+/**
+ * Primary chapter index for an event's rink marker ring.
+ * Overlap at event start → later chapter (latest startSec). Gaps → nearest preceding chapter.
+ * Returns null when fewer than two chapters exist.
+ */
+export function resolveEventChapterIndex(
+  event: ProgramEvent,
+  chapters: ProgramChapter[] | undefined,
+): number | null {
+  const sorted = sortChapters(chapters ?? [])
+  if (sorted.length < CHAPTER_MARKER_COLORS_MIN_COUNT) return null
+
+  const t = event.time.startSec
+
+  const containing = sorted.filter((chapter) => t >= chapter.startSec && t < chapter.endSec)
+  if (containing.length > 0) {
+    const chosen = containing.reduce((best, chapter) =>
+      chapter.startSec > best.startSec ? chapter : best,
+    )
+    return sorted.findIndex((chapter) => chapter.id === chosen.id)
+  }
+
+  let precedingIdx = -1
+  for (let i = 0; i < sorted.length; i++) {
+    if (sorted[i].startSec <= t) precedingIdx = i
+  }
+  if (precedingIdx >= 0) return precedingIdx
+
+  return 0
+}
