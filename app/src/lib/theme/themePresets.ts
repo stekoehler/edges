@@ -65,7 +65,7 @@ export interface ThemePreset {
   materialId?: string
   /** Optional rink field overrides for bundled appearances. */
   chromaDerive?: Partial<ChromaDerive>
-  /** Dark-mode material when light/dark bundles diverge (e.g. Smoked Glass). */
+  /** Dark-mode material when light/dark bundles diverge (legacy paired presets). */
   darkMaterialBundle?: Material
   /** Dark-mode rink field overrides when they differ from light. */
   darkChromaDerive?: Partial<ChromaDerive>

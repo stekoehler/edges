@@ -49,7 +49,8 @@ StudioThemePrefs → ThemeInput { anchors, glass, system, mode, derive }
 | Tangerine (shipped) | Warm orange UI; cool teal content | — |
 | Catppuccin (community) | Latte / Mocha published palette | — |
 | Palette proposals (6) | `paletteProposalDark.ts` | — |
-| Smoked Glass (showcase) | Cool grey anchors | `smokedGlassDarkMaterial` (blur, saturation, pane opacity) |
+| Glass (showcase) | Cool grey anchors | `glassLightMaterial` — prismatic lens + vibrancy |
+| Smoked Glass (showcase) | Cool grey anchors | `smokedGlassMaterial` (blur, saturation, pane opacity) |
 | Quicksilver / Prism (showcase) | Paired dark anchors | Optional material overrides |
 
 Legacy chip ids (`dark-proof`, `*-night`) redirect via `LEGACY_PRESET_REDIRECT`.
@@ -83,7 +84,7 @@ Implementation: [`scrim.ts`](../app/src/lib/theme/scrim.ts). All former `rgba(25
 ## Appearance UI
 
 - **Top:** Light / Dark toggle (filters theme chip pool)
-- **Themes:** flat shipping pool — 8 light / 8 dark chips; see [`APPEARANCE_PANEL.md`](APPEARANCE_PANEL.md) for matrix (Quicksilver + Nocturne dark-only; Lavender + Lume Slate light-only; Smoked Glass both modes)
+- **Themes:** flat shipping pool — 8 light / 8 dark chips; see [`APPEARANCE_PANEL.md`](APPEARANCE_PANEL.md) for matrix (Quicksilver + Nocturne + **Smoked Glass** dark-only; Lavender + Lume Slate + **Glass** light-only)
 - **Advanced:** swatches, saved appearances, corners, Theme developer (WIP + archived lab presets)
 - **Corners:** Window (pane shell) + Control (buttons/inputs/chips) — coach tier
 - **Glass grid (dev):** blur, saturation, pane controls, veil, ice depth, elevation tri-toggle; pane glow when applicable

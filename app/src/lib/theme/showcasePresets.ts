@@ -177,25 +177,28 @@ const lumeslateMaterial = bundle({
   ambient: { speed: 0.014, amplitude: 10 },
 })
 
-const smokedGlassLightMaterial = bundle({
-  paneBg: 0.025,
-  paneHeader: 0.04,
-  blur: 18,
-  saturation: 1.28,
+const glassLightMaterial = bundle({
+  // LOCKED — Glass light shipping bundle; update liquid-glass-test.ts hashes on change.
+  paneBg: 0.022,
+  paneHeader: 0.028,
+  blur: 40,
+  saturation: 1.58,
   border: 0,
-  edge: 0.04,
-  highlight: 0.34,
-  veilStrength: 0.07,
+  edge: 0.05,
+  highlight: 0.48,
+  veilStrength: 0.09,
   gradient: { kind: 'liquidGlass' },
-  specular: { strength: 0.34, hardness: 0.52 },
-  edgeRim: { strength: 0.32, side: 'near' },
+  specular: { strength: 0.42, hardness: 0.52 },
+  edgeRim: { strength: 0.52, side: 'near' },
+  elevationStyle: 'glow',
   glowStrength: 0,
   grain: { strength: 0, scale: 1 },
   pointer: { influence: 0, axis: 'angle' },
   ambient: { speed: 0, amplitude: 0 },
 })
 
-const smokedGlassDarkMaterial = bundle({
+const smokedGlassMaterial = bundle({
+  // LOCKED — Smoked Glass dark shipping bundle; update liquid-glass-test.ts hashes on change.
   paneBg: 0.055,
   paneHeader: 0.058,
   blur: 40,
@@ -365,11 +368,40 @@ export const SHOWCASE_THEME_PRESETS: ThemePreset[] = [
     { materialId: 'iridescent', chromaDerive: { iceDepth: 0.4 } },
   ),
   showcasePreset(
+    'glass',
+    'Glass',
+    'Liquid glass — prismatic frost + vibrancy lens (light).',
+    'shipping',
+    ['light'],
+    {
+      surface: '#f2f2f4',
+      ink: '#1d1d1f',
+      slate: '#86868b',
+      elements: '#5a7a98',
+      path: '#3d9e95',
+      annotations: '#c45c4a',
+      tint: '#aeaeb2',
+      chrome: '#636366',
+    },
+    {
+      surface: '#f2f2f4',
+      ink: '#1d1d1f',
+      slate: '#86868b',
+      elements: '#5a7a98',
+      path: '#3d9e95',
+      annotations: '#c45c4a',
+      tint: '#aeaeb2',
+      chrome: '#636366',
+    },
+    glassLightMaterial,
+    { chromaDerive: { iceDepth: 1, rinkGlowStrength: 0 } },
+  ),
+  showcasePreset(
     'smoked-glass',
     'Smoked Glass',
-    'Apple liquid glass — neutral grey frost in light; vibrancy blur + pane depth at night.',
+    'Liquid glass — smoked vibrancy blur + pane depth (dark).',
     'shipping',
-    ['light', 'dark'],
+    ['dark'],
     {
       surface: '#f2f2f4',
       ink: '#1d1d1f',
@@ -390,11 +422,9 @@ export const SHOWCASE_THEME_PRESETS: ThemePreset[] = [
       tint: '#48484a',
       chrome: '#aeaeb2',
     },
-    smokedGlassLightMaterial,
+    smokedGlassMaterial,
     {
-      chromaDerive: { iceDepth: 1, rinkGlowStrength: 0 },
-      darkChromaDerive: { iceDepth: 0.35, rinkGlowStrength: 0 },
-      darkMaterialBundle: smokedGlassDarkMaterial,
+      chromaDerive: { iceDepth: 0.35, rinkGlowStrength: 0 },
     },
   ),
 ]

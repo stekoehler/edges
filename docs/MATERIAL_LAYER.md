@@ -116,7 +116,9 @@ static baked header sheen/specular is suppressed — runtime linear sheen on `::
 | `none` | Default frosted glass |
 | `metalSweep` | Quicksilver liquid metal |
 | `iridescent` | Prism spectral sheen |
-| `liquidGlass` | Smoked Glass — dual-edge rim, header/body specular, `--material-pane-inset-highlight` bevel |
+| `liquidGlass` | **Glass** (light) / **Smoked Glass** (dark) — unified pane lens, prismatic edge (light), `--material-pane-inset-highlight` bevel |
+
+**Shell gate:** `materialShell.css` rules require `.studio-root[data-material-gradient='liquidGlass']`. Set by `syncStudioMaterialShell()` on theme apply + `studioMaterialShellMount` on studio DOM mount. See `docs/GLASS_THEME.md`.
 
 **Pane shell bevel:** `FloatingPane` composes `--material-pane-inset-highlight` on floating shells and on docked panes with exterior `dock-corners-*` only.
 

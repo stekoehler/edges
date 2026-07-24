@@ -18,7 +18,8 @@ Coach vs developer tiers for Studio theme editing.
 | Catppuccin | yes | yes | |
 | Lume Slate | yes | no | Light-only |
 | Prism | yes | yes | Iridescent material |
-| Smoked Glass | yes | yes | Liquid glass material |
+| Glass | yes | no | Liquid glass — prismatic frost (light) |
+| Smoked Glass | no | yes | Liquid glass — vibrancy blur (dark) |
 | Nocturne | no | yes | Dark-only |
 | Quicksilver | no | yes | Dark-only; liquid metal material |
 
@@ -26,6 +27,8 @@ WIP (dev panel only): Aurora, Tangerine. Archived (dev lab): Copperlight, Deepwa
 3. **Advanced** (collapsed) — Program swatches, Studio chrome, Saved appearances, Window/Control corners, Reset to Ice, Theme developer
 
 Glass steppers and material presets are **not** in the coach tier.
+
+**Liquid glass pair (locked):** see [`GLASS_THEME.md`](GLASS_THEME.md).
 
 ## Developer tier (inside Advanced → “Theme developer”)
 
@@ -66,7 +69,8 @@ v2 prefs migrate automatically on load (`glass` + `derive` → `material` + `chr
 |--------|------|-----------------|----------------|
 | Quicksilver | **shipping (dark)** | — | Liquid metal, pointer sheen |
 | Prism | shipping | Spectral iridescent edges | Calmer static spectral |
-| Smoked Glass | **shipping** | Liquid glass lens; flat timeline data plane | Liquid glass + vibrancy (`darkMaterialBundle`) |
+| Glass | **shipping (light)** | Prismatic frost + vibrancy lens (blur 40) | — |
+| Smoked Glass | **shipping (dark)** | — | Liquid glass + vibrancy blur |
 
 Program lane colors and rink field remain chroma-anchored — material presets affect frame only.
 See `docs/MATERIAL_LAYER.md` and `docs/DESIGN_SYSTEM_ARCHITECTURE.md` §1.

@@ -35,5 +35,10 @@ const shellCss = readFileSync(join(import.meta.dirname, '..', 'src', 'lib', 'the
 if (/:global\s*\(/.test(shellCss)) {
   throw new Error('material-token-guard: materialShell.css must not use :global() — imported via app.css, not Svelte')
 }
+if (!shellCss.includes(".studio-root[data-material-gradient='liquidGlass']")) {
+  throw new Error(
+    'material-token-guard: liquid glass selectors must gate on .studio-root[data-material-gradient]',
+  )
+}
 
 console.log('[SUCCESS]: material-token-guard passed')

@@ -118,6 +118,7 @@
   --material-overlay-specular: none;
   --material-pane-backdrop: blur(var(--glass-blur)) saturate(var(--glass-saturation));
   --material-pane-backdrop-docked: none;
+  --material-pane-bevel-shade: none;
   --material-pane-bg: rgba(254, 254, 253, 0);
   --material-pane-blur: 8px;
   --material-pane-border: rgba(254, 254, 253, 0.42);
@@ -135,8 +136,11 @@
   --material-pane-header-mask: none;
   --material-pane-highlight: rgba(254, 254, 253, 0.55);
   --material-pane-inset-highlight: none;
+  --material-pane-lens-blend: soft-light;
   --material-pane-lens-curve: none;
+  --material-pane-lens-opacity: 0.9;
   --material-pane-lens-wash: none;
+  --material-pane-prism-ring: none;
   --material-pane-radius: 20px;
   --material-pane-saturation: 1.4;
   --material-pane-shadow: var(--shadow-ink-pane);

@@ -90,6 +90,12 @@ export {
 
 const STORAGE_KEY = 'edges.studio.theme.v3'
 const LEGACY_STORAGE_KEY_V2 = 'edges.studio.theme.v2'
+
+/** Light/dark cousins — mode toggle swaps chip instead of Ice fallback. */
+const THEME_MODE_PAIRS: Partial<Record<string, { light: string; dark: string }>> = {
+  glass: { light: 'glass', dark: 'smoked-glass' },
+  'smoked-glass': { light: 'glass', dark: 'smoked-glass' },
+}
 const LEGACY_STORAGE_KEY_V1 = 'edges.studio.theme.v1'
 const DEBOUNCE_MS = 150
 
@@ -247,17 +253,21 @@ function presetMatchesPrefs(preset: ThemePreset, prefs: StudioThemePrefs): boole
 }
 
 function reconcilePresetId(prefs: StudioThemePrefs): StudioThemePrefs {
-  const matched = matchThemePreset(prefs.anchors, prefs.material, prefs.system, prefs.mode)
-  if (prefs.presetId) {
-    const preset = themePresetById(prefs.presetId)
-    if (preset && presetMatchesPrefs(preset, prefs)) {
-      return { ...prefs, presetId: preset.id }
+  let presetId = prefs.presetId
+  if (presetId === 'glass' && prefs.mode === 'dark') presetId = 'smoked-glass'
+  if (presetId === 'smoked-glass' && prefs.mode === 'light') presetId = 'glass'
+  const base = presetId === prefs.presetId ? prefs : { ...prefs, presetId }
+  const matched = matchThemePreset(base.anchors, base.material, base.system, base.mode)
+  if (base.presetId) {
+    const preset = themePresetById(base.presetId)
+    if (preset && presetMatchesPrefs(preset, base)) {
+      return { ...base, presetId: preset.id }
     }
   }
   if (matched?.tier === 'shipping') {
-    return { ...prefs, presetId: matched.id }
+    return { ...base, presetId: matched.id }
   }
-  return { ...prefs, presetId: null }
+  return { ...base, presetId: null }
 }
 
 function migrateV2Prefs(parsed: Record<string, unknown>): StudioThemePrefs {
@@ -356,6 +366,23 @@ function flushPendingThemeSave() {
   if (pendingSavePrefs) saveStudioThemePrefs(pendingSavePrefs)
 }
 
+function studioShellEl(): HTMLElement | null {
+  if (typeof document === 'undefined') return null
+  const root = document.querySelector('.studio-root')
+  if (root instanceof HTMLElement) return root
+  const studio = document.querySelector('.studio')
+  return studio instanceof HTMLElement ? studio : null
+}
+
+/** Gate for materialShell.css — must match panes in docked + floating layouts. */
+export function syncStudioMaterialShell(prefs: StudioThemePrefs): void {
+  if (typeof document === 'undefined') return
+  const kind = prefs.material.gradient.kind
+  for (const el of document.querySelectorAll('.studio-root, .studio')) {
+    if (el instanceof HTMLElement) el.dataset.materialGradient = kind
+  }
+}
+
 export const studioTheme = writable<StudioThemeState>({
   prefs: defaultPrefs(),
   output: buildTheme({
@@ -369,12 +396,9 @@ export const studioTheme = writable<StudioThemeState>({
 function applyPrefs(prefs: StudioThemePrefs) {
   const output = buildFromPrefs(prefs)
   applyThemeCssVars(output.cssVars)
+  syncStudioMaterialShell(prefs)
   if (typeof document !== 'undefined') {
-    const studioEl = document.querySelector('.studio')
-    if (studioEl instanceof HTMLElement) {
-      studioEl.dataset.materialGradient = prefs.material.gradient.kind
-    }
-    syncMaterialRuntime(studioEl instanceof HTMLElement ? studioEl : null, prefs.material)
+    syncMaterialRuntime(studioShellEl(), prefs.material)
   }
   studioTheme.set({ prefs, output })
 }
@@ -419,12 +443,9 @@ export function setStudioThemePrefs(patch: Partial<StudioThemePrefs>) {
     debounceTimer = setTimeout(() => saveStudioThemePrefs(prefs), DEBOUNCE_MS)
     const output = buildFromPrefs(prefs)
     applyThemeCssVars(output.cssVars)
+    syncStudioMaterialShell(prefs)
     if (typeof document !== 'undefined') {
-      const studioEl = document.querySelector('.studio')
-      if (studioEl instanceof HTMLElement) {
-        studioEl.dataset.materialGradient = prefs.material.gradient.kind
-      }
-      syncMaterialRuntime(studioEl instanceof HTMLElement ? studioEl : null, prefs.material)
+      syncMaterialRuntime(studioShellEl(), prefs.material)
     }
     return { prefs, output }
   })
@@ -462,7 +483,11 @@ export function applyThemePreset(presetId: string, options?: ApplyThemePresetOpt
   if (preset.tier === 'wip' && !options?.allowWip) return
 
   const currentMode = options?.mode ?? get(studioTheme).prefs.mode
-  const mode = legacy?.mode ?? effectiveModeForPreset(preset, currentMode)
+  const mode =
+    options?.mode ??
+    (presetSupportsMode(preset, currentMode)
+      ? currentMode
+      : (legacy?.mode ?? effectiveModeForPreset(preset, currentMode)))
   const material = materialForPreset(preset, mode)
   setStudioThemePrefs({
     anchors: anchorsForPreset(preset, mode),
@@ -501,6 +526,11 @@ export function setStudioThemeMode(mode: ThemeMode) {
   const linkedPreset = preset && presetMatchesPrefs(preset, current) ? preset : null
 
   if (linkedPreset && !presetSupportsMode(linkedPreset, mode)) {
+    const pair = THEME_MODE_PAIRS[linkedPreset.id]
+    if (pair?.[mode]) {
+      applyThemePreset(pair[mode], { mode })
+      return
+    }
     applyThemePreset('ice', { mode })
     return
   }

@@ -70,8 +70,15 @@ function deriveOverlayBg(glass: ThemeGlass, extraAdd = 0): string {
 }
 
 /** Flush dock grid — hairline only; no glow/aura (reads as halos at interior joints). */
-function deriveLiquidGlassExteriorRimDocked(material: Material): string {
-  const hairline = Math.min(0.1, 0.028 + material.edgeRim.strength * 0.065).toFixed(3)
+function deriveLiquidGlassExteriorRimDocked(material: Material, mode: ThemeMode): string {
+  const hairline = Math.min(
+    mode === 'light' ? 0.14 : 0.1,
+    (mode === 'light' ? 0.038 : 0.028) + material.edgeRim.strength * (mode === 'light' ? 0.078 : 0.065),
+  ).toFixed(3)
+  if (mode === 'light') {
+    const top = Math.min(0.28, 0.12 + material.edgeRim.strength * 0.22).toFixed(3)
+    return `0 0 0 0.5px rgba(255,255,255,${hairline}), inset 0 1px 0 rgba(255,255,255,${top})`
+  }
   return `0 0 0 0.5px rgba(255,255,255,${hairline})`
 }
 
@@ -79,14 +86,22 @@ function deriveLiquidGlassExteriorRimDocked(material: Material): string {
 function deriveLiquidGlassExteriorRim(material: Material, mode: ThemeMode): string {
   const rim = material.edgeRim.strength
   const hi = material.highlight
-  const edgeTop = Math.min(0.46, 0.16 + rim * 0.26 + hi * 0.07).toFixed(3)
-  const edgeBottom = Math.min(0.24, 0.07 + rim * 0.14 + hi * 0.05).toFixed(3)
-  const hairline = Math.min(0.16, 0.04 + rim * 0.09).toFixed(3)
+  const edgeTop = Math.min(0.46, (mode === 'dark' ? 0.16 : 0.18) + rim * 0.26 + hi * 0.07).toFixed(3)
+  const edgeBottom = Math.min(0.24, (mode === 'dark' ? 0.07 : 0.08) + rim * 0.14 + hi * 0.05).toFixed(3)
+  const hairline = Math.min(0.18, (mode === 'dark' ? 0.04 : 0.05) + rim * 0.09).toFixed(3)
   const parts = [
     `0 0 0 0.5px rgba(255,255,255,${hairline})`,
     `0 1px 0 rgba(255,255,255,${edgeTop})`,
     `0 -1px 0 rgba(200,224,255,${edgeBottom})`,
   ]
+  if (mode === 'light') {
+    const prismL = Math.min(0.22, 0.08 + rim * 0.12).toFixed(3)
+    const prismR = Math.min(0.18, 0.06 + rim * 0.1).toFixed(3)
+    const depth = Math.min(0.16, 0.05 + rim * 0.08).toFixed(3)
+    parts.push(`-1px 0 0 rgba(176,210,255,${prismL})`)
+    parts.push(`1px 0 0 rgba(255,196,228,${prismR})`)
+    parts.push(`0 10px 22px -8px rgba(58,72,98,${depth})`)
+  }
   const glow = material.glowStrength
   if (glow > 0.1) {
     const aura = Math.min(0.09, glow * 0.4).toFixed(3)
@@ -108,21 +123,72 @@ function deriveLiquidGlassDataPlaneBg(glass: ThemeGlass): string {
   return withRgbaAlpha(glass.bg, target)
 }
 
+/** Frosted backdrop — light leans on saturation + blur for vibrancy, not opaque fill. */
+function deriveLiquidGlassBackdrop(mode: ThemeMode): string {
+  const blur = 'blur(var(--glass-blur)) saturate(var(--glass-saturation))'
+  if (mode === 'dark') return `${blur} brightness(1.02)`
+  return `${blur} saturate(calc(var(--glass-saturation) * 1.06)) brightness(1.04)`
+}
+
+function deriveLiquidGlassBackdropDocked(mode: ThemeMode): string {
+  if (mode === 'dark') {
+    return 'blur(calc(var(--glass-blur) * 0.86)) saturate(calc(var(--glass-saturation) * 0.9)) brightness(1.01)'
+  }
+  return 'blur(calc(var(--glass-blur) * 0.92)) saturate(calc(var(--glass-saturation) * 1.02)) brightness(1.035)'
+}
+
 /** Bottom lip — glass thickness curving down at the pane edge. */
 function deriveLiquidGlassEdgeCurve(mode: ThemeMode, docked: boolean): string {
-  const lip = mode === 'dark' ? '0.05' : '0.036'
-  const pool = mode === 'dark' ? '0.028' : '0.02'
+  const lip = mode === 'dark' ? '0.05' : docked ? '0.056' : '0.042'
+  const pool = mode === 'dark' ? '0.028' : docked ? '0.034' : '0.026'
   if (docked) {
-    return `inset 0 -8px 14px -4px rgba(255,255,255,${pool}), inset 0 -1px 0 rgba(210,228,255,${lip})`
+    return `inset 0 -10px 16px -4px rgba(255,255,255,${pool}), inset 0 -1px 0 rgba(200,220,248,${lip})`
   }
   return `inset 0 -14px 22px -6px rgba(255,255,255,${pool}), inset 0 -1px 0 rgba(210,228,255,${lip})`
 }
 
-/** Unified pane lens — one wash from the title row down (not per-tier seams). */
+function deriveLiquidGlassInsetHighlight(mode: ThemeMode, rim: number): string {
+  if (mode === 'dark') return 'none'
+  const top = Math.min(0.38, 0.2 + rim * 0.28).toFixed(3)
+  const bottom = Math.min(0.2, 0.08 + rim * 0.18).toFixed(3)
+  return `inset 0 1px 0 rgba(255,255,255,${top}), inset 0 -1px 0 rgba(120,145,182,${bottom})`
+}
+
+/** Spectral perimeter ring — Apple liquid-glass edge refraction cue (light only). */
+function deriveLiquidGlassPrismRing(rim: number): string {
+  const peak = Math.min(0.46, 0.26 + rim * 0.28).toFixed(3)
+  const cool = (Number(peak) * 0.52).toFixed(3)
+  const rose = (Number(peak) * 0.42).toFixed(3)
+  const mint = (Number(peak) * 0.45).toFixed(3)
+  const violet = (Number(peak) * 0.48).toFixed(3)
+  const tail = (Number(peak) * 0.9).toFixed(3)
+  return `conic-gradient(from 212deg at 50% 48%, rgba(255,255,255,${peak}) 0deg, rgba(176,210,255,${cool}) 62deg, rgba(255,178,220,${rose}) 128deg, rgba(168,236,228,${mint}) 196deg, rgba(206,186,255,${violet}) 264deg, rgba(255,255,255,${tail}) 360deg)`
+}
+
+/** Dark thickness pool — bottom-weighted lensing (light only). */
+function deriveLiquidGlassBevelShade(rim: number): string {
+  const deep = Math.min(0.28, 0.12 + rim * 0.2).toFixed(3)
+  const mid = Math.min(0.14, 0.055 + rim * 0.11).toFixed(3)
+  return `linear-gradient(180deg, transparent 48%, rgba(96,116,148,${mid}) 76%, rgba(62,78,108,${deep}) 100%)`
+}
+
+/** Unified pane lens — cool frost in light (white-only washes disappear on the void). */
 function deriveLiquidGlassPaneLensWash(material: Material, mode: ThemeMode): string {
   const rim = material.edgeRim.strength
-  const peak = mode === 'dark' ? 0.082 : 0.058
-  const top = Math.min(0.11, peak + rim * 0.035).toFixed(3)
+  if (mode === 'light') {
+    const peak = Math.min(0.18, 0.108 + rim * 0.055)
+    const top = peak.toFixed(3)
+    const mid = (peak * 0.62).toFixed(3)
+    const low = (peak * 0.28).toFixed(3)
+    const floor = (peak * 0.11).toFixed(3)
+    const shade = Math.min(0.09, 0.04 + rim * 0.028).toFixed(3)
+    return [
+      `linear-gradient(180deg, rgba(255,255,255,${top}) 0%, rgba(225,236,252,${mid}) 6%, rgba(200,218,242,${low}) 18%, rgba(175,195,220,${floor}) 34%, transparent 64%)`,
+      `linear-gradient(0deg, rgba(88,108,138,${shade}) 0%, transparent 24%)`,
+    ].join(', ')
+  }
+  const peak = 0.082
+  const top = Math.min(0.12, peak + rim * 0.038).toFixed(3)
   const mid = (Number(top) * 0.44).toFixed(3)
   const low = (Number(top) * 0.16).toFixed(3)
   const trail = (Number(top) * 0.05).toFixed(3)
@@ -132,8 +198,17 @@ function deriveLiquidGlassPaneLensWash(material: Material, mode: ThemeMode): str
 /** Crown + side falloff — convex glass read on the pane shell. */
 function deriveLiquidGlassPaneLensCurve(material: Material, mode: ThemeMode): string {
   const rim = material.edgeRim.strength
-  const crown = Math.min(0.09, (mode === 'dark' ? 0.055 : 0.04) + rim * 0.04).toFixed(3)
-  const side = Math.min(0.04, 0.018 + rim * 0.02).toFixed(3)
+  if (mode === 'light') {
+    const crown = Math.min(0.15, 0.078 + rim * 0.052).toFixed(3)
+    const side = Math.min(0.072, 0.04 + rim * 0.03).toFixed(3)
+    return [
+      `radial-gradient(ellipse 132% 78px at 50% -10%, rgba(255,255,255,${crown}) 0%, transparent 60%)`,
+      `radial-gradient(ellipse 22% 96% at 0% 44%, rgba(190,210,238,${side}) 0%, transparent 70%)`,
+      `radial-gradient(ellipse 22% 96% at 100% 44%, rgba(190,210,238,${side}) 0%, transparent 70%)`,
+    ].join(', ')
+  }
+  const crown = Math.min(0.1, 0.055 + rim * 0.04).toFixed(3)
+  const side = Math.min(0.05, 0.018 + rim * 0.02).toFixed(3)
   return `radial-gradient(ellipse 128% 68px at 50% -6%, rgba(255,255,255,${crown}) 0%, transparent 66%), radial-gradient(ellipse 16% 92% at 0% 42%, rgba(255,255,255,${side}) 0%, transparent 74%), radial-gradient(ellipse 16% 92% at 100% 42%, rgba(255,255,255,${side}) 0%, transparent 74%)`
 }
 
@@ -301,13 +376,17 @@ export function composeMaterialTokens(input: ComposeMaterialInput): Record<strin
     tokens['--material-pane-border'] = 'transparent'
     tokens['--material-pane-highlight'] = 'transparent'
     tokens['--glass-border'] = 'transparent'
-    tokens['--material-pane-inset-highlight'] = 'none'
+    tokens['--material-pane-inset-highlight'] = deriveLiquidGlassInsetHighlight(
+      chroma.mode,
+      material.edgeRim.strength,
+    )
     tokens['--material-pane-exterior-rim'] = deriveLiquidGlassExteriorRim(material, chroma.mode)
-    tokens['--material-pane-exterior-rim-docked'] = deriveLiquidGlassExteriorRimDocked(material)
-    tokens['--material-pane-backdrop'] =
-      'blur(var(--glass-blur)) saturate(var(--glass-saturation)) brightness(1.02)'
-    tokens['--material-pane-backdrop-docked'] =
-      'blur(calc(var(--glass-blur) * 0.86)) saturate(calc(var(--glass-saturation) * 0.9)) brightness(1.01)'
+    tokens['--material-pane-exterior-rim-docked'] = deriveLiquidGlassExteriorRimDocked(
+      material,
+      chroma.mode,
+    )
+    tokens['--material-pane-backdrop'] = deriveLiquidGlassBackdrop(chroma.mode)
+    tokens['--material-pane-backdrop-docked'] = deriveLiquidGlassBackdropDocked(chroma.mode)
     tokens['--material-pane-header-backdrop'] = 'none'
     tokens['--material-pane-header-backdrop-docked'] = 'none'
     tokens['--material-pane-header-divider'] = 'transparent'
@@ -316,6 +395,12 @@ export function composeMaterialTokens(input: ComposeMaterialInput): Record<strin
     tokens['--material-pane-header-mask'] = 'none'
     tokens['--material-pane-lens-wash'] = deriveLiquidGlassPaneLensWash(material, chroma.mode)
     tokens['--material-pane-lens-curve'] = deriveLiquidGlassPaneLensCurve(material, chroma.mode)
+    tokens['--material-pane-lens-blend'] = chroma.mode === 'light' ? 'normal' : 'soft-light'
+    tokens['--material-pane-lens-opacity'] = chroma.mode === 'light' ? '1' : '0.9'
+    tokens['--material-pane-prism-ring'] =
+      chroma.mode === 'light' ? deriveLiquidGlassPrismRing(material.edgeRim.strength) : 'none'
+    tokens['--material-pane-bevel-shade'] =
+      chroma.mode === 'light' ? deriveLiquidGlassBevelShade(material.edgeRim.strength) : 'none'
     tokens['--material-data-plane-bg'] = deriveLiquidGlassDataPlaneBg(glass)
     tokens['--material-pane-edge-curve'] = deriveLiquidGlassEdgeCurve(chroma.mode, false)
     tokens['--material-pane-edge-curve-docked'] = deriveLiquidGlassEdgeCurve(chroma.mode, true)
@@ -334,6 +419,10 @@ export function composeMaterialTokens(input: ComposeMaterialInput): Record<strin
     tokens['--material-pane-header-mask'] = 'none'
     tokens['--material-pane-lens-wash'] = 'none'
     tokens['--material-pane-lens-curve'] = 'none'
+    tokens['--material-pane-lens-blend'] = 'soft-light'
+    tokens['--material-pane-lens-opacity'] = '0.9'
+    tokens['--material-pane-prism-ring'] = 'none'
+    tokens['--material-pane-bevel-shade'] = 'none'
     tokens['--material-data-plane-bg'] = 'transparent'
     tokens['--material-pane-edge-curve'] = 'none'
     tokens['--material-pane-edge-curve-docked'] = 'none'

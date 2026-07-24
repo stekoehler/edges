@@ -164,11 +164,11 @@
 }
 
 /* Liquid glass — unified pane lens (header + body share one material surface). */
-.studio[data-material-gradient='liquidGlass'] .pane {
+.studio-root[data-material-gradient='liquidGlass'] .pane {
   isolation: isolate;
 }
 
-.studio[data-material-gradient='liquidGlass'] .pane::before {
+.studio-root[data-material-gradient='liquidGlass'] .pane::before {
   content: '';
   position: absolute;
   inset: 0;
@@ -178,55 +178,92 @@
   background-image: var(--material-pane-lens-curve, none), var(--material-pane-lens-wash, none);
   background-repeat: no-repeat;
   background-size: cover;
-  mix-blend-mode: soft-light;
-  opacity: 0.9;
+  mix-blend-mode: var(--material-pane-lens-blend, soft-light);
+  opacity: var(--material-pane-lens-opacity, 0.9);
 }
 
-.studio[data-material-gradient='liquidGlass'] .pane .material-shell-chrome::before,
-.studio[data-material-gradient='liquidGlass'] .pane .material-shell-chrome::after,
-.studio[data-material-gradient='liquidGlass'] .pane .material-shell-pane-header::before,
-.studio[data-material-gradient='liquidGlass'] .pane .material-shell-pane-header::after,
-.studio[data-material-gradient='liquidGlass'] .pane .material-shell-pane-body::before,
-.studio[data-material-gradient='liquidGlass'] .pane .material-shell-pane-body::after {
+.studio-root[data-material-gradient='liquidGlass'] .pane::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  z-index: 1;
+  background-image: var(--material-pane-bevel-shade, none);
+  background-repeat: no-repeat;
+  background-size: cover;
+  mix-blend-mode: multiply;
+  opacity: 0.92;
+}
+
+@supports ((-webkit-mask-composite: xor) or (mask-composite: exclude)) {
+  .studio-root[data-material-gradient='liquidGlass'] .pane:not([data-pane='timeline'])::after {
+    background-image: var(--material-pane-bevel-shade, none), var(--material-pane-prism-ring, none);
+    background-repeat: no-repeat;
+    background-size: cover;
+    padding: 1px;
+    -webkit-mask:
+      linear-gradient(#fff 0 0) content-box,
+      linear-gradient(#fff 0 0);
+    -webkit-mask-composite: xor;
+    mask:
+      linear-gradient(#fff 0 0) content-box,
+      linear-gradient(#fff 0 0);
+    mask-composite: exclude;
+    mix-blend-mode: normal;
+    opacity: 1;
+  }
+}
+
+.studio-root[data-material-gradient='liquidGlass'] .pane .material-shell-chrome::before,
+.studio-root[data-material-gradient='liquidGlass'] .pane .material-shell-chrome::after,
+.studio-root[data-material-gradient='liquidGlass'] .pane .material-shell-pane-header::before,
+.studio-root[data-material-gradient='liquidGlass'] .pane .material-shell-pane-header::after,
+.studio-root[data-material-gradient='liquidGlass'] .pane .material-shell-pane-body::before,
+.studio-root[data-material-gradient='liquidGlass'] .pane .material-shell-pane-body::after {
   background-image: none;
   opacity: 0;
 }
 
-.studio[data-material-gradient='liquidGlass'] .material-shell-pane-header::after {
+.studio-root[data-material-gradient='liquidGlass'] .material-shell-pane-header::after {
   background-image: none;
   opacity: 0;
 }
 
-.studio[data-material-gradient='liquidGlass'] .pane .material-shell-chrome {
+.studio-root[data-material-gradient='liquidGlass'] .pane .material-shell-chrome {
   background: transparent;
 }
 
-.studio[data-material-gradient='liquidGlass'] .pane .tabs button.active {
+.studio-root[data-material-gradient='liquidGlass'] .pane .tabs button.active {
   border-color: rgba(255, 255, 255, 0.08);
   background: rgba(255, 255, 255, 0.035);
 }
 
-.studio[data-material-gradient='liquidGlass'] .pane .tab-sep {
+.studio-root[data-material-gradient='liquidGlass'] .pane .tab-sep {
   background: rgba(255, 255, 255, 0.06);
 }
 
 /* Timeline — flat data plane; pane lens wash reads as per-lane glow through transparent rows. */
-.studio[data-material-gradient='liquidGlass'] .pane[data-pane='timeline']::before,
-.studio[data-material-gradient='liquidGlass'] .pane.timeline-flat::before {
+.studio-root[data-material-gradient='liquidGlass'] .pane[data-pane='timeline']::before,
+.studio-root[data-material-gradient='liquidGlass'] .pane.timeline-flat::before {
   display: none;
 }
 
-.studio[data-material-gradient='liquidGlass'] .pane[data-pane='timeline'] .row-label.material-shell-chrome::before,
-.studio[data-material-gradient='liquidGlass'] .pane[data-pane='timeline'] .row-label.material-shell-chrome::after {
+.studio-root[data-material-gradient='liquidGlass'] .pane[data-pane='timeline']::after {
+  display: none;
+}
+
+.studio-root[data-material-gradient='liquidGlass'] .pane[data-pane='timeline'] .row-label.material-shell-chrome::before,
+.studio-root[data-material-gradient='liquidGlass'] .pane[data-pane='timeline'] .row-label.material-shell-chrome::after {
   background-image: none;
   opacity: 0;
 }
 
-.studio[data-material-gradient='liquidGlass'] .pane[data-pane='timeline'] .wave-lane {
+.studio-root[data-material-gradient='liquidGlass'] .pane[data-pane='timeline'] .wave-lane {
   background: transparent;
 }
 
-.studio[data-material-gradient='liquidGlass'] .pane[data-pane='timeline'].docked:is(
+.studio-root[data-material-gradient='liquidGlass'] .pane[data-pane='timeline'].docked:is(
     .dock-corners-tl,
     .dock-corners-tr,
     .dock-corners-bl,

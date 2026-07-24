@@ -3,6 +3,7 @@
   import InfiniteCanvas from './InfiniteCanvas.svelte'
   import FloatingPane from './FloatingPane.svelte'
   import DockSplitter from './DockSplitter.svelte'
+  import { studioMaterialShellMount } from '../../studio/studioMaterialShellMount'
   import {
     applySplitDrag,
     dockGridStyle,
@@ -65,7 +66,7 @@
   }
 </script>
 
-<div class="studio docked" style={gridStyle}>
+<div class="studio docked" style={gridStyle} use:studioMaterialShellMount>
   <FloatingPane
     title="Context"
     layoutMode="docked"

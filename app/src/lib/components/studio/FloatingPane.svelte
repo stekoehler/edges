@@ -302,8 +302,8 @@
     border: 1px solid var(--material-pane-border);
     border-top: 1px solid var(--material-pane-highlight);
     border-radius: var(--material-pane-radius);
-    box-shadow: var(--shadow-ink-pane), var(--material-pane-exterior-rim, none),
-      var(--material-pane-edge-curve, none);
+    box-shadow: var(--shadow-ink-pane), var(--material-pane-inset-highlight, none),
+      var(--material-pane-exterior-rim, none), var(--material-pane-edge-curve, none);
     overflow: hidden;
     transform: translateY(0);
     transition: box-shadow 0.2s ease, transform 0.2s ease;
@@ -351,7 +351,8 @@
   }
   /* Liquid-glass exterior rim — docked exterior corners only (not interior flush joints). */
   .pane.docked:is(.dock-corners-tl, .dock-corners-tr, .dock-corners-bl, .dock-corners-br) {
-    box-shadow: var(--material-pane-exterior-rim-docked, none), var(--material-pane-edge-curve-docked, none);
+    box-shadow: var(--material-pane-inset-highlight, none),
+      var(--material-pane-exterior-rim-docked, none), var(--material-pane-edge-curve-docked, none);
   }
   .pane:not(.docked) > .header:not(.minimized) {
     border-radius: var(--material-pane-radius) var(--material-pane-radius) 0 0;

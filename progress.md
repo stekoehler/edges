@@ -1,9 +1,39 @@
 # EDGES — Project Status Tracker
 
-*Last updated: 2026-07-23 — Config surface WP-A stage 2 (recapture UX).*
+*Last updated: 2026-07-24 — Glass / Smoked Glass locked (light liquid glass shipped).*
 
 ## Ideas / Backlog
 - Rinkside scaffold (Current Goal #6)
+
+## 2026-07-24 — Glass / Smoked Glass locked
+
+**Why** — Light Glass signed off; effects were invisible until shell dataset synced on mount; coach pair split from single preset.
+
+**What shipped**
+- **Split** — `glass` (light) + `smoked-glass` (dark); mode toggle pairs them
+- **Light material** — prismatic edge, bevel shade, glow elevation (`glowStrength: 0`), vibrancy blur 40
+- **Shell fix** — `syncStudioMaterialShell` + `studioMaterialShellMount` on `.studio-root` / `.studio`
+- **Docs** — `docs/GLASS_THEME.md`; `MATERIAL_ACCEPTANCE` sign-off; CI lock hashes in `liquid-glass-test.ts`
+
+**Result** — `uv run python scripts/ci_gate.py` passes.
+
+**Next** — Optional light iridescent pass (pointer sheen) if product wants more edge drama later.
+
+## 2026-07-24 — Config surface WP-C stage C1 (settings shell stub)
+
+**Why** — Settings overlay is the home for migrated Config controls; validate chrome (gear, focus trap,
+z-index above dock) before moving any prefs.
+
+**What shipped**
+- **`settingsShell.ts`** — open/tab state + eight-tab registry (placeholders)
+- **`SettingsShell.svelte`** — macOS-style left nav + detail pane; Escape / backdrop / Done to close
+- **`focusTrapAction.ts`** — Tab containment
+- **Top bar gear** + **⌘,** shortcut; panes stay mounted under overlay
+- **Test** — `settings-shell-test.ts` in CI gate
+
+**Result** — `uv run python scripts/ci_gate.py` passes.
+
+**Next** — WP-C C2 primitives, or WP-B preferences seam (sequential per plan).
 
 ## 2026-07-23 — Config surface WP-A stage 2 (recapture UX)
 

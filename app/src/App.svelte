@@ -21,6 +21,7 @@
   import TimelineTransportBar from './lib/components/studio/TimelineTransportBar.svelte'
   import WelcomeScreen from './lib/components/studio/WelcomeScreen.svelte'
   import MusicBeatPanel from './lib/components/studio/MusicBeatPanel.svelte'
+  import SettingsShell from './lib/components/studio/SettingsShell.svelte'
   import VersionHistoryPanel from './lib/components/studio/VersionHistoryPanel.svelte'
   import { documentStorage } from './lib/document/storage/browser'
   import {
@@ -58,6 +59,8 @@
     type DockLayoutState,
   } from './lib/studio/dockLayout'
   import { setStudioConfig, studioConfig } from './lib/studio/studioConfig'
+  import { closeSettings, openSettings, settingsOpen, toggleSettings } from './lib/studio/settingsShell'
+  import { studioMaterialShellMount } from './lib/studio/studioMaterialShellMount'
   import {
     audioUrl,
     beginPathDrawSession,
@@ -310,6 +313,10 @@
     const typing = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT'
 
     if (e.key === 'Escape') {
+      if (get(settingsOpen)) {
+        closeSettings()
+        return
+      }
       if (editingTitle) return
       if (pathDrawing) {
         cancelPathDrawSession()
@@ -325,6 +332,11 @@
     }
 
     const meta = e.metaKey || e.ctrlKey
+    if (meta && e.key === ',' && !typing) {
+      e.preventDefault()
+      toggleSettings()
+      return
+    }
     if (meta && e.key === 'n' && !typing) {
       e.preventDefault()
       void onNewProgram()
@@ -636,6 +648,7 @@
     onNewProgram={onNewProgram}
     onOpen={onOpen}
     onVersions={() => (versionsOpen = true)}
+    onOpenSettings={() => openSettings()}
     onClearProgram={onClearProgram}
     onClearIce={clearIce}
     onDeselect={deselectAll}
@@ -699,6 +712,7 @@
 
   <VersionHistoryPanel open={versionsOpen} onClose={() => (versionsOpen = false)} />
   <MusicBeatPanel open={musicBeatOpen} onClose={() => (musicBeatOpen = false)} />
+  <SettingsShell />
   <ChapterCreateDialog />
   <NoteCreateDialog />
 
@@ -755,7 +769,7 @@
           {/snippet}
         </DockStudioShell>
       {:else}
-        <div class="studio floating">
+        <div class="studio floating" use:studioMaterialShellMount>
           <InfiniteCanvas>
             {#snippet children()}
               <RinkStage
