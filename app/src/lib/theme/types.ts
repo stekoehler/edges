@@ -182,6 +182,10 @@ export interface ThemeSystemColors {
   warn: string
   /** Affirmative actions — Stage, Save, compliant, granted. */
   success: string
+  /** Errors, destructive actions, compliance blocks. */
+  error: string
+  /** Links, primary actions, info accents. */
+  info: string
 }
 
 export interface ThemeInput {

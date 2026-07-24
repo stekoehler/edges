@@ -24,6 +24,7 @@
     studioThemeIsCustom,
     type StudioThemePrefs,
   } from '../../studio/studioTheme'
+  import { appearanceSectionAtDefaults, resetPreferencesSection } from '../../preferences/reset'
   import type { ThemeAnchors, ThemeMode, ThemeSystemColors } from '../../theme/types'
   import type { ThemeBundle } from '../../studio/userThemes'
 
@@ -55,7 +56,9 @@
     { kind: 'anchor', key: 'tint', label: 'UI tint' },
     { kind: 'anchor', key: 'chrome', label: 'UI accent' },
     { kind: 'system', key: 'warn', label: 'Warn' },
-    { kind: 'system', key: 'success', label: 'Good' },
+    { kind: 'system', key: 'success', label: 'Success' },
+    { kind: 'system', key: 'error', label: 'Error' },
+    { kind: 'system', key: 'info', label: 'Links' },
   ]
 
   let prefs = $state<StudioThemePrefs>(defaultStudioThemePrefs())
@@ -101,6 +104,7 @@
     prefs.presetId ?? matchThemePreset(prefs.anchors, prefs.material, prefs.system, prefs.mode)?.id ?? null,
   )
   const isCustom = $derived(studioThemeIsCustom())
+  const appearanceAtDefaults = $derived(appearanceSectionAtDefaults(prefs))
   const activeUserThemeId = $derived(
     userThemes.find((b) => prefsEqual(b.prefs, prefs))?.id ?? null,
   )
@@ -157,8 +161,9 @@
 
 <div class="appearance" class:appearance--settings={layout === 'settings'}>
   {#if layout === 'settings'}
-    <div class="appearance-settings-grid">
-      <div class="appearance-settings-col">
+    <div class="appearance-settings-stack">
+      <section class="appearance-block">
+        <h3 class="section-heading">Themes</h3>
         <div class="appearance-mode" role="group" aria-label="Appearance mode">
           <div class="design-segment-control mode-toggle segment-control--fit">
             <button
@@ -179,94 +184,23 @@
             </button>
           </div>
         </div>
+        <ThemePresetChips
+          chips={coachPresets.map((p) => ({
+            id: p.id,
+            label: p.id === 'ice' ? 'Ice (default)' : p.label,
+            description: p.description,
+          }))}
+          activeId={activePresetId}
+          ariaLabel="Themes"
+          onSelect={(id) => applyThemePreset(id)}
+        />
+      </section>
 
-        <div class="preset-section">
-          <div class="preset-section-label">Themes</div>
-          <ThemePresetChips
-            chips={coachPresets.map((p) => ({
-              id: p.id,
-              label: p.id === 'ice' ? 'Ice (default)' : p.label,
-              description: p.description,
-            }))}
-            activeId={activePresetId}
-            ariaLabel="Themes"
-            onSelect={(id) => applyThemePreset(id)}
-          />
-        </div>
-
-        <section class="meta-group meta-group-first">
-          <div class="meta-heading">Saved appearances</div>
-          {#if userThemes.length}
-            <ThemePresetChips
-              chips={userThemes.map((b) => ({ id: b.id, label: b.label }))}
-              activeId={activeUserThemeId}
-              ariaLabel="Saved appearances"
-              showDelete={devOpen}
-              onSelect={(id) => {
-                const bundle = userThemes.find((b) => b.id === id)
-                if (bundle) applyUserTheme(bundle)
-              }}
-              onDelete={(id) => {
-                deleteUserTheme(id)
-                userThemes = loadUserThemes()
-              }}
-            />
-          {:else}
-            <p class="config-note">No saved appearances yet.</p>
-          {/if}
-          {#if saveOpen}
-            <div class="save-row">
-              <input type="text" class="save-input" placeholder="Appearance name" bind:value={saveName} />
-              <button type="button" class="btn-secondary" onclick={handleSave}>Save</button>
-              <button type="button" class="inline-btn" onclick={() => (saveOpen = false)}>Cancel</button>
-            </div>
-          {:else}
-            <button type="button" class="btn-secondary" onclick={() => (saveOpen = true)}>Save appearance…</button>
-          {/if}
-        </section>
-
-        <section class="meta-group">
-          <SettingsFieldGrid perRow={2}>
-            <SettingsField label="Window corners">
-              <DecimalStepper
-                value={prefs.material.radius.window}
-                min={0}
-                max={20}
-                step={2}
-                format={(n) => `${Math.round(n)}px`}
-                editable
-                ariaLabel="Window corner radius"
-                onChange={(n) => patchWindowRadius(n)}
-                onManualChange={(n) => patchWindowRadius(n)}
-              />
-            </SettingsField>
-            <SettingsField label="Control corners">
-              <DecimalStepper
-                value={prefs.material.radius.control}
-                min={0}
-                max={12}
-                step={1}
-                format={(n) => `${Math.round(n)}px`}
-                editable
-                ariaLabel="Control corner radius"
-                onChange={(n) => patchControlRadius(n)}
-                onManualChange={(n) => patchControlRadius(n)}
-              />
-            </SettingsField>
-          </SettingsFieldGrid>
-        </section>
-
-        <div class="actions">
-          <button type="button" class="btn-secondary" disabled={!isCustom} onclick={resetStudioThemePrefs}>
-            Reset to Ice
-          </button>
-        </div>
-      </div>
-
-      <div class="appearance-settings-col">
-        <section class="meta-group meta-group-first">
+      <section class="appearance-block">
+        <h3 class="section-heading">Colors</h3>
+        <div class="color-subsection">
           <div class="meta-heading">Program</div>
-          <div class="swatch-grid" role="group" aria-label="Program colors">
+          <div class="swatch-grid swatch-grid--3col" role="group" aria-label="Program colors">
             {#each PROGRAM_ROWS as row (row.key)}
               <label class="swatch-cell" title="{row.label} · {prefs.anchors[row.key]}">
                 <input
@@ -280,11 +214,10 @@
               </label>
             {/each}
           </div>
-        </section>
-
-        <section class="meta-group">
-          <div class="meta-heading">Studio chrome</div>
-          <div class="swatch-grid" role="group" aria-label="Studio chrome colors">
+        </div>
+        <div class="color-subsection">
+          <div class="meta-heading">Studio UI</div>
+          <div class="swatch-grid swatch-grid--3col" role="group" aria-label="Studio UI colors">
             {#each CHROME_SWATCHES as row (row.kind === 'anchor' ? row.key : row.key)}
               {#if row.kind === 'anchor'}
                 <label class="swatch-cell" title="{row.label} · {prefs.anchors[row.key]}">
@@ -311,8 +244,71 @@
               {/if}
             {/each}
           </div>
-        </section>
-      </div>
+        </div>
+      </section>
+
+      <section class="appearance-block">
+        <h3 class="section-heading">Saved appearances</h3>
+        {#if userThemes.length}
+          <ThemePresetChips
+            chips={userThemes.map((b) => ({ id: b.id, label: b.label }))}
+            activeId={activeUserThemeId}
+            ariaLabel="Saved appearances"
+            showDelete={devOpen}
+            onSelect={(id) => {
+              const bundle = userThemes.find((b) => b.id === id)
+              if (bundle) applyUserTheme(bundle)
+            }}
+            onDelete={(id) => {
+              deleteUserTheme(id)
+              userThemes = loadUserThemes()
+            }}
+          />
+        {:else}
+          <p class="config-note">No saved appearances yet.</p>
+        {/if}
+        {#if saveOpen}
+          <div class="save-row">
+            <input type="text" class="save-input" placeholder="Appearance name" bind:value={saveName} />
+            <button type="button" class="btn-secondary" onclick={handleSave}>Save</button>
+            <button type="button" class="inline-btn" onclick={() => (saveOpen = false)}>Cancel</button>
+          </div>
+        {:else}
+          <button type="button" class="btn-secondary" onclick={() => (saveOpen = true)}>Save appearance…</button>
+        {/if}
+      </section>
+
+      <section class="appearance-block appearance-block--corners">
+        <h3 class="section-heading">Corners</h3>
+        <SettingsFieldGrid perRow={2}>
+          <SettingsField label="Window corners">
+            <DecimalStepper
+              value={prefs.material.radius.window}
+              min={0}
+              max={20}
+              step={2}
+              format={(n) => `${Math.round(n)}px`}
+              editable
+              ariaLabel="Window corner radius"
+              onChange={(n) => patchWindowRadius(n)}
+              onManualChange={(n) => patchWindowRadius(n)}
+            />
+          </SettingsField>
+          <SettingsField label="Control corners">
+            <DecimalStepper
+              value={prefs.material.radius.control}
+              min={0}
+              max={12}
+              step={1}
+              format={(n) => `${Math.round(n)}px`}
+              editable
+              ariaLabel="Control corner radius"
+              onChange={(n) => patchControlRadius(n)}
+              onManualChange={(n) => patchControlRadius(n)}
+            />
+          </SettingsField>
+        </SettingsFieldGrid>
+      </section>
     </div>
 
     <details class="dev-collapse" open={devOpen}>
@@ -322,6 +318,19 @@
       {#if devOpen}
         <ThemeAppearanceDevPanel {prefs} compact />
       {/if}
+      <div class="advanced-resets">
+        <button type="button" class="settings-reset-btn" disabled={!isCustom} onclick={resetStudioThemePrefs}>
+          Reset to Ice
+        </button>
+        <button
+          type="button"
+          class="settings-reset-btn"
+          disabled={appearanceAtDefaults}
+          onclick={() => resetPreferencesSection('appearance')}
+        >
+          Reset Appearance section
+        </button>
+      </div>
     </details>
   {:else}
   <div class="appearance-mode" role="group" aria-label="Appearance mode">
@@ -383,8 +392,8 @@
     </section>
 
     <section class="meta-group">
-      <div class="meta-heading">Studio chrome</div>
-      <div class="swatch-grid" role="group" aria-label="Studio chrome colors">
+      <div class="meta-heading">Studio UI</div>
+      <div class="swatch-grid" role="group" aria-label="Studio UI colors">
         {#each CHROME_SWATCHES as row (row.kind === 'anchor' ? row.key : row.key)}
           {#if row.kind === 'anchor'}
             <label class="swatch-cell" title="{row.label} · {prefs.anchors[row.key]}">
@@ -503,18 +512,38 @@
   .appearance--settings {
     padding-top: 0;
   }
-  .appearance-settings-grid {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    gap: 16px 24px;
-    align-items: start;
-    max-width: 640px;
-  }
-  .appearance-settings-col {
+  .appearance-settings-stack {
     display: flex;
     flex-direction: column;
-    gap: 0;
+    gap: 20px;
+    max-width: 22rem;
+  }
+  .appearance-block {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
     min-width: 0;
+  }
+  .appearance-block--corners {
+    gap: 10px;
+    padding-top: 4px;
+    border-top: 1px solid var(--border-frost-light);
+  }
+  .section-heading {
+    margin: 0;
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.6px;
+    text-transform: uppercase;
+    color: var(--ink);
+  }
+  .color-subsection {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .color-subsection + .color-subsection {
+    margin-top: 4px;
   }
   .appearance--settings .mode-toggle {
     width: fit-content;
@@ -527,14 +556,9 @@
     padding-left: 10px;
     padding-right: 10px;
   }
-  .appearance--settings .swatch-grid {
-    grid-template-columns: repeat(3, 4rem);
+  .swatch-grid--3col {
+    grid-template-columns: repeat(3, minmax(0, 4.25rem));
     justify-content: start;
-  }
-  @media (max-width: 720px) {
-    .appearance-settings-grid {
-      grid-template-columns: 1fr;
-    }
   }
   .appearance-mode {
     margin-bottom: 8px;
@@ -655,6 +679,15 @@
     margin-top: 10px;
     border-top: 1px solid var(--border-frost-light);
     padding-top: 8px;
+  }
+  .advanced-resets {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 1px solid var(--border-frost-light);
   }
   .dev-summary {
     font-size: 9px;

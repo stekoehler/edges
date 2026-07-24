@@ -120,7 +120,7 @@ export interface StudioThemeState {
 
 function defaultSystem(): ThemeSystemColors {
   const s = DEFAULT_THEME_INPUT.status
-  return { warn: s.warn, success: s.successText }
+  return { warn: s.warn, success: s.successText, error: s.error, info: s.info }
 }
 
 function defaultPrefs(): StudioThemePrefs {
@@ -180,10 +180,12 @@ function buildFromPrefs(prefs: StudioThemePrefs): ThemeOutput {
     mode: prefs.mode,
     status: {
       ...DEFAULT_THEME_INPUT.status,
-      info: prefs.anchors.chrome,
+      info: prefs.system.info,
       warn: prefs.system.warn,
       successText: prefs.system.success,
-      fail: prefs.system.warn,
+      error: prefs.system.error,
+      fail: prefs.system.error,
+      block: prefs.system.error,
     },
   }
   return buildTheme(input)

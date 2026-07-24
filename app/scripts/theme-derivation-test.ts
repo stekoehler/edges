@@ -9,7 +9,7 @@ import { PALETTE_PROPOSAL_TEMPLATES } from '../src/lib/theme/paletteProposalTemp
 import { glassForPreset, systemForPreset, THEME_PRESETS } from '../src/lib/theme/themePresets'
 import darkAnchorsFile from '../src/lib/theme/anchors.dark.json'
 import { adjustOklch, contrastRatio, hexToOklch, mixOklch, oklchToHex } from '../src/lib/theme/oklch'
-import { defaultDeriveForMode, type ThemeAnchors, type ThemeInput, type ThemeMode } from '../src/lib/theme/types'
+import { defaultDeriveForMode, type ThemeAnchors, type ThemeInput, type ThemeMode, type ThemeSystemColors } from '../src/lib/theme/types'
 
 function hueDrift(a: number, b: number): number {
   const d = Math.abs(a - b)
@@ -29,7 +29,7 @@ function assertPresetBundle(
   mode: ThemeMode,
   anchors: ThemeAnchors,
   glass: ThemeInput['glass'],
-  system: { warn: string; success: string },
+  system: ThemeSystemColors,
 ) {
   const out = buildTheme({
     ...input,
@@ -39,9 +39,12 @@ function assertPresetBundle(
     derive: defaultDeriveForMode(mode),
     status: {
       ...input.status,
-      info: anchors.chrome,
+      info: system.info,
       warn: system.warn,
       successText: system.success,
+      error: system.error,
+      fail: system.error,
+      block: system.error,
     },
   })
   assert(

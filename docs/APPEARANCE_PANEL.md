@@ -23,8 +23,12 @@ Coach vs developer tiers for Studio theme editing.
 | Nocturne | no | yes | Dark-only |
 | Quicksilver | no | yes | Dark-only; liquid metal material |
 
-WIP (dev panel only): Aurora, Tangerine. Archived (dev lab): Copperlight, Deepwater, Glacier, …
-3. **Advanced** (collapsed) — Program swatches, Studio chrome, Saved appearances, Window/Control corners, Reset to Ice, Theme developer
+WIP (dev panel only): Aurora, Tangerine. Archived (dev lab): Copperlight, Deepwater, Glacier, … — combined as **Lab themes** in the developer panel.
+
+3. **Colors** — Program (3×2 swatches) + **Studio UI** (3×2: UI tint, UI accent, Warn, Success, Error, Links)
+4. **Saved appearances**
+5. **Corners** — Window corners + Control corners steppers
+6. **Advanced** (collapsed) — Theme developer; **Reset to Ice** + **Reset Appearance section** at bottom
 
 Glass steppers and material presets are **not** in the coach tier.
 
@@ -34,15 +38,16 @@ Glass steppers and material presets are **not** in the coach tier.
 
 Persisted open state: `edges.studio.appearanceDevOpen` in localStorage.
 
-1. **Archived themes** — Copperlight, Deepwater, Glacier, … (mode-filtered; dev lab only)
-2. **WIP themes** — Aurora, Tangerine (mode-filtered)
-3. Authoring: Duplicate current · Export JSON · Import JSON
-4. Material presets: Default · Liquid metal · Iridescent · Grey frost · …
-5. Material tuning: glass steppers, veil, ice depth, elevation, glow
-6. Gradient kind + params (glass / metal / iridescent)
-7. Grain, specular, edge rim
-8. Pointer + ambient motion
-9. Delete (×) on saved appearance chips
+1. **Lab themes** — archived + WIP presets (mode-filtered; hint: “Archived and work-in-progress presets”)
+2. Authoring: Duplicate current · Export JSON · Import JSON
+3. **Material presets** — Default · Liquid metal · Iridescent · Grey frost · …
+4. **Glass** — link toggles in a 1-column `SettingsFieldGrid` (label + switch on shared field rails), then 3-column stepper grid; **Elevation** subsection (Auto · Shadow · Glow) below
+5. **Gradient strategy** — kind segment under section header; kind-specific params in 3-column grid
+6. **Chrome / header passes** — grain, specular, edge rim (3-column grid); **Rim side** subsection below
+7. **Motion** — pointer + ambient steppers; **Pointer axis** subsection below
+8. Delete (×) on saved appearance chips
+
+**UX debt:** advanced material controls are not self-explanatory. Likely needs section tooltips or a companion explainer panel (e.g. right-rail section docs) before wider exposure.
 
 ## Persistence
 

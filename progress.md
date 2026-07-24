@@ -1,10 +1,31 @@
 # EDGES — Project Status Tracker
 
-*Last updated: 2026-07-24 — Chapter marker rings on rink (structural program coloring).*
+*Last updated: 2026-07-24 — Appearance panel coach tier + developer layout.*
 
 ## Ideas / Backlog
 - Rinkside scaffold (Current Goal #6)
 - More Settings tab polish (ongoing config menu workstream)
+- Appearance **advanced** tier: section tooltips or right-rail explainers (material/glass dev controls)
+
+## 2026-07-24 — Appearance panel (coach tier + developer layout)
+
+**Why** — Settings Appearance needed a clearer coach flow (themes → colors → saved → corners) and the
+advanced developer controls had confusing typography (segment toggles looked like oversized subheaders;
+glass link switches stretched across the pane).
+
+**What shipped**
+- **Coach tier** — single-column stack: Themes (mode + chips) → Colors (Program + Studio UI 3×2) → Saved
+  appearances → Corners; Studio UI adds Error + Links swatches (`ThemeSystemColors.error` / `.info`);
+  “Good” → Success; resets moved to bottom of Advanced
+- **Developer tier** — **Lab themes** (archived + WIP); glass link toggles on `SettingsFieldGrid`
+  `perRow={1}` so labels align with steppers; elevation / gradient / rim / pointer axis as subsection
+  headers with segment toggles below; chrome passes 3-column grid
+- **`SettingsFieldGrid`** — `perRow={1}` for stacked single-pair rows
+- **Docs** — `APPEARANCE_PANEL.md`; UX debt note on section explainers
+
+**Result** — `npm run check` + `ci_gate.py` pass. Layout and swatch surface only; theme derivation unchanged.
+
+**Next** — Section explainers when advanced tier widens; more config menu polish.
 
 ## 2026-07-24 — Chapter marker rings (structural rink coloring)
 

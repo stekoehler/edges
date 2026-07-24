@@ -2,7 +2,6 @@
   import DecimalStepper from '../design/DecimalStepper.svelte'
   import SettingsField from '../settings/SettingsField.svelte'
   import SettingsFieldGrid from '../settings/SettingsFieldGrid.svelte'
-  import SettingsFieldRow from '../settings/SettingsFieldRow.svelte'
   import ThemePresetChips from './ThemePresetChips.svelte'
   import '../settings/settingsForm.css'
   import {
@@ -81,6 +80,19 @@
   const gradientKind = $derived(prefs.material.gradient.kind)
   const wipPresets = $derived(devWipPresets(prefs.mode))
   const archivedPresets = $derived(devArchivedPresets(prefs.mode))
+  const labThemeChips = $derived([
+    ...archivedPresets.map((p) => ({
+      id: p.id,
+      label: p.label,
+      description: p.description ? `${p.description} · archived` : 'Archived',
+    })),
+    ...wipPresets.map((p) => ({
+      id: p.id,
+      label: p.label,
+      description: p.description ? `${p.description} · WIP` : 'Work in progress',
+    })),
+  ])
+  const wipPresetIds = $derived(new Set(wipPresets.map((p) => p.id)))
 
   function commitMaterial(material: MaterialType) {
     setStudioThemePrefs({ material, presetId: null, materialId: null })
@@ -233,6 +245,13 @@
     const dup = duplicateThemePrefs(prefs)
     setStudioThemePrefs({ ...dup, presetId: null, materialId: null })
   }
+  function applyLabTheme(id: string) {
+    if (wipPresetIds.has(id)) {
+      applyThemePreset(id, { allowWip: true })
+      return
+    }
+    applyThemePreset(id, { allowArchived: true })
+  }
 </script>
 
 <div class="dev-panel" class:dev-panel--compact={compact}>
@@ -254,24 +273,20 @@
     <p class="dev-error">{importError}</p>
   {/if}
 
-  <div class="dev-section-label">Archived themes</div>
-  <p class="dev-hint">Material comparison lab — not in coach Appearance.</p>
-  <ThemePresetChips
-    chips={archivedPresets.map((p) => ({ id: p.id, label: p.label, description: p.description }))}
-    activeId={prefs.presetId}
-    ariaLabel="Archived themes"
-    onSelect={(id) => applyThemePreset(id, { allowArchived: true })}
-  />
+  <div class="dev-section-label">Lab themes</div>
+  <p class="dev-hint">Archived and work-in-progress presets</p>
+  {#if labThemeChips.length > 0}
+    <ThemePresetChips
+      chips={labThemeChips}
+      activeId={prefs.presetId}
+      ariaLabel="Lab themes"
+      onSelect={applyLabTheme}
+    />
+  {:else}
+    <p class="dev-hint">No lab themes for {prefs.mode} mode.</p>
+  {/if}
 
-  <div class="dev-section-label">WIP themes</div>
-  <ThemePresetChips
-    chips={wipPresets.map((p) => ({ id: p.id, label: p.label, description: p.description }))}
-    activeId={prefs.presetId}
-    ariaLabel="WIP themes"
-    onSelect={(id) => applyThemePreset(id, { allowWip: true })}
-  />
-
-  <div class="dev-section-label">Material presets (strategy)</div>
+  <div class="dev-section-label">Material presets</div>
   <ThemePresetChips
     chips={MATERIAL_PRESETS.map((p) => ({ id: p.id, label: p.label, description: p.description }))}
     activeId={prefs.materialId}
@@ -286,7 +301,7 @@
   {/if}
 
   <div class="dev-section-label">Glass — all tiers</div>
-  <SettingsFieldGrid perRow={3}>
+  <SettingsFieldGrid perRow={1}>
     <SettingsField label="Link pane header">
       <label class="switch-hit">
         <span class="switch">
@@ -303,6 +318,8 @@
         </span>
       </label>
     </SettingsField>
+  </SettingsFieldGrid>
+  <SettingsFieldGrid perRow={3}>
     <SettingsField label="Blur">
       <DecimalStepper
         value={prefs.material.blur}
@@ -466,38 +483,40 @@
         />
       </SettingsField>
     {/if}
-    <SettingsFieldRow label="Elevation">
-      <div class="design-segment-control segment-control--fit" role="group" aria-label="Elevation style">
-        {#each ELEVATION_OPTIONS as opt (opt.id)}
-          <button
-            type="button"
-            class="design-segment-btn"
-            class:active={prefs.material.elevationStyle === opt.id}
-            onclick={() => setElevationStyle(opt.id)}
-          >
-            {opt.label}
-          </button>
-        {/each}
-      </div>
-    </SettingsFieldRow>
   </SettingsFieldGrid>
 
+  <div class="dev-subsection">
+    <div class="dev-section-label">Elevation</div>
+    <div class="design-segment-control segment-control--fit" role="group" aria-label="Elevation style">
+      {#each ELEVATION_OPTIONS as opt (opt.id)}
+        <button
+          type="button"
+          class="design-segment-btn"
+          class:active={prefs.material.elevationStyle === opt.id}
+          onclick={() => setElevationStyle(opt.id)}
+        >
+          {opt.label}
+        </button>
+      {/each}
+    </div>
+  </div>
+
   <div class="dev-section-label">Gradient strategy</div>
+  <div class="dev-subsection dev-subsection--tight">
+    <div class="design-segment-control segment-control--fit" role="group" aria-label="Gradient kind">
+      {#each GRADIENT_OPTIONS as opt (opt.id)}
+        <button
+          type="button"
+          class="design-segment-btn"
+          class:active={gradientKind === opt.id}
+          onclick={() => setGradientKind(opt.id)}
+        >
+          {opt.label}
+        </button>
+      {/each}
+    </div>
+  </div>
   <SettingsFieldGrid perRow={3}>
-    <SettingsFieldRow label="Kind">
-      <div class="design-segment-control segment-control--fit" role="group" aria-label="Gradient kind">
-        {#each GRADIENT_OPTIONS as opt (opt.id)}
-          <button
-            type="button"
-            class="design-segment-btn"
-            class:active={gradientKind === opt.id}
-            onclick={() => setGradientKind(opt.id)}
-          >
-            {opt.label}
-          </button>
-        {/each}
-      </div>
-    </SettingsFieldRow>
     {#if gradientKind === 'metalSweep'}
       <SettingsField label="ΔL sweep">
         <DecimalStepper
@@ -582,7 +601,7 @@
   </SettingsFieldGrid>
 
   <div class="dev-section-label">Chrome / header passes (specular, rim, grain)</div>
-  <SettingsFieldGrid perRow={4}>
+  <SettingsFieldGrid perRow={3}>
     <SettingsField label="Grain">
       <DecimalStepper
         value={prefs.material.grain.strength}
@@ -648,21 +667,23 @@
         onManualChange={(n) => patchEdgeRim('strength', n)}
       />
     </SettingsField>
-    <SettingsFieldRow label="Rim side">
-      <div class="design-segment-control segment-control--fit" role="group" aria-label="Edge rim side">
-        {#each EDGE_RIM_OPTIONS as opt (opt.id)}
-          <button
-            type="button"
-            class="design-segment-btn"
-            class:active={prefs.material.edgeRim.side === opt.id}
-            onclick={() => setEdgeRimSide(opt.id)}
-          >
-            {opt.label}
-          </button>
-        {/each}
-      </div>
-    </SettingsFieldRow>
   </SettingsFieldGrid>
+
+  <div class="dev-subsection">
+    <div class="dev-section-label">Rim side</div>
+    <div class="design-segment-control segment-control--fit" role="group" aria-label="Edge rim side">
+      {#each EDGE_RIM_OPTIONS as opt (opt.id)}
+        <button
+          type="button"
+          class="design-segment-btn"
+          class:active={prefs.material.edgeRim.side === opt.id}
+          onclick={() => setEdgeRimSide(opt.id)}
+        >
+          {opt.label}
+        </button>
+      {/each}
+    </div>
+  </div>
 
   <div class="dev-section-label">Motion (runtime vars)</div>
   <SettingsFieldGrid perRow={3}>
@@ -705,21 +726,23 @@
         onManualChange={(n) => patchAmbient('amplitude', n)}
       />
     </SettingsField>
-    <SettingsFieldRow label="Pointer axis">
-      <div class="design-segment-control segment-control--fit" role="group" aria-label="Pointer axis">
-        {#each POINTER_AXIS_OPTIONS as opt (opt.id)}
-          <button
-            type="button"
-            class="design-segment-btn"
-            class:active={prefs.material.pointer.axis === opt.id}
-            onclick={() => setPointerAxis(opt.id)}
-          >
-            {opt.label}
-          </button>
-        {/each}
-      </div>
-    </SettingsFieldRow>
   </SettingsFieldGrid>
+
+  <div class="dev-subsection">
+    <div class="dev-section-label">Pointer axis</div>
+    <div class="design-segment-control segment-control--fit" role="group" aria-label="Pointer axis">
+      {#each POINTER_AXIS_OPTIONS as opt (opt.id)}
+        <button
+          type="button"
+          class="design-segment-btn"
+          class:active={prefs.material.pointer.axis === opt.id}
+          onclick={() => setPointerAxis(opt.id)}
+        >
+          {opt.label}
+        </button>
+      {/each}
+    </div>
+  </div>
 </div>
 
 <style>
@@ -728,11 +751,6 @@
     flex-direction: column;
     gap: 8px;
     padding-top: 8px;
-  }
-  .authoring-row {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
   }
   .dev-section-label {
     font-size: 8px;
@@ -751,6 +769,14 @@
     color: var(--edge);
     line-height: 1.4;
     margin: 0;
+  }
+  .dev-subsection {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .dev-subsection--tight {
+    margin-bottom: -4px;
   }
   .switch-hit {
     cursor: pointer;

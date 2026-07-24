@@ -10,6 +10,8 @@ const defaultGlass = (): ThemeGlassConfig => ({ ...shipped.glass })
 const defaultSystem = (): ThemeSystemColors => ({
   warn: shipped.status.warn,
   success: shipped.status.successText,
+  error: shipped.status.error,
+  info: shipped.status.info,
 })
 
 export type PaletteProposalGroup = 'faithful' | 'adventurous'

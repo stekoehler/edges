@@ -15,6 +15,8 @@ const shipped = defaultInput as ThemeInput
 const defaultSystem = (): ThemeSystemColors => ({
   warn: shipped.status.warn,
   success: shipped.status.successText,
+  error: shipped.status.error,
+  info: shipped.status.info,
 })
 
 function bundle(overrides: Partial<Material> & Pick<Material, 'gradient'>): Material {
@@ -335,7 +337,7 @@ export const SHOWCASE_THEME_PRESETS: ThemePreset[] = [
     {
       materialId: 'liquidMetal',
       chromaDerive: { iceDepth: 0.55 },
-      system: { warn: '#c06020', success: '#2d8a5a' },
+      system: { ...defaultSystem(), warn: '#c06020', success: '#2d8a5a' },
     },
   ),
   showcasePreset(

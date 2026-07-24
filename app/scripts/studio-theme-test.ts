@@ -36,10 +36,16 @@ assert(themed.output.cssVars['--accent'] === '#007aff', 'default chrome is Apple
 assert(studioThemeIsCustom(), 'patched path marks custom')
 
 setStudioThemePrefs({ system: { warn: '#c45a00' } })
-assert(get(studioTheme).output.cssVars['--fail'] === '#c45a00', 'warn picker drives fail')
+assert(get(studioTheme).output.cssVars['--warn'] === '#c45a00', 'warn picker drives warn')
 assert(
-  get(studioTheme).output.cssVars['--status-error'] === DEFAULT_THEME_INPUT.status.error,
+  get(studioTheme).output.cssVars['--fail'] === DEFAULT_THEME_INPUT.status.error,
   'warn picker does not recolor destructive error',
+)
+setStudioThemePrefs({ system: { error: '#d12a3a' } })
+assert(get(studioTheme).output.cssVars['--fail'] === '#d12a3a', 'error picker drives fail')
+assert(
+  get(studioTheme).output.cssVars['--status-error'] === '#d12a3a',
+  'error picker drives status-error',
 )
 assert(get(studioTheme).output.cssVars['--success'] === get(studioTheme).output.cssVars['--status-success-text'], 'success alias linked to good')
 
@@ -140,11 +146,13 @@ assert(get(studioTheme).prefs.mode === 'dark', 'legacy dark-proof → ice dark')
 assert(get(studioTheme).prefs.anchors.surface === '#182230', 'ice dark anchors')
 
 setStudioThemePrefs({ system: { warn: '#c45a00' } })
-assert(get(studioTheme).output.cssVars['--fail'] === '#c45a00', 'dark: warn picker drives fail')
+assert(get(studioTheme).output.cssVars['--warn'] === '#c45a00', 'dark: warn picker drives warn')
 assert(
-  get(studioTheme).output.cssVars['--status-error'] === DEFAULT_THEME_INPUT.status.error,
+  get(studioTheme).output.cssVars['--fail'] === DEFAULT_THEME_INPUT.status.error,
   'dark: warn picker does not recolor destructive error',
 )
+setStudioThemePrefs({ system: { error: '#d12a3a' } })
+assert(get(studioTheme).output.cssVars['--fail'] === '#d12a3a', 'dark: error picker drives fail')
 
 resetStudioThemePrefs()
 assert(get(studioTheme).output.accents.teal === DEFAULT_THEME_INPUT.anchors.path, 'reset restores path')

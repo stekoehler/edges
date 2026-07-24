@@ -31,6 +31,8 @@ const darkAnchors = (darkAnchorsFile as { anchors: ThemeAnchors }).anchors
 const defaultSystem = (): ThemeSystemColors => ({
   warn: shipped.status.warn,
   success: shipped.status.successText,
+  error: shipped.status.error,
+  info: shipped.status.info,
 })
 
 export type ThemePresetGroup = 'shipped' | 'showcase' | PaletteProposalGroup | 'community'
@@ -180,7 +182,12 @@ export function glassEqual(a: ThemeGlassConfig, b: ThemeGlassConfig): boolean {
 }
 
 export function systemEqual(a: ThemeSystemColors, b: ThemeSystemColors): boolean {
-  return a.warn.toLowerCase() === b.warn.toLowerCase() && a.success.toLowerCase() === b.success.toLowerCase()
+  return (
+    a.warn.toLowerCase() === b.warn.toLowerCase() &&
+    a.success.toLowerCase() === b.success.toLowerCase() &&
+    a.error.toLowerCase() === b.error.toLowerCase() &&
+    a.info.toLowerCase() === b.info.toLowerCase()
+  )
 }
 
 export const THEME_SHIPPED_PRESETS: ThemePreset[] = [
@@ -241,7 +248,7 @@ export const THEME_SHIPPED_PRESETS: ThemePreset[] = [
       chrome: '#8f7a9e',
     },
     glass: { ...shipped.glass, saturation: 1.25 },
-    system: { warn: '#9a4500', success: '#3d8b5c' },
+    system: { ...defaultSystem(), warn: '#9a4500', success: '#3d8b5c' },
   },
   {
     id: 'slate',
@@ -293,7 +300,7 @@ const THEME_WIP_PRESETS: ThemePreset[] = [
       chrome: '#e65500',
     },
     glass: { ...shipped.glass, saturation: 1.28 },
-    system: { warn: '#c04000', success: '#2d8a4e' },
+    system: { ...defaultSystem(), warn: '#c04000', success: '#2d8a4e' },
     darkAnchors: {
       surface: '#1a1210',
       ink: '#f5ebe6',
@@ -343,8 +350,8 @@ const COMMUNITY_PRESETS: ThemePreset[] = [
       chrome: '#8839ef',
     },
     glass: { ...shipped.glass },
-    system: { warn: '#df8e1d', success: '#40a02b' },
-    darkSystem: { warn: '#f9e2af', success: '#a6e3a1' },
+    system: { ...defaultSystem(), warn: '#df8e1d', success: '#40a02b' },
+    darkSystem: { ...defaultSystem(), warn: '#f9e2af', success: '#a6e3a1' },
     darkAnchors: {
       surface: '#1e1e2e',
       ink: '#cdd6f4',

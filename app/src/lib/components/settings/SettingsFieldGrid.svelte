@@ -4,8 +4,8 @@
   import './fieldGrid.css'
 
   interface Props {
-    /** How many label+control pairs fit on one row (2–4). */
-    perRow?: 2 | 3 | 4
+    /** How many label+control pairs fit on one row (1–4). */
+    perRow?: 1 | 2 | 3 | 4
     children: Snippet
   }
 
