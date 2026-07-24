@@ -1,14 +1,18 @@
 <script lang="ts">
   import {
     athleteProfile,
+    designSpeedDiffersFromAthlete,
     ensureAthleteProfile,
     importAthleteProfile,
     program,
+    recaptureProgramDesignInputs,
+    resolveDocumentDesignSpeedMps,
     setAthleteProfile,
     setPaneLayoutMode,
     setStudioConfig,
     studioConfig,
     studioTheme,
+    syncProgramIceCoverage,
     type StudioConfig,
     updateElement,
   } from '../store'
@@ -147,6 +151,8 @@
 
   const glidePreset = $derived(profile?.planning?.glideSpeedPreset ?? 'auto')
   const resolvedGlide = $derived(resolveGlideSpeedMps(profile))
+  const programGlideMps = $derived(resolveDocumentDesignSpeedMps(doc))
+  const designSpeedMismatch = $derived(designSpeedDiffersFromAthlete(doc, profile))
   const defaultSuccessPct = $derived(Math.round(resolveDefaultSuccessRate(profile?.planning) * 100))
   const consentGranted = $derived(hasPersonalizationConsent(profile))
   const attestation = $derived(consentAttestation(profile))
@@ -254,6 +260,12 @@
     }
     input.value = ''
   }
+
+  function onRecaptureDesignSpeed() {
+    recaptureProgramDesignInputs()
+    syncProgramIceCoverage()
+    statusMsg = `Program glide speed set to ${glideSpeedLabel(resolvedGlide)}`
+  }
 </script>
 
 <div class="athlete-pane pane-fill">
@@ -304,6 +316,19 @@
             onpatch={(partial) => patch(partial)}
           />
         </div>
+
+        {#if designSpeedMismatch}
+          <div class="design-speed-notice" role="status">
+            <p>
+              This program was timed at <strong>{glideSpeedLabel(programGlideMps)}</strong>. Your athlete
+              profile is now <strong>{glideSpeedLabel(resolvedGlide)}</strong> — path estimates and ice
+              coverage still use the program value until you update it.
+            </p>
+            <button type="button" class="btn-secondary design-speed-recapture" onclick={onRecaptureDesignSpeed}>
+              Use athlete speed ({glideSpeedLabel(resolvedGlide)})
+            </button>
+          </div>
+        {/if}
 
         <CollapsibleSection title="Known elements" badge={rosterKnownBadge} expanded={true}>
           <RosterEditor {profile} {selected} onapply={applyCode} />
@@ -372,8 +397,13 @@
           </div>
         </label>
         <p class="config-note glide-note">
-          Used for path distance → glide-time hints on the rink. Senior default is 5.5 m/s; younger
-          skaters use slower presets.
+          {#if designSpeedMismatch}
+            Open program uses {glideSpeedLabel(programGlideMps)} for path timing — profile is
+            {glideSpeedLabel(resolvedGlide)}. Recapture on Athlete tab when you want the program to match.
+          {:else}
+            Used for path distance → glide-time hints on the rink. Senior default is 5.5 m/s; younger
+            skaters use slower presets. New programs capture this speed on the document at creation.
+          {/if}
         </p>
         <label class="success-rate-field" class:locked={!rosterPersonalized}>
           <span>Default success rate (new skills, %)</span>
@@ -616,6 +646,27 @@
     background: var(--surface-warn);
     border: 1px solid var(--border-warn-subtle);
     border-radius: var(--control-radius);
+  }
+  .design-speed-notice {
+    margin: 0 12px 8px;
+    padding: 8px 10px;
+    font-size: 9px;
+    line-height: 1.45;
+    color: var(--warn);
+    background: var(--surface-warn);
+    border: 1px solid var(--border-warn-subtle);
+    border-radius: var(--control-radius);
+  }
+  .design-speed-notice p {
+    margin: 0 0 8px;
+  }
+  .design-speed-notice strong {
+    font-weight: 600;
+    color: var(--ink);
+  }
+  .design-speed-recapture {
+    font-size: 10px;
+    padding: 4px 8px;
   }
   .config label:not(.toggle-row):not(.mini-field) {
     display: flex;

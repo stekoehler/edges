@@ -100,4 +100,11 @@ assert(
   'no mismatch when athlete matches document',
 )
 
+const recaptured = withCapturedDesignInputs(docFast, athleteSlow)
+assert(recaptured.meta?.designInputs?.speedMps === 4.0, 'recapture stamps athlete speed')
+assert(
+  !designSpeedDiffersFromAthlete(recaptured, athleteSlow),
+  'no mismatch after recapture',
+)
+
 console.log('[SUCCESS]: design-input-speed-test passed')

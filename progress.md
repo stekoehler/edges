@@ -1,9 +1,24 @@
 # EDGES — Project Status Tracker
 
-*Last updated: 2026-07-23 — Config surface WP-A stage 1 (design speed on document).*
+*Last updated: 2026-07-23 — Config surface WP-A stage 2 (recapture UX).*
 
 ## Ideas / Backlog
 - Rinkside scaffold (Current Goal #6)
+
+## 2026-07-23 — Config surface WP-A stage 2 (recapture UX)
+
+**Why** — Coaches can change athlete glide speed without knowing the open program still uses the old
+captured value; explicit recapture was planned in A2.
+
+**What shipped**
+- **Athlete tab** — warning strip when profile speed ≠ program `meta.designInputs.speedMps`; button
+  “Use athlete speed (X.X m/s)” recaptures + refreshes ice-coverage snapshot
+- **Config tab** — glide-speed footnote when mismatched, points to Athlete recapture
+- **Test** — recapture path added to `design-input-speed-test.ts`
+
+**Result** — `uv run python scripts/ci_gate.py` passes.
+
+**Next** — WP-B preferences seam, WP-C settings shell stub, or WP-F schema skeleton (per plan).
 
 ## 2026-07-23 — Config surface WP-A stage 1 (design speed on document)
 

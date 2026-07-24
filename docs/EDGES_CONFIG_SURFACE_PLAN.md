@@ -4,7 +4,7 @@
 (2026-07-23) and stage status as work lands. Read **Decisions locked** first — several correct
 earlier assumptions were revised by the audit.*
 
-*Last updated: 2026-07-23 — WP-A stage 1 shipped (resolver + consumers); stage 2 pending (recapture UI).*
+*Last updated: 2026-07-23 — WP-A stage 2 shipped (recapture UX); WP-A complete pending manual acceptance.*
 
 ---
 
@@ -12,7 +12,7 @@ earlier assumptions were revised by the audit.*
 
 | WP | Name | Status | Next stage |
 |----|------|--------|------------|
-| **WP-A** | Design-input capture | **In progress** (stage 1 done) | Stage 2: recapture UI on Athlete tab |
+| **WP-A** | Design-input capture | **Done** (A3 manual acceptance optional) | — |
 | **WP-B** | Preferences layer | Not started | Registry + `coachPrefs.v1` seam |
 | **WP-C** | Settings shell | Not started | Gear icon + empty overlay stub |
 | **WP-D** | Durations | Not started | Blocked on WP-B |
@@ -132,7 +132,7 @@ work and is the longest pole; starting it early is sensible.
 
 ## WP-A — Design-input capture (glide speed into the document)
 
-**Status: in progress** — stage 1 shipped; stage 2 pending.
+**Status: done** — stages A1–A2 shipped; A3 manual acceptance optional.
 
 **Fixes a live faithful-transmission bug.** Independent of the settings surface entirely.
 
@@ -141,8 +141,8 @@ work and is the longest pole; starting it early is sensible.
 | Stage | Scope | Status |
 |-------|--------|--------|
 | **A1 — Schema + resolver + read path** | `meta.designInputs`, `designInputs.ts`, switch all program-scoped consumers to document speed, stamp on new program, CI test | **Done** (2026-07-23) |
-| **A2 — Recapture UX** | Banner on Athlete tab when athlete speed ≠ document speed; “Use athlete speed (X.X m/s)” → `recaptureProgramDesignInputs()` | **Pending** |
-| **A3 — Acceptance** | Manual smoke: same `.edges` on two profiles → identical path times / placement / ice coverage | **Pending** |
+| **A2 — Recapture UX** | Banner on Athlete tab when athlete speed ≠ document speed; “Use athlete speed (X.X m/s)” → `recaptureProgramDesignInputs()` + ice-coverage sync; Config glide note when mismatched | **Done** (2026-07-23) |
+| **A3 — Acceptance** | Manual smoke: same `.edges` on two profiles → identical path times / placement / ice coverage | **Optional** |
 
 ### A1 shipped (2026-07-23)
 
@@ -161,10 +161,14 @@ work and is the longest pole; starting it early is sensible.
 - **Test:** `app/scripts/design-input-speed-test.ts` in CI gate
 - **CI:** `uv run python scripts/ci_gate.py` passes
 
-### Remaining work (A2–A3)
+### A2 shipped (2026-07-23)
 
-- Recapture affordance on Athlete tab (explicit action only — locked decision)
-- Optional: show captured speed on Program tab for transparency
+- **Athlete tab:** mismatch notice + “Use athlete speed (X.X m/s)” when profile ≠ document
+- **Config tab:** glide-speed footnote points to Athlete recapture when mismatched
+- **Recapture:** calls `recaptureProgramDesignInputs()` then `syncProgramIceCoverage()`
+
+### Remaining work (A3 — optional)
+
 - Manual cross-machine acceptance pass
 
 ### Skater-derived inputs audit (report only — no changes in WP-A)
@@ -369,7 +373,7 @@ so — but **do not build one in this package.**
 
 1. **Gear placement** — top bar right cluster (near transport) or left (near Program menu)?
 2. **Keyboard shortcut** — `Cmd+,` for Settings?
-3. **Recapture UX placement** — Athlete tab banner only, or also Program tab? (Function exists; A2 pending.)
+3. **Recapture UX placement** — Athlete tab banner + Config glide footnote when mismatched (A2 shipped).
 4. **`meta.analytics.iceCoverage` snapshot** — keep writing on mutation, or stop persisting and always compute live?
 5. **Expression catalogue `durationHintSec`** — override coach defaults or suggestions only? (WP-D)
 6. **Other skater-derived inputs** — land-rates, stretch floors, PCS baseline: stay coach-local unless a future WP says otherwise (audit complete; no capture planned).
