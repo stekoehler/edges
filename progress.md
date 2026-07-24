@@ -1,6 +1,24 @@
 # EDGES — Project Status Tracker
 
-*Last updated: 2026-07-23 — Quicksilver shipping (dark) + Smoked Glass lens/bevel.*
+*Last updated: 2026-07-23 — Smoked Glass promoted to shipping; liquid glass polish.*
+
+## Ideas / Backlog
+- **Glass light mode** — next material pass: refine liquid-glass read in light mode (lens, frost, pane parity with dark sign-off).
+
+## 2026-07-23 — Smoked Glass shipping + liquid glass polish
+
+**Why** — Visual sign-off on Smoked Glass; coach-facing theme promotion; timeline/rink tuning separate from pane glass.
+
+**What shipped**
+- **Smoked Glass → `tier: shipping`** — 8 light / 8 dark coach chips; WIP dev path removed
+- **Liquid glass** — unified pane lens; `:global()` fix in `materialShell.css` (rules now apply in production CSS)
+- **Timeline** — flat data plane under liquid glass (lens off, frost shell matches sibling panes)
+- **Rink glow** — `rinkGlowStrength` on `chromaDerive`; Smoked Glass preset at 0
+- **Docs/tests** — `APPEARANCE_PANEL`, `MATERIAL_ACCEPTANCE`, `theme-catalog-test`, `showcase-presets-test`
+
+**Result** — `uv run python scripts/ci_gate.py` passes.
+
+**Next** — Glass light mode material pass.
 
 ## 2026-07-23 — Quicksilver shipping + Smoked Glass lens/bevel
 

@@ -24,12 +24,15 @@ Manual sign-off after Material v2 shell lighting. **Success = chrome spectacle +
 - [ ] Spectral edges on pane header + Stage/Save / active chips
 - [ ] Rink and timeline clips unchanged; not lavender wallpaper on program field
 
-## Smoked Glass (WIP — liquid glass strategy)
+## Smoked Glass (shipping — liquid glass strategy)
 
-- [ ] **Light:** neutral grey frost with liquid-glass rim/inset bevel — not flat grey wallpaper
-- [ ] **Dark:** liquid glass (blur + vibrancy + dual-edge rim); pane body/header depth readable
-- [ ] **Docked Fixed mode:** bevel reads on flush pane joints, not only floating shells
-- [ ] Program field identity unchanged in both modes
+Signed off 2026-07-23 (docked Fixed layout).
+
+- [x] **Light:** neutral grey frost with liquid-glass rim — not flat grey wallpaper
+- [x] **Dark:** liquid glass (blur + vibrancy + dual-edge rim); pane body/header depth readable
+- [x] **Docked Fixed mode:** unified pane lens; timeline flat data plane (no per-lane glow)
+- [x] **Rink glow** independent knob; Smoked Glass preset ships at 0
+- [x] Program field identity unchanged in both modes
 
 ## Deepwater (dark)
 

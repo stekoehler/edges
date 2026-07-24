@@ -9,6 +9,7 @@ import type {
   ThemeInput,
   ThemeMode,
 } from './types'
+import { DEFAULT_CHROMA_DERIVE } from './types'
 
 export type MaterialClass =
   | 'chrome'
@@ -169,6 +170,7 @@ export function deriveConfigFromMaterial(
 ): ThemeDeriveConfig {
   return {
     iceDepth: chromaDerive.iceDepth,
+    rinkGlowStrength: chromaDerive.rinkGlowStrength,
     veilStrength: material.veilStrength,
     elevationStyle: material.elevationStyle,
     glowStrength: material.glowStrength,
@@ -176,7 +178,10 @@ export function deriveConfigFromMaterial(
 }
 
 export function chromaDeriveFromLegacy(derive: ThemeDeriveConfig): ChromaDerive {
-  return { iceDepth: derive.iceDepth }
+  return {
+    iceDepth: derive.iceDepth,
+    rinkGlowStrength: derive.rinkGlowStrength ?? DEFAULT_CHROMA_DERIVE.rinkGlowStrength,
+  }
 }
 
 export function materialForMode(material: Material, mode: ThemeMode): Material {
@@ -234,13 +239,15 @@ export function resolveThemeMaterial(input: ThemeInput): {
   if (input.material) {
     const chromaDerive = input.chromaDerive ?? {
       iceDepth: input.derive?.iceDepth ?? 0,
+      rinkGlowStrength: input.derive?.rinkGlowStrength ?? DEFAULT_CHROMA_DERIVE.rinkGlowStrength,
     }
     return { material: input.material, chromaDerive }
   }
-  const derive = {
+  const derive: ThemeDeriveConfig = {
     veilStrength: 0.12,
     iceDepth: 0,
-    elevationStyle: 'auto' as ElevationStyle,
+    rinkGlowStrength: DEFAULT_CHROMA_DERIVE.rinkGlowStrength,
+    elevationStyle: 'auto',
     glowStrength: 0,
     ...input.derive,
   }
@@ -249,6 +256,6 @@ export function resolveThemeMaterial(input: ThemeInput): {
   }
   return {
     material: materialFromLegacy(input.glass, derive),
-    chromaDerive: { iceDepth: derive.iceDepth },
+    chromaDerive: chromaDeriveFromLegacy(derive),
   }
 }

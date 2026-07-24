@@ -9,6 +9,7 @@ import { defaultDeriveForMode } from './types'
 import { deriveThemeSpec, resolveLaneColor, type DerivedThemeSpec } from './deriveTheme'
 import { scrimRgba, scrimRgbTriplet } from './scrim'
 import { deriveConfigFromMaterial, resolveThemeMaterial } from './material'
+import { DEFAULT_CHROMA_DERIVE } from './types'
 import { emitMaterialTokens } from './emitMaterialTokens'
 
 function hexToRgb(hex: string): { r: number; g: number; b: number } | null {
@@ -299,6 +300,14 @@ function buildSemanticLaneChrome(
   }
 }
 
+function buildRinkSurfaceFilter(inkRgb: string, strength: number): string {
+  const s = Math.max(0, Math.min(1, strength))
+  if (s <= 0.01) return 'none'
+  const soft = Math.round(s * 1000) / 1000
+  const tight = Math.round(s * 0.5 * 1000) / 1000
+  return `drop-shadow(0 12px 40px rgba(${inkRgb}, ${soft * 0.1})) drop-shadow(0 2px 8px rgba(${inkRgb}, ${tight * 0.1}))`
+}
+
 /** Phase 3: OKLCH-derived palette/surfaces/lanes from anchors. */
 export function buildTheme(input: ThemeInput): ThemeOutput {
   const { anchors, lanes, status } = input
@@ -340,6 +349,8 @@ export function buildTheme(input: ThemeInput): ThemeOutput {
   const semanticLane = buildSemanticLaneChrome(trackLanes, derived, anchors.chrome)
 
   const { blade, annotations: ann } = derived
+  const inkRgb = rgbTriplet(ink.primary, '46, 74, 99')
+  const rinkGlowStrength = chromaDerive.rinkGlowStrength ?? DEFAULT_CHROMA_DERIVE.rinkGlowStrength
 
   const cssVars: Record<string, string> = {
     '--palette-100': palette['100'],
@@ -378,6 +389,7 @@ export function buildTheme(input: ThemeInput): ThemeOutput {
     '--rink-boards': rink.boards,
     '--rink-center': rink.center,
     '--rink-quarter': rink.quarter,
+    '--rink-surface-filter': buildRinkSurfaceFilter(inkRgb, rinkGlowStrength),
     '--track-ruler': trackLanes.ruler?.color ?? '#4a6278',
     '--track-elements': trackLanes.elements?.color ?? '#3d7dd6',
     '--track-steps': trackLanes.steps?.color ?? '#7fa318',

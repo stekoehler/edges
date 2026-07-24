@@ -179,6 +179,13 @@
     })
   }
 
+  function patchChromaRinkGlow(value: number) {
+    setStudioThemePrefs({
+      chromaDerive: { ...prefs.chromaDerive, rinkGlowStrength: value },
+      presetId: null,
+    })
+  }
+
   function setElevationStyle(style: ElevationStyle) {
     setStudioThemePrefs({
       material: { ...prefs.material, elevationStyle: style },
@@ -430,6 +437,20 @@
         ariaLabel="Ice surface depth"
         onChange={(n) => patchChromaIceDepth(n)}
         onManualChange={(n) => patchChromaIceDepth(n)}
+      />
+    </label>
+    <label class="mini-field">
+      <span>Rink glow</span>
+      <DecimalStepper
+        value={prefs.chromaDerive.rinkGlowStrength ?? 1}
+        min={0}
+        max={1}
+        step={0.05}
+        format={(n) => n.toFixed(2)}
+        editable
+        ariaLabel="Rink surface glow strength"
+        onChange={(n) => patchChromaRinkGlow(n)}
+        onManualChange={(n) => patchChromaRinkGlow(n)}
       />
     </label>
     {#if showPaneGlow}

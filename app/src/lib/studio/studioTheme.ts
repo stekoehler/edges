@@ -162,7 +162,7 @@ function isFullMaterial(patch: Partial<Material>): patch is Material {
 }
 
 function isFullChromaDerive(patch: Partial<ChromaDerive>): patch is ChromaDerive {
-  return patch.iceDepth !== undefined
+  return patch.iceDepth !== undefined && patch.rinkGlowStrength !== undefined
 }
 
 function buildFromPrefs(prefs: StudioThemePrefs): ThemeOutput {
@@ -235,14 +235,15 @@ function effectiveModeForPreset(preset: ThemePreset, currentMode: ThemeMode): Th
 
 function presetMatchesPrefs(preset: ThemePreset, prefs: StudioThemePrefs): boolean {
   const bundleAnchors = anchorsForPreset(preset, prefs.mode)
-  const bundleGlass = glassForPreset(preset, prefs.mode)
   const bundleSystem = systemForPreset(preset, prefs.mode)
+  if (!anchorsEqual(bundleAnchors, prefs.anchors)) return false
+  if (!systemEqual(bundleSystem, prefs.system)) return false
+  if (preset.materialBundle || preset.darkMaterialBundle) {
+    return materialEqual(materialForPreset(preset, prefs.mode), prefs.material)
+  }
+  const bundleGlass = glassForPreset(preset, prefs.mode)
   const prefsGlass = glassConfigFromMaterial(prefs.material)
-  return (
-    anchorsEqual(bundleAnchors, prefs.anchors) &&
-    glassEqual(bundleGlass, prefsGlass) &&
-    systemEqual(bundleSystem, prefs.system)
-  )
+  return glassEqual(bundleGlass, prefsGlass)
 }
 
 function reconcilePresetId(prefs: StudioThemePrefs): StudioThemePrefs {
@@ -277,6 +278,8 @@ function migrateV2Prefs(parsed: Record<string, unknown>): StudioThemePrefs {
   prefs.chromaDerive = {
     ...defaultChromaDeriveForPreset(prefs.presetId, mode),
     iceDepth: (parsed.derive as Partial<ThemeDeriveConfig>)?.iceDepth ?? prefs.chromaDerive.iceDepth,
+    rinkGlowStrength:
+      (parsed.derive as Partial<ThemeDeriveConfig>)?.rinkGlowStrength ?? prefs.chromaDerive.rinkGlowStrength,
   }
   return prefs
 }
@@ -368,6 +371,9 @@ function applyPrefs(prefs: StudioThemePrefs) {
   applyThemeCssVars(output.cssVars)
   if (typeof document !== 'undefined') {
     const studioEl = document.querySelector('.studio')
+    if (studioEl instanceof HTMLElement) {
+      studioEl.dataset.materialGradient = prefs.material.gradient.kind
+    }
     syncMaterialRuntime(studioEl instanceof HTMLElement ? studioEl : null, prefs.material)
   }
   studioTheme.set({ prefs, output })
@@ -415,6 +421,9 @@ export function setStudioThemePrefs(patch: Partial<StudioThemePrefs>) {
     applyThemeCssVars(output.cssVars)
     if (typeof document !== 'undefined') {
       const studioEl = document.querySelector('.studio')
+      if (studioEl instanceof HTMLElement) {
+        studioEl.dataset.materialGradient = prefs.material.gradient.kind
+      }
       syncMaterialRuntime(studioEl instanceof HTMLElement ? studioEl : null, prefs.material)
     }
     return { prefs, output }
@@ -462,7 +471,9 @@ export function applyThemePreset(presetId: string, options?: ApplyThemePresetOpt
     system: { ...systemForPreset(preset, mode) },
     mode,
     presetId: preset.id,
-    materialId: preset.materialId ?? 'default',
+    materialId:
+      preset.materialId ??
+      (preset.materialBundle || preset.darkMaterialBundle ? null : 'default'),
   })
 }
 

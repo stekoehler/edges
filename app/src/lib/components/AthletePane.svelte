@@ -555,7 +555,7 @@
   }
   .tabs {
     display: flex;
-    border-bottom: 1px solid var(--border-frost-row);
+    border-bottom: 1px solid var(--material-chrome-inset-divider, var(--border-frost-row));
     flex: 0 0 auto;
   }
   .tabs button {

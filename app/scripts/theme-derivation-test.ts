@@ -249,6 +249,19 @@ const darkWithGlow = buildTheme({
   derive: { ...defaultDeriveForMode('dark'), glowStrength: 0.5 },
 })
 assert(darkWithGlow.cssVars['--shadow-ink-pane'].includes(', 0 0'), 'glowStrength > 0 adds blur layer')
+const rinkNoGlow = buildTheme({
+  ...input,
+  derive: { ...defaultDeriveForMode('light'), rinkGlowStrength: 0 },
+})
+assert(rinkNoGlow.cssVars['--rink-surface-filter'] === 'none', 'rinkGlowStrength 0 = no rink filter')
+const rinkFullGlow = buildTheme({
+  ...input,
+  derive: { ...defaultDeriveForMode('light'), rinkGlowStrength: 1 },
+})
+assert(
+  rinkFullGlow.cssVars['--rink-surface-filter'].includes('drop-shadow'),
+  'rinkGlowStrength 1 emits rink drop-shadow',
+)
 assert(
   contrastRatio(darkOut.cssVars['--jump'], darkOut.cssVars['--ice-surface']) >= 3.0,
   'dark-proof jump on ice-surface',

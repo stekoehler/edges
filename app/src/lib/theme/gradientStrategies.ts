@@ -306,9 +306,10 @@ export function deriveSpecular(
   const anchor = tierAnchor(tier)
 
   if (tier === 'paneBody' && isLiquidGlass) {
-    const pool = (strength * 0.14 * peakScale).toFixed(3)
-    const glint = (strength * 0.06 * peakScale).toFixed(3)
-    return `radial-gradient(ellipse 110% 40% at 50% 0%, rgba(255,255,255,${pool}) 0%, transparent 58%), radial-gradient(ellipse 80% 30% at 82% 96%, rgba(255,255,255,${glint}) 0%, transparent 52%)`
+    const pool = (strength * 0.17 * peakScale).toFixed(3)
+    const glint = (strength * 0.08 * peakScale).toFixed(3)
+    const prism = (strength * 0.04 * peakScale).toFixed(3)
+    return `radial-gradient(ellipse 120% 48% at 50% 0%, rgba(255,255,255,${pool}) 0%, transparent 62%), radial-gradient(ellipse 90% 36% at 84% 94%, rgba(210,228,255,${glint}) 0%, transparent 54%), radial-gradient(ellipse 28% 80% at 0% 50%, rgba(255,170,200,${prism}) 0%, transparent 72%), radial-gradient(ellipse 28% 80% at 100% 50%, rgba(150,205,255,${prism}) 0%, transparent 72%)`
   }
 
   if (tier === 'paneBody' && isMetal) {
@@ -334,7 +335,15 @@ export function deriveSpecular(
       : isMetal
         ? 0.46 + (1 - hardness) * 0.1
         : 0.4 + (1 - hardness) * 0.18
-  const strengthScale = headerMetal ? 0.14 : headerGlass ? 0.22 : isMetal ? 0.3 : 0.32
+  const strengthScale = headerMetal
+    ? 0.14
+    : headerGlass
+      ? tier === 'paneHeader'
+        ? 0.06
+        : 0.14
+      : isMetal
+        ? 0.3
+        : 0.32
   const alpha = (strength * strengthScale * peakScale).toFixed(3)
   const low = Math.max(0, center - band)
   const high = Math.min(1, center + band)
@@ -348,7 +357,8 @@ export function deriveSpecular(
     return `linear-gradient(${angle}, transparent ${l}%, rgba(255,255,255,${(Number(alpha) * 0.28).toFixed(3)}) ${midL}%, rgba(255,255,255,${alpha}) ${c}%, rgba(255,255,255,${(Number(alpha) * 0.32).toFixed(3)}) ${midR}%, transparent ${h}%)`
   }
   if (isLiquidGlass) {
-    return `linear-gradient(${angle}, rgba(255,255,255,${(Number(alpha) * 0.55).toFixed(3)}) 0%, rgba(255,255,255,${alpha}) ${c}%, transparent ${h}%)`
+    const lead = tier === 'paneHeader' ? 0.22 : 0.48
+    return `linear-gradient(${angle}, rgba(255,255,255,${(Number(alpha) * lead).toFixed(3)}) 0%, rgba(255,255,255,${alpha}) ${c}%, transparent ${h}%)`
   }
   return `linear-gradient(${angle}, transparent ${l}%, rgba(255,255,255,${alpha}) ${c}%, rgba(${accentRgb},${(Number(alpha) * 0.55).toFixed(3)}) ${c}%, transparent ${h}%)`
 }
@@ -365,17 +375,29 @@ export function deriveRim(
   if (strength <= 0 || tier === 'accent' || tier === 'plain') return null
   if (tier === 'paneBody' && !isMetal && !isLiquidGlass) return null
 
-  if (tier === 'paneBody' && (isMetal || isLiquidGlass)) {
-    const top = (strength * (isLiquidGlass ? 0.34 : 0.28) * peakScale).toFixed(3)
-    const base = (strength * (isLiquidGlass ? 0.2 : 0.18) * peakScale).toFixed(3)
-    const bottomTint = isLiquidGlass ? `rgba(12,16,22,${base})` : `rgba(24,30,36,${base})`
-    return `linear-gradient(180deg, rgba(255,255,255,${top}) 0%, transparent 11%), linear-gradient(180deg, transparent 89%, ${bottomTint} 100%)`
+  if (tier === 'paneBody' && isLiquidGlass) {
+    const top = (strength * 0.52 * peakScale).toFixed(3)
+    const bottom = (strength * 0.32 * peakScale).toFixed(3)
+    const prism = (strength * 0.09 * peakScale).toFixed(3)
+    return `linear-gradient(180deg, rgba(255,255,255,${top}) 0%, transparent 14%), linear-gradient(180deg, transparent 86%, rgba(210,228,255,${bottom}) 100%), linear-gradient(90deg, rgba(255,175,205,${prism}) 0%, transparent 5%, transparent 95%, rgba(155,205,255,${prism}) 100%)`
   }
 
-  if (isLiquidGlass && (tier === 'chrome' || tier === 'paneHeader')) {
-    const top = (strength * 0.48 * peakScale).toFixed(3)
-    const bottom = (strength * 0.16 * peakScale).toFixed(3)
-    return `linear-gradient(180deg, rgba(255,255,255,${top}) 0%, transparent 15%), linear-gradient(180deg, transparent 85%, rgba(${accentRgb},${bottom}) 100%)`
+  if (tier === 'paneBody' && isMetal) {
+    const top = (strength * 0.28 * peakScale).toFixed(3)
+    const base = (strength * 0.18 * peakScale).toFixed(3)
+    return `linear-gradient(180deg, rgba(255,255,255,${top}) 0%, transparent 11%), linear-gradient(180deg, transparent 89%, rgba(24,30,36,${base}) 100%)`
+  }
+
+  if (isLiquidGlass && tier === 'paneHeader') {
+    const top = (strength * 0.16 * peakScale).toFixed(3)
+    return `linear-gradient(180deg, rgba(255,255,255,${top}) 0%, transparent 32%)`
+  }
+
+  if (isLiquidGlass && tier === 'chrome') {
+    const top = (strength * 0.44 * peakScale).toFixed(3)
+    const bottom = (strength * 0.2 * peakScale).toFixed(3)
+    const prism = (strength * 0.05 * peakScale).toFixed(3)
+    return `linear-gradient(180deg, rgba(255,255,255,${top}) 0%, transparent 16%), linear-gradient(180deg, transparent 86%, rgba(220,236,255,${bottom}) 100%), linear-gradient(90deg, rgba(255,180,210,${prism}) 0%, transparent 6%, transparent 94%, rgba(160,210,255,${prism}) 100%)`
   }
 
   if (strength <= 0 || tier === 'paneBody') return null
@@ -430,11 +452,17 @@ const liquidGlassStrategy: GradientStrategy = {
     if (material.gradient.kind !== 'liquidGlass') return null
     if (tier === 'accent' || tier === 'plain') return null
     const { mode } = ctx
-    const tierScale = tierChromaScale(tier)
-    const lift = mode === 'dark' ? 0.075 : 0.05
+    const tierScale = tierChromaScale(tier) * (tier === 'paneHeader' ? 0.42 : 1)
+    const lift = mode === 'dark' ? 0.045 : 0.032
+    if (tier === 'paneBody') {
+      const wash = (lift * tierScale * 1.35).toFixed(3)
+      const mid = (Number(wash) * 0.5).toFixed(3)
+      const lower = (Number(wash) * 0.2).toFixed(3)
+      return `linear-gradient(180deg, rgba(255,255,255,${wash}) 0%, rgba(255,255,255,${mid}) 16%, rgba(255,255,255,${lower}) 32%, transparent 62%)`
+    }
     const alpha = (lift * tierScale).toFixed(3)
-    const lower = (Number(alpha) * 0.28).toFixed(3)
-    return `linear-gradient(180deg, rgba(255,255,255,${alpha}) 0%, transparent 42%, rgba(255,255,255,${lower}) 100%)`
+    const lower = (Number(alpha) * 0.35).toFixed(3)
+    return `linear-gradient(180deg, rgba(255,255,255,${alpha}) 0%, transparent 38%, rgba(255,255,255,${lower}) 100%)`
   },
   deriveAccentSheen: () => null,
   sheenBlendMode: () => 'soft-light',

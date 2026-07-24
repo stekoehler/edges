@@ -31,4 +31,9 @@ if (violations.length) {
   throw new Error(`material-token-guard: lighting tokens in svelte:\n${violations.join('\n')}`)
 }
 
+const shellCss = readFileSync(join(import.meta.dirname, '..', 'src', 'lib', 'theme', 'materialShell.css'), 'utf8')
+if (/:global\s*\(/.test(shellCss)) {
+  throw new Error('material-token-guard: materialShell.css must not use :global() — imported via app.css, not Svelte')
+}
+
 console.log('[SUCCESS]: material-token-guard passed')

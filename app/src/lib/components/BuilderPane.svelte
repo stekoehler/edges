@@ -358,7 +358,7 @@
     height: var(--design-bar-height);
     box-sizing: border-box;
     flex-wrap: nowrap;
-    border-bottom: 1px solid var(--border-frost-subtle);
+    border-bottom: 1px solid var(--material-chrome-inset-divider, var(--border-frost-subtle));
     min-width: 0;
   }
   .tabs {

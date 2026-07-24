@@ -12,8 +12,8 @@ function assert(cond: boolean, msg: string) {
   if (!cond) throw new Error(msg)
 }
 
-assert(coachThemePresets('light').length === 7, '7 light coach themes')
-assert(coachThemePresets('dark').length === 7, '7 dark coach themes')
+assert(coachThemePresets('light').length === 8, '8 light coach themes')
+assert(coachThemePresets('dark').length === 8, '8 dark coach themes')
 
 const lightIds = coachThemePresets('light').map((p) => p.id)
 const darkIds = coachThemePresets('dark').map((p) => p.id)
@@ -26,6 +26,8 @@ assert(!lightIds.includes('nocturne'), 'nocturne not in light pool')
 assert(darkIds.includes('nocturne'), 'nocturne in dark pool')
 assert(darkIds.includes('quicksilver'), 'quicksilver in dark pool')
 assert(!lightIds.includes('quicksilver'), 'quicksilver not in light pool')
+assert(lightIds.includes('smoked-glass'), 'smoked-glass in light pool')
+assert(darkIds.includes('smoked-glass'), 'smoked-glass in dark pool')
 assert(lightIds[0] === 'ice', 'ice first in light pool')
 
 for (const preset of coachThemePresets('light')) {
@@ -39,7 +41,7 @@ for (const preset of coachThemePresets('dark')) {
 }
 
 const wipIds = devWipPresets('light').map((p) => p.id)
-assert(wipIds.includes('smoked-glass'), 'smoked-glass wip')
+assert(!wipIds.includes('smoked-glass'), 'smoked-glass not wip')
 assert(wipIds.includes('aurora'), 'aurora wip')
 assert(wipIds.includes('tangerine'), 'tangerine wip')
 

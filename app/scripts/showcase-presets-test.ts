@@ -26,7 +26,6 @@ assert(SHOWCASE_THEME_PRESETS.length >= 6, 'showcase preset count')
 
 for (const preset of SHOWCASE_THEME_PRESETS) {
   assert(preset.materialBundle != null, `${preset.id} has material bundle`)
-  assert(preset.materialId != null, `${preset.id} has materialId`)
   const material = materialForPreset(preset, 'light')
   const output = buildTheme({
     ...input,
@@ -48,10 +47,13 @@ for (const preset of SHOWCASE_THEME_PRESETS) {
       `${preset.id} emits accent tier sheen`,
     )
   }
+  const isLiquidGlass = material.gradient.kind === 'liquidGlass'
   assert(
-    output.cssVars[tierToken('paneHeader', 'sheen')] !== output.cssVars[tierToken('paneBody', 'sheen')] ||
-      output.cssVars[tierToken('paneHeader', 'specular')] !== 'none' ||
-      output.cssVars[tierToken('paneHeader', 'rim')] !== 'none',
+    isLiquidGlass
+      ? output.cssVars['--material-pane-lens-wash'] !== 'none'
+      : output.cssVars[tierToken('paneHeader', 'sheen')] !== output.cssVars[tierToken('paneBody', 'sheen')] ||
+          output.cssVars[tierToken('paneHeader', 'specular')] !== 'none' ||
+          output.cssVars[tierToken('paneHeader', 'rim')] !== 'none',
     `${preset.id} header vs body tier differ`,
   )
 }
@@ -150,14 +152,15 @@ assert(
 )
 
 setStudioThemeMode('light')
-applyThemePreset('smoked-glass', { allowWip: true })
+applyThemePreset('smoked-glass')
 assert(get(studioTheme).prefs.presetId === 'smoked-glass', 'smoked glass presetId')
 assert(get(studioTheme).prefs.material.gradient.kind === 'liquidGlass', 'smoked glass liquid glass strategy')
-assert(get(studioTheme).prefs.material.blur === 8, 'smoked glass light blur')
-assert(get(studioTheme).prefs.material.paneBg < 0.08, 'smoked glass light lens body')
+assert(get(studioTheme).prefs.material.blur === 18, 'smoked glass light blur')
+assert(get(studioTheme).prefs.material.paneBg < 0.04, 'smoked glass light lens body')
 assert(get(studioTheme).prefs.material.paneHeader > get(studioTheme).prefs.material.paneBg, 'smoked glass header/body split')
 assert(get(studioTheme).prefs.material.saturation > 1, 'smoked glass light saturation lift')
 assert(get(studioTheme).prefs.chromaDerive.iceDepth === 1, 'smoked glass ice depth 1')
+assert(get(studioTheme).prefs.chromaDerive.rinkGlowStrength === 0, 'smoked glass rink glow off')
 assert(get(studioTheme).prefs.anchors.chrome === '#636366', 'smoked glass neutral chrome')
 
 const smokeLight = buildTheme({
@@ -167,22 +170,26 @@ const smokeLight = buildTheme({
   chromaDerive: { iceDepth: 1 },
   mode: 'light',
 })
-assert(smokeLight.cssVars['--glass-blur'] === '8px', 'smoked glass blur token')
-assert(smokeLight.cssVars['--glass-saturation'] === '1.08', 'smoked glass saturation token')
-assert(smokeLight.cssVars[tierToken('paneHeader', 'sheen')] !== 'none', 'smoked glass liquid header sheen')
+assert(smokeLight.cssVars['--glass-blur'] === '18px', 'smoked glass blur token')
+assert(smokeLight.cssVars['--glass-saturation'] === '1.28', 'smoked glass saturation token')
+assert(smokeLight.cssVars['--material-pane-lens-wash'] !== 'none', 'smoked glass unified pane lens')
 assert(
-  smokeLight.cssVars['--material-pane-inset-highlight'] !== 'none',
-  'smoked glass inset bevel token',
+  smokeLight.cssVars['--material-pane-exterior-rim'] !== 'none',
+  'smoked glass exterior rim token',
 )
+assert(smokeLight.cssVars['--material-pane-border'] === 'transparent', 'smoked glass no stroke border')
 
 setStudioThemePrefs({ mode: 'dark' })
-applyThemePreset('smoked-glass', { allowWip: true })
+applyThemePreset('smoked-glass')
 const smokeDarkMat = get(studioTheme).prefs.material
-assert(smokeDarkMat.blur === 28, 'smoked glass dark liquid blur')
-assert(smokeDarkMat.paneBg === 0.14, 'smoked glass dark lens body')
-assert(smokeDarkMat.paneHeader > smokeDarkMat.paneBg + 0.15, 'smoked glass dark header/body split')
-assert(smokeDarkMat.border > 0, 'smoked glass dark glass border')
+assert(get(studioTheme).prefs.presetId === 'smoked-glass', 'smoked glass dark presetId retained')
+assert(smokeDarkMat.blur === 40, 'smoked glass dark liquid blur')
+assert(smokeDarkMat.paneBg < 0.07, 'smoked glass dark lens body')
+assert(smokeDarkMat.paneHeader >= smokeDarkMat.paneBg, 'smoked glass dark header/body split')
+assert(smokeDarkMat.border === 0, 'smoked glass dark rim-only edge')
+assert(get(studioTheme).prefs.materialId === null, 'smoked glass clears material preset chip')
 assert(get(studioTheme).prefs.chromaDerive.iceDepth === 0.35, 'smoked glass dark ice depth')
+assert(get(studioTheme).prefs.chromaDerive.rinkGlowStrength === 0, 'smoked glass dark rink glow off')
 
 const smokeDark = buildTheme({
   ...input,
@@ -191,7 +198,9 @@ const smokeDark = buildTheme({
   chromaDerive: { iceDepth: 0.35 },
   mode: 'dark',
 })
-assert(smokeDark.cssVars['--glass-blur'] === '28px', 'smoked glass dark blur token')
-assert(smokeDark.cssVars[tierToken('paneHeader', 'rim')] !== 'none', 'smoked glass dark header rim')
+assert(smokeDark.cssVars['--glass-blur'] === '40px', 'smoked glass dark blur token')
+assert(smokeDark.cssVars['--material-pane-border'] === 'transparent', 'smoked glass dark no stroke')
+assert(smokeDark.cssVars[tierToken('paneHeader', 'rim')] === 'none', 'smoked glass dark no header rim cut')
+assert(smokeDark.cssVars['--material-pane-lens-wash'] !== 'none', 'smoked glass unified pane lens')
 
 console.log('[SUCCESS]: showcase-presets-test passed')

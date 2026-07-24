@@ -54,6 +54,13 @@
   opacity: var(--material-paneHeader-sheen-opacity, 0.9);
 }
 
+.pane.docked .material-shell-pane-header::before {
+  opacity: calc(
+    var(--material-paneHeader-sheen-opacity, 0.9) *
+      var(--material-paneHeader-docked-sheen-scale, 1)
+  );
+}
+
 .material-shell-chrome.material-pointer-sheen-active::before,
 .material-shell-pane-header.material-pointer-sheen-active::before,
 .material-shell-pane-body.material-pointer-sheen-active::before {
@@ -101,14 +108,18 @@
   background-image: var(--material-paneHeader-specular, none), var(--material-paneHeader-rim, none);
   background-repeat: no-repeat;
   background-size: cover;
-  mix-blend-mode: overlay, normal;
+  mix-blend-mode: var(--material-paneHeader-lighting-blend, overlay), normal;
+}
+
+.pane.docked .material-shell-pane-header::after {
+  opacity: var(--material-paneHeader-docked-lighting-opacity, 1);
 }
 
 .material-shell-pane-body::after {
   background-image: var(--material-paneBody-specular, none), var(--material-paneBody-rim, none);
   background-repeat: no-repeat;
   background-size: cover;
-  mix-blend-mode: overlay, normal;
+  mix-blend-mode: var(--material-paneBody-lighting-blend, overlay), normal;
 }
 
 .material-shell-overlay::after {
@@ -132,13 +143,13 @@
   background-size: cover;
 }
 
-:global(.design-segment-btn.active) {
+.design-segment-btn.active {
   background-image: var(--material-accent-sheen, none);
   background-repeat: no-repeat;
   background-size: cover;
 }
 
-:global(.btn-affirm:not(:disabled)) {
+.btn-affirm:not(:disabled) {
   background-image: var(--material-accent-sheen, none);
   background-repeat: no-repeat;
   background-size: cover;
@@ -150,4 +161,76 @@
 .material-shell-overlay > * {
   position: relative;
   z-index: 2;
+}
+
+/* Liquid glass — unified pane lens (header + body share one material surface). */
+.studio[data-material-gradient='liquidGlass'] .pane {
+  isolation: isolate;
+}
+
+.studio[data-material-gradient='liquidGlass'] .pane::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  z-index: 0;
+  background-image: var(--material-pane-lens-curve, none), var(--material-pane-lens-wash, none);
+  background-repeat: no-repeat;
+  background-size: cover;
+  mix-blend-mode: soft-light;
+  opacity: 0.9;
+}
+
+.studio[data-material-gradient='liquidGlass'] .pane .material-shell-chrome::before,
+.studio[data-material-gradient='liquidGlass'] .pane .material-shell-chrome::after,
+.studio[data-material-gradient='liquidGlass'] .pane .material-shell-pane-header::before,
+.studio[data-material-gradient='liquidGlass'] .pane .material-shell-pane-header::after,
+.studio[data-material-gradient='liquidGlass'] .pane .material-shell-pane-body::before,
+.studio[data-material-gradient='liquidGlass'] .pane .material-shell-pane-body::after {
+  background-image: none;
+  opacity: 0;
+}
+
+.studio[data-material-gradient='liquidGlass'] .material-shell-pane-header::after {
+  background-image: none;
+  opacity: 0;
+}
+
+.studio[data-material-gradient='liquidGlass'] .pane .material-shell-chrome {
+  background: transparent;
+}
+
+.studio[data-material-gradient='liquidGlass'] .pane .tabs button.active {
+  border-color: rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.035);
+}
+
+.studio[data-material-gradient='liquidGlass'] .pane .tab-sep {
+  background: rgba(255, 255, 255, 0.06);
+}
+
+/* Timeline — flat data plane; pane lens wash reads as per-lane glow through transparent rows. */
+.studio[data-material-gradient='liquidGlass'] .pane[data-pane='timeline']::before,
+.studio[data-material-gradient='liquidGlass'] .pane.timeline-flat::before {
+  display: none;
+}
+
+.studio[data-material-gradient='liquidGlass'] .pane[data-pane='timeline'] .row-label.material-shell-chrome::before,
+.studio[data-material-gradient='liquidGlass'] .pane[data-pane='timeline'] .row-label.material-shell-chrome::after {
+  background-image: none;
+  opacity: 0;
+}
+
+.studio[data-material-gradient='liquidGlass'] .pane[data-pane='timeline'] .wave-lane {
+  background: transparent;
+}
+
+.studio[data-material-gradient='liquidGlass'] .pane[data-pane='timeline'].docked:is(
+    .dock-corners-tl,
+    .dock-corners-tr,
+    .dock-corners-bl,
+    .dock-corners-br
+  ) {
+  box-shadow: var(--material-pane-exterior-rim-docked, none);
 }

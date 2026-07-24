@@ -57,7 +57,6 @@ function withRgbaAlpha(rgba: string, alpha: number): string {
   return `rgba(${m[1]}, ${m[2]}, ${m[3]}, ${a})`
 }
 
-/** Overlays sit on busy surfaces — slightly more opaque than pane glass. */
 function deriveOverlayBg(glass: ThemeGlass, extraAdd = 0): string {
   const paneA = parseRgbaAlpha(glass.bg)
   const headerA = parseRgbaAlpha(glass.bgHeader)
@@ -68,6 +67,74 @@ function deriveOverlayBg(glass: ThemeGlass, extraAdd = 0): string {
     base * OVERLAY_BG_OPACITY_MULTIPLIER + OVERLAY_BG_OPACITY_ADD + readableLift + extraAdd,
   )
   return withRgbaAlpha(glass.bgHeader || glass.bg, boosted)
+}
+
+/** Flush dock grid — hairline only; no glow/aura (reads as halos at interior joints). */
+function deriveLiquidGlassExteriorRimDocked(material: Material): string {
+  const hairline = Math.min(0.1, 0.028 + material.edgeRim.strength * 0.065).toFixed(3)
+  return `0 0 0 0.5px rgba(255,255,255,${hairline})`
+}
+
+/** Exterior rim strokes only — outer halo is opt-in via glowStrength, not edgeRim. */
+function deriveLiquidGlassExteriorRim(material: Material, mode: ThemeMode): string {
+  const rim = material.edgeRim.strength
+  const hi = material.highlight
+  const edgeTop = Math.min(0.46, 0.16 + rim * 0.26 + hi * 0.07).toFixed(3)
+  const edgeBottom = Math.min(0.24, 0.07 + rim * 0.14 + hi * 0.05).toFixed(3)
+  const hairline = Math.min(0.16, 0.04 + rim * 0.09).toFixed(3)
+  const parts = [
+    `0 0 0 0.5px rgba(255,255,255,${hairline})`,
+    `0 1px 0 rgba(255,255,255,${edgeTop})`,
+    `0 -1px 0 rgba(200,224,255,${edgeBottom})`,
+  ]
+  const glow = material.glowStrength
+  if (glow > 0.1) {
+    const aura = Math.min(0.09, glow * 0.4).toFixed(3)
+    const spread = mode === 'dark' ? 14 : 10
+    parts.push(`0 0 ${spread}px rgba(255,255,255,${aura})`)
+  }
+  if (glow > 0.18) {
+    const dropY = mode === 'dark' ? '8px' : '6px'
+    const dropBlur = mode === 'dark' ? 18 : 14
+    const dropA = Math.min(0.18, 0.05 + glow * 0.45).toFixed(3)
+    parts.push(`0 ${dropY} ${dropBlur}px rgba(0,0,0,${dropA})`)
+  }
+  return parts.join(', ')
+}
+
+function deriveLiquidGlassDataPlaneBg(glass: ThemeGlass): string {
+  const paneA = parseRgbaAlpha(glass.bg)
+  const target = Math.min(0.32, Math.max(paneA * 4.5, paneA + 0.1))
+  return withRgbaAlpha(glass.bg, target)
+}
+
+/** Bottom lip — glass thickness curving down at the pane edge. */
+function deriveLiquidGlassEdgeCurve(mode: ThemeMode, docked: boolean): string {
+  const lip = mode === 'dark' ? '0.05' : '0.036'
+  const pool = mode === 'dark' ? '0.028' : '0.02'
+  if (docked) {
+    return `inset 0 -8px 14px -4px rgba(255,255,255,${pool}), inset 0 -1px 0 rgba(210,228,255,${lip})`
+  }
+  return `inset 0 -14px 22px -6px rgba(255,255,255,${pool}), inset 0 -1px 0 rgba(210,228,255,${lip})`
+}
+
+/** Unified pane lens — one wash from the title row down (not per-tier seams). */
+function deriveLiquidGlassPaneLensWash(material: Material, mode: ThemeMode): string {
+  const rim = material.edgeRim.strength
+  const peak = mode === 'dark' ? 0.082 : 0.058
+  const top = Math.min(0.11, peak + rim * 0.035).toFixed(3)
+  const mid = (Number(top) * 0.44).toFixed(3)
+  const low = (Number(top) * 0.16).toFixed(3)
+  const trail = (Number(top) * 0.05).toFixed(3)
+  return `linear-gradient(180deg, rgba(255,255,255,${top}) 0%, rgba(255,255,255,${mid}) 5%, rgba(255,255,255,${low}) 16%, rgba(255,255,255,${trail}) 32%, transparent 56%)`
+}
+
+/** Crown + side falloff — convex glass read on the pane shell. */
+function deriveLiquidGlassPaneLensCurve(material: Material, mode: ThemeMode): string {
+  const rim = material.edgeRim.strength
+  const crown = Math.min(0.09, (mode === 'dark' ? 0.055 : 0.04) + rim * 0.04).toFixed(3)
+  const side = Math.min(0.04, 0.018 + rim * 0.02).toFixed(3)
+  return `radial-gradient(ellipse 128% 68px at 50% -6%, rgba(255,255,255,${crown}) 0%, transparent 66%), radial-gradient(ellipse 16% 92% at 0% 42%, rgba(255,255,255,${side}) 0%, transparent 74%), radial-gradient(ellipse 16% 92% at 100% 42%, rgba(255,255,255,${side}) 0%, transparent 74%)`
 }
 
 export function composeMaterialTokens(input: ComposeMaterialInput): Record<string, string> {
@@ -105,17 +172,31 @@ export function composeMaterialTokens(input: ComposeMaterialInput): Record<strin
     } else {
       sheen = strategy.deriveSheen(material, tier, chroma)
     }
-    tierSheen[tier] = scaleSheen(sheen, mult.sheenPeak) ?? noneStack()
+    let sheenPeak = mult.sheenPeak
+    if (material.gradient.kind === 'liquidGlass') {
+      if (tier === 'paneHeader') sheenPeak *= 0.4
+      else if (tier === 'chrome') sheenPeak *= 0.72
+    }
+    tierSheen[tier] = scaleSheen(sheen, sheenPeak) ?? noneStack()
 
     const metalBody = material.gradient.kind === 'metalSweep' && tier === 'paneBody'
     const liquidGlassBody = material.gradient.kind === 'liquidGlass' && tier === 'paneBody'
     const glassBody = metalBody || liquidGlassBody
-    const specMult =
+    let specMult =
       glassBody && mult.specularPeak <= 0
         ? mult.sheenPeak * (liquidGlassBody ? 0.65 : 1)
         : mult.specularPeak
-    const rimMult =
+    let rimMult =
       glassBody && mult.rimPeak <= 0 ? mult.sheenPeak * (liquidGlassBody ? 0.85 : 0.9) : mult.rimPeak
+    if (material.gradient.kind === 'liquidGlass') {
+      if (tier === 'paneHeader') {
+        specMult *= 0.3
+        rimMult *= 0.34
+      } else if (tier === 'chrome') {
+        specMult *= 0.68
+        rimMult *= 0.72
+      }
+    }
 
     tierSpecular[tier] =
       (passes.includes('specular') || glassBody) && specMult > 0
@@ -185,6 +266,20 @@ export function composeMaterialTokens(input: ComposeMaterialInput): Record<strin
             : '0.52'
           : '0.88'
       }
+      if (material.gradient.kind === 'liquidGlass') {
+        if (tier === 'paneHeader') {
+          tokens[`--material-${tier}-sheen-opacity`] = chroma.mode === 'dark' ? '0.34' : '0.32'
+          tokens[`--material-${tier}-sheen-blend`] = 'soft-light'
+          tokens[`--material-${tier}-lighting-blend`] = 'soft-light'
+        } else if (tier === 'chrome') {
+          tokens[`--material-${tier}-sheen-opacity`] = chroma.mode === 'dark' ? '0.58' : '0.52'
+          tokens[`--material-${tier}-sheen-blend`] = 'soft-light'
+        } else if (tier === 'paneBody') {
+          tokens[`--material-${tier}-sheen-opacity`] = chroma.mode === 'dark' ? '0.68' : '0.6'
+          tokens[`--material-${tier}-sheen-blend`] = 'soft-light'
+          tokens[`--material-${tier}-lighting-blend`] = 'overlay'
+        }
+      }
     }
   }
 
@@ -203,12 +298,58 @@ export function composeMaterialTokens(input: ComposeMaterialInput): Record<strin
     : 'blur(var(--glass-blur)) saturate(var(--glass-saturation))'
 
   if (material.gradient.kind === 'liquidGlass') {
-    const insetTop = Math.min(0.42, material.highlight * 0.9 + 0.06).toFixed(3)
-    const insetBottom = Math.min(0.35, material.edge * 0.75 + 0.04).toFixed(3)
-    tokens['--material-pane-inset-highlight'] =
-      `inset 0 1px 0 rgba(255,255,255,${insetTop}), inset 0 -1px 0 rgba(0,0,0,${insetBottom})`
+    tokens['--material-pane-border'] = 'transparent'
+    tokens['--material-pane-highlight'] = 'transparent'
+    tokens['--glass-border'] = 'transparent'
+    tokens['--material-pane-inset-highlight'] = 'none'
+    tokens['--material-pane-exterior-rim'] = deriveLiquidGlassExteriorRim(material, chroma.mode)
+    tokens['--material-pane-exterior-rim-docked'] = deriveLiquidGlassExteriorRimDocked(material)
+    tokens['--material-pane-backdrop'] =
+      'blur(var(--glass-blur)) saturate(var(--glass-saturation)) brightness(1.02)'
+    tokens['--material-pane-backdrop-docked'] =
+      'blur(calc(var(--glass-blur) * 0.86)) saturate(calc(var(--glass-saturation) * 0.9)) brightness(1.01)'
+    tokens['--material-pane-header-backdrop'] = 'none'
+    tokens['--material-pane-header-backdrop-docked'] = 'none'
+    tokens['--material-pane-header-divider'] = 'transparent'
+    tokens['--material-pane-header-bg'] = 'transparent'
+    tokens['--material-pane-header-bg-image'] = 'none'
+    tokens['--material-pane-header-mask'] = 'none'
+    tokens['--material-pane-lens-wash'] = deriveLiquidGlassPaneLensWash(material, chroma.mode)
+    tokens['--material-pane-lens-curve'] = deriveLiquidGlassPaneLensCurve(material, chroma.mode)
+    tokens['--material-data-plane-bg'] = deriveLiquidGlassDataPlaneBg(glass)
+    tokens['--material-pane-edge-curve'] = deriveLiquidGlassEdgeCurve(chroma.mode, false)
+    tokens['--material-pane-edge-curve-docked'] = deriveLiquidGlassEdgeCurve(chroma.mode, true)
+    tokens['--material-chrome-inset-divider'] = 'transparent'
+    tokens['--material-chrome-nested-sheen-scale'] = '0'
+    tokens['--material-paneHeader-docked-sheen-scale'] = '0.88'
+    tokens['--material-paneHeader-docked-lighting-opacity'] = '0.58'
   } else {
     tokens['--material-pane-inset-highlight'] = 'none'
+    tokens['--material-pane-exterior-rim'] = 'none'
+    tokens['--material-pane-exterior-rim-docked'] = 'none'
+    tokens['--material-pane-backdrop-docked'] = 'none'
+    tokens['--material-pane-header-backdrop'] = 'none'
+    tokens['--material-pane-header-backdrop-docked'] = 'none'
+    tokens['--material-pane-header-bg-image'] = 'none'
+    tokens['--material-pane-header-mask'] = 'none'
+    tokens['--material-pane-lens-wash'] = 'none'
+    tokens['--material-pane-lens-curve'] = 'none'
+    tokens['--material-data-plane-bg'] = 'transparent'
+    tokens['--material-pane-edge-curve'] = 'none'
+    tokens['--material-pane-edge-curve-docked'] = 'none'
+    tokens['--material-chrome-inset-divider'] = 'var(--border-frost-subtle)'
+    tokens['--material-chrome-nested-sheen-scale'] = '1'
+    tokens['--material-paneHeader-docked-sheen-scale'] = '1'
+    tokens['--material-paneHeader-docked-lighting-opacity'] = '1'
+  }
+
+  if (material.gradient.kind === 'liquidGlass') {
+    tokens[tierToken('paneHeader', 'sheen')] = noneStack()
+    tokens[tierToken('paneHeader', 'specular')] = noneStack()
+    tokens[tierToken('paneHeader', 'rim')] = noneStack()
+    tokens[tierToken('paneBody', 'sheen')] = noneStack()
+    tokens[tierToken('paneBody', 'specular')] = noneStack()
+    tokens[tierToken('paneBody', 'rim')] = noneStack()
   }
 
   const paneBodySheen = tierSheen.paneBody ?? noneStack()

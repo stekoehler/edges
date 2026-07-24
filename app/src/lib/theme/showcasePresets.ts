@@ -50,8 +50,8 @@ function showcasePreset(
   materialBundle: Material,
   opts?: {
     materialId?: string
-    chromaDerive?: ChromaDerive
-    darkChromaDerive?: ChromaDerive
+    chromaDerive?: Partial<ChromaDerive>
+    darkChromaDerive?: Partial<ChromaDerive>
     darkMaterialBundle?: Material
     system?: ThemeSystemColors
     darkSystem?: ThemeSystemColors
@@ -178,34 +178,38 @@ const lumeslateMaterial = bundle({
 })
 
 const smokedGlassLightMaterial = bundle({
-  paneBg: 0.03,
-  paneHeader: 0.14,
-  blur: 8,
-  saturation: 1.08,
-  veilStrength: 0.1,
+  paneBg: 0.025,
+  paneHeader: 0.04,
+  blur: 18,
+  saturation: 1.28,
+  border: 0,
+  edge: 0.04,
+  highlight: 0.34,
+  veilStrength: 0.07,
   gradient: { kind: 'liquidGlass' },
-  specular: { strength: 0.3, hardness: 0.7 },
-  edgeRim: { strength: 0.44, side: 'near' },
+  specular: { strength: 0.34, hardness: 0.52 },
+  edgeRim: { strength: 0.32, side: 'near' },
+  glowStrength: 0,
   grain: { strength: 0, scale: 1 },
   pointer: { influence: 0, axis: 'angle' },
   ambient: { speed: 0, amplitude: 0 },
 })
 
 const smokedGlassDarkMaterial = bundle({
-  paneBg: 0.14,
-  paneHeader: 0.38,
-  blur: 28,
-  saturation: 1.78,
-  border: 0.28,
-  edge: 0.2,
-  highlight: 0.2,
-  veilStrength: 0.18,
-  glowStrength: 0.08,
+  paneBg: 0.055,
+  paneHeader: 0.058,
+  blur: 40,
+  saturation: 1.62,
+  border: 0,
+  edge: 0.04,
+  highlight: 0.38,
+  veilStrength: 0.08,
+  glowStrength: 0,
   elevationStyle: 'auto',
   gradient: { kind: 'liquidGlass' },
-  specular: { strength: 0.44, hardness: 0.82 },
-  edgeRim: { strength: 0.58, side: 'near' },
-  grain: { strength: 0.01, scale: 1 },
+  specular: { strength: 0.38, hardness: 0.48 },
+  edgeRim: { strength: 0.32, side: 'near' },
+  grain: { strength: 0.008, scale: 1 },
   pointer: { influence: 0, axis: 'angle' },
   ambient: { speed: 0, amplitude: 0 },
 })
@@ -363,8 +367,8 @@ export const SHOWCASE_THEME_PRESETS: ThemePreset[] = [
   showcasePreset(
     'smoked-glass',
     'Smoked Glass',
-    'Apple liquid glass in dark — neutral grey frost in light; vibrancy blur + pane depth at night.',
-    'wip',
+    'Apple liquid glass — neutral grey frost in light; vibrancy blur + pane depth at night.',
+    'shipping',
     ['light', 'dark'],
     {
       surface: '#f2f2f4',
@@ -388,9 +392,8 @@ export const SHOWCASE_THEME_PRESETS: ThemePreset[] = [
     },
     smokedGlassLightMaterial,
     {
-      materialId: 'default',
-      chromaDerive: { iceDepth: 1 },
-      darkChromaDerive: { iceDepth: 0.35 },
+      chromaDerive: { iceDepth: 1, rinkGlowStrength: 0 },
+      darkChromaDerive: { iceDepth: 0.35, rinkGlowStrength: 0 },
       darkMaterialBundle: smokedGlassDarkMaterial,
     },
   ),

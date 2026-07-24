@@ -30,10 +30,17 @@ export type ThemeMode = 'light' | 'dark'
 
 export type ElevationStyle = 'auto' | 'shadow' | 'glow'
 
-/** Chroma-only derivation — ice rink depth. */
+/** Chroma-only derivation — rink field appearance. */
 export interface ChromaDerive {
   /** -1–1: L shift on iceSurface vs default mix. */
   iceDepth: number
+  /** 0–1: drop-shadow halo around the rink sheet (independent of pane glow). */
+  rinkGlowStrength: number
+}
+
+export const DEFAULT_CHROMA_DERIVE: ChromaDerive = {
+  iceDepth: 0,
+  rinkGlowStrength: 1,
 }
 
 /** Advanced derivation knobs — safe defaults; presets do not override. */
@@ -49,6 +56,7 @@ export interface ThemeDeriveConfig extends ChromaDerive {
 export const DEFAULT_DERIVE_LIGHT: ThemeDeriveConfig = {
   veilStrength: 0.12,
   iceDepth: 0,
+  rinkGlowStrength: 1,
   elevationStyle: 'auto',
   glowStrength: 0,
 }
@@ -56,6 +64,7 @@ export const DEFAULT_DERIVE_LIGHT: ThemeDeriveConfig = {
 export const DEFAULT_DERIVE_DARK: ThemeDeriveConfig = {
   veilStrength: 0.3,
   iceDepth: 0,
+  rinkGlowStrength: 1,
   elevationStyle: 'auto',
   glowStrength: 0,
 }
@@ -77,7 +86,10 @@ export function defaultDeriveForPreset(presetId: string | null, mode: ThemeMode)
 }
 
 export function defaultChromaDeriveForPreset(presetId: string | null, mode: ThemeMode): ChromaDerive {
-  return { iceDepth: defaultDeriveForPreset(presetId, mode).iceDepth }
+  return {
+    ...DEFAULT_CHROMA_DERIVE,
+    iceDepth: defaultDeriveForPreset(presetId, mode).iceDepth,
+  }
 }
 
 /** Locked dark glass chrome — border unlinked from light preset values. */

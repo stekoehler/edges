@@ -2,7 +2,7 @@
 
 import { PALETTE_PROPOSAL_TEMPLATES, type PaletteProposalGroup } from './paletteProposalTemplates'
 import { darkBundleForProposal } from './paletteProposalDark'
-import { glassForMode, defaultDeriveForMode, type ThemeAnchors, type ThemeGlassConfig, type ThemeMode, type ThemeSystemColors } from './types'
+import { glassForMode, defaultDeriveForMode, DEFAULT_CHROMA_DERIVE, type ThemeAnchors, type ThemeGlassConfig, type ThemeMode, type ThemeSystemColors } from './types'
 import {
   defaultMaterial,
   glassConfigFromMaterial,
@@ -63,12 +63,12 @@ export interface ThemePreset {
   materialBundle?: Material
   /** Dev material chip id when bundle maps to a known preset. */
   materialId?: string
-  /** Optional rink depth override for bundled appearances. */
-  chromaDerive?: ChromaDerive
+  /** Optional rink field overrides for bundled appearances. */
+  chromaDerive?: Partial<ChromaDerive>
   /** Dark-mode material when light/dark bundles diverge (e.g. Smoked Glass). */
   darkMaterialBundle?: Material
-  /** Dark-mode ice depth when it differs from light. */
-  darkChromaDerive?: ChromaDerive
+  /** Dark-mode rink field overrides when they differ from light. */
+  darkChromaDerive?: Partial<ChromaDerive>
 }
 
 export { PALETTE_PROPOSAL_TEMPLATES }
@@ -116,8 +116,10 @@ export function materialForPreset(preset: ThemePreset, mode: ThemeMode): Materia
 }
 
 export function chromaDeriveForPreset(preset: ThemePreset, mode: ThemeMode): ChromaDerive {
-  if (mode === 'dark' && preset.darkChromaDerive) return { ...preset.darkChromaDerive }
-  return { ...(preset.chromaDerive ?? { iceDepth: 0 }) }
+  if (mode === 'dark' && preset.darkChromaDerive) {
+    return { ...DEFAULT_CHROMA_DERIVE, ...preset.darkChromaDerive }
+  }
+  return { ...DEFAULT_CHROMA_DERIVE, ...(preset.chromaDerive ?? { iceDepth: 0 }) }
 }
 
 export function systemForPreset(preset: ThemePreset, mode: ThemeMode): ThemeSystemColors {
@@ -362,18 +364,25 @@ export function matchThemePreset(
   system: ThemeSystemColors,
   mode: ThemeMode = 'light',
 ): ThemePreset | null {
-  const glass =
-    'veilStrength' in materialOrGlass
-      ? glassConfigFromMaterial(materialOrGlass)
-      : materialOrGlass
   for (const preset of THEME_PRESETS) {
     const bundleSystem = systemForPreset(preset, mode)
     if (!systemEqual(bundleSystem, system)) continue
     const bundleAnchors = anchorsForPreset(preset, mode)
-    const bundleGlass = glassForPreset(preset, mode)
-    if (anchorsEqual(bundleAnchors, anchors) && glassEqual(bundleGlass, glass)) {
-      return preset
+    if (!anchorsEqual(bundleAnchors, anchors)) continue
+
+    if (preset.materialBundle || preset.darkMaterialBundle) {
+      if (!('veilStrength' in materialOrGlass)) continue
+      const bundleMaterial = materialForPreset(preset, mode)
+      if (materialEqual(bundleMaterial, materialOrGlass)) return preset
+      continue
     }
+
+    const glass =
+      'veilStrength' in materialOrGlass
+        ? glassConfigFromMaterial(materialOrGlass)
+        : materialOrGlass
+    const bundleGlass = glassForPreset(preset, mode)
+    if (glassEqual(bundleGlass, glass)) return preset
   }
   return null
 }

@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { Snippet } from 'svelte'
   import { headerGlint } from '../../studio/headerGlintAction'
+  import { studioTheme } from '../../studio/studioTheme'
 
   type DockCorner = 'tl' | 'tr' | 'bl' | 'br'
   type CollapseAxis = 'left' | 'right' | 'up' | 'down'
@@ -58,6 +59,11 @@
   const isDocked = $derived(layoutMode === 'docked')
   const showCollapse = $derived(!!onToggleMinimize)
   const sideStrip = $derived(isDocked && minimized && stripEdge !== null)
+
+  const paneKey = $derived(gridArea || title.toLowerCase().replace(/\s+/g, '-'))
+  const timelineFlat = $derived(
+    paneKey === 'timeline' && $studioTheme.prefs.material.gradient.kind === 'liquidGlass',
+  )
 
   let dragging = $state(false)
   let resizing = $state(false)
@@ -200,6 +206,8 @@
 <div
   class="pane"
   data-surface="pane"
+  data-pane={paneKey}
+  class:timeline-flat={timelineFlat}
   class:dragging={!isDocked && dragging}
   class:resizing={!isDocked && resizing}
   class:dock-bottom={dock === 'bottom'}
@@ -294,7 +302,8 @@
     border: 1px solid var(--material-pane-border);
     border-top: 1px solid var(--material-pane-highlight);
     border-radius: var(--material-pane-radius);
-    box-shadow: var(--shadow-ink-pane), var(--material-pane-inset-highlight, none);
+    box-shadow: var(--shadow-ink-pane), var(--material-pane-exterior-rim, none),
+      var(--material-pane-edge-curve, none);
     overflow: hidden;
     transform: translateY(0);
     transition: box-shadow 0.2s ease, transform 0.2s ease;
@@ -313,6 +322,20 @@
     transform: none;
     transition: none;
     overflow: hidden;
+    backdrop-filter: var(
+      --material-pane-backdrop-docked,
+      var(
+        --material-pane-backdrop,
+        blur(var(--material-pane-blur)) saturate(var(--material-pane-saturation))
+      )
+    );
+    -webkit-backdrop-filter: var(
+      --material-pane-backdrop-docked,
+      var(
+        --material-pane-backdrop,
+        blur(var(--material-pane-blur)) saturate(var(--material-pane-saturation))
+      )
+    );
   }
   .pane.docked.dock-corners-tl {
     border-top-left-radius: var(--material-pane-radius);
@@ -326,9 +349,9 @@
   .pane.docked.dock-corners-br {
     border-bottom-right-radius: var(--material-pane-radius);
   }
-  /* Liquid-glass inset bevel — exterior dock corners only (not interior flush joints). */
+  /* Liquid-glass exterior rim — docked exterior corners only (not interior flush joints). */
   .pane.docked:is(.dock-corners-tl, .dock-corners-tr, .dock-corners-bl, .dock-corners-br) {
-    box-shadow: var(--material-pane-inset-highlight, none);
+    box-shadow: var(--material-pane-exterior-rim-docked, none), var(--material-pane-edge-curve-docked, none);
   }
   .pane:not(.docked) > .header:not(.minimized) {
     border-radius: var(--material-pane-radius) var(--material-pane-radius) 0 0;
@@ -363,8 +386,18 @@
     letter-spacing: 1.4px;
     text-transform: uppercase;
     color: var(--edge);
-    border-bottom: 1px solid var(--border-frost-subtle);
-    background: var(--material-pane-header-bg);
+    border-bottom: 1px solid var(--material-pane-header-divider, var(--border-frost-subtle));
+    background: transparent;
+    -webkit-mask-image: var(--material-pane-header-mask, none);
+    mask-image: var(--material-pane-header-mask, none);
+    backdrop-filter: var(
+      --material-pane-header-backdrop,
+      var(--material-pane-backdrop, none)
+    );
+    -webkit-backdrop-filter: var(
+      --material-pane-header-backdrop,
+      var(--material-pane-backdrop, none)
+    );
     user-select: none;
     flex: 0 0 auto;
     min-height: 34px;
@@ -373,6 +406,20 @@
   }
   .pane.docked .header:not(.minimized) {
     cursor: default;
+    backdrop-filter: var(
+      --material-pane-header-backdrop-docked,
+      var(
+        --material-pane-header-backdrop,
+        var(--material-pane-backdrop-docked, var(--material-pane-backdrop, none))
+      )
+    );
+    -webkit-backdrop-filter: var(
+      --material-pane-header-backdrop-docked,
+      var(
+        --material-pane-header-backdrop,
+        var(--material-pane-backdrop-docked, var(--material-pane-backdrop, none))
+      )
+    );
   }
   .header.minimized {
     cursor: pointer;
@@ -493,6 +540,23 @@
     border-bottom: 2px solid var(--border-neutral);
     border-bottom-right-radius: max(0px, calc(var(--material-pane-radius) - 2px));
   }
+
+  /* Liquid-glass timeline — skip pane lens only; keep same frost shell as sibling panes. */
+  .pane.timeline-flat::before {
+    display: none;
+  }
+  .pane.timeline-flat.docked:is(.dock-corners-tl, .dock-corners-tr, .dock-corners-bl, .dock-corners-br) {
+    box-shadow: var(--material-pane-exterior-rim-docked, none);
+  }
+  .pane.timeline-flat :global(.row-label.material-shell-chrome::before),
+  .pane.timeline-flat :global(.row-label.material-shell-chrome::after) {
+    background-image: none;
+    opacity: 0;
+  }
+  .pane.timeline-flat :global(.wave-lane) {
+    background: none;
+  }
+
   @media (prefers-reduced-motion: reduce) {
     .body {
       transition: none !important;
