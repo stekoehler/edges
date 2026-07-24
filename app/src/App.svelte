@@ -60,7 +60,6 @@
   } from './lib/studio/dockLayout'
   import { setStudioConfig, studioConfig } from './lib/studio/studioConfig'
   import { closeSettings, openSettings, settingsOpen, toggleSettings } from './lib/studio/settingsShell'
-  import { studioMaterialShellMount } from './lib/studio/studioMaterialShellMount'
   import {
     audioUrl,
     beginPathDrawSession,
@@ -769,7 +768,7 @@
           {/snippet}
         </DockStudioShell>
       {:else}
-        <div class="studio floating" use:studioMaterialShellMount>
+        <div class="studio floating">
           <InfiniteCanvas>
             {#snippet children()}
               <RinkStage

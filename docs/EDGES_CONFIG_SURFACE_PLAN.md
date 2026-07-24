@@ -4,7 +4,7 @@
 (2026-07-23) and stage status as work lands. Read **Decisions locked** first — several correct
 earlier assumptions were revised by the audit.*
 
-*Last updated: 2026-07-23 — WP-A stage 2 shipped (recapture UX); WP-A complete pending manual acceptance.*
+*Last updated: 2026-07-24 — WP-C stage C1 shipped (settings shell stub).*
 
 ---
 
@@ -14,7 +14,7 @@ earlier assumptions were revised by the audit.*
 |----|------|--------|------------|
 | **WP-A** | Design-input capture | **Done** (A3 manual acceptance optional) | — |
 | **WP-B** | Preferences layer | Not started | Registry + `coachPrefs.v1` seam |
-| **WP-C** | Settings shell | Not started | Gear icon + empty overlay stub |
+| **WP-C** | Settings shell | **In progress** (C1 done) | C2: `SettingsRow` primitives |
 | **WP-D** | Durations | Not started | Blocked on WP-B |
 | **WP-E** | Glyphs | Not started | Blocked on WP-B |
 | **WP-F** | Requirements schema | Not started | JSON Schema skeleton + profile validation |
@@ -230,17 +230,26 @@ per-section defaults/reset/migration work uniformly.
 
 ## WP-C — Settings shell + port existing config
 
-**Status: not started.**
+**Status: in progress** — C1 shipped; C2–C5 pending.
 
 ### Stages (planned)
 
-| Stage | Scope |
-|-------|--------|
-| **C1 — Shell stub** | Gear icon, overlay above docked grid (panes stay mounted), focus trap, Escape-to-close, tab registry |
-| **C2 — Primitives** | `SettingsShell`, `SettingsNav`, `SettingsSection`, `SettingsRow`, `SettingsToggleRow` |
-| **C3 — Port controls** | Move Config-tab controls to Settings tabs per structure above |
-| **C4 — Athlete tab** | Add consent block; remove Config tab |
-| **C5 — Duplicate cleanup** | Beat grid off Music overlay; pane layout prose in Layout tab |
+| Stage | Scope | Status |
+|-------|--------|--------|
+| **C1 — Shell stub** | Gear icon, overlay above docked grid (panes stay mounted), focus trap, Escape / ⌘, close, tab registry | **Done** (2026-07-24) |
+| **C2 — Primitives** | `SettingsShell`, `SettingsNav`, `SettingsSection`, `SettingsRow`, `SettingsToggleRow` | Pending |
+| **C3 — Port controls** | Move Config-tab controls to Settings tabs per structure above | Pending |
+| **C4 — Athlete tab** | Add consent block; remove Config tab | Pending |
+| **C5 — Duplicate cleanup** | Beat grid off Music overlay; pane layout prose in Layout tab | Pending |
+
+### C1 shipped (2026-07-24)
+
+- **`settingsShell.ts`** — `settingsOpen`, `settingsTab`, `SETTINGS_TABS` registry, `openSettings` / `closeSettings` / `toggleSettings`
+- **`SettingsShell.svelte`** — near-full-screen padded overlay (z-index 1300+), left nav + detail placeholders
+- **`focusTrapAction.ts`** — Tab focus containment
+- **Top bar** — gear icon (right chrome cluster); **⌘,** toggles settings; global Escape closes when open
+- **Test:** `settings-shell-test.ts` in CI gate
+- Panes remain mounted under overlay (rendered as sibling in `App.svelte`, not replacing grid)
 
 - **Overlay shell:** near-full-screen with padding, left tab nav + right detail. Must **portal above the
   docked grid without unmounting panes**. Focus trap, escape-to-close, and route-like state so a tab
@@ -371,8 +380,8 @@ so — but **do not build one in this package.**
 
 ## Open questions (remaining)
 
-1. **Gear placement** — top bar right cluster (near transport) or left (near Program menu)?
-2. **Keyboard shortcut** — `Cmd+,` for Settings?
+1. **Gear placement** — top bar right chrome cluster, after Edit menu (C1 shipped).
+2. **Keyboard shortcut** — **⌘,** toggles settings (C1 shipped).
 3. **Recapture UX placement** — Athlete tab banner + Config glide footnote when mismatched (A2 shipped).
 4. **`meta.analytics.iceCoverage` snapshot** — keep writing on mutation, or stop persisting and always compute live?
 5. **Expression catalogue `durationHintSec`** — override coach defaults or suggestions only? (WP-D)

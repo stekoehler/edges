@@ -1,0 +1,95 @@
+/**
+ * Settings overlay shell — open state, active tab, tab registry (WP-C).
+ * Controls migrate here in later stages; C1 is chrome + placeholders only.
+ */
+
+import { get, writable } from 'svelte/store'
+
+export type SettingsTabId =
+  | 'personalization'
+  | 'timeline'
+  | 'studio'
+  | 'layout'
+  | 'appearance'
+  | 'glyphs'
+  | 'data'
+  | 'compliance'
+
+export interface SettingsTabDef {
+  id: SettingsTabId
+  label: string
+  /** Short copy for the detail pane header (C1 placeholders). */
+  description: string
+}
+
+/** Left-nav tab order — accrete new tabs by appending here. */
+export const SETTINGS_TABS: readonly SettingsTabDef[] = [
+  {
+    id: 'personalization',
+    label: 'Personalization',
+    description: 'Consent, success rates, and stretch floors will move here from Config.',
+  },
+  {
+    id: 'timeline',
+    label: 'Timeline & Music',
+    description: 'Duration defaults and snap-to-beat will live here. Beat grid stays on the timeline header.',
+  },
+  {
+    id: 'studio',
+    label: 'Studio',
+    description: 'Path overlap blocking and ice-coverage heatmap toggles.',
+  },
+  {
+    id: 'layout',
+    label: 'Layout',
+    description: 'Pane mode, dock splits, and floating layout reset. Fixed/Floating quick toggle stays in the top bar.',
+  },
+  {
+    id: 'appearance',
+    label: 'Appearance',
+    description: 'Themes, swatches, corners, and saved looks — ported from Config → Appearance.',
+  },
+  {
+    id: 'glyphs',
+    label: 'Glyphs',
+    description: 'Rink marker shapes per element type (timeline keeps text labels in v1).',
+  },
+  {
+    id: 'data',
+    label: 'Data',
+    description: 'Athlete data source, profile import, and demo profile.',
+  },
+  {
+    id: 'compliance',
+    label: 'Compliance',
+    description: 'Requirements profile editor — placeholder until Stage 2 of the compliance plan.',
+  },
+] as const
+
+export const settingsOpen = writable(false)
+export const settingsTab = writable<SettingsTabId>('appearance')
+
+export function openSettings(tab?: SettingsTabId): void {
+  if (tab) settingsTab.set(tab)
+  settingsOpen.set(true)
+}
+
+export function closeSettings(): void {
+  settingsOpen.set(false)
+}
+
+export function toggleSettings(tab?: SettingsTabId): void {
+  if (get(settingsOpen)) {
+    closeSettings()
+    return
+  }
+  openSettings(tab)
+}
+
+export function setSettingsTab(tab: SettingsTabId): void {
+  settingsTab.set(tab)
+}
+
+export function settingsTabDef(id: SettingsTabId): SettingsTabDef {
+  return SETTINGS_TABS.find((t) => t.id === id) ?? SETTINGS_TABS[0]
+}

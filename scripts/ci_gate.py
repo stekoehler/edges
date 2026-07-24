@@ -221,6 +221,11 @@ def main() -> int:
         cwd=ROOT / "app",
     )
     code |= run_cmd(
+        "settings shell ts",
+        ["npx", "vite-node", "scripts/settings-shell-test.ts"],
+        cwd=ROOT / "app",
+    )
+    code |= run_cmd(
         "format version ts",
         ["npx", "vite-node", "scripts/format-version-test.ts"],
         cwd=ROOT / "app",
