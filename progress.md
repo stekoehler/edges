@@ -1,9 +1,26 @@
 # EDGES — Project Status Tracker
 
-*Last updated: 2026-07-24 — WP-B B3–B4 + settings gear glyph (⚙ U+2699).*
+*Last updated: 2026-07-24 — WP-D D1–D3 (duration resolver + coach defaults).*
 
 ## Ideas / Backlog
 - Rinkside scaffold (Current Goal #6)
+
+## 2026-07-24 — WP-D D1–D3 (duration resolver + coach defaults)
+
+**Why** — Ten+ duplicate duration fallbacks (including timeline elements at 1.2s vs runtime 1.6s);
+coaches need local defaults for new placements without rewriting existing clips.
+
+**What shipped**
+- **`durationDefaults.ts`** — `defaultDurationSec`, `eventDurationSec`, `defaultDurationForPlacement`,
+  container/movement helpers; canonical table locked in plan
+- **Coach prefs** — `durations` bucket in `coachPrefs.v1`; Settings → Timeline default steppers
+- **D2** — Placement paths materialize explicit `durationSec` via resolver; timeline read path uses
+  `eventDurationSec` (fixes element lane 1.2 bug)
+- **Test** — `duration-defaults-test.ts` in CI gate
+
+**Result** — `uv run python scripts/ci_gate.py` passes.
+
+**Next** — WP-D D4 (timeline clip-edge resize), or WP-F compliance schema.
 
 ## 2026-07-24 — WP-B B3–B4 (preferences seam complete)
 

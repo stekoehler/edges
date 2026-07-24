@@ -7,11 +7,11 @@ import {
   resolvePathLegTarget,
   segmentEndsAtElement,
 } from './pathDraw'
+import { eventDurationSec } from './durationDefaults'
 import type { CubicSegment, ProgramEvent } from '../types'
 
 function eventEndSec(event: ProgramEvent): number {
-  const dur = event.time.durationSec ?? (event.kind === 'element' ? 1.6 : 2)
-  return event.time.startSec + dur
+  return event.time.startSec + eventDurationSec(event)
 }
 
 export interface PathTimelineClip {

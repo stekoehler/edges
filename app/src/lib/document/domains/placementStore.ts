@@ -19,6 +19,7 @@ import {
   type PlacementPayload,
   type TheatricalPlacement,
 } from '../../studio/placement'
+import { defaultDurationForPlacement, eventDurationSec } from '../../studio/durationDefaults'
 import {
   formatPlacementHint,
   placementAfterEventHint,
@@ -211,7 +212,13 @@ export function applyBuilderToSelected(
             beat: inferred.beat,
             time: {
               ...e.time,
-              durationSec: durationSec ?? theatrical?.durationSec ?? e.time.durationSec ?? 3,
+              durationSec:
+                durationSec ??
+                defaultDurationForPlacement({
+                  kind: 'theatrical',
+                  theatricalDurationSec: theatrical?.durationSec,
+                  expressionId: inferred.expressionId,
+                }),
             },
           }
         }
@@ -226,7 +233,12 @@ export function applyBuilderToSelected(
             beat: undefined,
             time: {
               ...e.time,
-              durationSec: durationSec ?? e.time.durationSec ?? 2.5,
+              durationSec:
+                durationSec ??
+                defaultDurationForPlacement({
+                  kind: mode,
+                  expressionId: inferred.expressionId,
+                }),
             },
           }
         }
@@ -381,14 +393,12 @@ export function placeElementAt(
             : 'e'
     const id = nextEventId(d.events, idPrefix)
     newId = id
-    const durationSec =
-      payload.mode === 'theatrical'
-        ? (payload.durationSec ?? payload.theatrical?.durationSec ?? 3)
-        : payload.mode === 'choreo' || payload.mode === 'pose'
-          ? (payload.durationSec ?? 2.5)
-          : inferred.kind === 'element'
-            ? 1.6
-            : 2
+    const durationSec = defaultDurationForPlacement({
+      kind: inferred.kind,
+      durationSec: payload.durationSec,
+      expressionId: inferred.expressionId ?? payload.expressionId,
+      theatricalDurationSec: payload.theatrical?.durationSec,
+    })
     const chapter = findChapter(d.chapters, get(activeChapterId))
     const t = resolvePlacementStartSec(d.events, get(currentTime), durationSec, {
       chapter,
@@ -439,7 +449,7 @@ export function reportTimelinePlacementFeedback(eventId: string) {
   if (!doc) return
   const event = doc.events.find((e) => e.id === eventId)
   if (!event) return
-  const dur = event.time.durationSec ?? 1.6
+  const dur = eventDurationSec(event)
   const issues = analyzeEventTimelinePlacement(
     doc.events,
     eventId,

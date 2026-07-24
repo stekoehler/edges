@@ -1,6 +1,7 @@
 /** ChSq compile from linked choreo moves — mirrors step_sequence.py / stepSequence.ts */
 
 import { elementValue } from './score'
+import { containerDurationSec, movementChildDurationSec } from '../studio/durationDefaults'
 import type { ProgramDocument, ProgramEvent, SkaterState } from '../types'
 
 export const CHSQ_CODE = 'ChSq1'
@@ -97,14 +98,14 @@ export function choreoSequenceContainerPatch(
       label: CHSQ_CODE,
       plannedBaseValue: elementValue(CHSQ_CODE, doc) ?? undefined,
       startSec: container.time.startSec,
-      durationSec: container.time.durationSec ?? 1.2,
+      durationSec: containerDurationSec(container),
       assessment,
     }
   }
 
   const spanStart = children[0].time.startSec
   const spanEnd = Math.max(
-    ...children.map((m) => m.time.startSec + (m.time.durationSec ?? 2)),
+    ...children.map((m) => m.time.startSec + movementChildDurationSec(m)),
   )
   const durationSec = Math.max(1.2, Math.round((spanEnd - spanStart) * 10) / 10)
   const bv = elementValue(CHSQ_CODE, doc) ?? undefined

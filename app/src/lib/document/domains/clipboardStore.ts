@@ -2,6 +2,7 @@
 
 import { get, writable } from 'svelte/store'
 
+import { eventDurationSec } from '../../studio/durationDefaults'
 import { findChapter } from '../../studio/chapters'
 import {
   cloneEventAt,
@@ -41,7 +42,7 @@ export function pasteEvent(anchorPos?: Point, startSec?: number): string | null 
   if (!clip || !doc) return null
 
   const pos = clampToRink(anchorPos ?? get(pasteRinkAnchor))
-  const durationSec = clip.time.durationSec ?? 1.6
+  const durationSec = eventDurationSec(clip)
   const chapter = findChapter(doc.chapters, get(activeChapterId))
   const playheadAtPlace = get(currentTime)
   const t = resolvePlacementStartSec(doc.events, playheadAtPlace, durationSec, {

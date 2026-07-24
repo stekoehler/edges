@@ -231,6 +231,11 @@ def main() -> int:
         cwd=ROOT / "app",
     )
     code |= run_cmd(
+        "duration defaults ts",
+        ["npx", "vite-node", "scripts/duration-defaults-test.ts"],
+        cwd=ROOT / "app",
+    )
+    code |= run_cmd(
         "format version ts",
         ["npx", "vite-node", "scripts/format-version-test.ts"],
         cwd=ROOT / "app",

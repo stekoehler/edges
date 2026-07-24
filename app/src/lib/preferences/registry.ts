@@ -70,6 +70,12 @@ export const PREFERENCE_REGISTRY: readonly PreferenceDef[] = [
     label: 'Athlete planning defaults',
   },
   {
+    id: 'studio.durationDefaults',
+    scope: 'coach-local',
+    section: 'timeline',
+    label: 'Default clip durations for new placements',
+  },
+  {
     id: 'document.designInputs.speedMps',
     scope: 'document',
     section: 'athlete',

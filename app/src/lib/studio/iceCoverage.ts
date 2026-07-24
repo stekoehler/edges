@@ -4,8 +4,10 @@
  */
 
 import { cubicBezierLengthM, cubicPoint, DEFAULT_GLIDE_SPEED_MPS } from './pathMetrics'
+import { eventDurationSec } from './durationDefaults'
 import { eventsByTime } from './pathDraw'
 import { pathConnectorClips } from './pathTimeline'
+import { extractLegSegments } from './skaterTrajectory'
 import { RINK_LENGTH_M, RINK_WIDTH_M } from '../rink/sheet-geometry'
 import type { CubicSegment, ProgramEvent } from '../types'
 
@@ -88,16 +90,14 @@ export function iceZoneAt(x: number, y: number): IceZoneId {
   return ICE_ZONE_IDS[row * 4 + col]
 }
 
-function elementDurationSec(event: ProgramEvent): number {
-  return event.time.durationSec ?? (event.kind === 'element' ? 1.6 : 2)
-}
-
 function anchorPos(event: ProgramEvent): { x: number; y: number } | null {
   const p = event.exit?.pos ?? event.entry?.pos
   return p ?? null
 }
 
-import { extractLegSegments } from './skaterTrajectory'
+function elementDurationSec(event: ProgramEvent): number {
+  return eventDurationSec(event)
+}
 
 function sampleSegmentChain(segments: CubicSegment[], totalSec: number): TrajectorySample[] {
   if (!segments.length || totalSec <= 0) return []

@@ -15,7 +15,7 @@ earlier assumptions were revised by the audit.*
 | **WP-A** | Design-input capture | **Done** (A3 manual acceptance optional) | — |
 | **WP-B** | Preferences layer | **Done** (B1–B4) | — |
 | **WP-C** | Settings shell | **Done** (C1–C5) | — |
-| **WP-D** | Durations | Not started | Coach defaults + materialize on placement |
+| **WP-D** | Durations | **In progress** (D1–D3 done) | D4: timeline clip-edge resize |
 | **WP-E** | Glyphs | Not started | Rink glyph mapping module |
 | **WP-F** | Requirements schema | Not started | JSON Schema skeleton + profile validation |
 
@@ -290,16 +290,16 @@ per-section defaults/reset/migration work uniformly.
 
 ## WP-D — Durations: resolver, defaults, and editing
 
-**Status: not started.** Depends on WP-B.
+**Status: in progress** — D1–D3 shipped (2026-07-24); D4 not started.
 
 ### Stages (planned)
 
-| Stage | Scope |
-|-------|--------|
-| **D1 — Resolver** | Single `defaultDurationSec()`; fix timeline 1.2 vs runtime 1.6 mismatch |
-| **D2 — Materialize on placement** | All placement paths write explicit `durationSec` |
-| **D3 — Settings defaults** | Coach-local per-type defaults in preferences seam |
-| **D4 — Editing UI** | Timeline clip-edge resize; inspector already partial |
+| Stage | Scope | Status |
+|-------|--------|--------|
+| **D1 — Resolver** | Single `defaultDurationSec()` / `eventDurationSec()`; fix timeline 1.2 vs runtime 1.6 mismatch | **Done** (2026-07-24) |
+| **D2 — Materialize on placement** | All placement paths write explicit `durationSec` | **Done** (2026-07-24) |
+| **D3 — Settings defaults** | Coach-local per-type defaults in preferences seam | **Done** (2026-07-24) |
+| **D4 — Editing UI** | Timeline clip-edge resize; inspector already partial | Not started |
 
 ### Duration policy (locked, extends plan)
 

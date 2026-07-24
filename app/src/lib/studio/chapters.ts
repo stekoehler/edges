@@ -1,6 +1,7 @@
 /** Program chapters — coach-defined time segments for focused editing. */
 
 import type { ProgramChapter, ProgramEvent } from '../types'
+import { eventDurationSec } from './durationDefaults'
 
 export const CHAPTER_MIN_DURATION_SEC = 3
 
@@ -18,7 +19,7 @@ export function nextChapterId(chapters: ProgramChapter[]): string {
 }
 
 export function eventEndSec(event: ProgramEvent): number {
-  return event.time.startSec + (event.time.durationSec ?? 1.2)
+  return event.time.startSec + eventDurationSec(event)
 }
 
 /** Event overlaps chapter when any part of its clip falls inside [start, end). */

@@ -1,6 +1,7 @@
 /** Timeline placement vs path-glide windows and element overlap. */
 
 import { eventEndSec } from './chapters'
+import { eventDurationSec } from './durationDefaults'
 import { eventsByTime } from './pathDraw'
 import { pathConnectorClips, type PathTimelineClip } from './pathTimeline'
 import type { ProgramEvent } from '../types'
@@ -34,7 +35,7 @@ export interface TimelinePlacementIssue {
 
 function eventWindow(event: ProgramEvent): { start: number; end: number } {
   const start = event.time.startSec
-  const dur = event.time.durationSec ?? (event.kind === 'element' ? 1.6 : 2)
+  const dur = eventDurationSec(event)
   return { start, end: start + dur }
 }
 

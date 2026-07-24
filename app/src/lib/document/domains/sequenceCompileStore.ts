@@ -3,6 +3,7 @@
 import { get } from 'svelte/store'
 
 import { elementValue, DEFAULT_PLANNED_GOE } from '../../engine/score'
+import { containerDurationSec, movementChildDurationSec } from '../../studio/durationDefaults'
 import {
   assessChSqFromMoves,
   childChoreoMovesForSequence,
@@ -81,7 +82,7 @@ export function compileStepSequence(
 
   const spanStart = turns[0].time.startSec
   const spanEnd = Math.max(
-    ...turns.map((t) => t.time.startSec + (t.time.durationSec ?? 2)),
+    ...turns.map((t) => t.time.startSec + movementChildDurationSec(t)),
   )
   const durationSec = Math.max(1.2, Math.round((spanEnd - spanStart) * 10) / 10)
   const turnIdSet = new Set(turns.map((t) => t.id))
@@ -235,7 +236,7 @@ export function compileChoreoSequence(
 
   const spanStart = moves[0].time.startSec
   const spanEnd = Math.max(
-    ...moves.map((m) => m.time.startSec + (m.time.durationSec ?? 2)),
+    ...moves.map((m) => m.time.startSec + movementChildDurationSec(m)),
   )
   const durationSec = Math.max(1.2, Math.round((spanEnd - spanStart) * 10) / 10)
   const moveIdSet = new Set(moves.map((m) => m.id))

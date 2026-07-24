@@ -3,7 +3,11 @@
 import { get } from 'svelte/store'
 
 import { athleteProfile, setAthleteProfile } from '../document/domains/athleteStore'
+import { resetDurationDefaults, getDurationDefaults } from './durationPrefs'
 import { defaultDockLayout, saveDockLayout } from '../studio/dockLayout'
+import {
+  durationDefaultsAtDefaults,
+} from '../studio/durationDefaults'
 import { clearPaneLayoutStorage } from '../studio/layout'
 import { LAYOUT_GEOMETRY_RESET_EVENT } from './layoutPrefs'
 import {
@@ -28,7 +32,11 @@ export function studioSectionAtDefaults(current = get(studioConfig)): boolean {
 
 export function timelineSectionAtDefaults(current = get(studioConfig)): boolean {
   const d = DEFAULT_STUDIO_CONFIG
-  return current.snapToBeat === d.snapToBeat && current.showBeatGrid === d.showBeatGrid
+  return (
+    current.snapToBeat === d.snapToBeat &&
+    current.showBeatGrid === d.showBeatGrid &&
+    durationDefaultsAtDefaults(getDurationDefaults())
+  )
 }
 
 export function layoutSectionAtDefaults(current = get(studioConfig)): boolean {
@@ -87,6 +95,10 @@ export function resetPreferencesSection(section: PreferenceSection): void {
     } else if (section === 'timeline') {
       nextStudio.snapToBeat = DEFAULT_STUDIO_CONFIG.snapToBeat
       nextStudio.showBeatGrid = DEFAULT_STUDIO_CONFIG.showBeatGrid
+      writeCoachPrefsStudio(nextStudio)
+      setStudioConfig(nextStudio)
+      resetDurationDefaults()
+      return
     } else {
       nextStudio.paneLayoutMode = DEFAULT_STUDIO_CONFIG.paneLayoutMode
       nextStudio.floatPanesManual = DEFAULT_STUDIO_CONFIG.floatPanesManual

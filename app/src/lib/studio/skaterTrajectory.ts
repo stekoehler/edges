@@ -5,13 +5,14 @@ import { isCompiledChoreoSequence } from '../engine/choreoSequence'
 import { isCompiledStepSequence } from '../engine/stepSequence'
 import { cubicBezierLengthM, cubicPoint, DEFAULT_GLIDE_SPEED_MPS, pathCurveLengthM } from './pathMetrics'
 import { pathConnectorClips, type PathTimelineClip } from './pathTimeline'
+import { eventDurationSec } from './durationDefaults'
 import { eventMarkerPos } from './placement'
 import type { CubicSegment, Point, ProgramEvent } from '../types'
 
 export const PLAYBACK_DIM_OPACITY = 0.3
 
 function elementDurationSec(event: ProgramEvent): number {
-  return event.time.durationSec ?? (event.kind === 'element' ? 1.6 : 2)
+  return eventDurationSec(event)
 }
 
 export function eventEndSec(event: ProgramEvent): number {

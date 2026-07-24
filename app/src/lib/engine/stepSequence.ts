@@ -3,6 +3,7 @@
 import type { TurnsCatalogue } from '../data/registry'
 import { resolveTurnsCatalogue } from '../data/registry'
 import { elementValue, DEFAULT_PLANNED_GOE } from './score'
+import { containerDurationSec, movementChildDurationSec } from '../studio/durationDefaults'
 import type { ProgramDocument, ProgramEvent, SkaterState } from '../types'
 
 export type SkateDirection = 'CCW' | 'CW'
@@ -156,7 +157,7 @@ export function stepSequenceContainerPatch(
       label: fallbackCode,
       plannedBaseValue: elementValue(fallbackCode, doc) ?? undefined,
       startSec: container.time.startSec,
-      durationSec: container.time.durationSec ?? 1.2,
+      durationSec: containerDurationSec(container),
     }
   }
 
@@ -165,7 +166,7 @@ export function stepSequenceContainerPatch(
 
   const spanStart = children[0].time.startSec
   const spanEnd = Math.max(
-    ...children.map((t) => t.time.startSec + (t.time.durationSec ?? 2)),
+    ...children.map((t) => t.time.startSec + movementChildDurationSec(t)),
   )
   const durationSec = Math.max(1.2, Math.round((spanEnd - spanStart) * 10) / 10)
   const bv = elementValue(assessment.code, doc) ?? undefined

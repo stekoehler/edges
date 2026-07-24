@@ -4,6 +4,7 @@
   import { annotationAtSec, buildAnnotationMarkers } from '../../studio/annotations'
   import { pathConnectorClips } from '../../studio/pathTimeline'
   import { pathClipTimeStressed } from '../../studio/pathTimeConflict'
+  import { eventDurationSec } from '../../studio/durationDefaults'
   import {
     isCompileableChoreoEvent,
   } from '../../engine/choreoSequence'
@@ -286,7 +287,7 @@
       .map((e) => ({
         id: e.id,
         start: e.time.startSec,
-        dur: e.time.durationSec ?? 1.2,
+        dur: eventDurationSec(e),
         label: e.element!.code,
       }))
 
@@ -295,7 +296,7 @@
       .map((e) => ({
         id: e.id,
         start: e.time.startSec,
-        dur: e.time.durationSec ?? 2,
+        dur: eventDurationSec(e),
         label: movementEventClipLabel(e),
         kind: 'event' as const,
       }))
@@ -321,7 +322,7 @@
       .map((e) => ({
         id: e.id,
         start: e.time.startSec,
-        dur: e.time.durationSec ?? 2,
+        dur: eventDurationSec(e),
         label: theatricalClipLabel(e),
       }))
 

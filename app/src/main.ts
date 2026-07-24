@@ -1,4 +1,5 @@
 import './app.css'
+import './lib/preferences/durationPrefs'
 import { mount } from 'svelte'
 import App from './App.svelte'
 import { initStudioTheme } from './lib/studio/studioTheme'

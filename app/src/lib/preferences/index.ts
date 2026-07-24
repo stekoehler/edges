@@ -12,6 +12,13 @@ export {
 } from './coachPrefs'
 export { ATHLETE_PROFILE_STORAGE_KEY, DEFAULT_ATHLETE_PLANNING } from './athletePrefs'
 export {
+  durationDefaults,
+  getDurationDefaults,
+  loadDurationDefaultsFromPrefs,
+  resetDurationDefaults,
+  setDurationDefaults,
+} from './durationPrefs'
+export {
   DOCK_LAYOUT_STORAGE_KEY,
   LAYOUT_GEOMETRY_RESET_EVENT,
   PANE_LAYOUT_STORAGE_KEY,

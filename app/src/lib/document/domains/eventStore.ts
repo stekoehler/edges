@@ -27,6 +27,7 @@ import {
   flashTimelineNotice,
   builderReplaceTargetId,
 } from './placementStore'
+import { eventDurationSec, defaultDurationSec } from '../../studio/durationDefaults'
 import { resolveDocumentDesignSpeedMps } from '../../studio/designInputs'
 import { clearMovementSelection, removeMovementSelection, selectedId } from './selectionStore'
 import { currentTime } from './transportStore'
@@ -76,7 +77,7 @@ export function moveEventStart(
   if (!doc) return false
   const event = doc.events.find((e) => e.id === id)
   if (!event) return false
-  const dur = event.time.durationSec ?? 1.6
+  const dur = eventDurationSec(event)
   const max = doc.music.durationSec
   const latestStart = Math.max(0, max - dur)
   let t = Math.round(Math.max(0, Math.min(latestStart, startSec)) * 10) / 10
@@ -235,7 +236,7 @@ export function restorePlanItem(itemId: string): string | null {
       id,
       kind: 'element',
       label: item.label ?? item.code,
-      time: { startSec: item.startSec, durationSec: 1.6 },
+      time: { startSec: item.startSec, durationSec: defaultDurationSec('element') },
       element: {
         code: item.code,
         type: item.elementType ?? inferred.element?.type,

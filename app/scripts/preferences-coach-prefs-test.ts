@@ -15,6 +15,7 @@ import {
   studioSectionAtDefaults,
   timelineSectionAtDefaults,
 } from '../src/lib/preferences/reset'
+import { CANONICAL_DURATION_DEFAULTS } from '../src/lib/studio/durationDefaults'
 import { DEFAULT_STUDIO_CONFIG, setStudioConfig } from '../src/lib/studio/studioConfig'
 import type { AthleteProfile } from '../src/lib/types-athlete'
 
@@ -35,6 +36,7 @@ assert(
 const doc = loadCoachPrefsDocument(DEFAULT_STUDIO_CONFIG)
 assert(doc.version === 1, 'coach prefs version')
 assert(typeof doc.studio.blockPathTimeOverlap === 'boolean', 'studio fields present')
+assert(doc.durations.element === CANONICAL_DURATION_DEFAULTS.element, 'duration defaults present')
 
 const mutated = {
   ...doc.studio,

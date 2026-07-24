@@ -1,5 +1,6 @@
 /** Clone / paste helpers for rink element editing. */
 
+import { eventDurationSec } from './durationDefaults'
 import { eventMarkerPos, translateEventGeometry } from './placement'
 import type { Point, ProgramEvent } from '../types'
 
@@ -22,7 +23,7 @@ export function duplicateOffsetPos(source: ProgramEvent): Point {
 }
 
 export function duplicateStartSec(source: ProgramEvent): number {
-  return source.time.startSec + (source.time.durationSec ?? 1.6)
+  return source.time.startSec + eventDurationSec(source)
 }
 
 export function eventMenuTitle(event: ProgramEvent): string {
