@@ -49,6 +49,7 @@ ALLOWLIST = {
     "scoring.py",
     "check_modularity.py",
     "ci_gate.py",
+    "validate_requirements_profiles.py",
     "parity_check.py",
 }
 
@@ -491,6 +492,10 @@ def main() -> int:
         cwd=ROOT / "app",
     )
     code |= run_cmd(
+        "requirements profile schema py",
+        ["uv", "run", "python", "scripts/validate_requirements_profiles.py"],
+    )
+    code |= run_cmd(
         "profiles pack ts",
         ["npx", "vite-node", "scripts/profiles-pack-test.ts"],
         cwd=ROOT / "app",
@@ -498,6 +503,11 @@ def main() -> int:
     code |= run_cmd(
         "novice profiles pack ts",
         ["npx", "vite-node", "scripts/novice-profiles-pack-test.ts"],
+        cwd=ROOT / "app",
+    )
+    code |= run_cmd(
+        "requirements profile schema ts",
+        ["npx", "vite-node", "scripts/requirements-profile-schema-test.ts"],
         cwd=ROOT / "app",
     )
     code |= run_cmd(

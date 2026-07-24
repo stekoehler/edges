@@ -91,31 +91,16 @@ def list_registered_profiles() -> list[str]:
 
 
 def validate_manifest() -> list[str]:
-    """Return errors if manifest entries are missing or profileIds mismatch."""
+    """Return errors if manifest entries are missing, profiles fail schema, or orphans exist."""
     errors: list[str] = []
     manifest = load_manifest()
-    for profile_id, rel in manifest.get("profiles", {}).items():
-        try:
-            path = _resolve_data_path(rel)
-        except FileNotFoundError as exc:
-            errors.append(str(exc))
-            continue
-        data = json.loads(path.read_text())
-        if data.get("profileId") != profile_id:
-            errors.append(
-                f"{rel}: profileId {data.get('profileId')!r} != manifest key {profile_id!r}"
-            )
     for cat_id, rel in manifest.get("catalogues", {}).items():
         try:
             _resolve_data_path(rel)
         except FileNotFoundError as exc:
             errors.append(str(exc))
 
-    # Every profile.*.json on disk must be registered (no orphan data files).
-    registered_paths = {manifest["profiles"][k] for k in manifest.get("profiles", {})}
-    for path in sorted(PROFILES.glob("profile.*.json")):
-        rel = f"profiles/{path.name}"
-        if rel not in registered_paths:
-            errors.append(f"orphan profile file not in manifest: {rel}")
+    from validate_requirements_profiles import validate_requirements_profiles
 
+    errors.extend(validate_requirements_profiles())
     return errors

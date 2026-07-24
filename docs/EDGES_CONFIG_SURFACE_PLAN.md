@@ -4,7 +4,7 @@
 (2026-07-23) and stage status as work lands. Read **Decisions locked** first — several correct
 earlier assumptions were revised by the audit.*
 
-*Last updated: 2026-07-24 — WP-E glyphs shipped.*
+*Last updated: 2026-07-24 — WP-F requirements schema shipped.*
 
 ---
 
@@ -17,7 +17,7 @@ earlier assumptions were revised by the audit.*
 | **WP-C** | Settings shell | **Done** (C1–C5) | — |
 | **WP-D** | Durations | **Done** (D1–D4 + per-element overrides, 2026-07-24) | — |
 | **WP-E** | Glyphs | **Done** (E1–E3, 2026-07-24) | — |
-| **WP-F** | Requirements schema | Not started | JSON Schema skeleton + profile validation |
+| **WP-F** | Requirements schema | **Done** (F1–F5, 2026-07-24) | — |
 
 ---
 
@@ -356,17 +356,17 @@ apply to new placements only.
 
 ## WP-F — Compliance: the requirements schema
 
-**Status: not started.** Independent track — start early.
+**Status: done** — F1–F5 shipped (2026-07-24).
 
 ### Stages (planned)
 
-| Stage | Scope |
-|-------|--------|
-| **F1 — Schema file** | `data/schema/requirements.schema.json` covering all checker dimensions |
-| **F2 — Profile fields** | Add `version` + `status` (`official` \| `community` \| `derived` \| `local`); add `source` to TS type |
-| **F3 — Validation** | Profile object validation in CI (Python + TS dev) |
-| **F4 — Metadata classification** | `requiredElements`, `wellBalanced` = human-readable only; `boxes` etc. documented as future |
-| **F5 — Settings placeholder** | Compliance tab slot reserved for Stage 2 profile editor |
+| Stage | Scope | Status |
+|-------|--------|--------|
+| **F1 — Schema file** | `data/schema/requirements.schema.json` covering all checker dimensions | **Done** (2026-07-24) |
+| **F2 — Profile fields** | Add `version` + `status` (`official` \| `community` \| `derived` \| `local`); `source` on TS type | **Done** (2026-07-24) |
+| **F3 — Validation** | Profile object validation in CI (Python + TS dev) | **Done** (2026-07-24) |
+| **F4 — Metadata classification** | `requiredElements`, `wellBalanced` = human-readable only; documented in schema | **Done** (2026-07-24) |
+| **F5 — Settings placeholder** | Compliance tab slot reserved for Stage 2 profile editor | **Done** (2026-07-24) |
 
 This is Stage 1 of the compliance plan and it's a genuine build. Two things must be true when it's done:
 

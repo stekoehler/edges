@@ -11,6 +11,8 @@ from pathlib import Path
 from paths import PROFILES
 
 SEASON = "2026-27"
+PROFILE_DOCUMENT_VERSION = "1.0.0"
+PROFILE_STATUS_OFFICIAL = "official"
 SOV_ID = "isu.comm2786.sov.2026-27"
 HANDBOOK = "ISU Technical Panel Handbook Single Skating 2026-27"
 PAIRS_HANDBOOK = "ISU Sports Rules Single & Pair Skating 2026-27 (Rule 620/621)"
@@ -250,6 +252,8 @@ def build_singles_profile(entry: dict) -> dict:
     out: dict = {
         "$schema": "https://chorecode.org/schema/v0.2/requirements.schema.json",
         "profileId": profile_id(entry),
+        "version": PROFILE_DOCUMENT_VERSION,
+        "status": PROFILE_STATUS_OFFICIAL,
         "sovTableId": SOV_ID,
         "season": SEASON,
         "source": f"{HANDBOOK}; {SOV_COMM}",
@@ -277,6 +281,8 @@ def build_pairs_profile(entry: dict) -> dict:
     out: dict = {
         "$schema": "https://chorecode.org/schema/v0.2/requirements.schema.json",
         "profileId": profile_id(entry),
+        "version": PROFILE_DOCUMENT_VERSION,
+        "status": PROFILE_STATUS_OFFICIAL,
         "sovTableId": SOV_ID,
         "season": SEASON,
         "source": f"{PAIRS_HANDBOOK}; {PAIRS_SOV_COMM}",

@@ -42,8 +42,10 @@ an empty jumping box. This is the subtle rule that makes real invalidations casc
 records it so the scorer and checker can enforce it together.
 
 ## Files
-- `profile.junior-ladies-sp.json` — the requirements profile (data pack; add more per level/season).
-- `compliance_checker.py` — the validator + the three adversarial tests.
+- `data/schema/requirements.schema.json` — machine-readable profile shape (WP-F); validated in CI for all
+  bundled profiles
+- `data/profiles/profile.*.json` — requirements profiles (data pack; add more per level/season)
+- `compliance_checker.py` — the validator + the three adversarial tests
 
 ## Now available
 Three modules now compose: catalogue (what elements are), scorer (what they're worth), checker

@@ -1,9 +1,29 @@
 # EDGES — Project Status Tracker
 
-*Last updated: 2026-07-24 — WP-E glyphs (registry + prefs + Settings).*
+*Last updated: 2026-07-24 — WP-F requirements schema (profile validation in CI).*
 
 ## Ideas / Backlog
 - Rinkside scaffold (Current Goal #6)
+
+## 2026-07-24 — WP-F requirements schema (profile validation)
+
+**Why** — Profiles declared a `$schema` URL but nothing in-repo enforced shape; adding federation profiles
+without validation risks silent checker drift.
+
+**What shipped**
+- **`data/schema/requirements.schema.json`** — documents every dimension `compliance.ts` /
+  `compliance.py` consume today; `requiredElements` / `wellBalanced` marked human-readable only
+- **Profile metadata** — `version` (semver) + `status` (`official` \| `community` \| `derived` \| `local`)
+  + `source` on all 24 bundled profiles; `RequirementsProfile` TS type aligned
+- **CI validation** — `validate_requirements_profiles.py` (jsonschema) wired through `validate_manifest`;
+  `requirements-profile-schema-test.ts` checks registry load + metadata
+- **Build scripts** — `build_profiles_pack.py` / `build_novice_profiles_pack.py` emit version/status on regen
+- **Settings → Compliance** — placeholder notes schema validation; Stage 2 editor still deferred
+
+**Result** — `uv run python scripts/ci_gate.py` passes. New rule *dimensions* still need engine changes in
+both Python and TypeScript (unchanged constraint).
+
+**Next** — Rinkside scaffold (Current Goal #6).
 
 ## 2026-07-24 — WP-E glyphs (registry + prefs + Settings)
 

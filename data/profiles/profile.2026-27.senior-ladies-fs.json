@@ -1,6 +1,8 @@
 {
   "$schema": "https://chorecode.org/schema/v0.2/requirements.schema.json",
   "profileId": "isu.singles.2026-27.senior.ladies.fs",
+  "version": "1.0.0",
+  "status": "official",
   "sovTableId": "isu.comm2786.sov.2026-27",
   "season": "2026-27",
   "source": "ISU Technical Panel Handbook Single Skating 2026-27; ISU Communication No. 2786 (2026-27 SOV)",

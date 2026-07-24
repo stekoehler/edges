@@ -1,8 +1,14 @@
 import manifest from '@data/manifest.json'
 import type { ProgramDocument } from '../types'
 
+export type RequirementsProfileStatus = 'official' | 'community' | 'derived' | 'local'
+
 export interface RequirementsProfile {
   profileId: string
+  version: string
+  status: RequirementsProfileStatus
+  /** Citation / provenance for humans and profile picker (Stage 2). */
+  source: string
   /** Axes for auto-matching — must align with program.competition + segment + discipline. */
   discipline?: string
   segment?: string
@@ -14,9 +20,11 @@ export interface RequirementsProfile {
   durationSec: { target: number; toleranceSec: number }
   jumps?: {
     passes?: number
-    requiredAxel?: { code?: string; axelType?: boolean }
-    soloNonAxel?: { min?: number }
-    combination?: { count: number }
+    boxes?: number
+    boxBlockingRule?: string
+    requiredAxel?: { code?: string; axelType?: boolean; note?: string }
+    soloNonAxel?: { min?: number; note?: string }
+    combination?: { count: number; allowTwoDoubles?: boolean; note?: string }
   }
   spins?: {
     count?: number
@@ -24,22 +32,23 @@ export interface RequirementsProfile {
     requirements?: {
       id: string
       must?: string
-      match?: { op: string; value?: string }
+      note?: string
+      match?: { op: 'prefix' | 'contains' | 'abbrev_not_prefix'; value?: string }
     }[]
   }
   sequences?: {
-    stepSequence?: { count?: number }
-    choreoSequence?: { count?: number }
+    stepSequence?: { count?: number; note?: string }
+    choreoSequence?: { count?: number; note?: string }
   }
-  notPermitted?: { choreoSequence?: boolean }
+  notPermitted?: { choreoSequence?: boolean; note?: string }
   /** Pairs / generic scored-element slots (type → minimum count). */
   elements?: {
     passes?: number
     typeMins?: Record<string, number>
   }
-  /** Human-readable SP prescriptions (ISU Rule 620). */
+  /** Human-readable SP prescriptions (ISU Rule 620) — not evaluated by checker. */
   requiredElements?: string[]
-  /** Human-readable FS well-balanced caps (ISU Rule 621). */
+  /** Human-readable FS well-balanced caps (ISU Rule 621) — not evaluated by checker. */
   wellBalanced?: string[]
 }
 

@@ -1,6 +1,8 @@
 {
   "$schema": "https://chorecode.org/schema/v0.2/requirements.schema.json",
   "profileId": "isu.singles.2025-26.junior.ladies.sp",
+  "version": "1.0.0",
+  "status": "official",
   "sovTableId": "isu.comm2701.sov.2025-26",
   "season": "2025-26",
   "source": "ISU Technical Panel Handbook Single Skating 2025-26; ISU Comm 2701",
@@ -8,11 +10,20 @@
   "segment": "short",
   "category": "junior",
   "gender": "ladies",
-  "durationSec": { "target": 150, "toleranceSec": 10 },
+  "durationSec": {
+    "target": 150,
+    "toleranceSec": 10
+  },
   "jumps": {
     "passes": 3,
-    "requiredAxel": { "code": "2A", "note": "Junior Women SP requires exactly a double Axel; single Axel = no value." },
-    "soloNonAxel": { "min": 1, "note": "One solo non-Axel jump, triple or (permitted) double." },
+    "requiredAxel": {
+      "code": "2A",
+      "note": "Junior Women SP requires exactly a double Axel; single Axel = no value."
+    },
+    "soloNonAxel": {
+      "min": 1,
+      "note": "One solo non-Axel jump, triple or (permitted) double."
+    },
     "combination": {
       "count": 1,
       "note": "One jump combination. Junior Women: two double jumps also permitted.",
@@ -29,13 +40,19 @@
         "id": "flying",
         "must": "flying spin",
         "note": "One flying spin required.",
-        "match": { "op": "prefix", "value": "F" }
+        "match": {
+          "op": "prefix",
+          "value": "F"
+        }
       },
       {
         "id": "changefoot_combo",
         "must": "spin combination with change of foot",
         "note": "One combination spin with change of foot.",
-        "match": { "op": "contains", "value": "Co" }
+        "match": {
+          "op": "contains",
+          "value": "Co"
+        }
       },
       {
         "id": "single_pos",
@@ -45,7 +62,10 @@
     ]
   },
   "sequences": {
-    "stepSequence": { "count": 1, "note": "One step sequence fully utilizing the ice surface." }
+    "stepSequence": {
+      "count": 1,
+      "note": "One step sequence fully utilizing the ice surface."
+    }
   },
   "notPermitted": {
     "choreoSequence": true,

@@ -1,0 +1,185 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://chorecode.org/schema/v0.2/requirements.schema.json",
+  "title": "EDGES requirements profile",
+  "description": "Machine-readable structural rules consumed by compliance.ts / compliance.py. Human-readable lists (requiredElements, wellBalanced) are coach-facing metadata only — not evaluated by the checker today. New rule dimensions still require engine changes in both Python and TypeScript.",
+  "type": "object",
+  "additionalProperties": true,
+  "required": ["profileId", "version", "status", "durationSec", "source"],
+  "properties": {
+    "$schema": {
+      "type": "string",
+      "format": "uri"
+    },
+    "profileId": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Stable id; must match data/manifest.json registry key."
+    },
+    "version": {
+      "type": "string",
+      "pattern": "^\\d+\\.\\d+\\.\\d+$",
+      "description": "Profile document version (semver). Additive changes bump patch."
+    },
+    "status": {
+      "type": "string",
+      "enum": ["official", "community", "derived", "local"],
+      "description": "Trust / provenance tier for profile selection UI (Stage 2)."
+    },
+    "source": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Human citation for where requirements were derived."
+    },
+    "sovTableId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "season": {
+      "type": "string",
+      "minLength": 1
+    },
+    "discipline": {
+      "type": "string",
+      "enum": ["singles", "pairs"]
+    },
+    "segment": {
+      "type": "string",
+      "enum": ["short", "free"]
+    },
+    "category": {
+      "type": "string",
+      "minLength": 1
+    },
+    "gender": {
+      "type": "string",
+      "enum": ["ladies", "men", "pairs"]
+    },
+    "durationSec": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["target", "toleranceSec"],
+      "properties": {
+        "target": { "type": "number", "exclusiveMinimum": 0 },
+        "toleranceSec": { "type": "number", "minimum": 0 }
+      }
+    },
+    "jumps": {
+      "type": "object",
+      "additionalProperties": true,
+      "properties": {
+        "passes": { "type": "integer", "minimum": 0 },
+        "boxes": { "type": "integer", "minimum": 0 },
+        "boxBlockingRule": { "type": "string" },
+        "requiredAxel": {
+          "type": "object",
+          "additionalProperties": true,
+          "properties": {
+            "code": { "type": "string", "minLength": 1 },
+            "axelType": { "type": "boolean" },
+            "note": { "type": "string" }
+          }
+        },
+        "soloNonAxel": {
+          "type": "object",
+          "additionalProperties": true,
+          "properties": {
+            "min": { "type": "integer", "minimum": 0 },
+            "note": { "type": "string" }
+          }
+        },
+        "combination": {
+          "type": "object",
+          "additionalProperties": true,
+          "required": ["count"],
+          "properties": {
+            "count": { "type": "integer", "minimum": 0 },
+            "allowTwoDoubles": { "type": "boolean" },
+            "note": { "type": "string" }
+          }
+        }
+      }
+    },
+    "spins": {
+      "type": "object",
+      "additionalProperties": true,
+      "properties": {
+        "count": { "type": "integer", "minimum": 0 },
+        "distinctAbbrev": { "type": "boolean" },
+        "requirements": {
+          "type": "array",
+          "items": { "$ref": "#/definitions/spinRequirement" }
+        }
+      }
+    },
+    "sequences": {
+      "type": "object",
+      "additionalProperties": true,
+      "properties": {
+        "stepSequence": { "$ref": "#/definitions/sequenceCount" },
+        "choreoSequence": { "$ref": "#/definitions/sequenceCount" }
+      }
+    },
+    "notPermitted": {
+      "type": "object",
+      "additionalProperties": true,
+      "properties": {
+        "choreoSequence": { "type": "boolean" },
+        "note": { "type": "string" }
+      }
+    },
+    "elements": {
+      "type": "object",
+      "additionalProperties": true,
+      "properties": {
+        "passes": { "type": "integer", "minimum": 0 },
+        "typeMins": {
+          "type": "object",
+          "additionalProperties": { "type": "integer", "minimum": 0 }
+        }
+      }
+    },
+    "requiredElements": {
+      "type": "array",
+      "description": "Human-readable SP prescriptions (ISU Rule 620). Not evaluated by the compliance checker.",
+      "items": { "type": "string", "minLength": 1 }
+    },
+    "wellBalanced": {
+      "type": "array",
+      "description": "Human-readable FS well-balanced program notes (ISU Rule 621). Not evaluated by the compliance checker.",
+      "items": { "type": "string", "minLength": 1 }
+    }
+  },
+  "definitions": {
+    "sequenceCount": {
+      "type": "object",
+      "additionalProperties": true,
+      "properties": {
+        "count": { "type": "integer", "minimum": 0 },
+        "note": { "type": "string" }
+      }
+    },
+    "spinRequirement": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": ["id"],
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "must": { "type": "string" },
+        "note": { "type": "string" },
+        "match": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["op"],
+          "properties": {
+            "op": {
+              "type": "string",
+              "enum": ["prefix", "contains", "abbrev_not_prefix"]
+            },
+            "value": { "type": "string" }
+          }
+        }
+      }
+    }
+  }
+}
