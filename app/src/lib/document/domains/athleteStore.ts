@@ -4,6 +4,7 @@ import { get, derived, writable } from 'svelte/store'
 
 import { grantConsent } from '../../governance/consent'
 import { personalizationAllowed } from '../../governance/featureGate'
+import { ATHLETE_PROFILE_STORAGE_KEY } from '../../preferences/athletePrefs'
 import { resolveComplianceCategory } from '../../studio/ageGroupResolver'
 import { resolveGlideSpeedMps } from '../../studio/glideSpeed'
 import {
@@ -25,7 +26,7 @@ import {
 import { normalizeAthleteProfile, normalizeImportedAthleteProfile, type AthleteProfile } from '../../types-athlete'
 import { program, registerPackageLoadEffect, updateProgram } from '../core'
 
-const ATHLETE_STORAGE_KEY = 'edges.studio.athlete.v1'
+const ATHLETE_STORAGE_KEY = ATHLETE_PROFILE_STORAGE_KEY
 
 export const athleteProfile = writable<AthleteProfile | null>(null)
 

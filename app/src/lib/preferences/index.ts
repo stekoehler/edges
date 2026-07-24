@@ -10,4 +10,24 @@ export {
   writeCoachPrefsStudio,
   type CoachPrefsDocument,
 } from './coachPrefs'
-export { resetPreferencesSection, studioSectionAtDefaults, timelineSectionAtDefaults } from './reset'
+export { ATHLETE_PROFILE_STORAGE_KEY, DEFAULT_ATHLETE_PLANNING } from './athletePrefs'
+export {
+  DOCK_LAYOUT_STORAGE_KEY,
+  LAYOUT_GEOMETRY_RESET_EVENT,
+  PANE_LAYOUT_STORAGE_KEY,
+  clearDockLayoutStorage,
+  clearPaneLayoutStorage,
+  readDockLayoutRaw,
+  readPaneLayoutRaw,
+  writeDockLayoutRaw,
+  writePaneLayoutRaw,
+} from './layoutPrefs'
+export {
+  appearanceSectionAtDefaults,
+  athletePlanningAtDefaults,
+  layoutSectionAtDefaults,
+  resetLayoutGeometryPreferences,
+  resetPreferencesSection,
+  studioSectionAtDefaults,
+  timelineSectionAtDefaults,
+} from './reset'

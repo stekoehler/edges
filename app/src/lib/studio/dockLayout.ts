@@ -1,6 +1,12 @@
 /** Docked studio layout — ratio-based splits + minimize state (persisted). */
 
 import { PANE_MIN_H, PANE_MIN_W, type PaneId } from './layout'
+import {
+  clearDockLayoutStorage,
+  DOCK_LAYOUT_STORAGE_KEY,
+  readDockLayoutRaw,
+  writeDockLayoutRaw,
+} from '../preferences/layoutPrefs'
 
 export const PANE_HEADER_H = 34
 /** Narrow vertical strip for minimized Context / Protocol (rotated header). */
@@ -11,7 +17,7 @@ export const DOCK_MIN_STUDIO_W = 960
 export const DOCK_SPLITTER_HIT = 6
 export const DOCK_COL_RATIO_MAX = 0.5
 
-const STORAGE_KEY = 'edges.studio.dock.v1'
+const STORAGE_KEY = DOCK_LAYOUT_STORAGE_KEY
 
 const DEFAULT_MINIMIZED: Record<PaneId, boolean> = {
   athlete: false,
@@ -61,7 +67,7 @@ export function defaultDockLayout(): DockLayoutState {
 
 export function loadDockLayout(): DockLayoutState {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY)
+    const raw = readDockLayoutRaw()
     if (!raw) return defaultDockLayout()
     const parsed = JSON.parse(raw) as Partial<DockLayoutState>
     return {
@@ -75,12 +81,10 @@ export function loadDockLayout(): DockLayoutState {
 }
 
 export function saveDockLayout(state: DockLayoutState) {
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(state))
-  } catch {
-    /* ignore */
-  }
+  writeDockLayoutRaw(JSON.stringify(state))
 }
+
+export { clearDockLayoutStorage }
 
 /** Resolve pixel tracks + CSS custom properties for the docked grid. */
 export function resolveDockGrid(

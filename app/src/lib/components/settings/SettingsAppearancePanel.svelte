@@ -1,10 +1,31 @@
 <script lang="ts">
+  import { get } from 'svelte/store'
   import ThemeAppearanceSection from '../studio/ThemeAppearanceSection.svelte'
+  import { appearanceSectionAtDefaults, resetPreferencesSection } from '../../preferences/reset'
+  import { studioTheme } from '../../studio/studioTheme'
   import './settingsForm.css'
+
+  let themeSnapshot = $state(get(studioTheme))
+  studioTheme.subscribe((v) => {
+    themeSnapshot = v
+  })
+
+  const atDefaults = $derived(appearanceSectionAtDefaults(themeSnapshot.prefs))
 </script>
 
 <div class="settings-form settings-appearance">
   <ThemeAppearanceSection layout="settings" />
+
+  <div class="settings-actions">
+    <button
+      type="button"
+      class="settings-reset-btn"
+      disabled={atDefaults}
+      onclick={() => resetPreferencesSection('appearance')}
+    >
+      Reset Appearance section
+    </button>
+  </div>
 </div>
 
 <style>

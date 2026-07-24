@@ -1,5 +1,12 @@
 /** Studio pane layout — persisted per browser. */
 
+import {
+  clearPaneLayoutStorage as clearPaneLayoutPrefs,
+  PANE_LAYOUT_STORAGE_KEY,
+  readPaneLayoutRaw,
+  writePaneLayoutRaw,
+} from '../preferences/layoutPrefs'
+
 export type PaneId = 'timeline' | 'protocol' | 'athlete' | 'builder'
 
 export interface PaneRect {
@@ -11,7 +18,7 @@ export interface PaneRect {
 
 export type PaneLayout = Record<PaneId, PaneRect>
 
-const STORAGE_KEY = 'edges.studio.panes.v5'
+const STORAGE_KEY = PANE_LAYOUT_STORAGE_KEY
 
 export const PANE_SNAP_THRESHOLD_PX = 12
 export const PANE_EDGE_MARGIN_PX = 16
@@ -36,7 +43,7 @@ const DEFAULT: PaneLayout = {
 
 export function loadPaneLayout(viewW: number, viewH: number): PaneLayout {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY)
+    const raw = readPaneLayoutRaw()
     if (raw) return resolveAnchors(JSON.parse(raw) as PaneLayout, viewW, viewH)
   } catch {
     /* ignore */
@@ -45,15 +52,11 @@ export function loadPaneLayout(viewW: number, viewH: number): PaneLayout {
 }
 
 export function savePaneLayout(layout: PaneLayout) {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(layout))
+  writePaneLayoutRaw(JSON.stringify(layout))
 }
 
 export function clearPaneLayoutStorage(): void {
-  try {
-    localStorage.removeItem(STORAGE_KEY)
-  } catch {
-    /* ignore */
-  }
+  clearPaneLayoutPrefs()
 }
 
 function resolveAnchors(layout: PaneLayout, viewW: number, viewH: number): PaneLayout {

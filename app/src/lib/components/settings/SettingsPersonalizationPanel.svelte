@@ -21,6 +21,7 @@
   import { formatDecimal } from '../../studio/formatNumber'
   import { resolveDefaultSuccessRate } from '../../studio/rosterSuccess'
   import { personalizationAllowed } from '../../governance/featureGate'
+  import { athletePlanningAtDefaults, resetPreferencesSection } from '../../preferences/reset'
   import SettingsField from './SettingsField.svelte'
   import SettingsFieldGrid from './SettingsFieldGrid.svelte'
   import SettingsRow from './SettingsRow.svelte'
@@ -44,6 +45,7 @@
   const defaultSuccessPct = $derived(Math.round(resolveDefaultSuccessRate(profile?.planning) * 100))
   const rosterPersonalized = $derived(personalizationAllowed('ROSTER_SUCCESS_RATES', profile))
   const stretchFloorsActive = $derived(personalizationAllowed('STRETCH_FLOORS', profile))
+  const planningAtDefaults = $derived(athletePlanningAtDefaults(profile))
 
   function onGlidePreset(e: Event) {
     if (!profile) return
@@ -206,6 +208,17 @@
         {/if}
       </p>
     </SettingsSection>
+
+    <div class="settings-actions">
+      <button
+        type="button"
+        class="settings-reset-btn"
+        disabled={planningAtDefaults}
+        onclick={() => resetPreferencesSection('athlete')}
+      >
+        Reset Personalization defaults
+      </button>
+    </div>
   </div>
 {:else}
   <p class="settings-placeholder">Load or create an athlete profile to edit personalization defaults.</p>

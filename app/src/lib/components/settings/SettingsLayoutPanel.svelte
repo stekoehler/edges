@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { resetPreferencesSection } from '../../preferences/reset'
+  import { layoutSectionAtDefaults, resetPreferencesSection } from '../../preferences/reset'
   import { requestLayoutGeometryReset } from '../../studio/layoutReset'
   import { studioConfig, type StudioConfig } from '../../studio/studioConfig'
   import SettingsSection from './SettingsSection.svelte'
@@ -20,6 +20,7 @@
   })
 
   const modeLabel = $derived(prefs.paneLayoutMode === 'floating' ? 'Floating' : 'Fixed (docked)')
+  const modeAtDefaults = $derived(layoutSectionAtDefaults(prefs))
 </script>
 
 <div class="settings-form">
@@ -35,7 +36,12 @@
   </SettingsSection>
 
   <div class="settings-actions">
-    <button type="button" class="settings-reset-btn" onclick={() => resetPreferencesSection('layout')}>
+    <button
+      type="button"
+      class="settings-reset-btn"
+      disabled={modeAtDefaults}
+      onclick={() => resetPreferencesSection('layout')}
+    >
       Reset layout mode overrides
     </button>
     <button type="button" class="settings-reset-btn" onclick={() => requestLayoutGeometryReset()}>

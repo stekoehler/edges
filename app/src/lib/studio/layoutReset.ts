@@ -1,12 +1,10 @@
 /** Coach-triggered layout geometry reset (dock splits + floating pane positions). */
 
-import { defaultDockLayout, saveDockLayout } from './dockLayout'
-import { clearPaneLayoutStorage } from './layout'
+import { LAYOUT_GEOMETRY_RESET_EVENT } from '../preferences/layoutPrefs'
+import { resetLayoutGeometryPreferences } from '../preferences/reset'
 
-export const LAYOUT_GEOMETRY_RESET_EVENT = 'edges:layout-geometry-reset'
+export { LAYOUT_GEOMETRY_RESET_EVENT }
 
 export function requestLayoutGeometryReset(): void {
-  saveDockLayout(defaultDockLayout())
-  clearPaneLayoutStorage()
-  window.dispatchEvent(new CustomEvent(LAYOUT_GEOMETRY_RESET_EVENT))
+  resetLayoutGeometryPreferences()
 }

@@ -7,7 +7,7 @@ Reference for the Studio shell layout shipped 2026-07-18. Complements `docs/DESI
 | Zone | Contents |
 |------|----------|
 | Left | `EDGES` · program title · **Short \| Free** · **Fixed \| Floating** · autosave · mode hints |
-| Right | Undo · Redo · **Program ▾** · **Edit ▾** |
+| Right | Undo · Redo · **Program ▾** · **Edit ▾** · **⚙** Settings |
 
 ### Program ▾
 
@@ -21,7 +21,10 @@ Reference for the Studio shell layout shipped 2026-07-18. Complements `docs/DESI
 
 Undo · Redo · Clear ice · Deselect
 
-## Timeline pane header (transport)
+### Settings (⚙)
+
+Top-bar icon button (Unicode **GEAR** U+2699) opens the Settings overlay. **⌘,** toggles it;
+**Escape** or **Done** closes. Panes stay mounted underneath.
 
 **Timeline** label on the left; transport controls right-aligned in the same header row:
 

@@ -1,21 +1,35 @@
-/** WP-B — coach preferences bucket + registry. */
+/** WP-B — coach preferences bucket, registry, and section reset. */
 
-import { DEFAULT_STUDIO_CONFIG } from '../src/lib/studio/studioConfig'
+import { get } from 'svelte/store'
+
+import { athleteProfile, setAthleteProfile } from '../src/lib/document/domains/athleteStore'
 import {
   loadCoachPrefsDocument,
   writeCoachPrefsStudio,
 } from '../src/lib/preferences/coachPrefs'
 import { PREFERENCE_REGISTRY, preferenceIds } from '../src/lib/preferences/registry'
-import { resetPreferencesSection, studioSectionAtDefaults } from '../src/lib/preferences/reset'
+import {
+  athletePlanningAtDefaults,
+  layoutSectionAtDefaults,
+  resetPreferencesSection,
+  studioSectionAtDefaults,
+  timelineSectionAtDefaults,
+} from '../src/lib/preferences/reset'
+import { DEFAULT_STUDIO_CONFIG, setStudioConfig } from '../src/lib/studio/studioConfig'
+import type { AthleteProfile } from '../src/lib/types-athlete'
 
 function assert(cond: boolean, msg: string) {
   if (!cond) throw new Error(msg)
 }
 
-assert(preferenceIds().length >= 8, 'preference registry populated')
+assert(preferenceIds().length >= 12, 'preference registry populated')
 assert(
   PREFERENCE_REGISTRY.some((p) => p.id === 'document.designInputs.speedMps' && p.scope === 'document'),
   'design speed registered as document scope',
+)
+assert(
+  PREFERENCE_REGISTRY.some((p) => p.id === 'studio.dockLayout' && p.section === 'layout'),
+  'dock layout registered under layout section',
 )
 
 const doc = loadCoachPrefsDocument(DEFAULT_STUDIO_CONFIG)
@@ -32,5 +46,37 @@ assert(!studioSectionAtDefaults(mutated), 'detect non-default studio section')
 
 resetPreferencesSection('studio')
 assert(studioSectionAtDefaults(), 'studio section reset')
+
+setStudioConfig({ snapToBeat: true, showBeatGrid: true })
+assert(!timelineSectionAtDefaults(), 'detect non-default timeline section')
+resetPreferencesSection('timeline')
+assert(timelineSectionAtDefaults(), 'timeline section reset')
+
+setStudioConfig({
+  paneLayoutMode: 'floating',
+  floatPanesManual: true,
+  dockPanesManual: false,
+})
+assert(!layoutSectionAtDefaults(), 'detect non-default layout section')
+resetPreferencesSection('layout')
+assert(layoutSectionAtDefaults(), 'layout section reset')
+
+const sampleProfile: AthleteProfile = {
+  athleteId: 'test-athlete',
+  label: 'Test',
+  discipline: 'women',
+  roster: { jumps: [], spins: [], steps: [] },
+  planning: {
+    glideSpeedPreset: 'custom',
+    glideSpeedMps: 6.2,
+    defaultSuccessRate: 0.8,
+    minStretchIndex: 12,
+    minZoneFraction: 0.1,
+  },
+}
+setAthleteProfile(sampleProfile)
+assert(!athletePlanningAtDefaults(sampleProfile), 'detect non-default athlete planning')
+resetPreferencesSection('athlete')
+assert(athletePlanningAtDefaults(get(athleteProfile)), 'athlete planning reset')
 
 console.log('[SUCCESS]: preferences-coach-prefs-test passed')

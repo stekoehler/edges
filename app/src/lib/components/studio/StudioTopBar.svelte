@@ -74,12 +74,7 @@
       title="Settings (⌘,)"
       aria-label="Settings"
     >
-      <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true">
-        <path
-          fill="currentColor"
-          d="M8 4.75a3.25 3.25 0 1 0 0 6.5 3.25 3.25 0 0 0 0-6.5zm-5.9 3.25a.75.75 0 0 1 .58-.73l.98-.2a5.2 5.2 0 0 1 .12-.98l-.7-.7a.75.75 0 0 1 0-1.06l1.06-1.06a.75.75 0 0 1 1.06 0l.7.7c.32-.12.65-.2.98-.27l.2-.98a.75.75 0 0 1 .73-.58h1.5a.75.75 0 0 1 .73.58l.2.98c.33.07.66.15.98.27l.7-.7a.75.75 0 0 1 1.06 0l1.06 1.06a.75.75 0 0 1 0 1.06l-.7.7c.12.32.2.65.27.98l.98.2a.75.75 0 0 1 .58.73v1.5a.75.75 0 0 1-.58.73l-.98.2a5.2 5.2 0 0 1-.27.98l.7.7a.75.75 0 0 1 0 1.06l-1.06 1.06a.75.75 0 0 1-1.06 0l-.7-.7a5.2 5.2 0 0 1-.98.27l-.2.98a.75.75 0 0 1-.73.58h-1.5a.75.75 0 0 1-.73-.58l-.2-.98a5.2 5.2 0 0 1-.98-.27l-.7.7a.75.75 0 0 1-1.06 0L2.17 11.9a.75.75 0 0 1 0-1.06l.7-.7a5.2 5.2 0 0 1-.27-.98l-.98-.2a.75.75 0 0 1-.58-.73v-1.5z"
-        />
-      </svg>
+      <span class="settings-glyph" aria-hidden="true">⚙</span>
     </button>
   </div>
 </header>
@@ -121,8 +116,10 @@
     gap: 8px;
     flex-shrink: 0;
   }
-  .settings-btn :global(svg) {
+  .settings-glyph {
     display: block;
+    font-size: 15px;
+    line-height: 1;
   }
   .icon-btn {
     width: var(--control-height-button);

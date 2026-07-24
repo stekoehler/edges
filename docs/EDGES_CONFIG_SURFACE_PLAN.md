@@ -4,7 +4,7 @@
 (2026-07-23) and stage status as work lands. Read **Decisions locked** first — several correct
 earlier assumptions were revised by the audit.*
 
-*Last updated: 2026-07-24 — WP-C C3–C5 + WP-B B1–B2 shipped.*
+*Last updated: 2026-07-24 — WP-B B3–B4 shipped.*
 
 ---
 
@@ -13,10 +13,10 @@ earlier assumptions were revised by the audit.*
 | WP | Name | Status | Next stage |
 |----|------|--------|------------|
 | **WP-A** | Design-input capture | **Done** (A3 manual acceptance optional) | — |
-| **WP-B** | Preferences layer | **In progress** (B1–B2 done) | B3: wrap dock/layout; B4 full store wrap |
+| **WP-B** | Preferences layer | **Done** (B1–B4) | — |
 | **WP-C** | Settings shell | **Done** (C1–C5) | — |
-| **WP-D** | Durations | Not started | Blocked on WP-B completion |
-| **WP-E** | Glyphs | Not started | Blocked on WP-B |
+| **WP-D** | Durations | Not started | Coach defaults + materialize on placement |
+| **WP-E** | Glyphs | Not started | Rink glyph mapping module |
 | **WP-F** | Requirements schema | Not started | JSON Schema skeleton + profile validation |
 
 ---
@@ -28,8 +28,8 @@ tab nav + grouped settings in a right detail area — macOS System Settings as t
 the existing Context > Config tab and hosts several new customization features, and it is expected to
 **accrete more tabs over time**, so extensibility of the shell matters as much as its first contents.
 
-**Entry point (locked):** gear icon in the top bar → Settings overlay. Context → Config tab is
-**removed**; consent moves to the Athlete tab.
+**Entry point (locked):** **⚙** (Unicode GEAR, U+2699) in the top bar → Settings overlay.
+Context → Config tab is **removed**; consent moves to the Athlete tab.
 
 ---
 
@@ -188,7 +188,7 @@ identical path times, timeline clips, placement warnings, and ice-coverage analy
 
 ## WP-B — Preferences layer + defaults resolver
 
-**Status: in progress** — B1–B2 shipped; B3 partial; B4 partial (`studioConfig` only).
+**Status: done** — B1–B4 shipped (2026-07-24).
 
 **Foundational.** Six-plus `localStorage` keys, a document store, and session-only stores, with no
 coherent layer. Reset-to-defaults exists only for theme; `studioConfig` orphans old keys silently.
@@ -199,8 +199,8 @@ coherent layer. Reset-to-defaults exists only for theme; `studioConfig` orphans 
 |-------|--------|--------|
 | **B1 — Registry + types** | `PreferenceScope`, declarative catalog, policy metadata per setting | **Done** (2026-07-24) |
 | **B2 — Unified bucket** | `edges.studio.coachPrefs.v1`; import from legacy keys on first load | **Done** (2026-07-24) |
-| **B3 — Per-section reset** | Appearance, Studio, Timeline, Layout, Athlete sections (no global nuclear reset) | **Partial** — studio/timeline/layout reset |
-| **B4 — Wrap existing stores** | `studioConfig`, dock layout, pane layout behind seam; theme stays separate bucket initially | **Partial** — `studioConfig` wired |
+| **B3 — Per-section reset** | Appearance, Studio, Timeline, Layout, Athlete sections (no global nuclear reset) | **Done** (2026-07-24) |
+| **B4 — Wrap existing stores** | `studioConfig`, dock layout, pane layout behind seam; theme reset via preferences; theme bucket separate | **Done** (2026-07-24) |
 
 ### B1–B2 shipped (2026-07-24)
 
@@ -267,7 +267,7 @@ per-section defaults/reset/migration work uniformly.
 - **`settingsShell.ts`** — `settingsOpen`, `settingsTab`, `SETTINGS_TABS` registry, `openSettings` / `closeSettings` / `toggleSettings`
 - **`SettingsShell.svelte`** — near-full-screen padded overlay (z-index 1300+), left nav + detail placeholders
 - **`focusTrapAction.ts`** — Tab focus containment
-- **Top bar** — gear icon (right chrome cluster); **⌘,** toggles settings; global Escape closes when open
+- **Top bar** — **⚙** (U+2699) in the right chrome cluster; **⌘,** toggles settings; global Escape closes when open
 - **Test:** `settings-shell-test.ts` in CI gate
 - Panes remain mounted under overlay (rendered as sibling in `App.svelte`, not replacing grid)
 
@@ -284,7 +284,7 @@ per-section defaults/reset/migration work uniformly.
   - Beat grid: timeline header only (locked).
 - **ThemeAppearanceDevPanel:** Settings → Appearance → Advanced (locked).
 
-**Done when:** gear opens Settings; Config tab gone; all ported controls work; duplicates resolved.
+**Done when:** ⚙ opens Settings; Config tab gone; all ported controls work; duplicates resolved.
 
 ---
 

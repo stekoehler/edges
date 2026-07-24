@@ -2,9 +2,21 @@
 
 import { get } from 'svelte/store'
 
-import { studioConfig, DEFAULT_STUDIO_CONFIG, setStudioConfig } from '../studio/studioConfig'
-import type { PreferenceSection } from './types'
+import { athleteProfile, setAthleteProfile } from '../document/domains/athleteStore'
+import { defaultDockLayout, saveDockLayout } from '../studio/dockLayout'
+import { clearPaneLayoutStorage } from '../studio/layout'
+import { LAYOUT_GEOMETRY_RESET_EVENT } from './layoutPrefs'
+import {
+  defaultStudioThemePrefs,
+  resetStudioThemePrefs,
+  studioTheme,
+  type StudioThemePrefs,
+} from '../studio/studioTheme'
+import { DEFAULT_STUDIO_CONFIG, setStudioConfig, studioConfig } from '../studio/studioConfig'
+import type { AthleteProfile } from '../types-athlete'
+import { DEFAULT_ATHLETE_PLANNING } from './athletePrefs'
 import { loadCoachPrefsDocument, writeCoachPrefsStudio } from './coachPrefs'
+import type { PreferenceSection } from './types'
 
 export function studioSectionAtDefaults(current = get(studioConfig)): boolean {
   const d = DEFAULT_STUDIO_CONFIG
@@ -19,32 +31,83 @@ export function timelineSectionAtDefaults(current = get(studioConfig)): boolean 
   return current.snapToBeat === d.snapToBeat && current.showBeatGrid === d.showBeatGrid
 }
 
-/** Reset one settings section. Layout/appearance/athlete expand in later WPs. */
+export function layoutSectionAtDefaults(current = get(studioConfig)): boolean {
+  const d = DEFAULT_STUDIO_CONFIG
+  return (
+    current.paneLayoutMode === d.paneLayoutMode &&
+    current.floatPanesManual === d.floatPanesManual &&
+    current.dockPanesManual === d.dockPanesManual
+  )
+}
+
+function themePrefsAtDefaults(prefs: StudioThemePrefs): boolean {
+  const defaults = defaultStudioThemePrefs()
+  return (
+    JSON.stringify(prefs.anchors) === JSON.stringify(defaults.anchors) &&
+    JSON.stringify(prefs.material) === JSON.stringify(defaults.material) &&
+    JSON.stringify(prefs.system) === JSON.stringify(defaults.system) &&
+    prefs.mode === defaults.mode &&
+    JSON.stringify(prefs.chromaDerive) === JSON.stringify(defaults.chromaDerive)
+  )
+}
+
+export function appearanceSectionAtDefaults(current = get(studioTheme).prefs): boolean {
+  return themePrefsAtDefaults(current)
+}
+
+export function athletePlanningAtDefaults(profile: AthleteProfile | null = get(athleteProfile)): boolean {
+  if (!profile?.planning) return true
+  const p = profile.planning
+  return (
+    (p.glideSpeedPreset ?? 'auto') === DEFAULT_ATHLETE_PLANNING.glideSpeedPreset &&
+    p.glideSpeedMps == null &&
+    p.defaultSuccessRate == null &&
+    (p.minStretchIndex ?? 0) === 0 &&
+    (p.minZoneFraction ?? 0) === 0
+  )
+}
+
+/** Reset dock splits, minimized state, and floating pane positions. */
+export function resetLayoutGeometryPreferences(): void {
+  saveDockLayout(defaultDockLayout())
+  clearPaneLayoutStorage()
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent(LAYOUT_GEOMETRY_RESET_EVENT))
+  }
+}
+
+/** Reset one settings section. Identity keys and document data are never touched. */
 export function resetPreferencesSection(section: PreferenceSection): void {
-  if (section === 'studio' || section === 'timeline') {
+  if (section === 'studio' || section === 'timeline' || section === 'layout') {
     const doc = loadCoachPrefsDocument(DEFAULT_STUDIO_CONFIG)
     const nextStudio = { ...doc.studio }
     if (section === 'studio') {
       nextStudio.blockPathTimeOverlap = DEFAULT_STUDIO_CONFIG.blockPathTimeOverlap
       nextStudio.showIceCoverageHeatmap = DEFAULT_STUDIO_CONFIG.showIceCoverageHeatmap
-    } else {
+    } else if (section === 'timeline') {
       nextStudio.snapToBeat = DEFAULT_STUDIO_CONFIG.snapToBeat
       nextStudio.showBeatGrid = DEFAULT_STUDIO_CONFIG.showBeatGrid
+    } else {
+      nextStudio.paneLayoutMode = DEFAULT_STUDIO_CONFIG.paneLayoutMode
+      nextStudio.floatPanesManual = DEFAULT_STUDIO_CONFIG.floatPanesManual
+      nextStudio.dockPanesManual = DEFAULT_STUDIO_CONFIG.dockPanesManual
     }
     writeCoachPrefsStudio(nextStudio)
     setStudioConfig(nextStudio)
     return
   }
 
-  if (section === 'layout') {
-    const doc = loadCoachPrefsDocument(DEFAULT_STUDIO_CONFIG)
-    const nextStudio = {
-      ...doc.studio,
-      paneLayoutMode: DEFAULT_STUDIO_CONFIG.paneLayoutMode,
-      floatPanesManual: DEFAULT_STUDIO_CONFIG.floatPanesManual,
-      dockPanesManual: DEFAULT_STUDIO_CONFIG.dockPanesManual,
-    }
-    writeCoachPrefsStudio(nextStudio)
-    setStudioConfig(nextStudio)
+  if (section === 'appearance') {
+    resetStudioThemePrefs()
+    return
+  }
+
+  if (section === 'athlete') {
+    const profile = get(athleteProfile)
+    if (!profile) return
+    setAthleteProfile({
+      ...profile,
+      planning: { ...DEFAULT_ATHLETE_PLANNING },
+    })
   }
 }

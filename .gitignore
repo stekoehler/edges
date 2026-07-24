@@ -30,3 +30,9 @@ brand/logo/
 experiments/generate_logo.py
 experiments/generate_rink_wordmark.py
 experiments/generate_edges_trace_logo.py
+
+# Shipping theme visual QA kit — regenerate locally; do not commit review artifacts
+docs/shipping-themes/bundles/
+docs/shipping-themes/manifest.json
+docs/shipping-themes/screenshots/*
+!docs/shipping-themes/screenshots/.gitkeep

@@ -1,9 +1,27 @@
 # EDGES — Project Status Tracker
 
-*Last updated: 2026-07-24 — Settings overlay dense field grid + shell layout polish.*
+*Last updated: 2026-07-24 — WP-B B3–B4 + settings gear glyph (⚙ U+2699).*
 
 ## Ideas / Backlog
 - Rinkside scaffold (Current Goal #6)
+
+## 2026-07-24 — WP-B B3–B4 (preferences seam complete)
+
+**Why** — Settings section resets and storage keys were scattered; dock/pane geometry and athlete profile
+needed the same seam as `studioConfig`.
+
+**What shipped**
+- **B3** — Per-section reset for Studio, Timeline, Layout, Appearance, and Personalization (athlete
+  planning defaults); disabled reset buttons when already at defaults
+- **B4** — `layoutPrefs.ts` (dock + floating pane keys), `athletePrefs.ts` (profile key); geometry reset
+  routed through `resetLayoutGeometryPreferences()`
+- **Registry** — dock layout, pane layout, theme, athlete planning entries
+- **Test** — `preferences-coach-prefs-test.ts` covers studio/timeline/layout/athlete reset paths
+- **Chrome** — top-bar Settings control uses Unicode **⚙** (U+2699), not an SVG icon
+
+**Result** — `uv run python scripts/ci_gate.py` passes.
+
+**Next** — WP-D durations (coach defaults + materialize on placement), or WP-F compliance schema.
 
 ## 2026-07-24 — Settings overlay layout polish
 

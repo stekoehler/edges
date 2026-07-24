@@ -46,6 +46,30 @@ export const PREFERENCE_REGISTRY: readonly PreferenceDef[] = [
     label: 'Dock panes manual override',
   },
   {
+    id: 'studio.dockLayout',
+    scope: 'coach-local',
+    section: 'layout',
+    label: 'Dock split ratios and minimized panes',
+  },
+  {
+    id: 'studio.paneLayout',
+    scope: 'coach-local',
+    section: 'layout',
+    label: 'Floating pane positions',
+  },
+  {
+    id: 'studio.theme',
+    scope: 'coach-local',
+    section: 'appearance',
+    label: 'Theme anchors and material',
+  },
+  {
+    id: 'athlete.planning',
+    scope: 'coach-local',
+    section: 'athlete',
+    label: 'Athlete planning defaults',
+  },
+  {
     id: 'document.designInputs.speedMps',
     scope: 'document',
     section: 'athlete',
