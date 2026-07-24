@@ -1,9 +1,34 @@
 # EDGES — Project Status Tracker
 
-*Last updated: 2026-07-24 — WP-F requirements schema (profile validation in CI).*
+*Last updated: 2026-07-24 — Config surface reorg (personalization rink controls + athlete path/roster).*
 
 ## Ideas / Backlog
 - Rinkside scaffold (Current Goal #6)
+- More Settings tab polish (ongoing config menu workstream)
+
+## 2026-07-24 — Config surface reorg (personalization + athlete path/roster)
+
+**Why** — Settings Personalization had mixed concerns (athlete planning defaults + studio rink toggles) and
+Path & roster belonged on the Athlete pane where coaches set level and repertoire. Glide preset still
+exposed legacy age-group tiers misaligned with the three-axis level model.
+
+**What shipped**
+- **Settings → Personalization** — timeline glide-overlap blocking; rink path markers + element numbering;
+  coverage heatmap toggle + stretch floor steppers (`settings-control-grid` layout)
+- **Settings → Studio** — slimmed to section reset + pointer to Personalization (studio prefs reset still
+  clears all four rink/timeline toggles)
+- **Athlete pane → Path & roster** — new `AthletePathRosterPanel.svelte`: glide preset (From athlete level /
+  ISU-linked label / Custom), speed stepper, new element default success rate; flat grid matching profile
+  fields (no nested card)
+- **Glide preset alignment** — legacy age-group dropdown options removed; ISU category wins over stale named
+  presets in `resolveGlideSpeedMps`; changing ISU category resets glide to auto unless Custom
+- **Rink overlays** — `showPathDirectionMarkers` + `showElementNumbering` on `studioConfig`;
+  `pathDirectionMarkers.ts` (chevrons every 3 m); numbered markers in `ProgramMap.svelte`
+- **Tests** — `age-groups-resolver-test.ts` asserts ISU category beats legacy glide preset
+
+**Result** — `npm run check` + `uv run python scripts/ci_gate.py` pass.
+
+**Next** — More config menu polish; then Rinkside scaffold (Current Goal #6).
 
 ## 2026-07-24 — WP-F requirements schema (profile validation)
 

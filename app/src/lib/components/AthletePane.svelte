@@ -31,6 +31,7 @@
   import { isJumpCellKnown, resolveJumpCell } from '../studio/jumpRoster'
   import { personalizationAllowed } from '../governance/featureGate'
   import AthleteConsentSection from './athlete/AthleteConsentSection.svelte'
+  import AthletePathRosterPanel from './athlete/AthletePathRosterPanel.svelte'
   import RosterEditor from './athlete/RosterEditor.svelte'
   import RosterViewToggle from './athlete/RosterViewToggle.svelte'
   import ProgramSettingsPanel from './athlete/ProgramSettingsPanel.svelte'
@@ -139,6 +140,11 @@
     recaptureProgramDesignInputs()
     syncProgramIceCoverage()
   }
+
+  function patchPlanning(planning: AthleteProfile['planning']) {
+    if (!profile) return
+    setAthleteProfile({ ...profile, planning })
+  }
 </script>
 
 <div class="athlete-pane pane-fill">
@@ -203,6 +209,13 @@
             </button>
           </div>
         {/if}
+
+        <AthletePathRosterPanel
+          {profile}
+          {programGlideMps}
+          {designSpeedMismatch}
+          onpatch={patchPlanning}
+        />
 
         <CollapsibleSection title="Known elements" badge={rosterKnownBadge} expanded={true}>
           {#snippet headerActions()}

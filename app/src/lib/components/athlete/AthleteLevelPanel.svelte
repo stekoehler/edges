@@ -42,7 +42,15 @@
 
   function onIsuCategory(e: Event) {
     const value = (e.target as HTMLSelectElement).value
-    onpatch({ isuCategory: value || undefined })
+    const planning = profile.planning ? { ...profile.planning } : {}
+    if (value && planning.glideSpeedPreset !== 'custom') {
+      planning.glideSpeedPreset = 'auto'
+      delete planning.glideSpeedMps
+    }
+    onpatch({
+      isuCategory: value || undefined,
+      planning,
+    })
   }
 </script>
 

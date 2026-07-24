@@ -1,19 +1,11 @@
 <script lang="ts">
   import { layoutSectionAtDefaults, resetPreferencesSection } from '../../preferences/reset'
   import { requestLayoutGeometryReset } from '../../studio/layoutReset'
-  import { studioConfig, type StudioConfig } from '../../studio/studioConfig'
+  import { DEFAULT_STUDIO_CONFIG, studioConfig, type StudioConfig } from '../../studio/studioConfig'
   import SettingsSection from './SettingsSection.svelte'
   import './settingsForm.css'
 
-  let prefs = $state<StudioConfig>({
-    blockPathTimeOverlap: false,
-    showIceCoverageHeatmap: false,
-    snapToBeat: false,
-    showBeatGrid: false,
-    paneLayoutMode: 'docked',
-    floatPanesManual: false,
-    dockPanesManual: false,
-  })
+  let prefs = $state<StudioConfig>({ ...DEFAULT_STUDIO_CONFIG })
 
   studioConfig.subscribe((v) => {
     prefs = v

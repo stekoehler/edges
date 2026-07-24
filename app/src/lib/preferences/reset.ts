@@ -30,7 +30,9 @@ export function studioSectionAtDefaults(current = get(studioConfig)): boolean {
   const d = DEFAULT_STUDIO_CONFIG
   return (
     current.blockPathTimeOverlap === d.blockPathTimeOverlap &&
-    current.showIceCoverageHeatmap === d.showIceCoverageHeatmap
+    current.showIceCoverageHeatmap === d.showIceCoverageHeatmap &&
+    current.showPathDirectionMarkers === d.showPathDirectionMarkers &&
+    current.showElementNumbering === d.showElementNumbering
   )
 }
 
@@ -111,6 +113,8 @@ export function resetPreferencesSection(section: PreferenceSection): void {
     if (section === 'studio') {
       nextStudio.blockPathTimeOverlap = DEFAULT_STUDIO_CONFIG.blockPathTimeOverlap
       nextStudio.showIceCoverageHeatmap = DEFAULT_STUDIO_CONFIG.showIceCoverageHeatmap
+      nextStudio.showPathDirectionMarkers = DEFAULT_STUDIO_CONFIG.showPathDirectionMarkers
+      nextStudio.showElementNumbering = DEFAULT_STUDIO_CONFIG.showElementNumbering
     } else if (section === 'timeline') {
       nextStudio.snapToBeat = DEFAULT_STUDIO_CONFIG.snapToBeat
       nextStudio.showBeatGrid = DEFAULT_STUDIO_CONFIG.showBeatGrid

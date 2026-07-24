@@ -327,6 +327,13 @@ export function resolveGlideSpeedMps(profile: AthleteProfile | null): number {
     const custom = planning.glideSpeedMps
     if (custom != null && custom > 0) return custom
   }
+
+  // ISU category wins over explicit legacy glide presets (same precedence as PCS).
+  if (profile?.isuCategory) {
+    const isuPreset = resolveAthleteLevel(profile)
+    if (isuPreset?.glideSpeedMps) return isuPreset.glideSpeedMps
+  }
+
   if (
     planning?.glideSpeedPreset &&
     planning.glideSpeedPreset !== 'auto' &&

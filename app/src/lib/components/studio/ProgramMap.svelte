@@ -51,9 +51,10 @@
     playbackRevealOpacity,
     skaterPositionAtSec,
   } from '../../studio/skaterTrajectory'
-  import { programDesignSpeedMps, placementAnchorPos } from '../../store'
+  import { programDesignSpeedMps, placementAnchorPos, studioConfig } from '../../store'
   import type { ProgramChapter, ProgramDocument, ProgramEvent } from '../../types'
   import type { PathRevealProgress } from '../../studio/skaterTrajectory'
+  import { pathDirectionMarkersForEvent } from '../../studio/pathDirectionMarkers'
   import type { CanvasNav } from '../../studio/canvasNav'
 
   const canvasNav = getContext<CanvasNav>('canvasNav')
@@ -86,6 +87,14 @@
     visibleEvents.filter((ev) => showEventOnRink(ev, doc.events)),
   )
 
+  const elementOrderById = $derived.by(() => {
+    const ordered = rinkMarkers
+      .filter((ev) => ev.kind === 'element')
+      .slice()
+      .sort((a, b) => a.time.startSec - b.time.startSec)
+    return new Map(ordered.map((ev, index) => [ev.id, index + 1]))
+  })
+
   function markerLabel(ev: ProgramEvent, glyph: ReturnType<typeof markerGlyphForEvent>): string {
     if (glyph === 'pose') return ev.label ?? 'pose'
     if (glyph === 'expressive') {
@@ -115,10 +124,16 @@
   let suppressClick = $state(false)
   let speedMps = $state(5.5)
   let smoothSec = $state(0)
+  let showPathDirectionMarkers = $state(false)
+  let showElementNumbering = $state(false)
   const playheadClock = { anchorSec: 0, anchorPerf: 0 }
 
   programDesignSpeedMps.subscribe((v) => {
     speedMps = v
+  })
+  studioConfig.subscribe((v) => {
+    showPathDirectionMarkers = v.showPathDirectionMarkers
+    showElementNumbering = v.showElementNumbering
   })
 
   $effect(() => {
@@ -523,6 +538,26 @@
           opacity={0.88}
         />
       {/if}
+      {#if showPathDirectionMarkers}
+        {#each pathDirectionMarkersForEvent(ev) as marker (marker.x + ',' + marker.y)}
+          {@const p = toSvg(marker.x, marker.y, width, height)}
+          {@const tip = toSvg(
+            marker.x + Math.cos(marker.angleRad) * 0.35,
+            marker.y + Math.sin(marker.angleRad) * 0.35,
+            width,
+            height,
+          )}
+          {@const angleDeg = (Math.atan2(tip.sy - p.sy, tip.sx - p.sx) * 180) / Math.PI + 180}
+          <path
+            d="M -4.5 0 L 4 -3.2 L 4 3.2 Z"
+            class="path-direction-marker"
+            fill="var(--accent-teal)"
+            opacity="0.82"
+            pointer-events="none"
+            transform="translate({p.sx} {p.sy}) rotate({angleDeg})"
+          />
+        {/each}
+      {/if}
     {/if}
   {/each}
 
@@ -654,6 +689,27 @@
           interactive
           pathAnchor={Boolean(isPathAnchor)}
         />
+        {#if showElementNumbering && ev.kind === 'element'}
+          {@const order = elementOrderById.get(ev.id)}
+          {#if order}
+            {@const badgeX = sx - 9 * $glyphScale}
+            {@const badgeY = sy - 8 * $glyphScale}
+            {@const badgeR = (order >= 10 ? 6.5 : 5.5) * $glyphScale}
+            <g class="element-order-badge" pointer-events="none">
+              <circle cx={badgeX} cy={badgeY} r={badgeR} class="element-order-ring" />
+              <text
+                x={badgeX}
+                y={badgeY}
+                text-anchor="middle"
+                dominant-baseline="central"
+                class="element-order"
+                font-size={(order >= 10 ? 6.5 : 7) * $glyphScale}
+                font-weight="700"
+                font-family="Nunito Sans, system-ui, sans-serif"
+              >{order}</text>
+            </g>
+          {/if}
+        {/if}
         <text
           x={sx + labelMetrics.labelOffsetX}
           y={sy + labelMetrics.labelOffsetY}
@@ -762,6 +818,13 @@
   }
   .map :global(.path-anchor-marker) {
     filter: drop-shadow(0 0 6px var(--glow-teal));
+  }
+  .map :global(.element-order-ring) {
+    fill: var(--ink);
+  }
+  .map :global(.element-order) {
+    fill: var(--ice);
+    pointer-events: none;
   }
   .map:not(.draw-active):not(.ghost-active):not(.ghost-dragging):not(.element-dragging) {
     cursor: grab;

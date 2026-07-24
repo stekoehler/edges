@@ -33,7 +33,7 @@ export const SETTINGS_TABS: readonly SettingsTabDef[] = [
   {
     id: 'personalization',
     label: 'Personalization',
-    description: 'Success rates, stretch floors, and athlete glide-speed defaults.',
+    description: 'Rink display, heatmap overlay, and timeline glide blocking.',
     contentWidth: 'medium',
     showDescription: false,
   },
@@ -47,7 +47,7 @@ export const SETTINGS_TABS: readonly SettingsTabDef[] = [
   {
     id: 'studio',
     label: 'Studio',
-    description: 'Path overlap blocking and ice-coverage heatmap toggles.',
+    description: 'Reset studio display prefs (see Personalization for controls).',
     contentWidth: 'narrow',
     showDescription: false,
   },

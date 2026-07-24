@@ -39,7 +39,6 @@ function persistDurationPrefs(
   const doc = loadCoachPrefsDocument(DEFAULT_STUDIO_CONFIG)
   saveCoachPrefsDocument({ ...doc, durations, elementDurations })
 }
-
 export function setDurationDefaults(patch: Partial<DurationDefaults>): void {
   durationDefaults.update((current) => {
     const next = { ...current, ...patch }

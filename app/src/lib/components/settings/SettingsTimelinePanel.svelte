@@ -2,7 +2,7 @@
   import DecimalStepper from '../design/DecimalStepper.svelte'
   import { durationDefaults, setDurationDefaults } from '../../preferences/durationPrefs'
   import { resetPreferencesSection, timelineSectionAtDefaults } from '../../preferences/reset'
-  import { setStudioConfig, studioConfig, type StudioConfig } from '../../studio/studioConfig'
+  import { DEFAULT_STUDIO_CONFIG, setStudioConfig, studioConfig, type StudioConfig } from '../../studio/studioConfig'
   import type { DurationDefaults } from '../../studio/durationDefaults'
   import SettingsField from './SettingsField.svelte'
   import SettingsFieldGrid from './SettingsFieldGrid.svelte'
@@ -11,15 +11,7 @@
   import SettingsToggleRow from './SettingsToggleRow.svelte'
   import './settingsForm.css'
 
-  let prefs = $state<StudioConfig>({
-    blockPathTimeOverlap: false,
-    showIceCoverageHeatmap: false,
-    snapToBeat: false,
-    showBeatGrid: false,
-    paneLayoutMode: 'docked',
-    floatPanesManual: false,
-    dockPanesManual: false,
-  })
+  let prefs = $state<StudioConfig>({ ...DEFAULT_STUDIO_CONFIG })
   let durations = $state<DurationDefaults>({
     element: 1.6,
     step: 2,

@@ -11,6 +11,10 @@ export interface StudioConfig {
   blockPathTimeOverlap: boolean
   /** Faint dwell heatmap over the rink sheet. */
   showIceCoverageHeatmap: boolean
+  /** Chevron markers along paths showing skate direction. */
+  showPathDirectionMarkers: boolean
+  /** Sequence numbers beside rink element markers. */
+  showElementNumbering: boolean
   /** Quantize timeline placement to nearest beat from beatMap. */
   snapToBeat: boolean
   /** Overlay bar/beat grid on the music waveform lane. */
@@ -29,6 +33,8 @@ const LEGACY_STORAGE_KEY = 'edges.studio.prefs.v2'
 export const DEFAULT_STUDIO_CONFIG: StudioConfig = {
   blockPathTimeOverlap: false,
   showIceCoverageHeatmap: false,
+  showPathDirectionMarkers: false,
+  showElementNumbering: false,
   snapToBeat: false,
   showBeatGrid: false,
   paneLayoutMode: 'docked',

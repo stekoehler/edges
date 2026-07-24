@@ -31,7 +31,8 @@
   min-width: 0;
 }
 
-.field-grid .field-control :global(.decimal-stepper) {
+.field-grid .field-control :global(.decimal-stepper),
+.field-grid .field-control :global(select.ui-select) {
   width: 100%;
 }
 

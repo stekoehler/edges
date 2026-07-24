@@ -8,6 +8,7 @@ import {
   plannedPcsTotal,
   resolveAthleteLevel,
   resolveComplianceCategory,
+  resolveGlideSpeedMps,
   resolvePcsBaseline,
 } from '../src/lib/studio/ageGroupResolver'
 import { normalizeAthleteProfile } from '../src/lib/types-athlete'
@@ -109,6 +110,19 @@ const level = resolveAthleteLevel(
   }),
 )
 assert(level?.glideSpeedMps === 4.5, 'advanced novice glide')
+
+const isuOverridesLegacyPreset = normalizeAthleteProfile({
+  athleteId: 't7b',
+  label: 'ISU + legacy preset',
+  discipline: 'singles',
+  isuCategory: 'intermediate-novice',
+  planning: { glideSpeedPreset: 'novice' },
+  roster: baseRoster,
+})
+assert(
+  resolveGlideSpeedMps(isuOverridesLegacyPreset) === 4.2,
+  'isu category wins over legacy glide preset',
+)
 
 const noJurisdiction = normalizeAthleteProfile({
   athleteId: 't8',

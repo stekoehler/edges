@@ -77,8 +77,10 @@ Planning number 0–100 — **assumption-tier** coefficients; tune with coach re
 
 ### Behaviour
 
-- **Config → Ice coverage → “Show coverage heatmap on rink”** (`studioConfig.showIceCoverageHeatmap`, local pref `edges.studio.prefs.v2`).
-- **Config layout** — inline pill switches for timeline + heatmap toggles; stretch floor inputs on one row (`AthletePane.svelte`).
+- **Settings → Personalization → Heatmap settings → “Show coverage heatmap on rink”**
+  (`studioConfig.showIceCoverageHeatmap`, local pref `edges.studio.prefs.v2`).
+- **Stretch floors** — min stretch / min zone % steppers on the same Personalization section (gated by
+  consent); path & roster defaults (glide speed, success rate) on **Context → Athlete** tab.
 - Renders between `RinkSheet` and `ProgramMap` — does not intercept pointer events.
 - Cell opacity scales with normalised dwell (teal, max ~50% opacity).
 - Faint dashed **8-zone grid** lines at x ∈ {−15, 0, 15} m and y = 0.
@@ -200,5 +202,5 @@ Simplified Python path-clip extraction may diverge slightly on complex multi-leg
 
 - Rink: `app/src/lib/rink/coords.ts`, `sheet-geometry.ts`
 - Paths: `pathTimeline.ts`, `pathMetrics.ts`
-- UI: `PcsTab.svelte`, `AthletePane.svelte` (Config)
+- UI: `PcsTab.svelte`, `AthletePane.svelte` (stretch floors), Settings → Personalization (heatmap toggle)
 - PCS baseline (separate): `docs/DATA_IMPORT_AND_PCS.md`

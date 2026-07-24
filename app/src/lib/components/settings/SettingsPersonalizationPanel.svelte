@@ -2,86 +2,39 @@
   import DecimalStepper from '../design/DecimalStepper.svelte'
   import {
     athleteProfile,
-    designSpeedDiffersFromAthlete,
-    program,
-    resolveDocumentDesignSpeedMps,
     setAthleteProfile,
+    setStudioConfig,
+    studioConfig,
   } from '../../store'
-  import {
-    AGE_GROUP_OPTIONS,
-    type AthleteProfile,
-    type GlideSpeedPreset,
-  } from '../../types-athlete'
-  import {
-    GLIDE_SPEED_BY_AGE_GROUP,
-    autoGlideSpeedHint,
-    glideSpeedLabel,
-    resolveGlideSpeedMps,
-  } from '../../studio/glideSpeed'
-  import { formatDecimal } from '../../studio/formatNumber'
-  import { resolveDefaultSuccessRate } from '../../studio/rosterSuccess'
+  import type { AthleteProfile } from '../../types-athlete'
   import { personalizationAllowed } from '../../governance/featureGate'
   import { athletePlanningAtDefaults, resetPreferencesSection } from '../../preferences/reset'
-  import SettingsField from './SettingsField.svelte'
-  import SettingsFieldGrid from './SettingsFieldGrid.svelte'
-  import SettingsRow from './SettingsRow.svelte'
   import SettingsSection from './SettingsSection.svelte'
+  import SettingsToggleRow from './SettingsToggleRow.svelte'
   import './settingsForm.css'
 
   let profile = $state<AthleteProfile | null>(null)
-  let doc = $state<import('../../types').ProgramDocument | null>(null)
+  let studioPrefs = $state({
+    blockPathTimeOverlap: false,
+    showIceCoverageHeatmap: false,
+    showPathDirectionMarkers: false,
+    showElementNumbering: false,
+  })
 
   athleteProfile.subscribe((v) => {
     profile = v
   })
-  program.subscribe((v) => {
-    doc = v
+  studioConfig.subscribe((v) => {
+    studioPrefs = {
+      blockPathTimeOverlap: v.blockPathTimeOverlap,
+      showIceCoverageHeatmap: v.showIceCoverageHeatmap,
+      showPathDirectionMarkers: v.showPathDirectionMarkers,
+      showElementNumbering: v.showElementNumbering,
+    }
   })
 
-  const glidePreset = $derived(profile?.planning?.glideSpeedPreset ?? 'auto')
-  const resolvedGlide = $derived(resolveGlideSpeedMps(profile))
-  const programGlideMps = $derived(resolveDocumentDesignSpeedMps(doc))
-  const designSpeedMismatch = $derived(designSpeedDiffersFromAthlete(doc, profile))
-  const defaultSuccessPct = $derived(Math.round(resolveDefaultSuccessRate(profile?.planning) * 100))
-  const rosterPersonalized = $derived(personalizationAllowed('ROSTER_SUCCESS_RATES', profile))
   const stretchFloorsActive = $derived(personalizationAllowed('STRETCH_FLOORS', profile))
   const planningAtDefaults = $derived(athletePlanningAtDefaults(profile))
-
-  function onGlidePreset(e: Event) {
-    if (!profile) return
-    const preset = (e.target as HTMLSelectElement).value as GlideSpeedPreset
-    const planning = { ...profile.planning, glideSpeedPreset: preset }
-    if (preset !== 'custom') {
-      delete planning.glideSpeedMps
-    } else if (planning.glideSpeedMps == null) {
-      planning.glideSpeedMps = resolveGlideSpeedMps(profile)
-    }
-    setAthleteProfile({ ...profile, planning })
-  }
-
-  function onGlideCustomChange(value: number) {
-    if (!profile) return
-    const mps = Math.min(8, Math.max(1, Math.round(value * 10) / 10))
-    setAthleteProfile({
-      ...profile,
-      planning: {
-        ...profile.planning,
-        glideSpeedPreset: 'custom',
-        glideSpeedMps: mps,
-      },
-    })
-  }
-
-  function onDefaultSuccessRateChange(value: number) {
-    if (!profile || !rosterPersonalized) return
-    const planning = { ...profile.planning }
-    if (!Number.isFinite(value) || value <= 0) {
-      delete planning.defaultSuccessRate
-    } else {
-      planning.defaultSuccessRate = Math.max(0.05, Math.min(1, value / 100))
-    }
-    setAthleteProfile({ ...profile, planning })
-  }
 
   function onMinStretchChange(value: number) {
     if (!profile || !stretchFloorsActive) return
@@ -108,70 +61,43 @@
 
 {#if profile}
   <div class="settings-form">
-    <SettingsSection
-      title="Path & roster"
-      description="Athlete profile defaults — program timing uses captured design speed (see Athlete tab)."
-    >
-      <SettingsRow label="Glide speed (profile default)" wide>
-        <div class="glide-speed-row">
-          <select class="ui-select" value={glidePreset} onchange={onGlidePreset}>
-            <option value="auto">Auto ({autoGlideSpeedHint(profile)})</option>
-            {#each AGE_GROUP_OPTIONS as g}
-              <option value={g}>{g} · {glideSpeedLabel(GLIDE_SPEED_BY_AGE_GROUP[g])}</option>
-            {/each}
-            <option value="custom">Custom</option>
-          </select>
-          {#if glidePreset === 'custom'}
-            <DecimalStepper
-              value={profile.planning?.glideSpeedMps ?? resolvedGlide}
-              min={1}
-              max={8}
-              step={0.1}
-              format={(n) => formatDecimal(n, 1)}
-              editable
-              ariaLabel="Custom glide speed"
-              title="Glide speed in m/s (0.1 steps)"
-              onChange={onGlideCustomChange}
-              onManualChange={onGlideCustomChange}
-            />
-          {/if}
-        </div>
-      </SettingsRow>
-      <p class="settings-footnote">
-        {#if designSpeedMismatch}
-          Open program uses {glideSpeedLabel(programGlideMps)} — profile is {glideSpeedLabel(resolvedGlide)}.
-          Recapture on the Athlete tab when you want the program to match.
-        {:else}
-          New programs capture this speed on the document at creation. Senior default is 5.5 m/s.
-        {/if}
-      </p>
+    <SettingsSection title="Timeline warnings">
+      <SettingsToggleRow
+        label="Block moves into path glide time"
+        checked={studioPrefs.blockPathTimeOverlap}
+        footnote="When off, overlapping a glide path shows a warning. When on, timeline drags that cut into path time are rejected."
+        onchange={(checked) => setStudioConfig({ blockPathTimeOverlap: checked })}
+      />
+    </SettingsSection>
 
-      <SettingsRow label="Default success rate (new skills, %)" locked={!rosterPersonalized}>
-        <DecimalStepper
-          value={defaultSuccessPct}
-          min={5}
-          max={100}
-          step={1}
-          format={(n) => String(Math.round(n))}
-          editable
-          readonly={!rosterPersonalized}
-          ariaLabel="Default success rate percent"
-          onChange={onDefaultSuccessRateChange}
-          onManualChange={onDefaultSuccessRateChange}
+    <SettingsSection title="Rink settings">
+      <div class="settings-toggle-stack">
+        <SettingsToggleRow
+          label="Show path markers"
+          checked={studioPrefs.showPathDirectionMarkers}
+          onchange={(checked) => setStudioConfig({ showPathDirectionMarkers: checked })}
         />
-      </SettingsRow>
+        <SettingsToggleRow
+          label="Show element numbering"
+          checked={studioPrefs.showElementNumbering}
+          onchange={(checked) => setStudioConfig({ showElementNumbering: checked })}
+        />
+      </div>
       <p class="settings-footnote">
-        {#if rosterPersonalized}
-          Applied when you mark a roster cell known. Right-click a known cell to override per skill.
-        {:else}
-          Locked until consent is attested on the Athlete tab.
-        {/if}
+        Path markers place direction chevrons every 3 m along blade paths. Element numbering shows
+        program order beside each rink marker.
       </p>
     </SettingsSection>
 
-    <SettingsSection title="Stretch floors">
-      <SettingsFieldGrid perRow={2}>
-        <SettingsField label="Min stretch (0 = off)" locked={!stretchFloorsActive}>
+    <SettingsSection title="Heatmap settings">
+      <SettingsToggleRow
+        label="Show coverage heatmap on rink"
+        checked={studioPrefs.showIceCoverageHeatmap}
+        onchange={(checked) => setStudioConfig({ showIceCoverageHeatmap: checked })}
+      />
+      <div class="settings-control-grid heatmap-grid">
+        <div class="settings-control-cell" class:locked={!stretchFloorsActive}>
+          <span class="settings-control-label">Min stretch (0 = off)</span>
           <DecimalStepper
             value={profile.planning?.minStretchIndex ?? 0}
             min={0}
@@ -184,8 +110,9 @@
             onChange={onMinStretchChange}
             onManualChange={onMinStretchChange}
           />
-        </SettingsField>
-        <SettingsField label="Min zone % (0 = off)" locked={!stretchFloorsActive}>
+        </div>
+        <div class="settings-control-cell" class:locked={!stretchFloorsActive}>
+          <span class="settings-control-label">Min zone % (0 = off)</span>
           <DecimalStepper
             value={Math.round((profile.planning?.minZoneFraction ?? 0) * 100)}
             min={0}
@@ -198,13 +125,13 @@
             onChange={onMinZonePctChange}
             onManualChange={onMinZonePctChange}
           />
-        </SettingsField>
-      </SettingsFieldGrid>
+        </div>
+      </div>
       <p class="settings-footnote">
         {#if stretchFloorsActive}
-          Flags programs below stretch floors in the PCS tab.
+          Heatmap overlay uses drawn paths (1.5 m blade corridor). Stretch floors flag programs in the PCS tab.
         {:else}
-          Locked until consent is attested on the Athlete tab.
+          Stretch floors are locked until consent is attested on the Athlete tab.
         {/if}
       </p>
     </SettingsSection>
@@ -216,7 +143,7 @@
         disabled={planningAtDefaults}
         onclick={() => resetPreferencesSection('athlete')}
       >
-        Reset Personalization defaults
+        Reset heatmap floors
       </button>
     </div>
   </div>
@@ -225,21 +152,7 @@
 {/if}
 
 <style>
-  .glide-speed-row {
-    display: flex;
-    gap: 8px;
-    align-items: center;
-    justify-content: flex-end;
-    flex-wrap: wrap;
-  }
-  .glide-speed-row :global(select.ui-select) {
-    width: auto;
-    min-width: 10rem;
-    max-width: 100%;
-    flex: 1 1 10rem;
-  }
-  .glide-speed-row :global(.decimal-stepper) {
-    flex: 0 0 auto;
-    width: auto;
+  .heatmap-grid {
+    margin-top: 8px;
   }
 </style>

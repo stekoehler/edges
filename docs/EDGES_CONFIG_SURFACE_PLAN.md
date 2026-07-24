@@ -72,9 +72,9 @@ Context → Config tab is **removed**; consent moves to the Athlete tab.
 
 | Tab | Contents |
 |-----|----------|
-| **Personalization** | Consent (moved from Config), success rate, stretch floors |
+| **Personalization** | Timeline glide-overlap block; rink path markers + element numbering; coverage heatmap + stretch floors |
 | **Timeline & Music** | Duration defaults (WP-D), snap-to-beat; beat grid toggle stays on timeline header |
-| **Studio** | Block path overlap, ice heatmap |
+| **Studio** | Section reset for studio prefs (controls live under Personalization) |
 | **Layout** | Pane mode prose, dock split reset, float layout reset |
 | **Appearance** | Theme section + Advanced dev panel |
 | **Glyphs** | WP-E rink glyph customization |
@@ -259,7 +259,9 @@ per-section defaults/reset/migration work uniformly.
 ### C2 shipped (2026-07-24)
 
 - **`components/settings/`** — `SettingsSection`, `SettingsRow`, `SettingsToggleRow`, `settingsForm.css`
-- **`SettingsStudioPanel.svelte`** — path overlap, snap-to-beat, ice heatmap toggles + per-section reset
+- **`SettingsStudioPanel.svelte`** — studio prefs section reset (controls under Personalization)
+- **`SettingsPersonalizationPanel.svelte`** — rink/timeline toggles, heatmap + stretch floors
+- **`AthletePathRosterPanel.svelte`** — glide preset, speed, default success rate (Athlete tab)
 - **`SettingsShell.svelte`** — routes `studio` tab to live panel; other tabs show placeholder
 
 ### C1 shipped (2026-07-24)
