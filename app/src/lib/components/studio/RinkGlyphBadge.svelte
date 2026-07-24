@@ -7,6 +7,7 @@
     glyph: string
     r?: number
     selected?: boolean
+    badgeFill?: string
     glyphFill?: string
     ringColor?: string
     interactive?: boolean
@@ -20,6 +21,7 @@
     glyph,
     r = GLYPH_BADGE_R,
     selected = false,
+    badgeFill = 'var(--surface-popover)',
     glyphFill = 'var(--ink)',
     ringColor,
     interactive = false,
@@ -37,7 +39,7 @@
     cx={x}
     cy={y}
     {r}
-    fill="var(--surface-popover)"
+    fill={badgeFill}
     stroke={stroke}
     stroke-width={selected ? 1.9 : 1.35}
   />

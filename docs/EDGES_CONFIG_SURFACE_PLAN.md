@@ -4,7 +4,7 @@
 (2026-07-23) and stage status as work lands. Read **Decisions locked** first — several correct
 earlier assumptions were revised by the audit.*
 
-*Last updated: 2026-07-24 — WP-D complete (D4 + per-element overrides).*
+*Last updated: 2026-07-24 — WP-E glyphs shipped.*
 
 ---
 
@@ -16,7 +16,7 @@ earlier assumptions were revised by the audit.*
 | **WP-B** | Preferences layer | **Done** (B1–B4) | — |
 | **WP-C** | Settings shell | **Done** (C1–C5) | — |
 | **WP-D** | Durations | **Done** (D1–D4 + per-element overrides, 2026-07-24) | — |
-| **WP-E** | Glyphs | Not started | Rink glyph mapping module |
+| **WP-E** | Glyphs | **Done** (E1–E3, 2026-07-24) | — |
 | **WP-F** | Requirements schema | Not started | JSON Schema skeleton + profile validation |
 
 ---
@@ -250,7 +250,7 @@ per-section defaults/reset/migration work uniformly.
 
 ### C3–C5 shipped (2026-07-24)
 
-- **Settings panels** — Personalization, Timeline, Studio, Layout, Appearance, Data, Compliance placeholder, Glyphs placeholder
+- **Settings panels** — Personalization, Timeline, Studio, Layout, Appearance, Data, Glyphs, Compliance placeholder
 - **`AthleteConsentSection`** — consent UI on Athlete tab (Config tab removed)
 - **`AthletePane`** — Athlete + Program tabs only; design-speed mismatch banner retained
 - **`MusicBeatPanel`** — beat grid / snap controls removed (timeline header + Settings Timeline)
@@ -333,15 +333,15 @@ apply to new placements only.
 
 ## WP-E — Glyphs: real mapping module
 
-**Status: not started.** Depends on WP-B.
+**Status: done** — E1–E3 shipped (2026-07-24).
 
 ### Stages (planned)
 
-| Stage | Scope |
-|-------|--------|
-| **E1 — Mapping module** | Data-driven type → shape/mark; replace `ProgramMap.svelte` hardcoded branches |
-| **E2 — Prefs** | Coach-local glyph prefs (theme-bundle pattern) |
-| **E3 — Settings UI** | Glyphs tab in Settings shell |
+| Stage | Scope | Status |
+|-------|--------|--------|
+| **E1 — Mapping module** | Data-driven type → shape/mark; replace `ProgramMap.svelte` hardcoded branches | **Done** (2026-07-24) |
+| **E2 — Prefs** | Coach-local glyph prefs in `coachPrefs.v1` | **Done** (2026-07-24) |
+| **E3 — Settings UI** | Glyphs tab — global size/outline/glow + per-type shape/symbol/swatch table | **Done** (2026-07-24) |
 
 - **`default.studio.json` glyphs:** **supersede** — do not wire dead config; migrate useful defaults
   into glyph registry defaults.

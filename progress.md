@@ -1,9 +1,35 @@
 # EDGES — Project Status Tracker
 
-*Last updated: 2026-07-24 — WP-D complete (D4 + per-element overrides).*
+*Last updated: 2026-07-24 — WP-E glyphs (registry + prefs + Settings).*
 
 ## Ideas / Backlog
 - Rinkside scaffold (Current Goal #6)
+
+## 2026-07-24 — WP-E glyphs (registry + prefs + Settings)
+
+**Why** — Rink marker shapes/colors were hardcoded in `ProgramMap.svelte`; coaches need optional per-type
+tweaks (and global display controls) without forking render code.
+
+**What shipped**
+- **`glyphRegistry.ts`** — canonical per-type specs (`shape` + optional unicode `symbol` + theme swatch
+  colors); `resolveGlyphSpec()` merges sparse coach overrides; legacy `glyphChar`/`color` prefs migrate
+  on load
+- **`glyphShapeGeometry.ts`** + **`RinkGlyphMarker.svelte`** — single data-driven SVG renderer (circle,
+  square, triangle, diamond, star, pentagon, hexagon; borderless filled shapes); `ProgramMap` hardcoded
+  branches removed
+- **`glyphPrefs.ts`** — coach-local prefs in `coachPrefs.v1`: per-type overrides, global **marker size**
+  (0.75×–2.00×, 0.05 step, default 1.25×), **outline** (none or theme swatch), **glow** toggle; boot init
+  in `main.ts`; section reset wired
+- **Settings → Glyphs** — global bar (size stepper, outline dropdown, glow toggle) + per-type table
+  (`Shape | Shape color || Symbol | Symbol color`) with ice-preview thumbnails; colors track Appearance
+  swatches, not hardcoded semantic hues
+- **Tests** — `glyph-registry-test.ts` in CI; prefs reset path extended in
+  `preferences-coach-prefs-test.ts`
+- **Docs** — `STUDIO_CHROME.md`, `DESIGN_STUDIO.md`, `EDGES_CONFIG_SURFACE_PLAN.md` updated for WP-E
+
+**Result** — `uv run python scripts/ci_gate.py` passes. Rink-only for v1 (timeline labels unchanged).
+
+**Next** — WP-F (compliance schema) or Rinkside scaffold (Current Goal #6).
 
 ## 2026-07-24 — WP-D complete (timeline resize + per-element defaults)
 

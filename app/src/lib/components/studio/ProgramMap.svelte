@@ -1,8 +1,16 @@
 <script lang="ts">
   import { getContext } from 'svelte'
-  import { fillForProgress, ringColorForProgress } from '../../studio/colors'
-  import { SPIN_MARK, POSE_MARK, ANNOTATION_MARK } from '../../studio/glyphs'
-  import RinkGlyphBadge from './RinkGlyphBadge.svelte'
+  import RinkGlyphMarker from './RinkGlyphMarker.svelte'
+  import { resolveGlyphSpec } from '../../studio/glyphRegistry'
+  import {
+    glyphGlow,
+    glyphOutlineColorFromSelection,
+    glyphOutlineEnabled,
+    glyphOutlineSelection,
+    glyphOverrides,
+    glyphScale,
+  } from '../../preferences/glyphPrefs'
+  import { glyphLayoutMetrics } from '../../studio/glyphs'
   import { annotationPosition } from '../../studio/annotations'
   import {
     decodePlacementPayload,
@@ -77,6 +85,14 @@
   const rinkMarkers = $derived(
     visibleEvents.filter((ev) => showEventOnRink(ev, doc.events)),
   )
+
+  function markerLabel(ev: ProgramEvent, glyph: ReturnType<typeof markerGlyphForEvent>): string {
+    if (glyph === 'pose') return ev.label ?? 'pose'
+    if (glyph === 'expressive') {
+      return ev.element?.code ?? ev.label ?? ev.beat?.intent?.split('.').pop() ?? 'beat'
+    }
+    return ev.element?.code ?? ev.label ?? ev.kind
+  }
 
   const width = $derived(60 * scale)
   const height = $derived(30 * scale)
@@ -622,127 +638,30 @@
       (ev.id === drawSession.startEventId || ev.id === drawSession.lastSnapEventId)}
     {#if pos}
       {@const { sx, sy } = toSvg(pos.x, pos.y, width, height)}
-      {@const isEl = ev.kind === 'element' && ev.element}
-      {@const idx = progIndex(ev.id)}
-      {@const fill = fillForProgress(idx, elementOrder.total)}
-      {@const ring = ringColorForProgress(idx, elementOrder.total)}
       {@const glyph = markerGlyphForEvent(ev)}
+      {@const spec = resolveGlyphSpec(glyph, $glyphOverrides)}
+      {@const labelMetrics = glyphLayoutMetrics(false, $glyphScale)}
       <g class="rink-marker" opacity={markerRevealOpacity(ev)}>
-      {#if glyph === 'jump'}
-        <polygon
-          points="{sx},{sy - 7} {sx + 6},{sy + 5} {sx - 6},{sy + 5}"
-          {fill}
-          stroke={selected === ev.id ? 'var(--ink)' : 'var(--jump)'}
-          stroke-width={selected === ev.id ? 1.8 : 1}
-          class:drag-target={selected === ev.id || elementDrag === ev.id}
-          class:path-anchor-marker={isPathAnchor}
+        <RinkGlyphMarker
+          {spec}
+          x={sx}
+          y={sy}
+          scale={$glyphScale}
+          glow={$glyphGlow}
+          outline={glyphOutlineEnabled($glyphOutlineSelection)}
+          outlineColor={glyphOutlineColorFromSelection($glyphOutlineSelection)}
+          selected={selected === ev.id}
+          interactive
+          pathAnchor={Boolean(isPathAnchor)}
         />
         <text
-          x={sx + 9}
-          y={sy + 4}
-          font-size="10"
-          font-weight="500"
+          x={sx + labelMetrics.labelOffsetX}
+          y={sy + labelMetrics.labelOffsetY}
+          font-size={labelMetrics.labelFont}
+          font-weight="600"
           fill="var(--blade)"
           font-family="Nunito Sans, system-ui, sans-serif"
-        >{ev.element?.code ?? ev.label}</text>
-      {:else if glyph === 'spin'}
-        <g class:drag-target={selected === ev.id || elementDrag === ev.id} class:path-anchor-marker={isPathAnchor}>
-          <RinkGlyphBadge
-            x={sx}
-            y={sy}
-            glyph={SPIN_MARK}
-            glyphFill="var(--spin)"
-            ringColor={ring}
-            selected={selected === ev.id}
-            interactive
-          />
-        </g>
-        <text
-          x={sx + 9}
-          y={sy + 4}
-          font-size="10"
-          font-weight="500"
-          fill="var(--blade)"
-          font-family="Nunito Sans, system-ui, sans-serif"
-        >{ev.element?.code ?? ev.label}</text>
-      {:else if glyph === 'pose'}
-        <g class:drag-target={selected === ev.id || elementDrag === ev.id}>
-          <RinkGlyphBadge
-            x={sx}
-            y={sy}
-            glyph={POSE_MARK}
-            ringColor={ring}
-            selected={selected === ev.id}
-            interactive
-          />
-        </g>
-        <text
-          x={sx + 9}
-          y={sy + 4}
-          font-size="10"
-          font-weight="500"
-          fill="var(--blade)"
-          font-family="Nunito Sans, system-ui, sans-serif"
-        >{ev.label ?? 'pose'}</text>
-      {:else if glyph === 'step'}
-        <circle
-          cx={sx}
-          cy={sy}
-          r="5"
-          {fill}
-          stroke={selected === ev.id ? 'var(--ink)' : 'var(--accent-sage)'}
-          stroke-width={selected === ev.id ? 1.8 : 1.2}
-          class:drag-target={selected === ev.id || elementDrag === ev.id}
-          class:path-anchor-marker={isPathAnchor}
-        />
-        <text
-          x={sx + 9}
-          y={sy + 4}
-          font-size="10"
-          font-weight="500"
-          fill="var(--blade)"
-          font-family="Nunito Sans, system-ui, sans-serif"
-        >{ev.element?.code ?? ev.label ?? ev.kind}</text>
-      {:else if glyph === 'expressive'}
-        <rect
-          x={sx - 5}
-          y={sy - 5}
-          width="10"
-          height="10"
-          rx="1"
-          fill={selected === ev.id ? 'var(--ink)' : 'var(--accent-forest)'}
-          stroke={selected === ev.id ? 'var(--ink)' : 'var(--accent-forest)'}
-          stroke-width={selected === ev.id ? 1.8 : 0}
-          opacity={selected === ev.id ? 1 : 0.82}
-          class:drag-target={selected === ev.id || elementDrag === ev.id}
-        />
-        <text
-          x={sx + 9}
-          y={sy + 4}
-          font-size="10"
-          font-weight="500"
-          fill="var(--blade)"
-          font-family="Nunito Sans, system-ui, sans-serif"
-        >{ev.element?.code ?? ev.label ?? ev.beat?.intent?.split('.').pop() ?? 'beat'}</text>
-      {:else if isEl}
-        <circle
-          cx={sx}
-          cy={sy}
-          r="5"
-          {fill}
-          stroke={selected === ev.id ? 'var(--ink)' : 'none'}
-          stroke-width="1.5"
-          class:drag-target={selected === ev.id || elementDrag === ev.id}
-        />
-        <text
-          x={sx + 9}
-          y={sy + 4}
-          font-size="10"
-          font-weight="500"
-          fill="var(--blade)"
-          font-family="Nunito Sans, system-ui, sans-serif"
-        >{ev.element?.code}</text>
-      {/if}
+        >{markerLabel(ev, glyph)}</text>
       </g>
     {/if}
   {/each}
@@ -773,46 +692,23 @@
 
   {#if ghost && ghostInferred}
     {@const { sx, sy } = toSvg(ghost.pos.x, ghost.pos.y, width, height)}
+    {@const ghostSpec = resolveGlyphSpec(ghostGlyph ?? 'element', $glyphOverrides)}
+    {@const ghostLabelMetrics = glyphLayoutMetrics(true, $glyphScale)}
     <g class="placement-ghost" pointer-events="none">
-      <circle cx={sx} cy={sy} r="16" class="ghost-ring" />
-      {#if ghostGlyph === 'jump'}
-        <polygon
-          points="{sx},{sy - 9} {sx + 8},{sy + 6} {sx - 8},{sy + 6}"
-          fill="var(--fill-accent-medium)"
-          stroke="var(--jump)"
-          stroke-width="2.2"
-        />
-      {:else if ghostGlyph === 'spin'}
-        <RinkGlyphBadge x={sx} y={sy} glyph={SPIN_MARK} glyphFill="var(--spin)" fontSize={12} />
-      {:else if ghostGlyph === 'pose'}
-        <RinkGlyphBadge x={sx} y={sy} glyph={POSE_MARK} glyphFill="var(--spin)" fontSize={12} />
-      {:else if ghostGlyph === 'step'}
-        <circle
-          cx={sx}
-          cy={sy}
-          r="6"
-          fill="var(--fill-sage-medium)"
-          stroke="var(--accent-sage)"
-          stroke-width="2.2"
-        />
-      {:else if ghostGlyph === 'expressive'}
-        <rect
-          x={sx - 7}
-          y={sy - 7}
-          width="14"
-          height="14"
-          rx="1.5"
-          fill="var(--fill-forest-deep)"
-          stroke="var(--accent-forest)"
-          stroke-width="2.2"
-        />
-      {:else}
-        <circle cx={sx} cy={sy} r="7" fill="var(--fill-accent-medium)" stroke="var(--jump)" stroke-width="2.2" />
-      {/if}
+      <circle cx={sx} cy={sy} r={16 * $glyphScale} class="ghost-ring" />
+      <RinkGlyphMarker
+        spec={ghostSpec}
+        x={sx}
+        y={sy}
+        variant="ghost"
+        scale={$glyphScale}
+        outline={glyphOutlineEnabled($glyphOutlineSelection)}
+        outlineColor={glyphOutlineColorFromSelection($glyphOutlineSelection)}
+      />
       <text
-        x={sx + 12}
-        y={sy + 4}
-        font-size="11"
+        x={sx + ghostLabelMetrics.labelOffsetX + 3 * $glyphScale}
+        y={sy + ghostLabelMetrics.labelOffsetY}
+        font-size={ghostLabelMetrics.labelFont + 1}
         font-weight="600"
         fill="var(--ink)"
         font-family="Nunito Sans, system-ui, sans-serif"
@@ -824,14 +720,16 @@
     {@const pos = annotationPosition(ann, doc.events)}
     {#if pos}
       {@const { sx, sy } = toSvg(pos.x, pos.y, width, height)}
+      {@const annSpec = resolveGlyphSpec('annotation', $glyphOverrides)}
       <g class="annotation-pin" opacity={annotationRevealOpacity(ann.anchor?.atSec)}>
-        <RinkGlyphBadge
+        <RinkGlyphMarker
+          spec={annSpec}
           x={sx}
           y={sy}
-          glyph={ANNOTATION_MARK}
-          glyphFill="var(--accent-coral)"
-          r={6}
-          fontSize={12}
+          scale={$glyphScale}
+          glow={$glyphGlow}
+          outline={glyphOutlineEnabled($glyphOutlineSelection)}
+          outlineColor={glyphOutlineColorFromSelection($glyphOutlineSelection)}
         />
       </g>
     {/if}
@@ -857,8 +755,10 @@
     cursor: grabbing;
   }
   .map :global(.drag-target) {
-    filter: drop-shadow(0 0 4px rgba(var(--ink-rgb), 0.35));
     cursor: grab;
+  }
+  .map :global(.marker-glow) {
+    filter: drop-shadow(0 0 4px rgba(var(--ink-rgb), 0.35));
   }
   .map :global(.path-anchor-marker) {
     filter: drop-shadow(0 0 6px var(--glow-teal));

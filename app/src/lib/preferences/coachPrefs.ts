@@ -6,6 +6,9 @@ import {
   type DurationDefaults,
   type ElementDurationOverrides,
 } from '../studio/durationConstants'
+import type { GlyphPrefOverrides, GlyphSwatchId } from '../studio/glyphRegistry'
+import { GLYPH_OUTLINE_COLOR_DEFAULT } from '../studio/glyphRegistry'
+import { GLYPH_GLOW_DEFAULT, GLYPH_SIZE_DEFAULT, clampGlyphScale } from '../studio/glyphs'
 
 export const COACH_PREFS_STORAGE_KEY = 'edges.studio.coachPrefs.v1'
 export const LEGACY_STUDIO_PREFS_KEY = 'edges.studio.prefs.v2'
@@ -17,6 +20,11 @@ export interface CoachPrefsDocument {
   studio: StudioConfig
   durations: DurationDefaults
   elementDurations: ElementDurationOverrides
+  glyphs: GlyphPrefOverrides
+  glyphScale?: number
+  glyphOutline?: boolean
+  glyphOutlineColor?: GlyphSwatchId
+  glyphGlow?: boolean
 }
 
 export function defaultCoachPrefsDocument(defaultStudio: StudioConfig): CoachPrefsDocument {
@@ -25,6 +33,11 @@ export function defaultCoachPrefsDocument(defaultStudio: StudioConfig): CoachPre
     studio: { ...defaultStudio },
     durations: { ...CANONICAL_DURATION_DEFAULTS },
     elementDurations: {},
+    glyphs: {},
+    glyphScale: GLYPH_SIZE_DEFAULT,
+    glyphOutline: false,
+    glyphOutlineColor: GLYPH_OUTLINE_COLOR_DEFAULT,
+    glyphGlow: GLYPH_GLOW_DEFAULT,
   }
 }
 
@@ -49,6 +62,11 @@ export function loadCoachPrefsDocument(defaultStudio: StudioConfig): CoachPrefsD
           studio: { ...defaultStudio, ...parsed.studio },
           durations: { ...CANONICAL_DURATION_DEFAULTS, ...parsed.durations },
           elementDurations: { ...parsed.elementDurations },
+          glyphs: { ...parsed.glyphs },
+          glyphScale: clampGlyphScale(parsed.glyphScale ?? GLYPH_SIZE_DEFAULT),
+          glyphOutline: parsed.glyphOutline ?? false,
+          glyphOutlineColor: parsed.glyphOutlineColor ?? GLYPH_OUTLINE_COLOR_DEFAULT,
+          glyphGlow: parsed.glyphGlow ?? GLYPH_GLOW_DEFAULT,
         }
       }
     }
@@ -76,6 +94,11 @@ export function saveCoachPrefsDocument(doc: CoachPrefsDocument): void {
 export function writeCoachPrefsStudio(studio: StudioConfig): void {
   let durations: DurationDefaults = { ...CANONICAL_DURATION_DEFAULTS }
   let elementDurations: ElementDurationOverrides = {}
+  let glyphs: GlyphPrefOverrides = {}
+  let glyphScale = GLYPH_SIZE_DEFAULT
+  let glyphOutline = false
+  let glyphOutlineColor: GlyphSwatchId = GLYPH_OUTLINE_COLOR_DEFAULT
+  let glyphGlow = GLYPH_GLOW_DEFAULT
   try {
     const raw = localStorage.getItem(COACH_PREFS_STORAGE_KEY)
     if (raw) {
@@ -86,6 +109,21 @@ export function writeCoachPrefsStudio(studio: StudioConfig): void {
       if (parsed.elementDurations) {
         elementDurations = { ...parsed.elementDurations }
       }
+      if (parsed.glyphs) {
+        glyphs = { ...parsed.glyphs }
+      }
+      if (parsed.glyphScale != null) {
+        glyphScale = clampGlyphScale(parsed.glyphScale)
+      }
+      if (parsed.glyphOutline != null) {
+        glyphOutline = parsed.glyphOutline
+      }
+      if (parsed.glyphOutlineColor) {
+        glyphOutlineColor = parsed.glyphOutlineColor
+      }
+      if (parsed.glyphGlow != null) {
+        glyphGlow = parsed.glyphGlow
+      }
     }
   } catch {
     /* use canonical durations */
@@ -95,5 +133,10 @@ export function writeCoachPrefsStudio(studio: StudioConfig): void {
     studio,
     durations,
     elementDurations,
+    glyphs,
+    glyphScale,
+    glyphOutline,
+    glyphOutlineColor,
+    glyphGlow,
   })
 }

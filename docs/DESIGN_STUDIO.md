@@ -110,19 +110,22 @@ This is the interactive form of `EXPORT_PROJECTIONS.md` — not a separate expor
 | Turn/step abbrev | ISU Technical Panel (`Br`, `Ro`, `Co`, `Tw`, `ChO`, …) | Step decomposition / StSq tooling |
 | Entry/exit | `skaterState` foot+edge (`LFO`, `RBO`, …) | Inspector + continuity warnings |
 
-### EDGES map glyphs (render theme — data, not code)
+### EDGES map glyphs (data-driven — WP-E shipped)
 
-Defined in `data/render-themes/default.studio.json`. Coaches may get alternate themes later; logic stays in document.
+Canonical defaults live in `app/src/lib/studio/glyphRegistry.ts` (migrated from
+`data/render-themes/default.studio.json`). Coaches customize per-type shape/symbol/colors and global
+size/outline/glow in **Settings → Glyphs** (`glyphPrefs.ts`, coach-local). Timeline labels stay
+text-based for v1.
 
-| Kind | Glyph | Color token | On-ice behavior |
-|------|-------|-------------|-----------------|
-| Jump / combo | **▲** (triangle) | `--jump` | At landing; ISU code beside |
-| Spin | **↻** in plain circle (U+21BB) | `--spin` | At spin center |
-| Step / StSq / turn | **●** filled circle | `--step` | Movement lane + uncompiled StSq shell |
-| ChSq / choreo / Expression | **■** filled square | `--accent-forest` | `ChSq*`, `kind=choreo`, `kind=theatrical` |
-| Pose | **▽** in plain circle (U+25BD) | `--edge` | `kind=pose` |
+| Kind | Default glyph | Default container | On-ice behavior |
+|------|---------------|-------------------|-----------------|
+| Jump / combo | **▲** (triangle) | Symbol only | At landing; ISU code beside |
+| Spin | **↻** in circle (U+21BB) | Circle on ice | At spin center |
+| Step / StSq / turn | **●** filled circle | Circle (blade swatch) | Movement lane + uncompiled StSq shell |
+| ChSq / choreo / Expression | **■** filled square | Square | `ChSq*`, `kind=choreo`, `kind=theatrical` |
+| Pose | **▽** in circle (U+25BD) | Circle on ice | `kind=pose` |
 | Transition | *(no marker)* | — | Path only |
-| Coach annotation | **\*** in plain circle | `--accent-coral` | `annotations[]` |
+| Coach annotation | **\*** in circle | Circle (notes swatch) | `annotations[]` |
 
 Path drawing stays the **blade tracing** — the vivid layer. Markers are legible at zoom-out; paths hold the choreography.
 
@@ -139,7 +142,8 @@ See also **`docs/STUDIO_CHROME.md`** — shipped chrome layout, transport strip,
 
 | Piece | Location |
 |-------|----------|
-| Render theme data | `data/render-themes/default.studio.json` |
+| Rink glyph registry + prefs | `glyphRegistry.ts`, `glyphPrefs.ts` |
+| Render theme data (legacy reference) | `data/render-themes/default.studio.json` |
 | Canvas + pan/zoom | `app/src/lib/components/studio/InfiniteCanvas.svelte` |
 | Rink sheet SVG | `app/src/lib/components/studio/RinkSheet.svelte` |
 | Program overlay | `app/src/lib/components/studio/ProgramMap.svelte` (evolves from `RinkView`) |

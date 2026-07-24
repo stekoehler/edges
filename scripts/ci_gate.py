@@ -236,6 +236,11 @@ def main() -> int:
         cwd=ROOT / "app",
     )
     code |= run_cmd(
+        "glyph registry ts",
+        ["npx", "vite-node", "scripts/glyph-registry-test.ts"],
+        cwd=ROOT / "app",
+    )
+    code |= run_cmd(
         "format version ts",
         ["npx", "vite-node", "scripts/format-version-test.ts"],
         cwd=ROOT / "app",

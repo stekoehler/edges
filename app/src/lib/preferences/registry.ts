@@ -82,6 +82,12 @@ export const PREFERENCE_REGISTRY: readonly PreferenceDef[] = [
     label: 'Per-element default clip durations',
   },
   {
+    id: 'studio.glyphPrefs',
+    scope: 'coach-local',
+    section: 'glyphs',
+    label: 'Rink marker shapes and colors per element type',
+  },
+  {
     id: 'document.designInputs.speedMps',
     scope: 'document',
     section: 'athlete',

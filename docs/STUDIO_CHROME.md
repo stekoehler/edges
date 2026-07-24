@@ -110,19 +110,30 @@ Tabs: **Athlete** (identity + collapsible **Known elements** roster) · **Progra
 
 ## Rink map glyphs
 
-| Kind | Mark | Progress colour |
-|------|------|-----------------|
-| Jump | ▲ triangle | Fill |
-| Spin | ↻ in white circle | Ring stroke (`ringColorForProgress`) |
-| Step / StSq / turn | ● filled circle | Fill |
-| Expression / ChSq / Cho / `choreo` | ■ filled square | Fixed forest green |
-| Pose | ▽ in white circle | Ring stroke |
-| Coach annotation | `*` in white circle | Coral glyph |
+**WP-E (shipped):** data-driven markers via `glyphRegistry.ts` → `resolveGlyphSpec()` →
+`RinkGlyphMarker.svelte`. Coach overrides live in `glyphPrefs.ts` (`coachPrefs.v1`); **Settings →
+Glyphs** edits per-type shape/symbol/colors plus global size, outline, and glow.
+
+| Kind | Default mark | Default container |
+|------|--------------|-------------------|
+| Jump | ▲ | Symbol only |
+| Spin | ↻ | Circle on ice |
+| Step / StSq / turn | ● | Circle (blade swatch) |
+| Expression / ChSq / Cho / `choreo` | ■ | Square |
+| Pose | ▽ | Circle on ice |
+| Generic element | ● | Circle |
+| Coach annotation | `*` | Circle (notes swatch) |
 | Transition | *(none)* | Path only |
 
-Unicode badges (`RinkGlyphBadge.svelte`): glyph ink is **fixed** for contrast; early program progress no longer washes out ↻ on white ice.
+**Global display prefs (coach-local):** marker size **0.75×–2.00×** (0.05 step, default **1.25×**);
+optional outline stroke from theme swatches; marker glow on/off (path-anchor teal during draw is separate).
 
-Constants: `app/src/lib/studio/glyphs.ts` · logic: `markerGlyphForEvent()` in `placement.ts`.
+Colors resolve through **Appearance swatch ids** (`elements`, `path`, `ice`, …) so markers track theme
+changes. Progress-based fill washout removed — markers always render at chosen swatch colors.
+
+Unicode constants: `app/src/lib/studio/glyphs.ts` · event→kind: `markerGlyphForEvent()` in
+`placement.ts` · legacy badge helper: `RinkGlyphBadge.svelte` (superseded on rink by
+`RinkGlyphMarker.svelte`).
 
 ## Key modules
 
@@ -144,7 +155,8 @@ cd app && npm run check
 uv run python scripts/ci_gate.py
 ```
 
-Targeted TS checks: `program-factory-test.ts`, `timeline-zoom-test.ts`, `placement-glyph-test.ts`.
+Targeted TS checks: `program-factory-test.ts`, `timeline-zoom-test.ts`, `placement-glyph-test.ts`,
+`glyph-registry-test.ts`.
 
 ## Known limits (v1)
 

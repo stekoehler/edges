@@ -4,11 +4,14 @@ import { get } from 'svelte/store'
 
 import { athleteProfile, setAthleteProfile } from '../document/domains/athleteStore'
 import { resetDurationDefaults, getDurationDefaults, getElementDurationOverrides } from './durationPrefs'
+import { getGlyphGlow, getGlyphOverrides, getGlyphOutlineSelection, getGlyphScale, resetGlyphOverrides } from './glyphPrefs'
 import { defaultDockLayout, saveDockLayout } from '../studio/dockLayout'
 import {
   durationDefaultsAtDefaults,
   elementDurationOverridesAtDefaults,
 } from '../studio/durationDefaults'
+import { glyphPrefsAtDefaults } from '../studio/glyphRegistry'
+import { GLYPH_GLOW_DEFAULT, GLYPH_SIZE_DEFAULT } from '../studio/glyphs'
 import { clearPaneLayoutStorage } from '../studio/layout'
 import { LAYOUT_GEOMETRY_RESET_EVENT } from './layoutPrefs'
 import {
@@ -65,6 +68,20 @@ export function appearanceSectionAtDefaults(current = get(studioTheme).prefs): b
   return themePrefsAtDefaults(current)
 }
 
+export function glyphsSectionAtDefaults(
+  current = getGlyphOverrides(),
+  scale = getGlyphScale(),
+  outlineSelection = getGlyphOutlineSelection(),
+  glow = getGlyphGlow(),
+): boolean {
+  return (
+    glyphPrefsAtDefaults(current) &&
+    scale === GLYPH_SIZE_DEFAULT &&
+    outlineSelection === 'none' &&
+    glow === GLYPH_GLOW_DEFAULT
+  )
+}
+
 export function athletePlanningAtDefaults(profile: AthleteProfile | null = get(athleteProfile)): boolean {
   if (!profile?.planning) return true
   const p = profile.planning
@@ -113,6 +130,11 @@ export function resetPreferencesSection(section: PreferenceSection): void {
 
   if (section === 'appearance') {
     resetStudioThemePrefs()
+    return
+  }
+
+  if (section === 'glyphs') {
+    resetGlyphOverrides()
     return
   }
 

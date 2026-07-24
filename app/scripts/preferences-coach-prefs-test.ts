@@ -11,6 +11,7 @@ import { PREFERENCE_REGISTRY, preferenceIds } from '../src/lib/preferences/regis
 import {
   athletePlanningAtDefaults,
   layoutSectionAtDefaults,
+  glyphsSectionAtDefaults,
   resetPreferencesSection,
   studioSectionAtDefaults,
   timelineSectionAtDefaults,
@@ -22,12 +23,23 @@ import {
   setElementDurationOverride,
   elementDurationOverrides,
 } from '../src/lib/preferences/durationPrefs'
+import {
+  setGlyphOverride,
+  glyphOverrides,
+  setGlyphScale,
+  getGlyphScale,
+  setGlyphOutlineSelection,
+  getGlyphOutlineSelection,
+  setGlyphGlow,
+  getGlyphGlow,
+} from '../src/lib/preferences/glyphPrefs'
+import { GLYPH_GLOW_DEFAULT, GLYPH_SIZE_DEFAULT } from '../src/lib/studio/glyphs'
 
 function assert(cond: boolean, msg: string) {
   if (!cond) throw new Error(msg)
 }
 
-assert(preferenceIds().length >= 13, 'preference registry populated')
+assert(preferenceIds().length >= 14, 'preference registry populated')
 assert(
   PREFERENCE_REGISTRY.some((p) => p.id === 'document.designInputs.speedMps' && p.scope === 'document'),
   'design speed registered as document scope',
@@ -60,6 +72,33 @@ assert(!timelineSectionAtDefaults(), 'per-element override marks timeline non-de
 resetPreferencesSection('timeline')
 assert(timelineSectionAtDefaults(), 'timeline section reset')
 assert(Object.keys(get(elementDurationOverrides)).length === 0, 'element overrides cleared on reset')
+
+setGlyphOverride('jump', { symbolColor: 'text' })
+assert(!glyphsSectionAtDefaults(), 'glyph override marks glyphs non-default')
+resetPreferencesSection('glyphs')
+assert(glyphsSectionAtDefaults(), 'glyphs section reset')
+assert(Object.keys(get(glyphOverrides)).length === 0, 'glyph overrides cleared on reset')
+
+setGlyphOverride('spin', { shape: 'star', shapeColor: 'elements' })
+assert(get(glyphOverrides).spin?.shape === 'star', 'spin shape override stored')
+setGlyphOverride('spin', { shapeColor: 'path' })
+assert(get(glyphOverrides).spin?.shape === undefined, 'reverting shape clears stale override key')
+assert(get(glyphOverrides).spin?.shapeColor === 'path', 'other override fields kept')
+
+resetPreferencesSection('glyphs')
+
+setGlyphScale(1.5)
+assert(getGlyphScale() === 1.5, 'glyph scale stored')
+resetPreferencesSection('glyphs')
+assert(getGlyphScale() === GLYPH_SIZE_DEFAULT, 'glyph scale reset')
+
+setGlyphOutlineSelection('path')
+assert(getGlyphOutlineSelection() === 'path', 'glyph outline selection stored')
+setGlyphGlow(false)
+assert(getGlyphGlow() === false, 'glyph glow stored')
+resetPreferencesSection('glyphs')
+assert(getGlyphOutlineSelection() === 'none', 'glyph outline selection reset')
+assert(getGlyphGlow() === GLYPH_GLOW_DEFAULT, 'glyph glow reset')
 
 setStudioConfig({
   paneLayoutMode: 'floating',
