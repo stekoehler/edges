@@ -15,11 +15,17 @@ export type SettingsTabId =
   | 'data'
   | 'compliance'
 
+export type SettingsContentWidth = 'narrow' | 'medium' | 'wide'
+
 export interface SettingsTabDef {
   id: SettingsTabId
   label: string
   /** Short copy for the detail pane header (C1 placeholders). */
   description: string
+  /** Detail column width — appearance uses full pane width. */
+  contentWidth: SettingsContentWidth
+  /** When false, description is omitted (nav label is enough). */
+  showDescription: boolean
 }
 
 /** Left-nav tab order — accrete new tabs by appending here. */
@@ -27,42 +33,58 @@ export const SETTINGS_TABS: readonly SettingsTabDef[] = [
   {
     id: 'personalization',
     label: 'Personalization',
-    description: 'Consent, success rates, and stretch floors will move here from Config.',
+    description: 'Success rates, stretch floors, and athlete glide-speed defaults.',
+    contentWidth: 'medium',
+    showDescription: false,
   },
   {
     id: 'timeline',
     label: 'Timeline & Music',
     description: 'Duration defaults and snap-to-beat will live here. Beat grid stays on the timeline header.',
+    contentWidth: 'narrow',
+    showDescription: false,
   },
   {
     id: 'studio',
     label: 'Studio',
     description: 'Path overlap blocking and ice-coverage heatmap toggles.',
+    contentWidth: 'narrow',
+    showDescription: false,
   },
   {
     id: 'layout',
     label: 'Layout',
     description: 'Pane mode, dock splits, and floating layout reset. Fixed/Floating quick toggle stays in the top bar.',
+    contentWidth: 'narrow',
+    showDescription: true,
   },
   {
     id: 'appearance',
     label: 'Appearance',
-    description: 'Themes, swatches, corners, and saved looks — ported from Config → Appearance.',
+    description: 'Themes, swatches, corners, and saved looks.',
+    contentWidth: 'wide',
+    showDescription: false,
   },
   {
     id: 'glyphs',
     label: 'Glyphs',
     description: 'Rink marker shapes per element type (timeline keeps text labels in v1).',
+    contentWidth: 'narrow',
+    showDescription: true,
   },
   {
     id: 'data',
     label: 'Data',
     description: 'Athlete data source, profile import, and demo profile.',
+    contentWidth: 'medium',
+    showDescription: false,
   },
   {
     id: 'compliance',
     label: 'Compliance',
     description: 'Requirements profile editor — placeholder until Stage 2 of the compliance plan.',
+    contentWidth: 'narrow',
+    showDescription: true,
   },
 ] as const
 

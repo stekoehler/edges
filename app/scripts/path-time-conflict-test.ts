@@ -1,4 +1,5 @@
-import { analyzeEventTimelinePlacement } from '../src/lib/studio/pathTimeConflict'
+import { analyzeEventTimelinePlacement, pathClipTimeStressed } from '../src/lib/studio/pathTimeConflict'
+import { pathConnectorClips } from '../src/lib/studio/pathTimeline'
 import type { ProgramEvent } from '../src/lib/types'
 
 let failed = 0
@@ -99,6 +100,28 @@ const momentBetween = theatrical('moment', 11, 3)
 const crossGap = analyzeEventTimelinePlacement([jump1, momentBetween, jump2], 'j2', 14, 1.6, 5.5)
 const falseGap = crossGap.filter((i) => i.category === 'gap' && i.message.includes('moment'))
 assert('cross-lane gap ignores theatrical between jumps', falseGap.length === 0)
+
+const pathClips = pathConnectorClips(events, 5.5)
+const pathLeg = pathClips.find((c) => c.ownerEventId === 'prev' && c.targetEventId === 'ro')
+assert('path leg exists for prev→ro', Boolean(pathLeg))
+if (pathLeg) {
+  assert('ample gap path clip is not time-stressed', !pathClipTimeStressed(events, pathLeg))
+}
+
+const tightRo = { ...ro, time: { startSec: 2.2, durationSec: 1 } }
+const tightEvents = [prev, tightRo]
+const tightClips = pathConnectorClips(tightEvents, 5.5)
+const tightLeg = tightClips.find((c) => c.ownerEventId === 'prev')
+assert('tight gap path clip is time-stressed', Boolean(tightLeg && pathClipTimeStressed(tightEvents, tightLeg)))
+
+const midJump = jump('intrude', 1.0, 1, 0, 0.8)
+const intrudeEvents = [prev, midJump, ro]
+const intrudeClips = pathConnectorClips(intrudeEvents, 5.5)
+const intrudeLeg = intrudeClips.find((c) => c.ownerEventId === 'prev' && c.targetEventId === 'ro')
+assert(
+  'element overlapping glide window is time-stressed',
+  Boolean(intrudeLeg && pathClipTimeStressed(intrudeEvents, intrudeLeg)),
+)
 
 if (failed) {
   console.error(`[ERROR]: ${failed} path time conflict test(s) failed`)

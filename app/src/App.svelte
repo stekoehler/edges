@@ -60,6 +60,7 @@
   } from './lib/studio/dockLayout'
   import { setStudioConfig, studioConfig } from './lib/studio/studioConfig'
   import { closeSettings, openSettings, settingsOpen, toggleSettings } from './lib/studio/settingsShell'
+  import { LAYOUT_GEOMETRY_RESET_EVENT } from './lib/studio/layoutReset'
   import {
     audioUrl,
     beginPathDrawSession,
@@ -472,10 +473,24 @@
       bootComplete = true
     })()
 
+    window.addEventListener(LAYOUT_GEOMETRY_RESET_EVENT, onLayoutGeometryReset)
+
     return () => {
       stopAutosave()
+      window.removeEventListener(LAYOUT_GEOMETRY_RESET_EVENT, onLayoutGeometryReset)
     }
   })
+
+  function onLayoutGeometryReset() {
+    dockState = loadDockLayout()
+    if (studioSize.w > 0 && studioSize.h > 0) {
+      const layout = loadPaneLayout(studioSize.w, studioSize.h)
+      panes =
+        paneLayoutMode === 'floating'
+          ? applyFloatingMinimized(layout, dockState)
+          : layout
+    }
+  }
 
   function onOpen() {
     bootUserAction = true

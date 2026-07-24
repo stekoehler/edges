@@ -1,5 +1,14 @@
 <script lang="ts">
+  import SettingsAppearancePanel from '../settings/SettingsAppearancePanel.svelte'
+  import SettingsCompliancePanel from '../settings/SettingsCompliancePanel.svelte'
+  import SettingsDataPanel from '../settings/SettingsDataPanel.svelte'
+  import SettingsGlyphsPanel from '../settings/SettingsGlyphsPanel.svelte'
+  import SettingsLayoutPanel from '../settings/SettingsLayoutPanel.svelte'
+  import SettingsPersonalizationPanel from '../settings/SettingsPersonalizationPanel.svelte'
+  import SettingsStudioPanel from '../settings/SettingsStudioPanel.svelte'
+  import SettingsTimelinePanel from '../settings/SettingsTimelinePanel.svelte'
   import { focusFirstIn, focusTrap } from '../../studio/focusTrapAction'
+  import { SETTINGS_SHELL_BLUR_MIN_PX } from '../../theme/material'
   import {
     closeSettings,
     setSettingsTab,
@@ -9,6 +18,7 @@
     settingsTabDef,
     type SettingsTabId,
   } from '../../studio/settingsShell'
+  import '../settings/settingsForm.css'
 
   let open = $state(false)
   let activeTab = $state<SettingsTabId>('appearance')
@@ -46,66 +56,104 @@
 </script>
 
 {#if open}
-  <!-- svelte-ignore a11y_click_events_have_key_events a11y_no_static_element_interactions -->
-  <div class="backdrop" onclick={onBackdropClick} role="presentation"></div>
-  <div
-    bind:this={shellEl}
-    class="shell overlay-shell material-shell-overlay"
-    data-surface="overlay"
-    role="dialog"
-    aria-modal="true"
-    aria-label="Settings"
-    use:focusTrap
-    onkeydown={onKeydown}
-  >
-    <header class="shell-header">
-      <h2>Settings</h2>
-      <button type="button" class="close-btn" onclick={() => closeSettings()}>Done</button>
-    </header>
+  <div class="settings-stage" style:--settings-shell-blur-min="{SETTINGS_SHELL_BLUR_MIN_PX}px">
+    <!-- svelte-ignore a11y_click_events_have_key_events a11y_no_static_element_interactions -->
+    <div class="backdrop" onclick={onBackdropClick} role="presentation"></div>
+    <div
+      bind:this={shellEl}
+      class="shell settings-shell overlay-shell material-shell-overlay"
+      data-surface="overlay"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Settings"
+      tabindex="-1"
+      use:focusTrap
+      onkeydown={onKeydown}
+    >
+      <header class="shell-header">
+        <h2 id="settings-detail-title">{active.label}</h2>
+        <button type="button" class="close-btn" onclick={() => closeSettings()}>Done</button>
+      </header>
 
-    <div class="shell-body">
-      <nav class="nav" aria-label="Settings sections">
-        {#each SETTINGS_TABS as tab (tab.id)}
-          <button
-            type="button"
-            class="nav-item"
-            class:active={activeTab === tab.id}
-            aria-current={activeTab === tab.id ? 'page' : undefined}
-            onclick={() => selectTab(tab.id)}
-          >
-            {tab.label}
-          </button>
-        {/each}
-      </nav>
+      <div class="shell-body">
+        <nav class="nav" aria-label="Settings sections">
+          {#each SETTINGS_TABS as tab (tab.id)}
+            <button
+              type="button"
+              class="nav-item"
+              class:active={activeTab === tab.id}
+              aria-current={activeTab === tab.id ? 'page' : undefined}
+              onclick={() => selectTab(tab.id)}
+            >
+              {tab.label}
+            </button>
+          {/each}
+        </nav>
 
-      <section class="detail" aria-labelledby="settings-detail-title">
-        <h3 id="settings-detail-title">{active.label}</h3>
-        <p class="detail-lead">{active.description}</p>
-        <p class="placeholder">
-          Controls for this section ship in a later work-package. The shell, navigation, and tab
-          registry are in place so settings can accrete without another layout pass.
-        </p>
-      </section>
+        <section class="detail" aria-labelledby="settings-detail-title">
+          {#if active.showDescription}
+            <p class="detail-lead">{active.description}</p>
+          {/if}
+          <div class="detail-scroll settings-content--{active.contentWidth}">
+            {#if activeTab === 'personalization'}
+              <SettingsPersonalizationPanel />
+            {:else if activeTab === 'timeline'}
+              <SettingsTimelinePanel />
+            {:else if activeTab === 'studio'}
+              <SettingsStudioPanel />
+            {:else if activeTab === 'layout'}
+              <SettingsLayoutPanel />
+            {:else if activeTab === 'appearance'}
+              <SettingsAppearancePanel />
+            {:else if activeTab === 'glyphs'}
+              <SettingsGlyphsPanel />
+            {:else if activeTab === 'data'}
+              <SettingsDataPanel />
+            {:else if activeTab === 'compliance'}
+              <SettingsCompliancePanel />
+            {/if}
+          </div>
+        </section>
+      </div>
     </div>
   </div>
 {/if}
 
 <style>
-  .backdrop {
+  .settings-stage {
     position: fixed;
     inset: 0;
-    background: var(--material-overlay-scrim, rgba(0, 0, 0, 0.28));
     z-index: 1300;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    pointer-events: none;
+  }
+  .backdrop {
+    position: absolute;
+    inset: 0;
+    background: var(--material-overlay-scrim, rgba(0, 0, 0, 0.34));
+    pointer-events: auto;
   }
   .shell {
-    position: fixed;
-    inset: 20px;
-    z-index: 1301;
+    position: relative;
+    z-index: 1;
+    pointer-events: auto;
     display: flex;
     flex-direction: column;
-    min-height: 0;
-    border-radius: var(--material-overlay-radius, 14px);
+    width: min(920px, 100%);
+    height: min(85vh, 880px);
+    max-height: min(85vh, 880px);
+    --settings-label-col: 10.5rem;
+    --settings-control-col: 7.5rem;
+    border-radius: var(--material-pane-radius, var(--material-overlay-radius, 14px));
     overflow: hidden;
+    box-shadow: var(--shadow-ink);
+    backdrop-filter: blur(max(var(--settings-shell-blur-min), var(--material-overlay-blur)))
+      saturate(var(--material-overlay-saturation));
+    -webkit-backdrop-filter: blur(max(var(--settings-shell-blur-min), var(--material-overlay-blur)))
+      saturate(var(--material-overlay-saturation));
   }
   .shell-header {
     display: flex;
@@ -118,9 +166,9 @@
   }
   .shell-header h2 {
     margin: 0;
-    font-size: 13px;
+    font-size: 14px;
     font-weight: 600;
-    letter-spacing: 0.02em;
+    letter-spacing: 0.01em;
   }
   .close-btn {
     padding: 5px 12px;
@@ -138,7 +186,7 @@
     flex: 1;
     min-height: 0;
     display: grid;
-    grid-template-columns: minmax(160px, 200px) 1fr;
+    grid-template-columns: minmax(200px, 220px) 1fr;
   }
   .nav {
     display: flex;
@@ -169,38 +217,47 @@
     font-weight: 500;
   }
   .detail {
-    padding: 16px 20px;
-    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    flex: 1;
     min-height: 0;
     min-width: 0;
-  }
-  .detail h3 {
-    margin: 0 0 8px;
-    font-size: 15px;
-    font-weight: 600;
-    color: var(--ink);
+    padding: 14px 20px 18px;
+    overflow: hidden;
   }
   .detail-lead {
     margin: 0 0 12px;
     font-size: 11px;
     line-height: 1.45;
     color: var(--edge);
-    max-width: 52ch;
+    max-width: 56ch;
+    flex-shrink: 0;
   }
-  .placeholder {
-    margin: 0;
-    padding: 10px 12px;
-    font-size: 10px;
-    line-height: 1.45;
-    color: var(--edge);
-    background: var(--surface-glass-faint);
-    border: 1px dashed var(--border-frost);
-    border-radius: var(--control-radius);
-    max-width: 52ch;
+  .detail-scroll {
+    flex: 1;
+    min-height: 0;
+    overflow-x: hidden;
+    overflow-y: auto;
+    min-width: 0;
+  }
+  .detail-scroll.settings-content--narrow {
+    max-width: 480px;
+  }
+  .detail-scroll.settings-content--medium {
+    max-width: 560px;
+  }
+  .detail-scroll.settings-content--wide {
+    max-width: none;
+    min-width: min(100%, 36rem);
   }
   @media (max-width: 720px) {
+    .settings-stage {
+      padding: 12px;
+    }
     .shell {
-      inset: 12px;
+      width: 100%;
+      height: min(92vh, 900px);
+      max-height: min(92vh, 900px);
     }
     .shell-body {
       grid-template-columns: 1fr;

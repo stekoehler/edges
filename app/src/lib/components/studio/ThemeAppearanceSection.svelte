@@ -1,6 +1,8 @@
 <script lang="ts">
   import { get } from 'svelte/store'
   import DecimalStepper from '../design/DecimalStepper.svelte'
+  import SettingsField from '../settings/SettingsField.svelte'
+  import SettingsFieldGrid from '../settings/SettingsFieldGrid.svelte'
   import ThemePresetChips from './ThemePresetChips.svelte'
   import ThemeAppearanceDevPanel from './ThemeAppearanceDevPanel.svelte'
   import CollapsibleSection from './CollapsibleSection.svelte'
@@ -24,6 +26,13 @@
   } from '../../studio/studioTheme'
   import type { ThemeAnchors, ThemeMode, ThemeSystemColors } from '../../theme/types'
   import type { ThemeBundle } from '../../studio/userThemes'
+
+  interface Props {
+    /** Pane Config uses stacked layout; Settings uses two-column coach layout. */
+    layout?: 'pane' | 'settings'
+  }
+
+  let { layout = 'pane' }: Props = $props()
 
   type AnchorKey = keyof ThemeAnchors
   type SystemKey = keyof ThemeSystemColors
@@ -146,9 +155,177 @@
   }
 </script>
 
-<div class="appearance">
+<div class="appearance" class:appearance--settings={layout === 'settings'}>
+  {#if layout === 'settings'}
+    <div class="appearance-settings-grid">
+      <div class="appearance-settings-col">
+        <div class="appearance-mode" role="group" aria-label="Appearance mode">
+          <div class="design-segment-control mode-toggle segment-control--fit">
+            <button
+              type="button"
+              class="design-segment-btn"
+              class:active={prefs.mode === 'light'}
+              onclick={() => setMode('light')}
+            >
+              Light
+            </button>
+            <button
+              type="button"
+              class="design-segment-btn"
+              class:active={prefs.mode === 'dark'}
+              onclick={() => setMode('dark')}
+            >
+              Dark
+            </button>
+          </div>
+        </div>
+
+        <div class="preset-section">
+          <div class="preset-section-label">Themes</div>
+          <ThemePresetChips
+            chips={coachPresets.map((p) => ({
+              id: p.id,
+              label: p.id === 'ice' ? 'Ice (default)' : p.label,
+              description: p.description,
+            }))}
+            activeId={activePresetId}
+            ariaLabel="Themes"
+            onSelect={(id) => applyThemePreset(id)}
+          />
+        </div>
+
+        <section class="meta-group meta-group-first">
+          <div class="meta-heading">Saved appearances</div>
+          {#if userThemes.length}
+            <ThemePresetChips
+              chips={userThemes.map((b) => ({ id: b.id, label: b.label }))}
+              activeId={activeUserThemeId}
+              ariaLabel="Saved appearances"
+              showDelete={devOpen}
+              onSelect={(id) => {
+                const bundle = userThemes.find((b) => b.id === id)
+                if (bundle) applyUserTheme(bundle)
+              }}
+              onDelete={(id) => {
+                deleteUserTheme(id)
+                userThemes = loadUserThemes()
+              }}
+            />
+          {:else}
+            <p class="config-note">No saved appearances yet.</p>
+          {/if}
+          {#if saveOpen}
+            <div class="save-row">
+              <input type="text" class="save-input" placeholder="Appearance name" bind:value={saveName} />
+              <button type="button" class="btn-secondary" onclick={handleSave}>Save</button>
+              <button type="button" class="inline-btn" onclick={() => (saveOpen = false)}>Cancel</button>
+            </div>
+          {:else}
+            <button type="button" class="btn-secondary" onclick={() => (saveOpen = true)}>Save appearance…</button>
+          {/if}
+        </section>
+
+        <section class="meta-group">
+          <SettingsFieldGrid perRow={2}>
+            <SettingsField label="Window corners">
+              <DecimalStepper
+                value={prefs.material.radius.window}
+                min={0}
+                max={20}
+                step={2}
+                format={(n) => `${Math.round(n)}px`}
+                editable
+                ariaLabel="Window corner radius"
+                onChange={(n) => patchWindowRadius(n)}
+                onManualChange={(n) => patchWindowRadius(n)}
+              />
+            </SettingsField>
+            <SettingsField label="Control corners">
+              <DecimalStepper
+                value={prefs.material.radius.control}
+                min={0}
+                max={12}
+                step={1}
+                format={(n) => `${Math.round(n)}px`}
+                editable
+                ariaLabel="Control corner radius"
+                onChange={(n) => patchControlRadius(n)}
+                onManualChange={(n) => patchControlRadius(n)}
+              />
+            </SettingsField>
+          </SettingsFieldGrid>
+        </section>
+
+        <div class="actions">
+          <button type="button" class="btn-secondary" disabled={!isCustom} onclick={resetStudioThemePrefs}>
+            Reset to Ice
+          </button>
+        </div>
+      </div>
+
+      <div class="appearance-settings-col">
+        <section class="meta-group meta-group-first">
+          <div class="meta-heading">Program</div>
+          <div class="swatch-grid" role="group" aria-label="Program colors">
+            {#each PROGRAM_ROWS as row (row.key)}
+              <label class="swatch-cell" title="{row.label} · {prefs.anchors[row.key]}">
+                <input
+                  type="color"
+                  class="color-swatch"
+                  value={prefs.anchors[row.key]}
+                  aria-label="{row.label}"
+                  oninput={(e) => patchAnchor(row.key, (e.target as HTMLInputElement).value)}
+                />
+                <span class="swatch-label">{row.label}</span>
+              </label>
+            {/each}
+          </div>
+        </section>
+
+        <section class="meta-group">
+          <div class="meta-heading">Studio chrome</div>
+          <div class="swatch-grid" role="group" aria-label="Studio chrome colors">
+            {#each CHROME_SWATCHES as row (row.kind === 'anchor' ? row.key : row.key)}
+              {#if row.kind === 'anchor'}
+                <label class="swatch-cell" title="{row.label} · {prefs.anchors[row.key]}">
+                  <input
+                    type="color"
+                    class="color-swatch"
+                    value={prefs.anchors[row.key]}
+                    aria-label="{row.label}"
+                    oninput={(e) => patchAnchor(row.key, (e.target as HTMLInputElement).value)}
+                  />
+                  <span class="swatch-label">{row.label}</span>
+                </label>
+              {:else}
+                <label class="swatch-cell" title="{row.label} · {prefs.system[row.key]}">
+                  <input
+                    type="color"
+                    class="color-swatch"
+                    value={prefs.system[row.key]}
+                    aria-label="{row.label}"
+                    oninput={(e) => patchSystem(row.key, (e.target as HTMLInputElement).value)}
+                  />
+                  <span class="swatch-label">{row.label}</span>
+                </label>
+              {/if}
+            {/each}
+          </div>
+        </section>
+      </div>
+    </div>
+
+    <details class="dev-collapse" open={devOpen}>
+      <summary class="dev-summary" onclick={(e) => { e.preventDefault(); toggleDev() }}>
+        Advanced · theme developer
+      </summary>
+      {#if devOpen}
+        <ThemeAppearanceDevPanel {prefs} compact />
+      {/if}
+    </details>
+  {:else}
   <div class="appearance-mode" role="group" aria-label="Appearance mode">
-    <div class="tri-pane-toggle design-segment-control mode-toggle">
+    <div class="design-segment-control mode-toggle segment-control--fit">
       <button
         type="button"
         class="design-segment-btn"
@@ -311,10 +488,11 @@
         Theme developer
       </summary>
       {#if devOpen}
-        <ThemeAppearanceDevPanel {prefs} />
+        <ThemeAppearanceDevPanel {prefs} compact />
       {/if}
     </details>
   </CollapsibleSection>
+  {/if}
 </div>
 
 <style>
@@ -322,13 +500,49 @@
     min-width: 0;
     padding-top: 8px;
   }
+  .appearance--settings {
+    padding-top: 0;
+  }
+  .appearance-settings-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 16px 24px;
+    align-items: start;
+    max-width: 640px;
+  }
+  .appearance-settings-col {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+    min-width: 0;
+  }
+  .appearance--settings .mode-toggle {
+    width: fit-content;
+    max-width: 100%;
+    align-self: flex-start;
+  }
+  .appearance--settings .mode-toggle .design-segment-btn {
+    flex: 0 1 auto;
+    min-width: 3.25rem;
+    padding-left: 10px;
+    padding-right: 10px;
+  }
+  .appearance--settings .swatch-grid {
+    grid-template-columns: repeat(3, 4rem);
+    justify-content: start;
+  }
+  @media (max-width: 720px) {
+    .appearance-settings-grid {
+      grid-template-columns: 1fr;
+    }
+  }
   .appearance-mode {
     margin-bottom: 8px;
   }
-  .mode-toggle {
+  .mode-toggle:not(.segment-control--fit) {
     width: 100%;
   }
-  .mode-toggle .design-segment-btn {
+  .mode-toggle:not(.segment-control--fit) .design-segment-btn {
     flex: 1;
     min-width: 0;
   }

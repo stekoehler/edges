@@ -518,3 +518,16 @@ input[type='color'].color-swatch::-moz-color-swatch {
   padding-left: 4px;
   padding-right: 4px;
 }
+
+/* Segmented control — intrinsic width (settings, 2-option toggles) */
+.design-segment-control.segment-control--fit {
+  width: fit-content;
+  max-width: 100%;
+  align-self: flex-start;
+}
+.design-segment-control.segment-control--fit .design-segment-btn {
+  flex: 0 1 auto;
+  min-width: 2.75rem;
+  padding-left: 10px;
+  padding-right: 10px;
+}

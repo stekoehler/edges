@@ -48,6 +48,14 @@ export function savePaneLayout(layout: PaneLayout) {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(layout))
 }
 
+export function clearPaneLayoutStorage(): void {
+  try {
+    localStorage.removeItem(STORAGE_KEY)
+  } catch {
+    /* ignore */
+  }
+}
+
 function resolveAnchors(layout: PaneLayout, viewW: number, viewH: number): PaneLayout {
   const out = { ...DEFAULT, ...layout }
   for (const id of Object.keys(out) as PaneId[]) {

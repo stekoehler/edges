@@ -4,7 +4,7 @@
 (2026-07-23) and stage status as work lands. Read **Decisions locked** first — several correct
 earlier assumptions were revised by the audit.*
 
-*Last updated: 2026-07-24 — WP-C stage C1 shipped (settings shell stub).*
+*Last updated: 2026-07-24 — WP-C C3–C5 + WP-B B1–B2 shipped.*
 
 ---
 
@@ -13,9 +13,9 @@ earlier assumptions were revised by the audit.*
 | WP | Name | Status | Next stage |
 |----|------|--------|------------|
 | **WP-A** | Design-input capture | **Done** (A3 manual acceptance optional) | — |
-| **WP-B** | Preferences layer | Not started | Registry + `coachPrefs.v1` seam |
-| **WP-C** | Settings shell | **In progress** (C1 done) | C2: `SettingsRow` primitives |
-| **WP-D** | Durations | Not started | Blocked on WP-B |
+| **WP-B** | Preferences layer | **In progress** (B1–B2 done) | B3: wrap dock/layout; B4 full store wrap |
+| **WP-C** | Settings shell | **Done** (C1–C5) | — |
+| **WP-D** | Durations | Not started | Blocked on WP-B completion |
 | **WP-E** | Glyphs | Not started | Blocked on WP-B |
 | **WP-F** | Requirements schema | Not started | JSON Schema skeleton + profile validation |
 
@@ -188,19 +188,25 @@ identical path times, timeline clips, placement warnings, and ice-coverage analy
 
 ## WP-B — Preferences layer + defaults resolver
 
-**Status: not started.**
+**Status: in progress** — B1–B2 shipped; B3 partial; B4 partial (`studioConfig` only).
 
 **Foundational.** Six-plus `localStorage` keys, a document store, and session-only stores, with no
 coherent layer. Reset-to-defaults exists only for theme; `studioConfig` orphans old keys silently.
 
 ### Stages (planned)
 
-| Stage | Scope |
-|-------|--------|
-| **B1 — Registry + types** | `PreferenceScope`, declarative catalog, policy metadata per setting |
-| **B2 — Unified bucket** | `edges.studio.coachPrefs.v1`; import from legacy keys on first load |
-| **B3 — Per-section reset** | Appearance, Studio, Timeline, Layout, Athlete sections (no global nuclear reset) |
-| **B4 — Wrap existing stores** | `studioConfig`, dock layout, pane layout behind seam; theme stays separate bucket initially |
+| Stage | Scope | Status |
+|-------|--------|--------|
+| **B1 — Registry + types** | `PreferenceScope`, declarative catalog, policy metadata per setting | **Done** (2026-07-24) |
+| **B2 — Unified bucket** | `edges.studio.coachPrefs.v1`; import from legacy keys on first load | **Done** (2026-07-24) |
+| **B3 — Per-section reset** | Appearance, Studio, Timeline, Layout, Athlete sections (no global nuclear reset) | **Partial** — studio/timeline/layout reset |
+| **B4 — Wrap existing stores** | `studioConfig`, dock layout, pane layout behind seam; theme stays separate bucket initially | **Partial** — `studioConfig` wired |
+
+### B1–B2 shipped (2026-07-24)
+
+- **`app/src/lib/preferences/`** — `types.ts`, `registry.ts`, `coachPrefs.ts`, `reset.ts`, `index.ts`
+- **`studioConfig.ts`** — persists via `coachPrefs.v1`; legacy `prefs.v2` migrated on first load
+- **Test:** `preferences-coach-prefs-test.ts` in CI gate
 
 ### Target catalog (initial)
 
@@ -230,17 +236,31 @@ per-section defaults/reset/migration work uniformly.
 
 ## WP-C — Settings shell + port existing config
 
-**Status: in progress** — C1 shipped; C2–C5 pending.
+**Status: done** — C1–C5 shipped (2026-07-24).
 
 ### Stages (planned)
 
 | Stage | Scope | Status |
 |-------|--------|--------|
 | **C1 — Shell stub** | Gear icon, overlay above docked grid (panes stay mounted), focus trap, Escape / ⌘, close, tab registry | **Done** (2026-07-24) |
-| **C2 — Primitives** | `SettingsShell`, `SettingsNav`, `SettingsSection`, `SettingsRow`, `SettingsToggleRow` | Pending |
-| **C3 — Port controls** | Move Config-tab controls to Settings tabs per structure above | Pending |
-| **C4 — Athlete tab** | Add consent block; remove Config tab | Pending |
-| **C5 — Duplicate cleanup** | Beat grid off Music overlay; pane layout prose in Layout tab | Pending |
+| **C2 — Primitives** | `SettingsSection`, `SettingsRow`, `SettingsToggleRow`, `settingsForm.css`; Studio tab first consumer | **Done** (2026-07-24) |
+| **C3 — Port controls** | Move Config-tab controls to Settings tabs per structure above | **Done** (2026-07-24) |
+| **C4 — Athlete tab** | Add consent block; remove Config tab | **Done** (2026-07-24) |
+| **C5 — Duplicate cleanup** | Beat grid off Music overlay; pane layout prose in Layout tab | **Done** (2026-07-24) |
+
+### C3–C5 shipped (2026-07-24)
+
+- **Settings panels** — Personalization, Timeline, Studio, Layout, Appearance, Data, Compliance placeholder, Glyphs placeholder
+- **`AthleteConsentSection`** — consent UI on Athlete tab (Config tab removed)
+- **`AthletePane`** — Athlete + Program tabs only; design-speed mismatch banner retained
+- **`MusicBeatPanel`** — beat grid / snap controls removed (timeline header + Settings Timeline)
+- **`layoutReset.ts`** — geometry reset event; `App.svelte` reloads dock + pane layout on reset
+
+### C2 shipped (2026-07-24)
+
+- **`components/settings/`** — `SettingsSection`, `SettingsRow`, `SettingsToggleRow`, `settingsForm.css`
+- **`SettingsStudioPanel.svelte`** — path overlap, snap-to-beat, ice heatmap toggles + per-section reset
+- **`SettingsShell.svelte`** — routes `studio` tab to live panel; other tabs show placeholder
 
 ### C1 shipped (2026-07-24)
 

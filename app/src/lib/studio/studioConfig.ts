@@ -2,6 +2,8 @@
 
 import { writable } from 'svelte/store'
 
+import { loadCoachPrefsDocument, writeCoachPrefsStudio } from '../preferences/coachPrefs'
+
 export type PaneLayoutMode = 'docked' | 'floating'
 
 export interface StudioConfig {
@@ -21,9 +23,10 @@ export interface StudioConfig {
   dockPanesManual: boolean
 }
 
-const STORAGE_KEY = 'edges.studio.prefs.v2'
+/** @deprecated Legacy key — reads migrate into coachPrefs.v1 on first load. */
+const LEGACY_STORAGE_KEY = 'edges.studio.prefs.v2'
 
-const DEFAULTS: StudioConfig = {
+export const DEFAULT_STUDIO_CONFIG: StudioConfig = {
   blockPathTimeOverlap: false,
   showIceCoverageHeatmap: false,
   snapToBeat: false,
@@ -34,21 +37,15 @@ const DEFAULTS: StudioConfig = {
 }
 
 export function loadStudioConfig(): StudioConfig {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY)
-    if (!raw) return { ...DEFAULTS }
-    const parsed = JSON.parse(raw) as Partial<StudioConfig>
-    return { ...DEFAULTS, ...parsed }
-  } catch {
-    return { ...DEFAULTS }
-  }
+  return loadCoachPrefsDocument(DEFAULT_STUDIO_CONFIG).studio
 }
 
 function saveStudioConfig(config: StudioConfig) {
+  writeCoachPrefsStudio(config)
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(config))
+    localStorage.setItem(LEGACY_STORAGE_KEY, JSON.stringify(config))
   } catch {
-    /* ignore */
+    /* legacy mirror for rollback during migration window */
   }
 }
 

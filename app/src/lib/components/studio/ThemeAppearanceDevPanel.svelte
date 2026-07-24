@@ -1,6 +1,10 @@
 <script lang="ts">
   import DecimalStepper from '../design/DecimalStepper.svelte'
+  import SettingsField from '../settings/SettingsField.svelte'
+  import SettingsFieldGrid from '../settings/SettingsFieldGrid.svelte'
+  import SettingsFieldRow from '../settings/SettingsFieldRow.svelte'
   import ThemePresetChips from './ThemePresetChips.svelte'
+  import '../settings/settingsForm.css'
   import {
     applyMaterialPreset,
     applyThemePreset,
@@ -32,9 +36,11 @@
 
   interface Props {
     prefs: StudioThemePrefs
+    /** Settings overlay — intrinsic-width controls, inline label rows. */
+    compact?: boolean
   }
 
-  let { prefs }: Props = $props()
+  let { prefs, compact = false }: Props = $props()
 
   const PANE_HEADER_RATIO =
     DEFAULT_THEME_INPUT.glass.paneBg > 0
@@ -229,7 +235,7 @@
   }
 </script>
 
-<div class="dev-panel">
+<div class="dev-panel" class:dev-panel--compact={compact}>
   <ThemePresetChips
     chips={[
       { id: 'duplicate', label: 'Duplicate current' },
@@ -280,23 +286,24 @@
   {/if}
 
   <div class="dev-section-label">Glass — all tiers</div>
-  <label class="toggle-row link-toggle">
-    <span class="switch">
-      <input type="checkbox" bind:checked={linkPane} />
-      <span class="switch-track"></span>
-    </span>
-    <span class="toggle-label">Link pane header to fill</span>
-  </label>
-  <label class="toggle-row link-toggle">
-    <span class="switch">
-      <input type="checkbox" bind:checked={linkChrome} />
-      <span class="switch-track"></span>
-    </span>
-    <span class="toggle-label">Link edge and highlight to border</span>
-  </label>
-  <div class="glass-grid">
-    <label class="mini-field">
-      <span>Blur</span>
+  <SettingsFieldGrid perRow={3}>
+    <SettingsField label="Link pane header">
+      <label class="switch-hit">
+        <span class="switch">
+          <input type="checkbox" bind:checked={linkPane} />
+          <span class="switch-track"></span>
+        </span>
+      </label>
+    </SettingsField>
+    <SettingsField label="Link edge + highlight">
+      <label class="switch-hit">
+        <span class="switch">
+          <input type="checkbox" bind:checked={linkChrome} />
+          <span class="switch-track"></span>
+        </span>
+      </label>
+    </SettingsField>
+    <SettingsField label="Blur">
       <DecimalStepper
         value={prefs.material.blur}
         min={2}
@@ -308,9 +315,8 @@
         onChange={(n) => patchMaterial('blur', n)}
         onManualChange={(n) => patchMaterial('blur', n)}
       />
-    </label>
-    <label class="mini-field">
-      <span>Saturation</span>
+    </SettingsField>
+    <SettingsField label="Saturation">
       <DecimalStepper
         value={prefs.material.saturation}
         min={1}
@@ -322,9 +328,8 @@
         onChange={(n) => patchMaterial('saturation', n)}
         onManualChange={(n) => patchMaterial('saturation', n)}
       />
-    </label>
-    <label class="mini-field">
-      <span>Pane fill</span>
+    </SettingsField>
+    <SettingsField label="Pane fill">
       <DecimalStepper
         value={prefs.material.paneBg}
         min={0}
@@ -336,9 +341,8 @@
         onChange={(n) => patchMaterial('paneBg', n)}
         onManualChange={(n) => patchMaterial('paneBg', n)}
       />
-    </label>
-    <label class="mini-field">
-      <span>Pane header</span>
+    </SettingsField>
+    <SettingsField label="Pane header">
       <DecimalStepper
         value={prefs.material.paneHeader}
         min={0}
@@ -356,9 +360,8 @@
           patchMaterial('paneHeader', n)
         }}
       />
-    </label>
-    <label class="mini-field">
-      <span>Border</span>
+    </SettingsField>
+    <SettingsField label="Border">
       <DecimalStepper
         value={prefs.material.border}
         min={0}
@@ -370,9 +373,8 @@
         onChange={(n) => patchMaterial('border', n)}
         onManualChange={(n) => patchMaterial('border', n)}
       />
-    </label>
-    <label class="mini-field">
-      <span>Edge tint</span>
+    </SettingsField>
+    <SettingsField label="Edge tint">
       <DecimalStepper
         value={prefs.material.edge}
         min={0}
@@ -390,9 +392,8 @@
           patchMaterial('edge', n)
         }}
       />
-    </label>
-    <label class="mini-field">
-      <span>Highlight</span>
+    </SettingsField>
+    <SettingsField label="Highlight">
       <DecimalStepper
         value={prefs.material.highlight}
         min={0}
@@ -410,9 +411,8 @@
           patchMaterial('highlight', n)
         }}
       />
-    </label>
-    <label class="mini-field">
-      <span>Veil tint</span>
+    </SettingsField>
+    <SettingsField label="Veil tint">
       <DecimalStepper
         value={prefs.material.veilStrength}
         min={0}
@@ -424,9 +424,8 @@
         onChange={(n) => patchMaterial('veilStrength', n)}
         onManualChange={(n) => patchMaterial('veilStrength', n)}
       />
-    </label>
-    <label class="mini-field">
-      <span>Ice surface depth</span>
+    </SettingsField>
+    <SettingsField label="Ice depth">
       <DecimalStepper
         value={prefs.chromaDerive.iceDepth}
         min={-1}
@@ -438,9 +437,8 @@
         onChange={(n) => patchChromaIceDepth(n)}
         onManualChange={(n) => patchChromaIceDepth(n)}
       />
-    </label>
-    <label class="mini-field">
-      <span>Rink glow</span>
+    </SettingsField>
+    <SettingsField label="Rink glow">
       <DecimalStepper
         value={prefs.chromaDerive.rinkGlowStrength ?? 1}
         min={0}
@@ -452,10 +450,9 @@
         onChange={(n) => patchChromaRinkGlow(n)}
         onManualChange={(n) => patchChromaRinkGlow(n)}
       />
-    </label>
+    </SettingsField>
     {#if showPaneGlow}
-      <label class="mini-field">
-        <span>Pane glow</span>
+      <SettingsField label="Pane glow">
         <DecimalStepper
           value={prefs.material.glowStrength}
           min={0}
@@ -467,11 +464,10 @@
           onChange={(n) => patchMaterial('glowStrength', n)}
           onManualChange={(n) => patchMaterial('glowStrength', n)}
         />
-      </label>
+      </SettingsField>
     {/if}
-    <div class="glass-field-wide">
-      <span class="mini-label">Elevation</span>
-      <div class="tri-pane-toggle design-segment-control" role="group" aria-label="Elevation style">
+    <SettingsFieldRow label="Elevation">
+      <div class="design-segment-control segment-control--fit" role="group" aria-label="Elevation style">
         {#each ELEVATION_OPTIONS as opt (opt.id)}
           <button
             type="button"
@@ -483,14 +479,13 @@
           </button>
         {/each}
       </div>
-    </div>
-  </div>
+    </SettingsFieldRow>
+  </SettingsFieldGrid>
 
   <div class="dev-section-label">Gradient strategy</div>
-  <div class="glass-grid">
-    <div class="glass-field-wide">
-      <span class="mini-label">Kind</span>
-      <div class="tri-pane-toggle design-segment-control" role="group" aria-label="Gradient kind">
+  <SettingsFieldGrid perRow={3}>
+    <SettingsFieldRow label="Kind">
+      <div class="design-segment-control segment-control--fit" role="group" aria-label="Gradient kind">
         {#each GRADIENT_OPTIONS as opt (opt.id)}
           <button
             type="button"
@@ -502,10 +497,9 @@
           </button>
         {/each}
       </div>
-    </div>
+    </SettingsFieldRow>
     {#if gradientKind === 'metalSweep'}
-      <label class="mini-field">
-        <span>ΔL sweep</span>
+      <SettingsField label="ΔL sweep">
         <DecimalStepper
           value={prefs.material.gradient.deltaL ?? 0.4}
           min={0}
@@ -517,9 +511,8 @@
           onChange={(n) => patchGradient({ deltaL: n })}
           onManualChange={(n) => patchGradient({ deltaL: n })}
         />
-      </label>
-      <label class="mini-field">
-        <span>Chroma</span>
+      </SettingsField>
+      <SettingsField label="Chroma">
         <DecimalStepper
           value={prefs.material.gradient.chroma ?? 0.035}
           min={0}
@@ -531,9 +524,8 @@
           onChange={(n) => patchGradient({ chroma: n })}
           onManualChange={(n) => patchGradient({ chroma: n })}
         />
-      </label>
-      <label class="mini-field">
-        <span>Stops</span>
+      </SettingsField>
+      <SettingsField label="Stops">
         <DecimalStepper
           value={prefs.material.gradient.stops ?? 7}
           min={3}
@@ -545,10 +537,9 @@
           onChange={(n) => patchGradient({ stops: Math.round(n) })}
           onManualChange={(n) => patchGradient({ stops: Math.round(n) })}
         />
-      </label>
+      </SettingsField>
     {:else if gradientKind === 'iridescent'}
-      <label class="mini-field">
-        <span>Chroma peak</span>
+      <SettingsField label="Chroma peak">
         <DecimalStepper
           value={prefs.material.gradient.chromaPeak ?? 0.18}
           min={0}
@@ -560,9 +551,8 @@
           onChange={(n) => patchGradient({ chromaPeak: n })}
           onManualChange={(n) => patchGradient({ chromaPeak: n })}
         />
-      </label>
-      <label class="mini-field">
-        <span>ΔHue</span>
+      </SettingsField>
+      <SettingsField label="ΔHue">
         <DecimalStepper
           value={prefs.material.gradient.deltaH ?? 90}
           min={30}
@@ -574,9 +564,8 @@
           onChange={(n) => patchGradient({ deltaH: n })}
           onManualChange={(n) => patchGradient({ deltaH: n })}
         />
-      </label>
-      <label class="mini-field">
-        <span>Stops</span>
+      </SettingsField>
+      <SettingsField label="Stops">
         <DecimalStepper
           value={prefs.material.gradient.stops ?? 6}
           min={3}
@@ -588,14 +577,13 @@
           onChange={(n) => patchGradient({ stops: Math.round(n) })}
           onManualChange={(n) => patchGradient({ stops: Math.round(n) })}
         />
-      </label>
+      </SettingsField>
     {/if}
-  </div>
+  </SettingsFieldGrid>
 
   <div class="dev-section-label">Chrome / header passes (specular, rim, grain)</div>
-  <div class="glass-grid">
-    <label class="mini-field">
-      <span>Grain strength</span>
+  <SettingsFieldGrid perRow={4}>
+    <SettingsField label="Grain">
       <DecimalStepper
         value={prefs.material.grain.strength}
         min={0}
@@ -607,9 +595,8 @@
         onChange={(n) => patchGrain('strength', n)}
         onManualChange={(n) => patchGrain('strength', n)}
       />
-    </label>
-    <label class="mini-field">
-      <span>Grain scale</span>
+    </SettingsField>
+    <SettingsField label="Scale">
       <DecimalStepper
         value={prefs.material.grain.scale}
         min={0.5}
@@ -621,9 +608,8 @@
         onChange={(n) => patchGrain('scale', n)}
         onManualChange={(n) => patchGrain('scale', n)}
       />
-    </label>
-    <label class="mini-field">
-      <span>Specular</span>
+    </SettingsField>
+    <SettingsField label="Specular">
       <DecimalStepper
         value={prefs.material.specular.strength}
         min={0}
@@ -635,9 +621,8 @@
         onChange={(n) => patchSpecular('strength', n)}
         onManualChange={(n) => patchSpecular('strength', n)}
       />
-    </label>
-    <label class="mini-field">
-      <span>Specular hard</span>
+    </SettingsField>
+    <SettingsField label="Spec hard">
       <DecimalStepper
         value={prefs.material.specular.hardness}
         min={0}
@@ -649,9 +634,8 @@
         onChange={(n) => patchSpecular('hardness', n)}
         onManualChange={(n) => patchSpecular('hardness', n)}
       />
-    </label>
-    <label class="mini-field">
-      <span>Edge rim</span>
+    </SettingsField>
+    <SettingsField label="Edge rim">
       <DecimalStepper
         value={prefs.material.edgeRim.strength}
         min={0}
@@ -663,10 +647,9 @@
         onChange={(n) => patchEdgeRim('strength', n)}
         onManualChange={(n) => patchEdgeRim('strength', n)}
       />
-    </label>
-    <div class="glass-field-wide">
-      <span class="mini-label">Rim side</span>
-      <div class="tri-pane-toggle design-segment-control" role="group" aria-label="Edge rim side">
+    </SettingsField>
+    <SettingsFieldRow label="Rim side">
+      <div class="design-segment-control segment-control--fit" role="group" aria-label="Edge rim side">
         {#each EDGE_RIM_OPTIONS as opt (opt.id)}
           <button
             type="button"
@@ -678,13 +661,12 @@
           </button>
         {/each}
       </div>
-    </div>
-  </div>
+    </SettingsFieldRow>
+  </SettingsFieldGrid>
 
   <div class="dev-section-label">Motion (runtime vars)</div>
-  <div class="glass-grid">
-    <label class="mini-field">
-      <span>Pointer</span>
+  <SettingsFieldGrid perRow={3}>
+    <SettingsField label="Pointer">
       <DecimalStepper
         value={prefs.material.pointer.influence}
         min={0}
@@ -696,24 +678,8 @@
         onChange={(n) => patchPointer('influence', n)}
         onManualChange={(n) => patchPointer('influence', n)}
       />
-    </label>
-    <div class="glass-field-wide">
-      <span class="mini-label">Pointer axis</span>
-      <div class="tri-pane-toggle design-segment-control" role="group" aria-label="Pointer axis">
-        {#each POINTER_AXIS_OPTIONS as opt (opt.id)}
-          <button
-            type="button"
-            class="design-segment-btn"
-            class:active={prefs.material.pointer.axis === opt.id}
-            onclick={() => setPointerAxis(opt.id)}
-          >
-            {opt.label}
-          </button>
-        {/each}
-      </div>
-    </div>
-    <label class="mini-field">
-      <span>Ambient speed</span>
+    </SettingsField>
+    <SettingsField label="Amb speed">
       <DecimalStepper
         value={prefs.material.ambient.speed}
         min={0}
@@ -725,9 +691,8 @@
         onChange={(n) => patchAmbient('speed', n)}
         onManualChange={(n) => patchAmbient('speed', n)}
       />
-    </label>
-    <label class="mini-field">
-      <span>Ambient °</span>
+    </SettingsField>
+    <SettingsField label="Amb °">
       <DecimalStepper
         value={prefs.material.ambient.amplitude}
         min={0}
@@ -739,8 +704,22 @@
         onChange={(n) => patchAmbient('amplitude', n)}
         onManualChange={(n) => patchAmbient('amplitude', n)}
       />
-    </label>
-  </div>
+    </SettingsField>
+    <SettingsFieldRow label="Pointer axis">
+      <div class="design-segment-control segment-control--fit" role="group" aria-label="Pointer axis">
+        {#each POINTER_AXIS_OPTIONS as opt (opt.id)}
+          <button
+            type="button"
+            class="design-segment-btn"
+            class:active={prefs.material.pointer.axis === opt.id}
+            onclick={() => setPointerAxis(opt.id)}
+          >
+            {opt.label}
+          </button>
+        {/each}
+      </div>
+    </SettingsFieldRow>
+  </SettingsFieldGrid>
 </div>
 
 <style>
@@ -773,46 +752,9 @@
     line-height: 1.4;
     margin: 0;
   }
-  .glass-grid {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 8px;
-  }
-  .glass-field-wide {
-    grid-column: 1 / -1;
-    display: flex;
-    flex-direction: column;
-    gap: 3px;
-    min-width: 0;
-  }
-  .mini-field {
-    display: flex;
-    flex-direction: column;
-    gap: 3px;
-    font-size: 9px;
-    color: var(--edge);
-    min-width: 0;
-  }
-  .mini-label {
-    font-size: 9px;
-    color: var(--edge);
-  }
-  .mini-field :global(.decimal-stepper) {
-    width: 100%;
-  }
-  .link-toggle {
-    margin: 0;
-  }
-  .toggle-row {
-    display: flex;
-    flex-direction: row;
-    align-items: center;
-    gap: 10px;
-    font-size: 10px;
-    color: var(--ink);
+  .switch-hit {
     cursor: pointer;
-  }
-  .toggle-label {
-    line-height: 1.3;
+    display: flex;
+    margin: 0;
   }
 </style>

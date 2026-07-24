@@ -226,6 +226,11 @@ def main() -> int:
         cwd=ROOT / "app",
     )
     code |= run_cmd(
+        "preferences coach prefs ts",
+        ["npx", "vite-node", "scripts/preferences-coach-prefs-test.ts"],
+        cwd=ROOT / "app",
+    )
+    code |= run_cmd(
         "format version ts",
         ["npx", "vite-node", "scripts/format-version-test.ts"],
         cwd=ROOT / "app",

@@ -1,0 +1,74 @@
+/** Declarative catalog of coach-facing preferences (WP-B). */
+
+import type { PreferenceDef } from './types'
+
+export const PREFERENCE_REGISTRY: readonly PreferenceDef[] = [
+  {
+    id: 'studio.blockPathTimeOverlap',
+    scope: 'coach-local',
+    section: 'studio',
+    label: 'Block moves into path glide time',
+  },
+  {
+    id: 'studio.showIceCoverageHeatmap',
+    scope: 'coach-local',
+    section: 'studio',
+    label: 'Show coverage heatmap on rink',
+  },
+  {
+    id: 'studio.snapToBeat',
+    scope: 'coach-local',
+    section: 'timeline',
+    label: 'Snap placement to beat grid',
+  },
+  {
+    id: 'studio.showBeatGrid',
+    scope: 'coach-local',
+    section: 'timeline',
+    label: 'Show beat grid on timeline',
+  },
+  {
+    id: 'studio.paneLayoutMode',
+    scope: 'coach-local',
+    section: 'layout',
+    label: 'Pane layout mode',
+  },
+  {
+    id: 'studio.floatPanesManual',
+    scope: 'coach-local',
+    section: 'layout',
+    label: 'Float panes manual override',
+  },
+  {
+    id: 'studio.dockPanesManual',
+    scope: 'coach-local',
+    section: 'layout',
+    label: 'Dock panes manual override',
+  },
+  {
+    id: 'document.designInputs.speedMps',
+    scope: 'document',
+    section: 'athlete',
+    label: 'Design glide speed on program',
+  },
+  {
+    id: 'identity.installId',
+    scope: 'identity',
+    section: 'athlete',
+    label: 'Local install id',
+  },
+  {
+    id: 'identity.consentLog',
+    scope: 'identity',
+    section: 'athlete',
+    label: 'Consent attestation log',
+  },
+] as const
+
+export function preferenceIds(): string[] {
+  return PREFERENCE_REGISTRY.map((p) => p.id)
+}
+
+export function preferencesInSection(section: PreferenceDef['section']): PreferenceDef[] {
+  return PREFERENCE_REGISTRY.filter((p) => p.section === section)
+}

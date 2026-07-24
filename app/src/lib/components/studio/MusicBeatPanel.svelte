@@ -4,7 +4,6 @@
   import { defaultBeatMap } from '../../music/beatMap'
   import type { BeatMapEntry, MusicPhrase } from '../../music/types'
   import { getLoadedAudioBytes, getLoadedAudioMime, program, updateProgram } from '../../store'
-  import { setStudioConfig, studioConfig } from '../../studio/studioConfig'
 
   interface Props {
     open: boolean
@@ -151,26 +150,6 @@
       </table>
     </section>
 
-    <label class="snap">
-      <input
-        type="checkbox"
-        checked={$studioConfig.showBeatGrid}
-        onchange={(e) =>
-          setStudioConfig({ showBeatGrid: (e.currentTarget as HTMLInputElement).checked })}
-      />
-      Show beat grid on music lane
-    </label>
-
-    <label class="snap">
-      <input
-        type="checkbox"
-        checked={$studioConfig.snapToBeat}
-        onchange={(e) =>
-          setStudioConfig({ snapToBeat: (e.currentTarget as HTMLInputElement).checked })}
-      />
-      Snap placements to beat
-    </label>
-
     <footer>
       <button type="button" class="primary btn-affirm" onclick={save}>Save</button>
     </footer>
@@ -257,12 +236,5 @@
     display: flex;
     justify-content: flex-end;
     margin-top: 8px;
-  }
-  .snap {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    font-size: 11px;
-    margin-bottom: 8px;
   }
 </style>

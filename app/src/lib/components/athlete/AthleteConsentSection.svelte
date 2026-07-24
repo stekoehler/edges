@@ -1,0 +1,130 @@
+<script lang="ts">
+  import {
+    consentAttestation,
+    CONSENT_UNLOCK_HINT,
+    grantConsent,
+    hasPersonalizationConsent,
+    revokeConsent,
+  } from '../../governance/consent'
+  import { athleteProfile, setAthleteProfile } from '../../store'
+  import type { AthleteProfile } from '../../types-athlete'
+
+  let profile = $state<AthleteProfile | null>(null)
+  let consentChecked = $state(false)
+
+  athleteProfile.subscribe((v) => {
+    profile = v
+  })
+
+  const consentGranted = $derived(hasPersonalizationConsent(profile))
+  const attestation = $derived(consentAttestation(profile))
+
+  function onGrantConsent() {
+    if (!profile || !consentChecked) return
+    setAthleteProfile(grantConsent(profile))
+    consentChecked = false
+  }
+
+  function onRevokeConsent() {
+    if (!profile) return
+    setAthleteProfile(revokeConsent(profile))
+  }
+</script>
+
+{#if profile}
+  <section class="consent-block" aria-label="Personalization consent">
+    <h4 class="consent-heading">Personalization consent</h4>
+    {#if consentGranted && attestation}
+      <p class="consent-status granted">Personalization unlocked for {profile.label}</p>
+      <p class="consent-log">{attestation.statement}</p>
+      <p class="consent-log data">
+        Attested {new Date(attestation.timestampUtc).toLocaleString()} · {attestation.attestedBy}
+      </p>
+      <button type="button" class="btn-secondary btn-secondary--warn" onclick={onRevokeConsent}>
+        Revoke consent
+      </button>
+    {:else}
+      <p class="consent-status">
+        Program construction, design, and PCS work without consent. To unlock identity, repertoire,
+        land-rates, and optimizer: {CONSENT_UNLOCK_HINT}
+      </p>
+      <label class="consent-toggle">
+        <span class="switch">
+          <input type="checkbox" bind:checked={consentChecked} />
+          <span class="switch-track"></span>
+        </span>
+        <span class="consent-toggle-label">
+          I confirm documented consent to use {profile.label}'s data for personalization
+        </span>
+      </label>
+      <button
+        type="button"
+        class="consent-grant btn-affirm"
+        disabled={!consentChecked}
+        onclick={onGrantConsent}
+      >
+        Log consent attestation
+      </button>
+    {/if}
+  </section>
+{/if}
+
+<style>
+  .consent-block {
+    margin: 0 12px 10px;
+    padding: 10px 12px;
+    border: 1px solid var(--border-frost-chip);
+    border-radius: var(--control-radius);
+    background: var(--surface-glass-faint);
+  }
+  .consent-heading {
+    margin: 0 0 8px;
+    font-size: 9px;
+    font-weight: 600;
+    letter-spacing: 0.8px;
+    text-transform: uppercase;
+    color: var(--edge);
+  }
+  .consent-status {
+    margin: 0;
+    font-size: 10px;
+    color: var(--edge);
+    line-height: 1.4;
+  }
+  .consent-status.granted {
+    color: var(--status-success-text);
+    font-weight: 500;
+  }
+  .consent-log {
+    margin: 4px 0 0;
+    font-size: 9px;
+    color: var(--ink);
+    line-height: 1.35;
+  }
+  .consent-grant {
+    margin-top: 8px;
+    align-self: flex-start;
+    padding: 5px 10px;
+    font-size: 10px;
+    border-radius: var(--control-radius);
+    cursor: pointer;
+  }
+  .consent-grant:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+  .consent-toggle {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    gap: 10px;
+    margin-top: 8px;
+    cursor: pointer;
+  }
+  .consent-toggle-label {
+    font-size: 10px;
+    color: var(--ink);
+    line-height: 1.35;
+    flex: 1;
+  }
+</style>

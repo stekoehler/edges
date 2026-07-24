@@ -2,7 +2,7 @@
 
 import { eventEndSec } from './chapters'
 import { eventsByTime } from './pathDraw'
-import { pathConnectorClips } from './pathTimeline'
+import { pathConnectorClips, type PathTimelineClip } from './pathTimeline'
 import type { ProgramEvent } from '../types'
 
 export const MIN_ELEMENT_GAP_SEC = 0.2
@@ -190,6 +190,39 @@ export function analyzeEventTimelinePlacement(
   }
 
   return issues
+}
+
+/** Path glide needs more clock than the gap allows, or another element cuts into the glide window. */
+export function pathClipTimeStressed(events: ProgramEvent[], clip: PathTimelineClip): boolean {
+  const neededSec = clip.metrics?.durationSec ?? clip.dur
+  if (neededSec <= 1e-6) return false
+
+  if (clip.metrics && clip.dur + OVERLAP_EPS < clip.metrics.durationSec) {
+    return true
+  }
+
+  const requiredWindow = { start: clip.start, end: clip.start + neededSec }
+  const from = events.find((e) => e.id === clip.ownerEventId)
+  const to = events.find((e) => e.id === clip.targetEventId)
+  const pathTracks = new Set<TimelineTrackId>()
+  const fromTrack = from ? eventTimelineTrack(from) : null
+  const toTrack = to ? eventTimelineTrack(to) : null
+  if (fromTrack) pathTracks.add(fromTrack)
+  if (toTrack) pathTracks.add(toTrack)
+  if (!pathTracks.size) return false
+
+  for (const other of events) {
+    if (other.id === clip.ownerEventId || other.id === clip.targetEventId) continue
+    if (from && sharesSequenceShell(from, other)) continue
+    if (to && sharesSequenceShell(to, other)) continue
+    if (!pathPlacementApplies(other)) continue
+    const otherTrack = eventTimelineTrack(other)
+    if (!otherTrack || !pathTracks.has(otherTrack)) continue
+    if (intervalsOverlap(requiredWindow, eventWindow(other))) {
+      return true
+    }
+  }
+  return false
 }
 
 export function partitionPlacementIssues(

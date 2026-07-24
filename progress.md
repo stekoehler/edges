@@ -1,9 +1,55 @@
 # EDGES — Project Status Tracker
 
-*Last updated: 2026-07-24 — Glass / Smoked Glass locked (light liquid glass shipped).*
+*Last updated: 2026-07-24 — Settings overlay dense field grid + shell layout polish.*
 
 ## Ideas / Backlog
 - Rinkside scaffold (Current Goal #6)
+
+## 2026-07-24 — Settings overlay layout polish
+
+**Why** — Dense settings rows were stretching across the pane (`1fr` canyon); dev appearance controls needed
+aligned multi-column rails without one control per row.
+
+**What shipped**
+- **`SettingsFieldGrid` / `SettingsField` / `SettingsFieldRow`** — fit-content grid, 2–4 label+control pairs
+  per row on shared column lines
+- **Shell** — fixed `85vh` height, centered macOS-style chrome, Settings-only `12px` blur floor
+- **Advanced appearance** — Glass 3-up, Chrome 4-up; segment rows full-width; removed `.settings-dense-grid`
+
+**Result** — `npm run check` + `uv run python scripts/ci_gate.py` pass.
+
+**Next** — WP-B B3–B4 (dock/layout/theme in preferences seam), or WP-D durations.
+
+## 2026-07-24 — WP-C C3–C5 (Config → Settings migration complete)
+
+**Why** — Config tab was overloaded; plan locked Settings as the home for coach prefs and consent on
+Athlete tab.
+
+**What shipped**
+- **C3** — Eight Settings tabs wired (Personalization, Timeline, Studio, Layout, Appearance, Data,
+  Compliance/Glyphs placeholders); all former Config controls ported
+- **C4** — `AthleteConsentSection` on Athlete tab; Config tab removed from `AthletePane`
+- **C5** — Beat grid / snap removed from Music overlay; Layout tab documents pane mode + reset buttons;
+  `App.svelte` listens for layout geometry reset
+
+**Result** — `uv run python scripts/ci_gate.py` passes.
+
+**Next** — WP-B B3–B4 (wrap dock/layout/theme in preferences seam), or WP-D durations, or WP-F compliance schema.
+
+## 2026-07-24 — WP-C C2 + WP-B B1–B2 (settings primitives + preferences seam)
+
+**Why** — Settings needs reusable row/section grammar before porting Config; coach prefs need a
+versioned bucket and scope registry before durations/glyphs land.
+
+**What shipped**
+- **C2** — `SettingsSection`, `SettingsRow`, `SettingsToggleRow`, `settingsForm.css`; Studio tab
+  with path-overlap, snap-to-beat, heatmap toggles + section reset
+- **B1–B2** — `preferences/` module; `coachPrefs.v1` bucket; `studioConfig` migration from `prefs.v2`
+- **Test** — `preferences-coach-prefs-test.ts` in CI gate
+
+**Result** — `uv run python scripts/ci_gate.py` passes.
+
+**Next** — WP-C C3: port remaining Config controls; consent → Athlete tab; remove Config tab.
 
 ## 2026-07-24 — Glass / Smoked Glass locked
 

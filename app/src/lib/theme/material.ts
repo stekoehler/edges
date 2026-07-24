@@ -74,6 +74,9 @@ export const OVERLAY_RADIUS_RATIO = 0.6
 /** Overlay blur matches pane blur 1:1 with a minimum (popout parity). */
 export const OVERLAY_BLUR_MIN_PX = 4
 
+/** Settings shell only — large modal over busy rink; does not raise global overlay floor. */
+export const SETTINGS_SHELL_BLUR_MIN_PX = 12
+
 /** Overlay scrim — modest lift over pane; blur carries legibility on busy surfaces. */
 export const OVERLAY_BG_OPACITY_MULTIPLIER = 1.12
 export const OVERLAY_BG_OPACITY_ADD = 0.08

@@ -3,6 +3,7 @@
   import { CHAPTER_MIN_DURATION_SEC } from '../../studio/chapters'
   import { annotationAtSec, buildAnnotationMarkers } from '../../studio/annotations'
   import { pathConnectorClips } from '../../studio/pathTimeline'
+  import { pathClipTimeStressed } from '../../studio/pathTimeConflict'
   import {
     isCompileableChoreoEvent,
   } from '../../engine/choreoSequence'
@@ -266,6 +267,7 @@
     ownerEventId?: string
     pathOwnerEventId?: string
     targetEventId?: string
+    pathTimeStressed?: boolean
   }
 
   type Track = {
@@ -307,6 +309,7 @@
       ownerEventId: p.ownerEventId,
       pathOwnerEventId: p.pathOwnerEventId,
       targetEventId: p.targetEventId,
+      pathTimeStressed: pathClipTimeStressed(doc.events, p),
     }))
 
     const movementClips = [...pathClips, ...steps].sort((a, b) => a.start - b.start || (a.kind === 'path' ? -1 : 1))
@@ -818,10 +821,13 @@
                 <button
                   type="button"
                   class="clip path-clip"
+                  class:time-stressed={clip.pathTimeStressed}
                   class:sel={selected === (clip.pathOwnerEventId ?? clip.ownerEventId)}
                   class:label-hidden={!clipLabel}
                   style="left:{secPx(clip.start)}px;width:{secPx(clip.dur)}px"
-                  title="{clip.label} glide after prior element · right-click to edit points"
+                  title="{clip.label} glide after prior element{clip.pathTimeStressed
+                    ? ' · not enough time before path completes'
+                    : ''} · right-click to edit points"
                   onclick={(e) => {
                     e.stopPropagation()
                     const id = clip.pathOwnerEventId ?? clip.ownerEventId
@@ -1135,10 +1141,16 @@
     color: var(--ink);
     font-size: inherit;
     font-weight: 500;
-    padding: 0 5px;
+    padding: 0 4px;
     overflow: hidden;
     white-space: nowrap;
+    text-overflow: ellipsis;
     cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    box-sizing: border-box;
   }
   .clip.draggable {
     cursor: grab;
@@ -1183,6 +1195,15 @@
   .clip.path-clip.sel {
     background: var(--surface-path-clip-active);
     border-color: var(--track-elements);
+  }
+  .clip.path-clip.time-stressed {
+    background: var(--surface-warn-medium);
+    border: 1px dashed var(--border-warn);
+    color: var(--warn);
+  }
+  .clip.path-clip.time-stressed.sel {
+    background: color-mix(in oklab, var(--surface-warn-medium) 70%, var(--surface-path-clip-active));
+    border-color: var(--warn);
   }
   .clip.annotation-clip.empty {
     top: 2px;
