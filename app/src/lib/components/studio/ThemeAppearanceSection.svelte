@@ -198,10 +198,23 @@
 
       <section class="appearance-block">
         <h3 class="section-heading">Colors</h3>
-        <div class="color-subsection">
-          <div class="meta-heading">Program</div>
-          <div class="swatch-grid swatch-grid--3col" role="group" aria-label="Program colors">
-            {#each PROGRAM_ROWS as row (row.key)}
+        <div class="swatch-flow" role="group" aria-label="Appearance colors">
+          <span class="swatch-group-label">Program</span>
+          {#each PROGRAM_ROWS as row (row.key)}
+            <label class="swatch-cell" title="{row.label} · {prefs.anchors[row.key]}">
+              <input
+                type="color"
+                class="color-swatch"
+                value={prefs.anchors[row.key]}
+                aria-label="{row.label}"
+                oninput={(e) => patchAnchor(row.key, (e.target as HTMLInputElement).value)}
+              />
+              <span class="swatch-label">{row.label}</span>
+            </label>
+          {/each}
+          <span class="swatch-group-label">Studio UI</span>
+          {#each CHROME_SWATCHES as row (row.kind === 'anchor' ? row.key : row.key)}
+            {#if row.kind === 'anchor'}
               <label class="swatch-cell" title="{row.label} · {prefs.anchors[row.key]}">
                 <input
                   type="color"
@@ -212,38 +225,19 @@
                 />
                 <span class="swatch-label">{row.label}</span>
               </label>
-            {/each}
-          </div>
-        </div>
-        <div class="color-subsection">
-          <div class="meta-heading">Studio UI</div>
-          <div class="swatch-grid swatch-grid--3col" role="group" aria-label="Studio UI colors">
-            {#each CHROME_SWATCHES as row (row.kind === 'anchor' ? row.key : row.key)}
-              {#if row.kind === 'anchor'}
-                <label class="swatch-cell" title="{row.label} · {prefs.anchors[row.key]}">
-                  <input
-                    type="color"
-                    class="color-swatch"
-                    value={prefs.anchors[row.key]}
-                    aria-label="{row.label}"
-                    oninput={(e) => patchAnchor(row.key, (e.target as HTMLInputElement).value)}
-                  />
-                  <span class="swatch-label">{row.label}</span>
-                </label>
-              {:else}
-                <label class="swatch-cell" title="{row.label} · {prefs.system[row.key]}">
-                  <input
-                    type="color"
-                    class="color-swatch"
-                    value={prefs.system[row.key]}
-                    aria-label="{row.label}"
-                    oninput={(e) => patchSystem(row.key, (e.target as HTMLInputElement).value)}
-                  />
-                  <span class="swatch-label">{row.label}</span>
-                </label>
-              {/if}
-            {/each}
-          </div>
+            {:else}
+              <label class="swatch-cell" title="{row.label} · {prefs.system[row.key]}">
+                <input
+                  type="color"
+                  class="color-swatch"
+                  value={prefs.system[row.key]}
+                  aria-label="{row.label}"
+                  oninput={(e) => patchSystem(row.key, (e.target as HTMLInputElement).value)}
+                />
+                <span class="swatch-label">{row.label}</span>
+              </label>
+            {/if}
+          {/each}
         </div>
       </section>
 
@@ -516,7 +510,8 @@
     display: flex;
     flex-direction: column;
     gap: 20px;
-    max-width: 22rem;
+    min-width: 0;
+    width: 100%;
   }
   .appearance-block {
     display: flex;
@@ -556,9 +551,32 @@
     padding-left: 10px;
     padding-right: 10px;
   }
-  .swatch-grid--3col {
-    grid-template-columns: repeat(3, minmax(0, 4.25rem));
-    justify-content: start;
+  .swatch-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px 8px;
+  }
+  .appearance--settings .swatch-flow {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 5px;
+    width: 100%;
+  }
+  .appearance--settings .swatch-group-label {
+    flex: 0 0 100%;
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.6px;
+    text-transform: uppercase;
+    color: var(--ink);
+    margin: 0;
+  }
+  .appearance--settings .swatch-group-label:not(:first-child) {
+    margin-top: 4px;
+  }
+  .appearance--settings .swatch-flow .swatch-cell {
+    flex: 0 0 4.25rem;
+    width: 4.25rem;
   }
   .appearance-mode {
     margin-bottom: 8px;
@@ -613,10 +631,9 @@
   .preset-section-label:first-child {
     margin-top: 0;
   }
-  .swatch-grid {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 6px 8px;
+  .appearance--settings .appearance-block--corners :global(.field-grid) {
+    width: fit-content;
+    max-width: 100%;
   }
   .swatch-cell {
     display: flex;

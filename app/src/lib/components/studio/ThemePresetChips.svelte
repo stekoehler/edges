@@ -6,14 +6,29 @@
     activeId?: string | null
     ariaLabel: string
     showDelete?: boolean
+    /** Keep chips on one row (horizontal scroll when overflow). */
+    singleRow?: boolean
     onSelect: (id: string) => void
     onDelete?: (id: string) => void
   }
 
-  let { chips, activeId = null, ariaLabel, showDelete = false, onSelect, onDelete }: Props = $props()
+  let {
+    chips,
+    activeId = null,
+    ariaLabel,
+    showDelete = false,
+    singleRow = false,
+    onSelect,
+    onDelete,
+  }: Props = $props()
 </script>
 
-<div class="preset-chips" role="listbox" aria-label={ariaLabel}>
+<div
+  class="preset-chips"
+  class:preset-chips--single-row={singleRow}
+  role="listbox"
+  aria-label={ariaLabel}
+>
   {#each chips as chip (chip.id)}
     <button
       type="button"
@@ -52,6 +67,16 @@
     display: flex;
     flex-wrap: wrap;
     gap: 5px;
+  }
+  .preset-chips--single-row {
+    flex-wrap: nowrap;
+    max-width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: thin;
+  }
+  .preset-chips--single-row .preset-chip {
+    flex-shrink: 0;
   }
   .preset-chip {
     height: var(--control-height-chip);

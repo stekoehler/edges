@@ -5,7 +5,7 @@ Coach vs developer tiers for Studio theme editing.
 ## Coach tier (default)
 
 1. Light / Dark — filters the theme chip pool
-2. **Themes** — flat shipping pool (**8 light / 8 dark**); Ice (default) first; unsupported mode → Ice fallback
+2. **Themes** — flat shipping pool (**8 light / 8 dark**); chips use full Appearance pane width and **wrap** like tags (no artificial narrow column)
 
 ### Shipping themes (coach chips)
 
@@ -25,7 +25,7 @@ Coach vs developer tiers for Studio theme editing.
 
 WIP (dev panel only): Aurora, Tangerine. Archived (dev lab): Copperlight, Deepwater, Glacier, … — combined as **Lab themes** in the developer panel.
 
-3. **Colors** — Program (3×2 swatches) + **Studio UI** (3×2: UI tint, UI accent, Warn, Success, Error, Links)
+3. **Colors** — **Program** + **Studio UI** swatches in one flex-wrap flow (4.25rem cells; subgroup labels break rows); not a fixed 3×2 grid
 4. **Saved appearances**
 5. **Corners** — Window corners + Control corners steppers
 6. **Advanced** (collapsed) — Theme developer; **Reset to Ice** + **Reset Appearance section** at bottom
@@ -40,9 +40,9 @@ Persisted open state: `edges.studio.appearanceDevOpen` in localStorage.
 
 1. **Lab themes** — archived + WIP presets (mode-filtered; hint: “Archived and work-in-progress presets”)
 2. Authoring: Duplicate current · Export JSON · Import JSON
-3. **Material presets** — Default · Liquid metal · Iridescent · Grey frost · …
+3. **Material presets** — single-row chip strip (horizontal scroll when needed)
 4. **Glass** — link toggles in a 1-column `SettingsFieldGrid` (label + switch on shared field rails), then 3-column stepper grid; **Elevation** subsection (Auto · Shadow · Glow) below
-5. **Gradient strategy** — kind segment under section header; kind-specific params in 3-column grid
+5. **Gradient strategy** — kind segment under section header; **Metal sweep** / **Iridescent** subsection + 3-column params when active
 6. **Chrome / header passes** — grain, specular, edge rim (3-column grid); **Rim side** subsection below
 7. **Motion** — pointer + ambient steppers; **Pointer axis** subsection below
 8. Delete (×) on saved appearance chips

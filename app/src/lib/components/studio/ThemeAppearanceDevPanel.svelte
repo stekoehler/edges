@@ -280,6 +280,7 @@
       chips={labThemeChips}
       activeId={prefs.presetId}
       ariaLabel="Lab themes"
+      singleRow
       onSelect={applyLabTheme}
     />
   {:else}
@@ -291,6 +292,7 @@
     chips={MATERIAL_PRESETS.map((p) => ({ id: p.id, label: p.label, description: p.description }))}
     activeId={prefs.materialId}
     ariaLabel="Material presets"
+    singleRow
     onSelect={(id) => applyMaterialPreset(id)}
   />
   {#if prefs.material.gradient.kind === 'iridescent'}
@@ -502,7 +504,7 @@
   </div>
 
   <div class="dev-section-label">Gradient strategy</div>
-  <div class="dev-subsection dev-subsection--tight">
+  <div class="dev-subsection">
     <div class="design-segment-control segment-control--fit" role="group" aria-label="Gradient kind">
       {#each GRADIENT_OPTIONS as opt (opt.id)}
         <button
@@ -516,89 +518,97 @@
       {/each}
     </div>
   </div>
-  <SettingsFieldGrid perRow={3}>
-    {#if gradientKind === 'metalSweep'}
-      <SettingsField label="ΔL sweep">
-        <DecimalStepper
-          value={prefs.material.gradient.deltaL ?? 0.4}
-          min={0}
-          max={1}
-          step={0.05}
-          format={(n) => n.toFixed(2)}
-          editable
-          ariaLabel="Metal gradient delta L"
-          onChange={(n) => patchGradient({ deltaL: n })}
-          onManualChange={(n) => patchGradient({ deltaL: n })}
-        />
-      </SettingsField>
-      <SettingsField label="Chroma">
-        <DecimalStepper
-          value={prefs.material.gradient.chroma ?? 0.035}
-          min={0}
-          max={0.12}
-          step={0.005}
-          format={(n) => n.toFixed(3)}
-          editable
-          ariaLabel="Metal gradient chroma"
-          onChange={(n) => patchGradient({ chroma: n })}
-          onManualChange={(n) => patchGradient({ chroma: n })}
-        />
-      </SettingsField>
-      <SettingsField label="Stops">
-        <DecimalStepper
-          value={prefs.material.gradient.stops ?? 7}
-          min={3}
-          max={12}
-          step={1}
-          format={(n) => String(Math.round(n))}
-          editable
-          ariaLabel="Metal gradient stops"
-          onChange={(n) => patchGradient({ stops: Math.round(n) })}
-          onManualChange={(n) => patchGradient({ stops: Math.round(n) })}
-        />
-      </SettingsField>
-    {:else if gradientKind === 'iridescent'}
-      <SettingsField label="Chroma peak">
-        <DecimalStepper
-          value={prefs.material.gradient.chromaPeak ?? 0.18}
-          min={0}
-          max={0.35}
-          step={0.01}
-          format={(n) => n.toFixed(2)}
-          editable
-          ariaLabel="Iridescent chroma peak"
-          onChange={(n) => patchGradient({ chromaPeak: n })}
-          onManualChange={(n) => patchGradient({ chromaPeak: n })}
-        />
-      </SettingsField>
-      <SettingsField label="ΔHue">
-        <DecimalStepper
-          value={prefs.material.gradient.deltaH ?? 90}
-          min={30}
-          max={150}
-          step={5}
-          format={(n) => `${Math.round(n)}°`}
-          editable
-          ariaLabel="Iridescent delta hue"
-          onChange={(n) => patchGradient({ deltaH: n })}
-          onManualChange={(n) => patchGradient({ deltaH: n })}
-        />
-      </SettingsField>
-      <SettingsField label="Stops">
-        <DecimalStepper
-          value={prefs.material.gradient.stops ?? 6}
-          min={3}
-          max={10}
-          step={1}
-          format={(n) => String(Math.round(n))}
-          editable
-          ariaLabel="Iridescent gradient stops"
-          onChange={(n) => patchGradient({ stops: Math.round(n) })}
-          onManualChange={(n) => patchGradient({ stops: Math.round(n) })}
-        />
-      </SettingsField>
-    {/if}
-  </SettingsFieldGrid>
+  {#if gradientKind === 'metalSweep'}
+    <div class="dev-subsection dev-subsection--params">
+      <div class="dev-section-label">Metal sweep</div>
+      <SettingsFieldGrid perRow={3}>
+        <SettingsField label="ΔL sweep">
+          <DecimalStepper
+            value={prefs.material.gradient.deltaL ?? 0.4}
+            min={0}
+            max={1}
+            step={0.05}
+            format={(n) => n.toFixed(2)}
+            editable
+            ariaLabel="Metal gradient delta L"
+            onChange={(n) => patchGradient({ deltaL: n })}
+            onManualChange={(n) => patchGradient({ deltaL: n })}
+          />
+        </SettingsField>
+        <SettingsField label="Chroma">
+          <DecimalStepper
+            value={prefs.material.gradient.chroma ?? 0.035}
+            min={0}
+            max={0.12}
+            step={0.005}
+            format={(n) => n.toFixed(3)}
+            editable
+            ariaLabel="Metal gradient chroma"
+            onChange={(n) => patchGradient({ chroma: n })}
+            onManualChange={(n) => patchGradient({ chroma: n })}
+          />
+        </SettingsField>
+        <SettingsField label="Stops">
+          <DecimalStepper
+            value={prefs.material.gradient.stops ?? 7}
+            min={3}
+            max={12}
+            step={1}
+            format={(n) => String(Math.round(n))}
+            editable
+            ariaLabel="Metal gradient stops"
+            onChange={(n) => patchGradient({ stops: Math.round(n) })}
+            onManualChange={(n) => patchGradient({ stops: Math.round(n) })}
+          />
+        </SettingsField>
+      </SettingsFieldGrid>
+    </div>
+  {:else if gradientKind === 'iridescent'}
+    <div class="dev-subsection dev-subsection--params">
+      <div class="dev-section-label">Iridescent</div>
+      <SettingsFieldGrid perRow={3}>
+        <SettingsField label="Chroma peak">
+          <DecimalStepper
+            value={prefs.material.gradient.chromaPeak ?? 0.18}
+            min={0}
+            max={0.35}
+            step={0.01}
+            format={(n) => n.toFixed(2)}
+            editable
+            ariaLabel="Iridescent chroma peak"
+            onChange={(n) => patchGradient({ chromaPeak: n })}
+            onManualChange={(n) => patchGradient({ chromaPeak: n })}
+          />
+        </SettingsField>
+        <SettingsField label="ΔHue">
+          <DecimalStepper
+            value={prefs.material.gradient.deltaH ?? 90}
+            min={30}
+            max={150}
+            step={5}
+            format={(n) => `${Math.round(n)}°`}
+            editable
+            ariaLabel="Iridescent delta hue"
+            onChange={(n) => patchGradient({ deltaH: n })}
+            onManualChange={(n) => patchGradient({ deltaH: n })}
+          />
+        </SettingsField>
+        <SettingsField label="Stops">
+          <DecimalStepper
+            value={prefs.material.gradient.stops ?? 6}
+            min={3}
+            max={10}
+            step={1}
+            format={(n) => String(Math.round(n))}
+            editable
+            ariaLabel="Iridescent gradient stops"
+            onChange={(n) => patchGradient({ stops: Math.round(n) })}
+            onManualChange={(n) => patchGradient({ stops: Math.round(n) })}
+          />
+        </SettingsField>
+      </SettingsFieldGrid>
+    </div>
+  {/if}
 
   <div class="dev-section-label">Chrome / header passes (specular, rim, grain)</div>
   <SettingsFieldGrid perRow={3}>
@@ -775,8 +785,14 @@
     flex-direction: column;
     gap: 4px;
   }
-  .dev-subsection--tight {
-    margin-bottom: -4px;
+  .dev-subsection--params {
+    margin-top: 4px;
+  }
+  .dev-panel :global(.field-grid) {
+    grid-template-columns: repeat(
+      var(--field-grid-per-row, 3),
+      6.25rem minmax(4rem, 6.25rem)
+    );
   }
   .switch-hit {
     cursor: pointer;

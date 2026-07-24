@@ -1,11 +1,30 @@
 # EDGES — Project Status Tracker
 
-*Last updated: 2026-07-24 — Appearance panel coach tier + developer layout.*
+*Last updated: 2026-07-24 — Appearance panel width + flex-wrap polish.*
 
 ## Ideas / Backlog
 - Rinkside scaffold (Current Goal #6)
 - More Settings tab polish (ongoing config menu workstream)
 - Appearance **advanced** tier: section tooltips or right-rail explainers (material/glass dev controls)
+
+## 2026-07-24 — Appearance panel width + flex-wrap polish
+
+**Why** — After widening the coach Appearance stack for theme chips, color swatches inherited a rigid 3×2
+grid and stretched to `1fr` columns; developer gradient params lacked subsection headers and shared column
+rails with other dev grids.
+
+**What shipped**
+- **Theme chips** — coach row uses full settings pane width and wraps naturally (no clip from `singleRow` +
+  `overflow-x: hidden`); dev **Lab** + **Material** presets keep optional `singleRow` scroll strip
+- **Color swatches** — flex-wrap flow (`swatch-flow`) with Program / Studio UI subgroup labels; fixed
+  4.25rem cells; corners steppers stay `fit-content`
+- **Developer gradient** — **Metal sweep** / **Iridescent** conditional subsection headers; shared 6.25rem
+  label column across dev field grids
+- **Docs** — `APPEARANCE_PANEL.md` coach + developer tier layout notes
+
+**Result** — layout-only polish on top of `05f08a4`; `ci_gate.py` passes.
+
+**Next** — Section explainers when advanced tier widens; more config menu polish.
 
 ## 2026-07-24 — Appearance panel (coach tier + developer layout)
 
