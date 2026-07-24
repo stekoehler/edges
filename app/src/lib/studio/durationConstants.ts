@@ -16,3 +16,6 @@ export type DurationDefaults = {
 }
 
 export type DurationKind = keyof DurationDefaults
+
+/** Coach-local overrides keyed by protocol element code (e.g. 3Lz, StSq3). Sparse — only customized codes stored. */
+export type ElementDurationOverrides = Record<string, number>

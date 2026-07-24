@@ -4,7 +4,7 @@
 (2026-07-23) and stage status as work lands. Read **Decisions locked** first — several correct
 earlier assumptions were revised by the audit.*
 
-*Last updated: 2026-07-24 — WP-B B3–B4 shipped.*
+*Last updated: 2026-07-24 — WP-D complete (D4 + per-element overrides).*
 
 ---
 
@@ -15,7 +15,7 @@ earlier assumptions were revised by the audit.*
 | **WP-A** | Design-input capture | **Done** (A3 manual acceptance optional) | — |
 | **WP-B** | Preferences layer | **Done** (B1–B4) | — |
 | **WP-C** | Settings shell | **Done** (C1–C5) | — |
-| **WP-D** | Durations | **In progress** (D1–D3 done) | D4: timeline clip-edge resize |
+| **WP-D** | Durations | **Done** (D1–D4 + per-element overrides, 2026-07-24) | — |
 | **WP-E** | Glyphs | Not started | Rink glyph mapping module |
 | **WP-F** | Requirements schema | Not started | JSON Schema skeleton + profile validation |
 
@@ -216,7 +216,7 @@ coherent layer. Reset-to-defaults exists only for theme; `studioConfig` orphans 
 | Dock / float layout | `dockLayout`, `layout.ts` | coach-local | Layout |
 | Theme | `studioTheme` | coach-local | Appearance |
 | Glyph prefs (WP-E) | new | coach-local | Appearance |
-| Duration defaults (WP-D) | new | coach-local | Timeline |
+| Duration defaults (WP-D) | new | coach-local | Timeline — kind defaults + collapsed per-element overrides |
 | Athlete profile | `athleteStore` | coach-local | Athlete |
 | Install ID, consent log | identity keys | **identity** — never reset | — |
 
@@ -290,7 +290,7 @@ per-section defaults/reset/migration work uniformly.
 
 ## WP-D — Durations: resolver, defaults, and editing
 
-**Status: in progress** — D1–D3 shipped (2026-07-24); D4 not started.
+**Status: done** — D1–D4 + per-element code overrides shipped (2026-07-24).
 
 ### Stages (planned)
 
@@ -299,13 +299,16 @@ per-section defaults/reset/migration work uniformly.
 | **D1 — Resolver** | Single `defaultDurationSec()` / `eventDurationSec()`; fix timeline 1.2 vs runtime 1.6 mismatch | **Done** (2026-07-24) |
 | **D2 — Materialize on placement** | All placement paths write explicit `durationSec` | **Done** (2026-07-24) |
 | **D3 — Settings defaults** | Coach-local per-type defaults in preferences seam | **Done** (2026-07-24) |
-| **D4 — Editing UI** | Timeline clip-edge resize; inspector already partial | Not started |
+| **D3b — Per-element code overrides** | Sparse `elementDurations` map; type-first picker (Jumps / Spins / Sequences) in Settings → Timeline | **Done** (2026-07-24) |
+| **D4 — Editing UI** | Timeline clip-edge resize; inspector already partial | **Done** (2026-07-24) |
 
 ### Duration policy (locked, extends plan)
 
 - **Placed events always carry explicit `durationSec`** — export integrity does not depend on author prefs.
 - **Coach defaults are local** — recipient's defaults do not affect imported programs.
 - **Changing a default** applies to **future placements only**, not retroactive to events already in the program.
+- **Per-element code overrides** are optional and sparse — only customized codes stored in `coachPrefs.v1`;
+  resolver order: explicit payload → per-code override → expression `durationHintSec` → kind default.
 - **Legacy events without `durationSec`:** resolver fallback on read (no silent file mutation).
 
 ### Canonical defaults to reconcile (proposed — sign off at D1)
@@ -404,7 +407,8 @@ so — but **do not build one in this package.**
 2. **Keyboard shortcut** — **⌘,** toggles settings (C1 shipped).
 3. **Recapture UX placement** — Athlete tab banner + Config glide footnote when mismatched (A2 shipped).
 4. **`meta.analytics.iceCoverage` snapshot** — keep writing on mutation, or stop persisting and always compute live?
-5. **Expression catalogue `durationHintSec`** — override coach defaults or suggestions only? (WP-D)
+5. ~~**Expression catalogue `durationHintSec`** — override coach defaults or suggestions only? (WP-D)~~
+   **Resolved:** suggestions only — applies after per-code coach override, before kind default.
 6. **Other skater-derived inputs** — land-rates, stretch floors, PCS baseline: stay coach-local unless a future WP says otherwise (audit complete; no capture planned).
 7. **Acceleration curve** — nice-to-have; revisit once WP-A + WP-B land.
 
@@ -418,7 +422,7 @@ so — but **do not build one in this package.**
 | Settings entry | Gear icon; Config tab removed |
 | Design speed field shape | `meta.designInputs` block |
 | Speed vs athlete change | Explicit recapture only |
-| Duration defaults scope | Materialize on placement; coach-local defaults |
+| Duration defaults scope | Materialize on placement; coach-local defaults; optional per-code overrides |
 | Global reset | Per-section only v1 |
 | Profile status enum | official \| community \| derived \| local |
 | Compliance UI in this workstream | Schema now; editor later; tab slot reserved |

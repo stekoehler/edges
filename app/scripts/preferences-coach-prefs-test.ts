@@ -18,12 +18,16 @@ import {
 import { CANONICAL_DURATION_DEFAULTS } from '../src/lib/studio/durationDefaults'
 import { DEFAULT_STUDIO_CONFIG, setStudioConfig } from '../src/lib/studio/studioConfig'
 import type { AthleteProfile } from '../src/lib/types-athlete'
+import {
+  setElementDurationOverride,
+  elementDurationOverrides,
+} from '../src/lib/preferences/durationPrefs'
 
 function assert(cond: boolean, msg: string) {
   if (!cond) throw new Error(msg)
 }
 
-assert(preferenceIds().length >= 12, 'preference registry populated')
+assert(preferenceIds().length >= 13, 'preference registry populated')
 assert(
   PREFERENCE_REGISTRY.some((p) => p.id === 'document.designInputs.speedMps' && p.scope === 'document'),
   'design speed registered as document scope',
@@ -51,8 +55,11 @@ assert(studioSectionAtDefaults(), 'studio section reset')
 
 setStudioConfig({ snapToBeat: true, showBeatGrid: true })
 assert(!timelineSectionAtDefaults(), 'detect non-default timeline section')
+setElementDurationOverride('3Lz', 1.8)
+assert(!timelineSectionAtDefaults(), 'per-element override marks timeline non-default')
 resetPreferencesSection('timeline')
 assert(timelineSectionAtDefaults(), 'timeline section reset')
+assert(Object.keys(get(elementDurationOverrides)).length === 0, 'element overrides cleared on reset')
 
 setStudioConfig({
   paneLayoutMode: 'floating',

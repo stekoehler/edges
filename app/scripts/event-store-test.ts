@@ -8,6 +8,7 @@ import { setPackage, updateProgram } from '../src/lib/document/core'
 import {
   clearProgram,
   deleteEvent,
+  resizeEventTime,
   updateEvent,
 } from '../src/lib/document/domains/eventStore'
 import {
@@ -61,6 +62,18 @@ async function main() {
 
   updateEvent('e1', { label: '2A+' })
   check('updateEvent patches label', get(program)?.events[0]?.label === '2A+')
+
+  const resizedEnd = resizeEventTime('e1', 'end', 12.5, { silent: true })
+  check('resizeEventTime end edge', resizedEnd)
+  const afterEnd = get(program)?.events.find((e) => e.id === 'e1')
+  check('end resize sets durationSec', afterEnd?.time.durationSec === 2.5)
+  check('end resize keeps start', afterEnd?.time.startSec === 10)
+
+  const resizedStart = resizeEventTime('e1', 'start', 11, { silent: true })
+  check('resizeEventTime start edge', resizedStart)
+  const afterStart = get(program)?.events.find((e) => e.id === 'e1')
+  check('start resize moves start', afterStart?.time.startSec === 11)
+  check('start resize preserves end', afterStart?.time.durationSec === 1.5)
 
   deleteEvent('e1')
   check('deleteEvent removes event', !get(program)?.events.some((e) => e.id === 'e1'))

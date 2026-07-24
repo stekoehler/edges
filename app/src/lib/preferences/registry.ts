@@ -76,6 +76,12 @@ export const PREFERENCE_REGISTRY: readonly PreferenceDef[] = [
     label: 'Default clip durations for new placements',
   },
   {
+    id: 'studio.elementDurationOverrides',
+    scope: 'coach-local',
+    section: 'timeline',
+    label: 'Per-element default clip durations',
+  },
+  {
     id: 'document.designInputs.speedMps',
     scope: 'document',
     section: 'athlete',

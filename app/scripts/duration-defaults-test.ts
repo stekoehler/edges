@@ -37,6 +37,22 @@ assert(
 )
 
 assert(
+  defaultDurationForPlacement({ kind: 'element', elementCode: '3Lz' }, undefined, { '3Lz': 1.8 }) ===
+    1.8,
+  'per-code override wins over kind default',
+)
+
+const legacyWithCode: Pick<ProgramEvent, 'kind' | 'time' | 'expressionId' | 'element'> = {
+  kind: 'element',
+  time: { startSec: 0 },
+  element: { code: 'StSq3', type: 'step_sequence' },
+}
+assert(
+  eventDurationSec(legacyWithCode, undefined, { StSq3: 4.2 }) === 4.2,
+  'legacy event uses per-code override before kind default',
+)
+
+assert(
   resolveDurationDefaults().element === CANONICAL_DURATION_DEFAULTS.element,
   'canonical defaults when no override',
 )

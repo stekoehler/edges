@@ -3,10 +3,11 @@
 import { get } from 'svelte/store'
 
 import { athleteProfile, setAthleteProfile } from '../document/domains/athleteStore'
-import { resetDurationDefaults, getDurationDefaults } from './durationPrefs'
+import { resetDurationDefaults, getDurationDefaults, getElementDurationOverrides } from './durationPrefs'
 import { defaultDockLayout, saveDockLayout } from '../studio/dockLayout'
 import {
   durationDefaultsAtDefaults,
+  elementDurationOverridesAtDefaults,
 } from '../studio/durationDefaults'
 import { clearPaneLayoutStorage } from '../studio/layout'
 import { LAYOUT_GEOMETRY_RESET_EVENT } from './layoutPrefs'
@@ -35,7 +36,8 @@ export function timelineSectionAtDefaults(current = get(studioConfig)): boolean 
   return (
     current.snapToBeat === d.snapToBeat &&
     current.showBeatGrid === d.showBeatGrid &&
-    durationDefaultsAtDefaults(getDurationDefaults())
+    durationDefaultsAtDefaults(getDurationDefaults()) &&
+    elementDurationOverridesAtDefaults(getElementDurationOverrides())
   )
 }
 

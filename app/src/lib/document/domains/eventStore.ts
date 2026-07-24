@@ -32,6 +32,9 @@ import { resolveDocumentDesignSpeedMps } from '../../studio/designInputs'
 import { clearMovementSelection, removeMovementSelection, selectedId } from './selectionStore'
 import { currentTime } from './transportStore'
 
+const EVENT_MIN_DURATION_SEC = 0.1
+const EVENT_TIME_EPS = 0.05
+
 export function updateEvent(id: string, patch: Partial<ProgramEvent>) {
   updateProgram((doc) => ({
     ...doc,
@@ -111,6 +114,100 @@ export function moveEventStart(
     (doc) => {
       const events = doc.events
         .map((e) => (e.id === id ? { ...e, time: { ...e.time, startSec: t } } : e))
+        .sort((a, b) => a.time.startSec - b.time.startSec)
+      return { ...doc, events }
+    },
+    options,
+  )
+
+  if (warnings.length && !options?.silent) {
+    flashTimelineNotice(formatTimelineIssues(warnings))
+  }
+  syncProgramIceCoverage()
+  return true
+}
+
+/** Resize an event on the timeline by dragging start or end edge (D4). */
+export function resizeEventTime(
+  id: string,
+  edge: 'start' | 'end',
+  pointerSec: number,
+  options?: { recordHistory?: boolean; silent?: boolean },
+): boolean {
+  const doc = get(program)
+  if (!doc) return false
+  const event = doc.events.find((e) => e.id === id)
+  if (!event) return false
+
+  const currentStart = event.time.startSec
+  const currentDur = eventDurationSec(event)
+  const endSec = currentStart + currentDur
+  const max = doc.music.durationSec
+
+  let nextStart = currentStart
+  let nextDur = currentDur
+
+  if (edge === 'end') {
+    const rawDur = pointerSec - currentStart
+    nextDur =
+      Math.round(
+        Math.max(EVENT_MIN_DURATION_SEC, Math.min(max - currentStart, rawDur)) * 10,
+      ) / 10
+    if (get(studioConfig).snapToBeat && doc.music.beatMap?.length) {
+      const snappedEnd = snapSecToBeat(currentStart + nextDur, doc.music.beatMap)
+      nextDur =
+        Math.round(
+          Math.max(
+            EVENT_MIN_DURATION_SEC,
+            Math.min(max - currentStart, snappedEnd - currentStart),
+          ) * 10,
+        ) / 10
+    }
+  } else {
+    let rawStart =
+      Math.round(Math.max(0, Math.min(endSec - EVENT_MIN_DURATION_SEC, pointerSec)) * 10) / 10
+    if (get(studioConfig).snapToBeat && doc.music.beatMap?.length) {
+      rawStart = Math.round(snapSecToBeat(rawStart, doc.music.beatMap) * 10) / 10
+      rawStart = Math.max(0, Math.min(endSec - EVENT_MIN_DURATION_SEC, rawStart))
+    }
+    nextStart = rawStart
+    nextDur = Math.round((endSec - nextStart) * 10) / 10
+  }
+
+  if (
+    Math.abs(nextStart - currentStart) < EVENT_TIME_EPS &&
+    Math.abs(nextDur - currentDur) < EVENT_TIME_EPS
+  ) {
+    return true
+  }
+
+  const issues = analyzeEventTimelinePlacement(
+    doc.events,
+    id,
+    nextStart,
+    nextDur,
+    resolveDocumentDesignSpeedMps(doc),
+  )
+  const { warnings, blocked } = partitionPlacementIssues(
+    issues,
+    get(studioConfig).blockPathTimeOverlap,
+  )
+
+  if (blocked.length) {
+    if (!options?.silent) {
+      flashTimelineNotice(formatTimelineIssues(blocked))
+    }
+    return false
+  }
+
+  updateProgram(
+    (doc) => {
+      const events = doc.events
+        .map((e) =>
+          e.id === id
+            ? { ...e, time: { ...e.time, startSec: nextStart, durationSec: nextDur } }
+            : e,
+        )
         .sort((a, b) => a.time.startSec - b.time.startSec)
       return { ...doc, events }
     },

@@ -4,6 +4,7 @@ import type { StudioConfig } from '../studio/studioConfig'
 import {
   CANONICAL_DURATION_DEFAULTS,
   type DurationDefaults,
+  type ElementDurationOverrides,
 } from '../studio/durationConstants'
 
 export const COACH_PREFS_STORAGE_KEY = 'edges.studio.coachPrefs.v1'
@@ -15,6 +16,7 @@ export interface CoachPrefsDocument {
   version: typeof COACH_PREFS_VERSION
   studio: StudioConfig
   durations: DurationDefaults
+  elementDurations: ElementDurationOverrides
 }
 
 export function defaultCoachPrefsDocument(defaultStudio: StudioConfig): CoachPrefsDocument {
@@ -22,6 +24,7 @@ export function defaultCoachPrefsDocument(defaultStudio: StudioConfig): CoachPre
     version: COACH_PREFS_VERSION,
     studio: { ...defaultStudio },
     durations: { ...CANONICAL_DURATION_DEFAULTS },
+    elementDurations: {},
   }
 }
 
@@ -45,6 +48,7 @@ export function loadCoachPrefsDocument(defaultStudio: StudioConfig): CoachPrefsD
           version: COACH_PREFS_VERSION,
           studio: { ...defaultStudio, ...parsed.studio },
           durations: { ...CANONICAL_DURATION_DEFAULTS, ...parsed.durations },
+          elementDurations: { ...parsed.elementDurations },
         }
       }
     }
@@ -71,12 +75,16 @@ export function saveCoachPrefsDocument(doc: CoachPrefsDocument): void {
 
 export function writeCoachPrefsStudio(studio: StudioConfig): void {
   let durations: DurationDefaults = { ...CANONICAL_DURATION_DEFAULTS }
+  let elementDurations: ElementDurationOverrides = {}
   try {
     const raw = localStorage.getItem(COACH_PREFS_STORAGE_KEY)
     if (raw) {
       const parsed = JSON.parse(raw) as Partial<CoachPrefsDocument>
       if (parsed.durations) {
         durations = { ...CANONICAL_DURATION_DEFAULTS, ...parsed.durations }
+      }
+      if (parsed.elementDurations) {
+        elementDurations = { ...parsed.elementDurations }
       }
     }
   } catch {
@@ -86,5 +94,6 @@ export function writeCoachPrefsStudio(studio: StudioConfig): void {
     version: COACH_PREFS_VERSION,
     studio,
     durations,
+    elementDurations,
   })
 }

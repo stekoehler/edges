@@ -81,6 +81,7 @@
     isPlaying,
     ensureAthleteProfile,
     moveEventStart,
+    resizeEventTime,
     nextInsertSec,
     pasteEvent,
     pathDrawSession,
@@ -621,6 +622,10 @@
     moveEventStart(id, startSec, { recordHistory: false, silent: true })
   }
 
+  function resizeEventTimeLive(id: string, edge: 'start' | 'end', pointerSec: number) {
+    resizeEventTime(id, edge, pointerSec, { recordHistory: false, silent: true })
+  }
+
   function beginTitleEdit() {
     if (!doc) return
     titleDraft = doc.meta?.title ?? 'Untitled program'
@@ -758,6 +763,7 @@
               onSelect={select}
               onSeek={seek}
               onMoveEvent={moveEventTime}
+              onResizeEvent={resizeEventTimeLive}
             />
           {/snippet}
           {#snippet timelineHeaderEnd()}
@@ -843,6 +849,7 @@
               onSelect={select}
               onSeek={seek}
               onMoveEvent={moveEventTime}
+              onResizeEvent={resizeEventTimeLive}
             />
           </FloatingPane>
 

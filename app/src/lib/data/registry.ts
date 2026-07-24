@@ -184,3 +184,59 @@ export function indexCatalogue(cat: ElementsCatalogue) {
     SEQ: Object.fromEntries(cat.sequences.map((s) => [s.code, s])),
   }
 }
+
+export function loadElementsCatalogueById(sovTableId: string): ElementsCatalogue | null {
+  const rel = m.catalogues[sovTableId]
+  if (!rel) return null
+  return (moduleByRelativePath(rel) as ElementsCatalogue) ?? null
+}
+
+/** Protocol placement codes from a scored-elements catalogue (jumps, spin levels, sequence levels). */
+export function enumerateCatalogueElementCodes(cat: ElementsCatalogue): string[] {
+  const codes = new Set<string>()
+  for (const jump of cat.jumps) codes.add(jump.code)
+  for (const spin of cat.spins) {
+    for (const level of Object.keys(spin.levels)) codes.add(`${spin.code}${level}`)
+  }
+  for (const seq of cat.sequences) {
+    for (const level of Object.keys(seq.levels)) codes.add(`${seq.code}${level}`)
+  }
+  return [...codes].sort((a, b) => a.localeCompare(b))
+}
+
+export type CatalogueElementCategory = 'jumps' | 'spins' | 'sequences'
+
+export interface CatalogueElementCodeGroup {
+  id: CatalogueElementCategory
+  label: string
+  codes: string[]
+}
+
+export function catalogueElementCodeGroups(cat: ElementsCatalogue): CatalogueElementCodeGroup[] {
+  const jumps = cat.jumps.map((j) => j.code).sort((a, b) => a.localeCompare(b))
+  const spins: string[] = []
+  for (const spin of cat.spins) {
+    for (const level of Object.keys(spin.levels).sort()) spins.push(`${spin.code}${level}`)
+  }
+  spins.sort((a, b) => a.localeCompare(b))
+  const sequences: string[] = []
+  for (const seq of cat.sequences) {
+    for (const level of Object.keys(seq.levels).sort()) sequences.push(`${seq.code}${level}`)
+  }
+  sequences.sort((a, b) => a.localeCompare(b))
+  return [
+    { id: 'jumps', label: 'Jumps', codes: jumps },
+    { id: 'spins', label: 'Spins', codes: spins },
+    { id: 'sequences', label: 'Sequences', codes: sequences },
+  ]
+}
+
+export function defaultCatalogueElementCodeGroups(): CatalogueElementCodeGroup[] {
+  const cat = loadElementsCatalogueById(m.defaults.sovTableId)
+  return cat ? catalogueElementCodeGroups(cat) : []
+}
+
+export function defaultCatalogueElementCodes(): string[] {
+  const cat = loadElementsCatalogueById(m.defaults.sovTableId)
+  return cat ? enumerateCatalogueElementCodes(cat) : []
+}

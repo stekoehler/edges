@@ -41,6 +41,7 @@ export {
   moveEventOnRink,
   moveEventStart,
   moveEventToPlayhead,
+  resizeEventTime,
   movePlacementGhost,
   placeElementAt,
   refreshChoreoSequenceContainer,

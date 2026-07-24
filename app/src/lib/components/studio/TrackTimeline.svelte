@@ -69,6 +69,7 @@
     onSelect?: (id: string) => void
     onSeek?: (sec: number) => void
     onMoveEvent?: (id: string, startSec: number) => void
+    onResizeEvent?: (id: string, edge: 'start' | 'end', pointerSec: number) => void
   }
 
   let {
@@ -79,6 +80,7 @@
     onSelect,
     onSeek,
     onMoveEvent,
+    onResizeEvent,
   }: Props = $props()
 
   const duration = $derived(doc.music.durationSec)
@@ -103,6 +105,14 @@
     laneEl: HTMLElement
     origStart: number
     origEnd: number
+  } | null>(null)
+
+  let eventEdgeDrag = $state<{
+    id: string
+    edge: 'start' | 'end'
+    laneEl: HTMLElement
+    origStart: number
+    origDur: number
   } | null>(null)
 
   let scrubSec = $state<number | null>(null)
@@ -406,9 +416,9 @@
   }
 
   function onLanePointerDown(e: PointerEvent, laneEl: HTMLElement) {
-    if (e.button !== 0 || interaction || chapterDrag) return
+    if (e.button !== 0 || interaction || chapterDrag || eventEdgeDrag) return
     const target = e.target as HTMLElement
-    if (target.closest('.clip, .chapter-block, .chapter-edge, .scrub-label')) return
+    if (target.closest('.clip, .chapter-block, .chapter-edge, .clip-edge, .scrub-label')) return
     e.preventDefault()
     interaction = { kind: 'scrub', laneEl }
     seekAtClientX(e.clientX, laneEl)
@@ -447,6 +457,27 @@
       laneEl,
       origStart: chapter.startSec,
       origEnd: chapter.endSec,
+    }
+    ;(e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId)
+  }
+
+  function startClipEdgeDrag(
+    e: PointerEvent,
+    clip: Clip,
+    edge: 'start' | 'end',
+    laneEl: HTMLElement,
+  ) {
+    e.stopPropagation()
+    e.preventDefault()
+    beginSpatialEdit()
+    onSelect?.(clip.id)
+    grabbingId = clip.id
+    eventEdgeDrag = {
+      id: clip.id,
+      edge,
+      laneEl,
+      origStart: clip.start,
+      origDur: clip.dur,
     }
     ;(e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId)
   }
@@ -580,6 +611,12 @@
       return
     }
 
+    if (eventEdgeDrag) {
+      const t = secAtPointer(e.clientX, eventEdgeDrag.laneEl)
+      onResizeEvent?.(eventEdgeDrag.id, eventEdgeDrag.edge, t)
+      return
+    }
+
     if (interaction?.kind === 'scrub') {
       seekAtClientX(e.clientX, interaction.laneEl)
       return
@@ -602,6 +639,12 @@
   function onWindowPointerUp() {
     if (chapterDrag) {
       chapterDrag = null
+      return
+    }
+    if (eventEdgeDrag) {
+      reportTimelinePlacementFeedback(eventEdgeDrag.id)
+      grabbingId = null
+      eventEdgeDrag = null
       return
     }
     if (interaction?.kind === 'grab') {
@@ -874,7 +917,7 @@
                   class:grabbing={grabbingId === clip.id}
                   class:label-hidden={!clipLabel}
                   style="left:{secPx(clip.start)}px;width:{Math.max(secPx(clip.dur), 6)}px;background:{track.clipColor}"
-                  title="{clip.label} — shift+click to multi-select · drag to move · right-click menu"
+                  title="{clip.label} — shift+click to multi-select · drag to move · drag edges to resize · right-click menu"
                   role="button"
                   tabindex="0"
                   onclick={(e) => onClipShiftClick(e, clip, track.id)}
@@ -891,7 +934,29 @@
                     openMenuForClip(clip.id, rect.left + rect.width / 2, rect.bottom + 4)
                   }}
                 >
-                  {clipLabel}
+                  <!-- svelte-ignore a11y_no_static_element_interactions -->
+                  <div
+                    class="clip-edge start"
+                    onpointerdown={(e) =>
+                      startClipEdgeDrag(
+                        e,
+                        clip,
+                        'start',
+                        laneViewportEl(e.currentTarget.parentElement as HTMLElement),
+                      )}
+                  ></div>
+                  <span class="clip-label">{clipLabel}</span>
+                  <!-- svelte-ignore a11y_no_static_element_interactions -->
+                  <div
+                    class="clip-edge end"
+                    onpointerdown={(e) =>
+                      startClipEdgeDrag(
+                        e,
+                        clip,
+                        'end',
+                        laneViewportEl(e.currentTarget.parentElement as HTMLElement),
+                      )}
+                  ></div>
                 </div>
               {:else if track.menuable}
                 <button
@@ -1326,6 +1391,34 @@
     left: 0;
   }
   .chapter-edge.end {
+    right: 0;
+  }
+  .clip.draggable {
+    display: flex;
+    align-items: center;
+    overflow: hidden;
+  }
+  .clip-label {
+    flex: 1;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    pointer-events: none;
+    padding: 0 6px;
+  }
+  .clip-edge {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 8px;
+    cursor: ew-resize;
+    z-index: 2;
+    flex-shrink: 0;
+  }
+  .clip-edge.start {
+    left: 0;
+  }
+  .clip-edge.end {
     right: 0;
   }
 </style>

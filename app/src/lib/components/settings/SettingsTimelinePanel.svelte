@@ -6,6 +6,7 @@
   import type { DurationDefaults } from '../../studio/durationDefaults'
   import SettingsField from './SettingsField.svelte'
   import SettingsFieldGrid from './SettingsFieldGrid.svelte'
+  import SettingsElementDurationOverrides from './SettingsElementDurationOverrides.svelte'
   import SettingsSection from './SettingsSection.svelte'
   import SettingsToggleRow from './SettingsToggleRow.svelte'
   import './settingsForm.css'
@@ -130,6 +131,8 @@
       </SettingsField>
     </SettingsFieldGrid>
   </SettingsSection>
+
+  <SettingsElementDurationOverrides />
 
   <SettingsSection
     title="Beat placement"

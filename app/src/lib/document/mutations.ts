@@ -30,6 +30,7 @@ export {
   moveEventOnRink,
   moveEventStart,
   moveEventToPlayhead,
+  resizeEventTime,
   restorePlanItem,
   updateElement,
   updateEvent,

@@ -398,6 +398,7 @@ export function placeElementAt(
       durationSec: payload.durationSec,
       expressionId: inferred.expressionId ?? payload.expressionId,
       theatricalDurationSec: payload.theatrical?.durationSec,
+      elementCode: inferred.element?.code ?? payload.code,
     })
     const chapter = findChapter(d.chapters, get(activeChapterId))
     const t = resolvePlacementStartSec(d.events, get(currentTime), durationSec, {

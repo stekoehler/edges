@@ -1,9 +1,27 @@
 # EDGES — Project Status Tracker
 
-*Last updated: 2026-07-24 — WP-D D1–D3 (duration resolver + coach defaults).*
+*Last updated: 2026-07-24 — WP-D complete (D4 + per-element overrides).*
 
 ## Ideas / Backlog
 - Rinkside scaffold (Current Goal #6)
+
+## 2026-07-24 — WP-D complete (timeline resize + per-element defaults)
+
+**Why** — Duration work needed three finishing pieces: trim/extend clips on the timeline, finer default
+granularity than kind buckets, and a settings UI coaches can ignore until they need it.
+
+**What shipped**
+- **D4 — Timeline clip-edge resize** — `resizeEventTime()`; `.clip-edge` handles on draggable clips
+  (elements, steps, theatrical); same placement validation + snap-to-beat as move
+- **Per-element code defaults** — sparse `elementDurations` map in `coachPrefs.v1`; resolver checks code
+  before kind fallback; placement passes `elementCode`
+- **Settings → Timeline** — collapsed “Per-element overrides”: pick **Jumps / Spins / Sequences**, then
+  code, then duration; edit/remove saved overrides; reset clears with Timeline section
+- **Tests** — `event-store-test.ts` (resize), `duration-defaults-test.ts` (per-code), prefs reset path
+
+**Result** — `uv run python scripts/ci_gate.py` passes.
+
+**Next** — WP-E (glyphs) or WP-F (compliance schema).
 
 ## 2026-07-24 — WP-D D1–D3 (duration resolver + coach defaults)
 
