@@ -52,6 +52,7 @@
   } from '../governance/consent'
   import { personalizationAllowed } from '../governance/featureGate'
   import RosterEditor from './athlete/RosterEditor.svelte'
+  import RosterViewToggle from './athlete/RosterViewToggle.svelte'
   import ProgramSettingsPanel from './athlete/ProgramSettingsPanel.svelte'
   import AthleteLevelPanel from './athlete/AthleteLevelPanel.svelte'
   import DecimalStepper from './design/DecimalStepper.svelte'
@@ -159,6 +160,7 @@
   const identityEditable = $derived(personalizationAllowed('ATHLETE_IDENTITY', profile))
   const rosterPersonalized = $derived(personalizationAllowed('ROSTER_SUCCESS_RATES', profile))
   const stretchFloorsActive = $derived(personalizationAllowed('STRETCH_FLOORS', profile))
+  let rosterView = $state<'known' | 'rates'>('known')
 
   const rosterKnownBadge = $derived.by(() => {
     const p = profile
@@ -331,7 +333,12 @@
         {/if}
 
         <CollapsibleSection title="Known elements" badge={rosterKnownBadge} expanded={true}>
-          <RosterEditor {profile} {selected} onapply={applyCode} />
+          {#snippet headerActions()}
+            {#if rosterPersonalized}
+              <RosterViewToggle bind:value={rosterView} />
+            {/if}
+          {/snippet}
+          <RosterEditor {profile} {selected} {rosterView} onapply={applyCode} />
           <p class="hint">
             Known view: click toggles repertoire · right-click known cell for success rate · double-click to
             apply to selected element. Rates view: edit all success rates in the grid.

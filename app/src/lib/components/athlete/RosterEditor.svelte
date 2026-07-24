@@ -23,9 +23,10 @@
     profile: AthleteProfile
     selected?: string | null
     onapply?: (code: string) => void
+    rosterView?: 'known' | 'rates'
   }
 
-  let { profile, selected = null, onapply }: Props = $props()
+  let { profile, selected = null, onapply, rosterView = 'known' }: Props = $props()
 
   const defaultSuccessRate = $derived(resolveDefaultSuccessRate(profile.planning))
   const rosterPersonalized = $derived(personalizationAllowed('ROSTER_SUCCESS_RATES', profile))
@@ -34,7 +35,6 @@
   let jumpsOpen = $state(true)
   let spinsOpen = $state(false)
   let stepsOpen = $state(false)
-  let rosterView = $state<'known' | 'rates'>('known')
 
   const gridView = $derived(rosterPersonalized ? rosterView : 'known')
 
@@ -75,16 +75,6 @@
       Land-rates are locked. {CONSENT_UNLOCK_HINT}
     </p>
   {/if}
-  {#if rosterPersonalized}
-    <div class="view-toggle" role="group" aria-label="Roster view">
-      <button type="button" class:active={rosterView === 'known'} onclick={() => (rosterView = 'known')}>
-        Known
-      </button>
-      <button type="button" class:active={rosterView === 'rates'} onclick={() => (rosterView = 'rates')}>
-        Rates
-      </button>
-    </div>
-  {/if}
   <RosterAccordionSection title="Jumps" badge="{jumpActive}/{jumpTotal}" bind:open={jumpsOpen}>
     <JumpRosterGrid
       entries={profile.roster.jumps}
@@ -110,29 +100,6 @@
     display: flex;
     flex-direction: column;
     gap: var(--space-2);
-  }
-  .view-toggle {
-    display: flex;
-    gap: var(--space-1);
-    margin-bottom: var(--space-1);
-  }
-  .view-toggle button {
-    height: var(--control-height-chip);
-    padding: 0 var(--space-2);
-    font-size: 9px;
-    font-weight: 500;
-    letter-spacing: 0.4px;
-    text-transform: uppercase;
-    border: 1px solid var(--border-frost);
-    background: var(--surface-input-light);
-    border-radius: var(--control-radius);
-    color: var(--edge);
-    cursor: pointer;
-  }
-  .view-toggle button.active {
-    color: var(--ink);
-    border-color: var(--accent);
-    background: var(--hover-accent);
   }
   .consent-gate {
     margin: 0 0 4px;

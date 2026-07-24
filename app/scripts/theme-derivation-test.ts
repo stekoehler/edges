@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url'
 import { buildTheme } from '../src/lib/theme/buildTheme'
 import { deriveThemeSpec } from '../src/lib/theme/deriveTheme'
 import { PALETTE_PROPOSAL_TEMPLATES } from '../src/lib/theme/paletteProposalTemplates'
-import { systemForPreset, THEME_PRESETS } from '../src/lib/theme/themePresets'
+import { glassForPreset, systemForPreset, THEME_PRESETS } from '../src/lib/theme/themePresets'
 import darkAnchorsFile from '../src/lib/theme/anchors.dark.json'
 import { adjustOklch, contrastRatio, hexToOklch, mixOklch, oklchToHex } from '../src/lib/theme/oklch'
 import { defaultDeriveForMode, type ThemeAnchors, type ThemeInput, type ThemeMode } from '../src/lib/theme/types'
@@ -183,7 +183,7 @@ for (const proposal of PALETTE_PROPOSAL_TEMPLATES) {
 for (const preset of THEME_PRESETS) {
   assertPresetBundle(preset.id, 'light', preset.anchors, preset.glass, preset.system)
   if (preset.darkAnchors) {
-    const darkGlass = { ...preset.glass, border: 0, edge: 0, highlight: 0 }
+    const darkGlass = glassForPreset(preset, 'dark')
     assertPresetBundle(
       preset.id,
       'dark',
@@ -217,6 +217,8 @@ assert(catppuccin!.anchors.elements === '#1e66f5', 'catppuccin latte blue elemen
 assert(catppuccin!.anchors.chrome === '#8839ef', 'catppuccin latte mauve chrome')
 assert(catppuccin!.darkAnchors?.surface === '#1e1e2e', 'catppuccin mocha base')
 assert(catppuccin!.darkSystem?.warn === '#f9e2af', 'catppuccin mocha yellow warn')
+assert(catppuccin!.darkGlass?.border === 0.1, 'catppuccin mocha border')
+assert(catppuccin!.darkChromaDerive?.rinkGlowStrength === 0.5, 'catppuccin mocha rink glow')
 
 const tangerine = THEME_PRESETS.find((p) => p.id === 'tangerine')!
 assert(tangerine.anchors.path === '#0a8f8a', 'tangerine teal path')

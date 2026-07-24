@@ -84,21 +84,21 @@
       {/each}
     </select>
   </label>
-  <div class="pcs-hint wide">
-    {#if pcsPreview.source === 'unset'}
-      <p>Pick a jurisdiction and level to suggest PCS targets, or set your own in Design.</p>
-    {:else if pcsPreview.source === 'manual'}
-      <p>PCS targets come from Design. Program rules still follow the level you chose here.</p>
-    {:else}
-      <p>
-        Planning at <strong>{pcsPreview.levelLabel ?? 'this level'}</strong> with estimated PCS
-        {pcsPreview.composition} / {pcsPreview.presentation} / {pcsPreview.skatingSkills}
-        (composition, presentation, skating skills){#if pcsPreview.source === 'mixed'} — partly overridden in Design{/if}.
-        These are rough planning values, not judges' marks.
-      </p>
-      <p>Adjust PCS in Design. Element requirements on the Program tab use the same level.</p>
-    {/if}
-  </div>
+  {#if pcsPreview.source !== 'manual'}
+    <div class="pcs-hint wide">
+      {#if pcsPreview.source === 'unset'}
+        <p>Pick a jurisdiction and level to suggest PCS targets, or set your own in Design.</p>
+      {:else}
+        <p>
+          Planning at <strong>{pcsPreview.levelLabel ?? 'this level'}</strong> with estimated PCS
+          {pcsPreview.composition} / {pcsPreview.presentation} / {pcsPreview.skatingSkills}
+          (composition, presentation, skating skills){#if pcsPreview.source === 'mixed'} — partly overridden in Design{/if}.
+          These are rough planning values, not judges' marks.
+        </p>
+        <p>Adjust PCS in Design. Element requirements on the Program tab use the same level.</p>
+      {/if}
+    </div>
+  {/if}
 </div>
 
 <style>
@@ -123,7 +123,8 @@
     max-width: 100%;
     box-sizing: border-box;
   }
-  .level-grid label.wide {
+  .level-grid label.wide,
+  .level-grid .wide {
     grid-column: 1 / -1;
   }
   .pcs-hint {

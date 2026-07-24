@@ -64,6 +64,8 @@ assert(get(studioTheme).prefs.anchors.chrome === '#8839ef', 'catppuccin mauve ch
 setStudioThemeMode('dark')
 assert(get(studioTheme).prefs.anchors.surface === '#1e1e2e', 'catppuccin mocha dark')
 assert(get(studioTheme).prefs.system.warn === '#f9e2af', 'catppuccin mocha warn')
+assert(get(studioTheme).prefs.material.border === 0.1, 'catppuccin mocha border')
+assert(get(studioTheme).prefs.chromaDerive.rinkGlowStrength === 0.5, 'catppuccin mocha rink glow')
 
 setStudioThemeMode('light')
 applyThemePreset('frost')

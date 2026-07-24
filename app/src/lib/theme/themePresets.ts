@@ -2,7 +2,15 @@
 
 import { PALETTE_PROPOSAL_TEMPLATES, type PaletteProposalGroup } from './paletteProposalTemplates'
 import { darkBundleForProposal } from './paletteProposalDark'
-import { glassForMode, defaultDeriveForMode, DEFAULT_CHROMA_DERIVE, type ThemeAnchors, type ThemeGlassConfig, type ThemeMode, type ThemeSystemColors } from './types'
+import {
+  DEFAULT_GLASS_DARK,
+  defaultDeriveForMode,
+  DEFAULT_CHROMA_DERIVE,
+  type ThemeAnchors,
+  type ThemeGlassConfig,
+  type ThemeMode,
+  type ThemeSystemColors,
+} from './types'
 import {
   defaultMaterial,
   glassConfigFromMaterial,
@@ -69,6 +77,8 @@ export interface ThemePreset {
   darkMaterialBundle?: Material
   /** Dark-mode rink field overrides when they differ from light. */
   darkChromaDerive?: Partial<ChromaDerive>
+  /** Dark-mode glass chrome overrides (default dark zeros border/edge/highlight). */
+  darkGlass?: Partial<Pick<ThemeGlassConfig, 'border' | 'edge' | 'highlight'>>
 }
 
 export { PALETTE_PROPOSAL_TEMPLATES }
@@ -100,7 +110,10 @@ export function anchorsForPreset(preset: ThemePreset, mode: ThemeMode): ThemeAnc
 }
 
 export function glassForPreset(preset: ThemePreset, mode: ThemeMode): ThemeGlassConfig {
-  return glassForMode(preset.glass, mode)
+  if (mode === 'dark') {
+    return { ...preset.glass, ...DEFAULT_GLASS_DARK, ...(preset.darkGlass ?? {}) }
+  }
+  return { ...preset.glass }
 }
 
 export function materialForPreset(preset: ThemePreset, mode: ThemeMode): Material {
@@ -112,7 +125,9 @@ export function materialForPreset(preset: ThemePreset, mode: ThemeMode): Materia
   }
   const glass = glassForPreset(preset, mode)
   const derive = defaultDeriveForMode(mode)
-  return materialForMode(materialFromLegacy(glass, derive), mode)
+  const material = materialFromLegacy(glass, derive)
+  if (mode === 'dark' && preset.darkGlass) return material
+  return materialForMode(material, mode)
 }
 
 export function chromaDeriveForPreset(preset: ThemePreset, mode: ThemeMode): ChromaDerive {
@@ -340,6 +355,8 @@ const COMMUNITY_PRESETS: ThemePreset[] = [
       tint: '#b4befe',
       chrome: '#cba6f7',
     },
+    darkGlass: { border: 0.1 },
+    darkChromaDerive: { rinkGlowStrength: 0.5 },
   },
 ]
 
