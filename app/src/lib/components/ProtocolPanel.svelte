@@ -47,6 +47,7 @@
 
   const profileId = $derived(doc.ruleset?.id ?? '—')
   const customProfile = $derived(doc.ruleset?.overlay ?? null)
+  const rulesetMode = $derived(rulesetModeForDocument(doc))
   const rulesetCtx = $derived(programContextStatus(doc))
   const rulesetWarning = $derived.by(() => {
     if (rulesetModeForDocument(doc) !== 'auto') return null
@@ -275,13 +276,18 @@
       <span class="chapter-view">Chapter · {chapterFilter.label}</span>
     {/if}
     <div class="ruleset-strip">
-      <span class="strip-label">Base</span>
-      <span class="profile data" title={profileId}>{profileId}</span>
-      {#if customProfile}
-        <span class="strip-sep">·</span>
-        <span class="strip-label">Custom</span>
-        <span class="custom-profile" title={customProfile.id}>{customProfile.label}</span>
-      {/if}
+      <p class="ruleset-meta">
+        <span class="label-field">Rules</span>
+        <span class="ruleset-value data" title={profileId}>{profileId}</span>
+        {#if rulesetMode === 'auto'}
+          <span class="ruleset-mode">(auto)</span>
+        {/if}
+        {#if customProfile}
+          <span class="ruleset-sep" aria-hidden="true">·</span>
+          <span class="label-field">Custom</span>
+          <span class="ruleset-custom" title={customProfile.id}>{customProfile.label}</span>
+        {/if}
+      </p>
     </div>
   </div>
 
@@ -501,51 +507,52 @@
     gap: 8px;
     padding: 6px 12px;
     font-size: 9px;
-    letter-spacing: 0.4px;
-    text-transform: none;
     color: var(--edge);
     border-bottom: 1px solid var(--border-frost-row);
     flex: 0 0 auto;
     position: sticky;
     top: 0;
     z-index: 2;
-    background: var(--surface-ice-sticky);
-    backdrop-filter: blur(var(--material-overlay-blur)) saturate(var(--material-overlay-saturation));
-    -webkit-backdrop-filter: blur(var(--material-overlay-blur)) saturate(var(--material-overlay-saturation));
-  }
-  .profile {
-    min-width: 0;
-    text-align: left;
-    word-break: break-word;
+    background: var(--material-pane-bg);
   }
   .ruleset-strip {
     display: flex;
     flex-wrap: wrap;
-    align-items: baseline;
+    align-items: flex-start;
     justify-content: flex-end;
-    gap: 4px 6px;
     min-width: 0;
     flex: 1 1 auto;
     margin-left: auto;
   }
-  .strip-label {
-    font-size: 8px;
-    letter-spacing: 0.6px;
-    text-transform: uppercase;
-    color: var(--edge);
-  }
-  .strip-sep {
-    color: var(--edge);
-    opacity: 0.6;
-  }
-  .custom-profile {
+  .ruleset-meta {
+    margin: 0;
     font-size: 9px;
+    line-height: 1.4;
+    color: var(--ink);
+    text-align: right;
+    overflow-wrap: anywhere;
+  }
+  .ruleset-meta :global(.label-field) {
+    margin-right: 4px;
+  }
+  .ruleset-value {
+    color: var(--ink);
+    font-weight: 500;
+  }
+  .ruleset-mode {
+    margin-left: 4px;
+    color: var(--edge);
+    font-weight: 400;
+  }
+  .ruleset-sep {
+    margin: 0 5px;
+    color: var(--edge);
+    opacity: 0.55;
+  }
+  .ruleset-custom {
+    margin-left: 4px;
     color: var(--accent-coral);
     font-weight: 500;
-    max-width: 12rem;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
   }
   .chapter-view {
     flex: 0 1 auto;
@@ -576,18 +583,16 @@
     font-size: clamp(9px, 2.2cqi, 11px);
   }
   th {
-    position: sticky;
-    top: 0;
-    background: var(--surface-ice-sticky);
-    backdrop-filter: blur(var(--material-overlay-blur)) saturate(var(--material-overlay-saturation));
-    -webkit-backdrop-filter: blur(var(--material-overlay-blur)) saturate(var(--material-overlay-saturation));
     text-align: left;
     font-weight: 500;
     color: var(--edge);
-    font-size: 8px;
-    letter-spacing: 0.8px;
-    text-transform: uppercase;
-    padding: 6px 8px;
+    font-size: 9px;
+    letter-spacing: 0;
+    text-transform: none;
+    padding: 5px 8px;
+    vertical-align: bottom;
+    white-space: nowrap;
+    background: var(--surface-pane-faint);
     border-bottom: 1px solid var(--border-frost-medium);
   }
   th.num-col,

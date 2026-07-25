@@ -171,7 +171,7 @@
         <div class="profile" class:identity-locked={!identityEditable}>
           {#if !identityEditable}
             <p class="identity-gate">
-              Name, age, and association are locked until personalization consent is granted below.
+              Name, age, and association are locked until personalization consent is granted above.
             </p>
           {/if}
           <label>

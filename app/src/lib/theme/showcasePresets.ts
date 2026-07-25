@@ -181,10 +181,10 @@ const lumeslateMaterial = bundle({
 
 const glassLightMaterial = bundle({
   // LOCKED — Glass light shipping bundle; update liquid-glass-test.ts hashes on change.
-  paneBg: 0.022,
-  paneHeader: 0.028,
-  blur: 40,
-  saturation: 1.58,
+  paneBg: 0,
+  paneHeader: 0,
+  blur: 4,
+  saturation: 2,
   border: 0,
   edge: 0.05,
   highlight: 0.48,
@@ -203,7 +203,7 @@ const smokedGlassMaterial = bundle({
   // LOCKED — Smoked Glass dark shipping bundle; update liquid-glass-test.ts hashes on change.
   paneBg: 0.055,
   paneHeader: 0.058,
-  blur: 40,
+  blur: 20,
   saturation: 1.62,
   border: 0,
   edge: 0.04,

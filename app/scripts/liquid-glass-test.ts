@@ -9,8 +9,8 @@ import { materialForPreset } from '../src/lib/theme/themePresets'
 import type { ThemeInput } from '../src/lib/theme/types'
 
 /** Recompute after bundle/pipeline changes: vite-node scripts/_glass-hash.ts pattern in liquid-glass-test. */
-const GLASS_LIGHT_LOCK = '2b75b4eec8302cc9a6f4cf75e94d2d167f9964943536d07db940b2e7c3dc6814'
-const SMOKED_GLASS_DARK_LOCK = '2fdc4b7292f1e01a405ed3b3cf2acfd498d132910f74bb30f03c1891fdbc4202'
+const GLASS_LIGHT_LOCK = 'e6fde72ba7798543f9729ff5c50dd32aa19cc7f57fcb435babbe548d05251736'
+const SMOKED_GLASS_DARK_LOCK = 'd6a87393ed35a0cee25f77c66e968d7afda2b324543acd1d694d29c73c0801da'
 
 function lockHash(
   anchors: (typeof SHOWCASE_THEME_PRESETS)[0]['anchors'],
@@ -48,8 +48,8 @@ const light = buildTheme({
   mode: 'light',
 })
 
-assert(light.cssVars['--glass-blur'] === '40px', 'glass light vibrancy blur')
-assert(parseFloat(light.cssVars['--material-pane-bg'].split(',')[3]) < 0.03, 'glass light translucent body')
+assert(light.cssVars['--glass-blur'] === '4px', 'glass light vibrancy blur')
+assert(parseFloat(light.cssVars['--material-pane-bg'].split(',')[3]) === 0, 'glass light no pane fill')
 assert(light.cssVars['--material-pane-backdrop'].includes('brightness(1.04)'), 'glass light backdrop lift')
 assert(light.cssVars['--material-pane-lens-wash'].includes('225,236,252'), 'glass light cool lens wash')
 assert(light.cssVars['--material-pane-lens-blend'] === 'normal', 'glass light lens blend')
@@ -77,7 +77,7 @@ const dark = buildTheme({
   mode: 'dark',
 })
 
-assert(dark.cssVars['--glass-blur'] === '40px', 'smoked glass dark vibrancy blur')
+assert(dark.cssVars['--glass-blur'] === '20px', 'smoked glass dark vibrancy blur')
 assert(dark.cssVars['--material-pane-exterior-rim'] !== 'none', 'smoked glass dark exterior rim')
 assert(!dark.cssVars['--material-pane-exterior-rim'].includes('0 0 28px'), 'smoked glass no default outer halo')
 assert(!dark.cssVars['--shadow-ink-pane'].includes(', 0 0'), 'smoked glass dark no elevation halo')

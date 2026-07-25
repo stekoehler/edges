@@ -19,8 +19,8 @@ Coach-facing liquid-glass pair. **Do not change preset bundles or shell wiring w
 
 | Knob | Value | Notes |
 |------|-------|-------|
-| `paneBg` / `paneHeader` | 0.022 / 0.028 | Translucent lens body |
-| `blur` / `saturation` | 40 / 1.58 | Vibrancy frost |
+| `paneBg` / `paneHeader` | 0 / 0 | No pane fill — blur + saturation only |
+| `blur` / `saturation` | 4 / 2 | Light vibrancy frost (max saturation) |
 | `elevationStyle` | `glow` | Hairline border — **not** drop shadow |
 | `glowStrength` | 0 | Pane glow off (dev slider at 0) |
 | `edgeRim.strength` | 0.52 | Near-side rim |
@@ -34,7 +34,7 @@ Coach-facing liquid-glass pair. **Do not change preset bundles or shell wiring w
 | Knob | Value | Notes |
 |------|-------|-------|
 | `paneBg` / `paneHeader` | 0.055 / 0.058 | Smoked lens |
-| `blur` / `saturation` | 40 / 1.62 | Vibrancy |
+| `blur` / `saturation` | 20 / 1.62 | Vibrancy |
 | `elevationStyle` | `auto` | Resolves to glow in dark; `glowStrength: 0` |
 | `chromaDerive` | `iceDepth: 0.35`, `rinkGlowStrength: 0` | Dimmed rink |
 

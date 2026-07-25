@@ -8,6 +8,7 @@
   } from '../../governance/consent'
   import { athleteProfile, setAthleteProfile } from '../../store'
   import type { AthleteProfile } from '../../types-athlete'
+  import CollapsibleSection from '../studio/CollapsibleSection.svelte'
 
   let profile = $state<AthleteProfile | null>(null)
   let consentChecked = $state(false)
@@ -18,6 +19,8 @@
 
   const consentGranted = $derived(hasPersonalizationConsent(profile))
   const attestation = $derived(consentAttestation(profile))
+  const consentBadge = $derived(consentGranted ? 'Granted' : 'Required')
+  const consentBadgeTone = $derived(consentGranted ? 'ok' : 'warn')
 
   function onGrantConsent() {
     if (!profile || !consentChecked) return
@@ -32,15 +35,19 @@
 </script>
 
 {#if profile}
-  <section class="consent-block" aria-label="Personalization consent">
-    <h4 class="consent-heading">Personalization consent</h4>
+  <CollapsibleSection
+    title="Personalization consent"
+    badge={consentBadge}
+    badgeTone={consentBadgeTone}
+    expanded={!consentGranted}
+  >
     {#if consentGranted && attestation}
       <p class="consent-status granted">Personalization unlocked for {profile.label}</p>
       <p class="consent-log">{attestation.statement}</p>
       <p class="consent-log data">
         Attested {new Date(attestation.timestampUtc).toLocaleString()} · {attestation.attestedBy}
       </p>
-      <button type="button" class="btn-secondary btn-secondary--warn" onclick={onRevokeConsent}>
+      <button type="button" class="btn-error-outline consent-revoke" onclick={onRevokeConsent}>
         Revoke consent
       </button>
     {:else}
@@ -66,25 +73,10 @@
         Log consent attestation
       </button>
     {/if}
-  </section>
+  </CollapsibleSection>
 {/if}
 
 <style>
-  .consent-block {
-    margin: 0 12px 10px;
-    padding: 10px 12px;
-    border: 1px solid var(--border-frost-chip);
-    border-radius: var(--control-radius);
-    background: var(--surface-glass-faint);
-  }
-  .consent-heading {
-    margin: 0 0 8px;
-    font-size: 9px;
-    font-weight: 600;
-    letter-spacing: 0.8px;
-    text-transform: uppercase;
-    color: var(--edge);
-  }
   .consent-status {
     margin: 0;
     font-size: 10px;
@@ -101,8 +93,16 @@
     color: var(--ink);
     line-height: 1.35;
   }
+  .consent-revoke {
+    margin-top: 12px;
+    align-self: flex-start;
+    min-height: var(--control-height-button);
+    padding: var(--control-padding-y) 10px;
+    font-size: 10px;
+    cursor: pointer;
+  }
   .consent-grant {
-    margin-top: 8px;
+    margin-top: 10px;
     align-self: flex-start;
     padding: 5px 10px;
     font-size: 10px;
@@ -118,7 +118,7 @@
     flex-direction: row;
     align-items: center;
     gap: 10px;
-    margin-top: 8px;
+    margin-top: 10px;
     cursor: pointer;
   }
   .consent-toggle-label {

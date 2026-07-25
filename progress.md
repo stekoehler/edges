@@ -1,6 +1,6 @@
 # EDGES — Project Status Tracker
 
-*Last updated: 2026-07-24 — WP-G7 R0+R1 committed; R2 next.*
+*Last updated: 2026-07-24 — Protocol/consent UX + Glass defaults.*
 
 ## Ideas / Backlog
 - Rinkside scaffold (Current Goal #6)
@@ -8,6 +8,25 @@
 - WP-G — **Rule builder R2+** (`docs/CUSTOM_PROFILE_RULE_BUILDER.md`) — duration, spin, sequence builders
 - Appearance **advanced** tier: section tooltips or right-rail explainers (material/glass dev controls)
 - **Beat detection Tier 2** — grid nudge UX, per-region re-suggest, gold-set eval (`MUSIC_PLAN.md`)
+
+## 2026-07-24 — Protocol polish, consent UX, Glass defaults
+
+**Why** — Protocol chrome read broken (table headers, ruleset strip tint); consent sat in a nested pane
+with warn-colored revoke; Glass/Smoked Glass blur/fill defaults no longer matched signed-off look.
+
+**What shipped**
+- **Protocol** — table headers match Context form labels (9px sentence case, flat `--surface-pane-faint`);
+  ruleset strip is meta footnote (`Rules` + profile id + `(auto)`), bar uses pane surface (no second glass
+  layer)
+- **Context → Athlete** — personalization consent in `CollapsibleSection` (no nested pane); **Revoke
+  consent** uses `btn-error-outline` + vertical spacing; identity gate copy → “granted above”
+- **Glass (light)** — blur **4px**, pane fill **0**, saturation **2** (max)
+- **Smoked Glass (dark)** — blur **20px** (fill unchanged)
+- **Docs / CI** — `GLASS_THEME.md` locked table; `liquid-glass-test` + `showcase-presets-test` lock hashes
+
+**Result** — `liquid-glass-test`, `showcase-presets-test` pass.
+
+**Next** — Visual sign-off on Glass/Smoked Glass at new defaults; manual MATERIAL_ACCEPTANCE if needed.
 
 ## 2026-07-24 — WP-G7 R0+R1 custom profile rule engine + jump builder
 
