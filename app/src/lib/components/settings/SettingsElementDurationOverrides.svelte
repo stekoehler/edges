@@ -1,5 +1,5 @@
 <script lang="ts">
-  import CollapsibleSection from '../studio/CollapsibleSection.svelte'
+  import SettingsCollapsibleSection from './SettingsCollapsibleSection.svelte'
   import DecimalStepper from '../design/DecimalStepper.svelte'
   import { elementDisplayName } from '../../engine/score'
   import {
@@ -74,10 +74,10 @@
   }
 </script>
 
-<CollapsibleSection
+<SettingsCollapsibleSection
   title="Per-element overrides"
   badge={overrideCount > 0 ? String(overrideCount) : undefined}
-  badgeTone="neutral"
+  defaultExpanded={overrideCount > 0}
 >
   <p class="hint">
     Optional defaults for specific protocol codes (e.g. 3Lz, StSq3). Overrides the kind defaults above
@@ -157,7 +157,7 @@
   {:else}
     <p class="empty">No per-element overrides — kind defaults apply.</p>
   {/if}
-</CollapsibleSection>
+</SettingsCollapsibleSection>
 
 <style>
   .hint,

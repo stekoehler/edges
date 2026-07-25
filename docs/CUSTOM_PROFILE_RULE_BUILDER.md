@@ -345,3 +345,28 @@ Grow `_TO_REVIEW.csv` for coach-authored profiles that need handbook verificatio
 in Settings → Compliance → Custom. Pick dimension order with maintainer when resuming.
 
 ---
+
+## 12. R2 design notes — spins (maintainer input, 2026-07-24)
+
+**Reference UI:** Design → Element builder → **Spins** tab (`ElementBuilder.svelte` spin mode) — the
+pill row for **F** (fly-in), **C** (change of foot), spin type (USp / LSp / CSp / SSp / CoSp), and
+level (0 / B / 1–4).
+
+**Intent for custom profile spins:** mirror the jump mandatory/block framing, but spins are often
+constrained at **feature** level rather than whole spin codes:
+
+| Coach says | Likely rule | UI |
+|------------|-------------|-----|
+| No fly-in spins | `forbid` + `spin.features` (fly-in) | Toggle **F** off / blocked |
+| No change of foot | `forbid` + `spin.features` (change foot) | Toggle **C** off / blocked |
+| Must include a flying spin | `require` + `spin.match` or feature require | Toggle **F** mandatory |
+| This spin type/level not allowed | `forbid` + spin code or type×level grid | Block cell on spin roster grid |
+
+**Product call (locked for R2 planning):** feature forbids (**F**, **C**) are the common case — not
+every marginal spin rule is “block USp3”. Reuse the Design spin builder control grammar in Settings
+(mandatory vs block sections, same collapsible pattern as jumps). Engine already has `spin.features`
+evaluator; extend targets if we need per-feature forbid rather than all-features-off.
+
+**Not in scope for first R2 slice:** combo-spin construction rules, full spin-match DSL in the builder.
+
+---

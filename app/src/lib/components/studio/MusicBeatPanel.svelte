@@ -1,8 +1,11 @@
 <script lang="ts">
   import { get } from 'svelte/store'
+  import DecimalStepper from '../design/DecimalStepper.svelte'
   import { suggestBeatMap } from '../../music/beatDetect'
   import { defaultBeatMap } from '../../music/beatMap'
   import type { BeatMapEntry, MusicPhrase } from '../../music/types'
+  import { snapDecimal } from '../../studio/decimalStep'
+  import { formatNumber } from '../../studio/formatNumber'
   import { getLoadedAudioBytes, getLoadedAudioMime, program, updateProgram } from '../../store'
 
   interface Props {
@@ -15,11 +18,13 @@
   let suggesting = $state(false)
   let draftBeatMap = $state<BeatMapEntry[]>([])
   let draftPhrases = $state<MusicPhrase[]>([])
+  let trackDurationSec = $state(120)
 
   $effect(() => {
     if (!open) return
     const doc = get(program)
-    draftBeatMap = structuredClone(doc?.music.beatMap ?? defaultBeatMap(doc?.music.durationSec ?? 120))
+    trackDurationSec = doc?.music.durationSec ?? 120
+    draftBeatMap = structuredClone(doc?.music.beatMap ?? defaultBeatMap(trackDurationSec))
     draftPhrases = structuredClone(doc?.music.phrases ?? [])
   })
 
@@ -36,6 +41,14 @@
     draftBeatMap = draftBeatMap.filter((_, i) => i !== idx)
   }
 
+  function updateBeatRow(idx: number, patch: Partial<BeatMapEntry>) {
+    draftBeatMap = draftBeatMap.map((row, i) => (i === idx ? { ...row, ...patch } : row))
+  }
+
+  function updatePhrase(id: string, patch: Partial<MusicPhrase>) {
+    draftPhrases = draftPhrases.map((phrase) => (phrase.id === id ? { ...phrase, ...patch } : phrase))
+  }
+
   function addPhrase() {
     const id = `ph${draftPhrases.length + 1}`
     draftPhrases = [...draftPhrases, { id, label: `Phrase ${draftPhrases.length + 1}`, startSec: 0 }]
@@ -46,22 +59,23 @@
   }
 
   function save() {
+    const maxAt = Math.max(trackDurationSec, 0)
     updateProgram((doc) => ({
       ...doc,
       music: {
         ...doc.music,
         beatMap: draftBeatMap.map((e, i) => ({
-          atSec: Number(e.atSec),
-          bpm: Number(e.bpm),
-          beatsPerBar: Number(e.beatsPerBar) || 4,
+          atSec: snapDecimal(Number(e.atSec), 0.1, 0, maxAt),
+          bpm: snapDecimal(Number(e.bpm), 0.1, 1, 300),
+          beatsPerBar: Math.round(snapDecimal(Number(e.beatsPerBar) || 4, 1, 1, 32)),
           ...(i === 0 && e.beatOffsetSec != null && Number.isFinite(Number(e.beatOffsetSec))
-            ? { beatOffsetSec: Number(e.beatOffsetSec) }
+            ? { beatOffsetSec: snapDecimal(Number(e.beatOffsetSec), 0.001, 0, maxAt) }
             : {}),
         })),
         phrases: draftPhrases.map((p) => ({
           id: p.id,
           label: p.label,
-          startSec: Number(p.startSec),
+          startSec: snapDecimal(Number(p.startSec), 0.1, 0, maxAt),
         })),
       },
     }))
@@ -80,6 +94,11 @@
       suggesting = false
     }
   }
+
+  const formatSec = (value: number) => formatNumber(value, { minimumFractionDigits: 1, maximumFractionDigits: 1 })
+  const formatBpm = (value: number) => formatNumber(value, { minimumFractionDigits: 1, maximumFractionDigits: 1 })
+  const formatBeatOffset = (value: number) =>
+    formatNumber(value, { minimumFractionDigits: 3, maximumFractionDigits: 3 })
 </script>
 
 {#if open}
@@ -117,12 +136,60 @@
         <tbody>
           {#each draftBeatMap as row, idx (idx)}
             <tr>
-              <td><input type="number" step="0.1" min="0" bind:value={row.atSec} /></td>
-              <td><input type="number" step="0.1" min="1" bind:value={row.bpm} /></td>
-              <td><input type="number" step="1" min="1" bind:value={row.beatsPerBar} /></td>
-              <td>
+              <td class="stepper-cell">
+                <DecimalStepper
+                  value={row.atSec}
+                  min={0}
+                  max={trackDurationSec}
+                  step={0.1}
+                  editable
+                  format={formatSec}
+                  ariaLabel="Segment start seconds"
+                  onChange={(v) => updateBeatRow(idx, { atSec: v })}
+                  onManualChange={(v) => updateBeatRow(idx, { atSec: v })}
+                />
+              </td>
+              <td class="stepper-cell">
+                <DecimalStepper
+                  value={row.bpm}
+                  min={1}
+                  max={300}
+                  step={0.1}
+                  editable
+                  format={formatBpm}
+                  ariaLabel="Beats per minute"
+                  onChange={(v) => updateBeatRow(idx, { bpm: v })}
+                  onManualChange={(v) => updateBeatRow(idx, { bpm: v })}
+                />
+              </td>
+              <td class="stepper-cell stepper-cell--narrow">
+                <DecimalStepper
+                  value={row.beatsPerBar}
+                  min={1}
+                  max={32}
+                  step={1}
+                  editable
+                  format={(v) => String(Math.round(v))}
+                  ariaLabel="Beats per bar"
+                  onChange={(v) => updateBeatRow(idx, { beatsPerBar: Math.round(v) })}
+                  onManualChange={(v) => updateBeatRow(idx, { beatsPerBar: Math.round(v) })}
+                />
+              </td>
+              <td class="stepper-cell">
                 {#if idx === 0}
-                  <input type="number" step="0.01" min="0" bind:value={row.beatOffsetSec} placeholder="0" />
+                  <DecimalStepper
+                    value={row.beatOffsetSec ?? null}
+                    min={0}
+                    max={trackDurationSec}
+                    step={0.001}
+                    editable
+                    emptyLabel="0"
+                    format={formatBeatOffset}
+                    ariaLabel="Beat zero offset seconds"
+                    onChange={(v) => updateBeatRow(idx, { beatOffsetSec: v })}
+                    onManualChange={(v) => updateBeatRow(idx, { beatOffsetSec: v })}
+                    onClear={() => updateBeatRow(idx, { beatOffsetSec: undefined })}
+                  />
                 {/if}
               </td>
               <td><button type="button" onclick={() => removeBeatRow(idx)}>×</button></td>
@@ -149,9 +216,21 @@
         <tbody>
           {#each draftPhrases as phrase (phrase.id)}
             <tr>
-              <td><input bind:value={phrase.id} /></td>
-              <td><input bind:value={phrase.label} /></td>
-              <td><input type="number" step="0.1" min="0" bind:value={phrase.startSec} /></td>
+              <td><input class="text-input" bind:value={phrase.id} /></td>
+              <td><input class="text-input" bind:value={phrase.label} /></td>
+              <td class="stepper-cell">
+                <DecimalStepper
+                  value={phrase.startSec}
+                  min={0}
+                  max={trackDurationSec}
+                  step={0.1}
+                  editable
+                  format={formatSec}
+                  ariaLabel="Phrase start seconds"
+                  onChange={(v) => updatePhrase(phrase.id, { startSec: v })}
+                  onManualChange={(v) => updatePhrase(phrase.id, { startSec: v })}
+                />
+              </td>
               <td><button type="button" onclick={() => removePhrase(phrase.id)}>×</button></td>
             </tr>
           {/each}
@@ -177,7 +256,7 @@
     top: 12%;
     left: 50%;
     transform: translateX(-50%);
-    width: min(520px, 92vw);
+    width: min(560px, 94vw);
     max-height: 76vh;
     overflow: auto;
     z-index: 1201;
@@ -219,12 +298,22 @@
     border-bottom: 1px solid var(--border-frost-medium);
     padding: 4px;
     text-align: left;
+    vertical-align: middle;
   }
-  input {
+  .stepper-cell {
+    min-width: 108px;
+  }
+  .stepper-cell--narrow {
+    min-width: 84px;
+  }
+  .stepper-cell :global(.decimal-stepper) {
+    --control-height-input: 28px;
+  }
+  .text-input {
     width: 100%;
     border: 1px solid var(--border-frost-strong);
     background: var(--surface-input-frosted);
-    padding: 4px 6px;
+    padding: 5px 7px;
     font: inherit;
     font-size: 11px;
     border-radius: var(--control-radius);
@@ -237,9 +326,6 @@
     font-family: inherit;
     border-radius: var(--control-radius);
     cursor: pointer;
-  }
-  .primary {
-    /* uses .btn-affirm from app.css */
   }
   footer {
     display: flex;

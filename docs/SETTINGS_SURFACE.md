@@ -134,7 +134,8 @@ Settings{Tab}Panel.svelte
         ├── SettingsFieldGrid (perRow 1–4)              ← label + control pairs
         ├── SettingsField + DecimalStepper / select       ← bounded numerics
         ├── settings-control-grid (2-col label-above)   ← Personalization heatmap block
-        ├── settings-pair-grid                            ← sparse label | control rows
+        ├── contextForm.css (Context pane) / settingsForm.css (Settings overlay)
+        ├── settings-inline-field                            ← sparse label | control rows
         └── .settings-placeholder                       ← pre-ship stub only
 ```
 

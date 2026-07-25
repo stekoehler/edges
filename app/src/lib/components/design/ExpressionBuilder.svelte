@@ -306,12 +306,12 @@
 
       <span class="sep" aria-hidden="true"></span>
 
-      <button type="button" class="clear inline-btn btn-error-outline" onclick={clearEntry}>Clear</button>
-      <button type="button" class="add inline-btn btn-affirm" disabled={!canAdd} onclick={stageElement}>Stage</button>
+      <button type="button" class="clear inline-btn inline-btn--chip btn-error-outline" onclick={clearEntry}>Clear</button>
+      <button type="button" class="add inline-btn inline-btn--chip btn-affirm" disabled={!canAdd} onclick={stageElement}>Stage</button>
       {#if showReplace}
         <button
           type="button"
-          class="replace inline-btn"
+          class="replace inline-btn inline-btn--chip"
           class:armed={!!replaceTargetId}
           disabled={!canAdd}
           onclick={replaceSelected}
@@ -414,12 +414,12 @@
         </div>
       {/if}
 
-      <button type="button" class="clear inline-btn btn-error-outline" onclick={clearEntry}>Clear</button>
-      <button type="button" class="add inline-btn btn-affirm" disabled={!canAdd} onclick={stageElement}>Stage</button>
+      <button type="button" class="clear inline-btn inline-btn--chip btn-error-outline" onclick={clearEntry}>Clear</button>
+      <button type="button" class="add inline-btn inline-btn--chip btn-affirm" disabled={!canAdd} onclick={stageElement}>Stage</button>
       {#if showReplace}
         <button
           type="button"
-          class="replace inline-btn"
+          class="replace inline-btn inline-btn--chip"
           class:armed={!!replaceTargetId}
           disabled={!canAdd}
           onclick={replaceSelected}
@@ -459,37 +459,6 @@
     align-items: center;
     gap: var(--space-2);
     min-width: 0;
-  }
-  .inline-btn {
-    height: var(--control-height-chip);
-    padding: 0 10px;
-    font-size: 10px;
-    font-weight: 500;
-    border-radius: var(--control-radius);
-    cursor: pointer;
-    flex: 0 0 auto;
-    white-space: nowrap;
-    font-family: inherit;
-  }
-  .inline-btn.clear {
-    /* destructive — see .btn-error-outline in app.css */
-  }
-  .inline-btn.add {
-    /* affirmative — see .btn-affirm in app.css */
-  }
-  .inline-btn.replace {
-    border: 1px solid var(--border-frost);
-    background: var(--surface-input);
-    color: var(--ink);
-  }
-  .inline-btn.replace.armed {
-    border-color: var(--active-accent-border);
-    background: var(--surface-accent-focused);
-  }
-  .inline-btn.add:disabled,
-  .inline-btn.replace:disabled {
-    opacity: 0.4;
-    cursor: default;
   }
   .sep {
     width: 1px;

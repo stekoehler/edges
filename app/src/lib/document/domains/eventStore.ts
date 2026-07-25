@@ -307,6 +307,7 @@ export function clearProgram() {
     protocolPlan: undefined,
     events: [],
     chapters: undefined,
+    annotations: undefined,
   }))
   selectedId.set(null)
   clearMovementSelection()

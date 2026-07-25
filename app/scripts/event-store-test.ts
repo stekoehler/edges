@@ -5,6 +5,7 @@
 
 import { get } from 'svelte/store'
 import { setPackage, updateProgram } from '../src/lib/document/core'
+import { addAnnotation } from '../src/lib/document/domains/annotationStore'
 import {
   clearProgram,
   deleteEvent,
@@ -78,7 +79,11 @@ async function main() {
   deleteEvent('e1')
   check('deleteEvent removes event', !get(program)?.events.some((e) => e.id === 'e1'))
 
+  addAnnotation({ body: 'Test note', atSec: 5, endSec: 8 })
+  check('annotation seeded', (get(program)?.annotations?.length ?? 0) === 1)
+
   clearProgram()
+  check('clearProgram clears annotations', (get(program)?.annotations ?? []).length === 0)
   check('clearProgram resets title', get(program)?.meta?.title === 'Untitled program')
   check('clearProgram clears movement multi-select', movementSelect.ids.length === 0)
 

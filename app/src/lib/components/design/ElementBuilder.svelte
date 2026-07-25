@@ -691,26 +691,6 @@
   .builder.horizontal:not(:has(.mode-tabs)) .top {
     justify-content: flex-end;
   }
-  .inline-btn {
-    height: var(--control-height-button);
-    padding: 0 10px;
-    font-size: 10px;
-    font-weight: 500;
-    border-radius: var(--control-radius);
-    cursor: pointer;
-    flex: 0 0 auto;
-    white-space: nowrap;
-  }
-  .inline-btn.clear {
-    /* destructive — see .btn-error-outline in app.css */
-  }
-  .inline-btn.add {
-    /* affirmative — see .btn-affirm in app.css */
-  }
-  .inline-btn.add:disabled {
-    opacity: 0.4;
-    cursor: default;
-  }
   .top {
     display: contents;
   }

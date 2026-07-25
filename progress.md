@@ -1,6 +1,6 @@
 # EDGES — Project Status Tracker
 
-*Last updated: 2026-07-24 — Protocol/consent UX + Glass defaults.*
+*Last updated: 2026-07-25 — UI grammar unification, bug fixes, CI green.*
 
 ## Ideas / Backlog
 - Rinkside scaffold (Current Goal #6)
@@ -8,6 +8,28 @@
 - WP-G — **Rule builder R2+** (`docs/CUSTOM_PROFILE_RULE_BUILDER.md`) — duration, spin, sequence builders
 - Appearance **advanced** tier: section tooltips or right-rail explainers (material/glass dev controls)
 - **Beat detection Tier 2** — grid nudge UX, per-region re-suggest, gold-set eval (`MUSIC_PLAN.md`)
+
+## 2026-07-25 — UI grammar pass 1, bug fixes, context form module
+
+**Why** — Deep audit found fragmented form layouts, CI red on beat detection types, `clearProgram`
+leaving annotations, and Music grid still on raw number inputs. Context form migration initially broke
+`DecimalStepper` layout (descendant input rule).
+
+**What shipped**
+- **`contextForm.css`** — canonical Context pane layout tokens; migrated Athlete profile, level,
+  path/roster, Program settings panels
+- **`.inline-btn`** centralized in `app.css`; removed duplicate blocks from Design components
+- **`SettingsCollapsibleSection`** — settings-tier collapsible; Compliance custom mode + duration overrides
+- **`MusicBeatPanel`** — all numeric fields → `DecimalStepper`; save uses `snapDecimal`
+- **Bugs** — `clearProgram()` clears `annotations`; `beatDetect.ts` typecheck fix; stepper CSS scoped to
+  direct-child inputs only
+- **Docs** — `DESIGN_CONTROLS.md` pane layout library + collapsible matrix (Roster accordion = sub-section
+  canonical); dead `.settings-pair-grid` removed; `CUSTOM_PROFILE_RULE_BUILDER.md` R2 spin notes
+- **CI** — `event-store-test` asserts annotations cleared; `ci_gate.py` green
+
+**Result** — `uv run python scripts/ci_gate.py` passes.
+
+**Next** — Real bug pass (agents); `ThemeAppearanceSection` layout dedup; R2 or Rinkside per priority.
 
 ## 2026-07-24 — Protocol polish, consent UX, Glass defaults
 

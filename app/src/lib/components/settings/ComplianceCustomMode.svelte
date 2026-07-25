@@ -28,7 +28,7 @@
   import { program } from '../../store'
   import type { CustomProfileRule, CustomProfileRuleScope, ComplianceOverlay } from '../../types'
   import ConfirmDialog from '../studio/ConfirmDialog.svelte'
-  import CollapsibleSection from '../studio/CollapsibleSection.svelte'
+  import SettingsCollapsibleSection from './SettingsCollapsibleSection.svelte'
   import JumpComplianceGrid from './JumpComplianceGrid.svelte'
   import SettingsSection from './SettingsSection.svelte'
   import './settingsForm.css'
@@ -216,13 +216,20 @@
         </label>
       </div>
 
-      <CollapsibleSection title="Jumps" badge={jumpBadge} expanded={Boolean(jumpBadge)}>
-        <CollapsibleSection
+      <SettingsCollapsibleSection
+        title="Jumps"
+        badge={jumpBadge}
+        resetKey={selectedId}
+        defaultExpanded={Boolean(jumpBadge)}
+      >
+        <SettingsCollapsibleSection
           title="Mandatory"
+          nested
+          resetKey={selectedId}
           badge={mandatoryCodes.length ? String(mandatoryCodes.length) : undefined}
-          expanded={mandatoryCodes.length > 0}
+          defaultExpanded={mandatoryCodes.length > 0}
         >
-          <p class="section-hint">Each selected jump must appear at least once (solo jumps).</p>
+          <p class="settings-section-lead">Each selected jump must appear at least once (solo jumps).</p>
           <JumpComplianceGrid
             mode="mandatory"
             selected={mandatoryCodes}
@@ -230,14 +237,16 @@
             ontogglecell={(code) => updateRules((r) => toggleJumpMandatoryCode(r, code))}
             ontogglecol={(type) => updateRules((r) => toggleJumpMandatoryType(r, type))}
           />
-        </CollapsibleSection>
+        </SettingsCollapsibleSection>
 
-        <CollapsibleSection
+        <SettingsCollapsibleSection
           title="Block"
+          nested
+          resetKey={selectedId}
           badge={blockCodes.length ? String(blockCodes.length) : undefined}
-          expanded={blockCodes.length > 0}
+          defaultExpanded={blockCodes.length > 0}
         >
-          <p class="section-hint">
+          <p class="settings-section-lead">
             All jumps allowed by default — click cells, rows, or columns to forbid.
           </p>
           <JumpComplianceGrid
@@ -247,13 +256,14 @@
             ontogglerow={(rot) => updateRules((r) => toggleJumpBlockRotation(r, rot))}
             ontogglecol={(type) => updateRules((r) => toggleJumpBlockType(r, type))}
           />
-        </CollapsibleSection>
-      </CollapsibleSection>
+        </SettingsCollapsibleSection>
+      </SettingsCollapsibleSection>
 
-      <CollapsibleSection
+      <SettingsCollapsibleSection
         title="Other rules"
+        resetKey={selectedId}
         badge={otherRules.length ? String(otherRules.length) : undefined}
-        expanded={otherRules.length > 0}
+        defaultExpanded={otherRules.length > 0}
       >
         <div class="kind-chips" role="group" aria-label="Add other rule">
           {#each OTHER_RULE_TEMPLATES as def (def.scope)}
@@ -298,7 +308,7 @@
         {:else}
           <p class="empty-list">Spin features, forbidden element types, and more.</p>
         {/each}
-      </CollapsibleSection>
+      </SettingsCollapsibleSection>
 
       <div class="settings-actions detail-actions">
         <button
@@ -372,16 +382,11 @@
     padding-left: 0;
   }
 
-  .lead,
-  .section-hint {
+  .lead {
     margin: 0 0 8px;
     font-size: 10px;
     color: var(--edge);
     line-height: 1.4;
-  }
-
-  .detail :global(.collapse-section + .collapse-section) {
-    margin-top: 4px;
   }
 
   .template-list {

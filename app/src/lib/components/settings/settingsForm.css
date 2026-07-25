@@ -45,6 +45,65 @@
   margin-top: 4px;
 }
 
+.settings-collapsible-trigger {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  margin: 0 0 6px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  font: inherit;
+  text-align: left;
+}
+
+.settings-collapsible-trigger:hover .settings-collapsible-title {
+  color: var(--ink);
+}
+
+.settings-collapsible-title {
+  margin: 0;
+  flex: 0 1 auto;
+}
+
+.settings-collapsible-badge {
+  font-size: 9px;
+  font-weight: 500;
+  letter-spacing: 0.2px;
+  text-transform: none;
+  color: var(--edge);
+}
+
+.settings-collapsible-chevron {
+  margin-left: auto;
+  font-size: 9px;
+  line-height: 1;
+  color: var(--edge);
+  flex-shrink: 0;
+}
+
+.settings-collapsible--nested .settings-collapsible-trigger {
+  margin-bottom: 4px;
+}
+
+.settings-collapsible--nested .settings-collapsible-title {
+  font-size: 8px;
+  font-weight: 500;
+  letter-spacing: 0.6px;
+}
+
+.settings-collapsible--nested .settings-collapsible-body {
+  padding-left: 10px;
+  border-left: 1px solid var(--border-frost-subtle);
+  margin-left: 1px;
+}
+
+.settings-collapsible-body > .settings-collapsible + .settings-collapsible {
+  margin-top: 8px;
+}
+
 .settings-section-header {
   margin: 0 0 6px;
   font-size: 9px;
@@ -172,45 +231,6 @@
   background: var(--surface-glass-faint);
   border: 1px dashed var(--border-frost);
   border-radius: var(--control-radius);
-}
-
-/* Label | control — one pair per row (Personalization, sparse forms). */
-.settings-pair-grid {
-  display: flex;
-  flex-direction: column;
-  gap: 7px;
-  width: fit-content;
-  max-width: 100%;
-}
-
-.settings-pair-row {
-  display: grid;
-  grid-template-columns: minmax(6.75rem, max-content) minmax(11rem, 14rem);
-  gap: 10px 12px;
-  align-items: center;
-}
-
-.settings-pair-label {
-  justify-self: end;
-  text-align: right;
-  font-size: 10px;
-  color: var(--ink);
-  line-height: 1.35;
-  white-space: nowrap;
-}
-
-.settings-pair-control {
-  min-width: 0;
-}
-
-.settings-pair-control :global(.decimal-stepper),
-.settings-pair-control :global(select.ui-select) {
-  width: 100%;
-  box-sizing: border-box;
-}
-
-.settings-pair-row.locked {
-  opacity: 0.55;
 }
 
 /* Two columns of controls — label above each cell (Personalization). */

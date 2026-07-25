@@ -10,6 +10,7 @@
   import { displayPcsBaseline } from '../../studio/pcsDefaults'
   import type { AthleteProfile } from '../../types-athlete'
   import type { ProgramDocument } from '../../types'
+  import '../contextForm.css'
 
   interface Props {
     profile: AthleteProfile
@@ -54,8 +55,8 @@
   }
 </script>
 
-<div class="level-grid">
-  <label>
+<div class="context-form-grid">
+  <label class="context-field">
     <span>Jurisdiction</span>
     <select class="ui-select" {disabled} value={jurisdiction} onchange={onJurisdiction}>
       <option value="">—</option>
@@ -64,7 +65,7 @@
       {/each}
     </select>
   </label>
-  <label>
+  <label class="context-field">
     <span>Domestic level</span>
     <select
       class="ui-select"
@@ -78,7 +79,7 @@
       {/each}
     </select>
   </label>
-  <label class="wide">
+  <label class="context-field context-field--wide">
     <span>ISU category (optional)</span>
     <select
       class="ui-select"
@@ -93,7 +94,7 @@
     </select>
   </label>
   {#if pcsPreview.source !== 'manual'}
-    <div class="pcs-hint wide">
+    <div class="pcs-hint context-field--wide">
       {#if pcsPreview.source === 'unset'}
         <p>Pick a jurisdiction and level to suggest PCS targets, or set your own in Design.</p>
       {:else}
@@ -110,29 +111,7 @@
 </div>
 
 <style>
-  .level-grid {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 8px;
-    grid-column: 1 / -1;
-    min-width: 0;
-  }
-  .level-grid label {
-    display: flex;
-    flex-direction: column;
-    gap: 3px;
-    font-size: 9px;
-    color: var(--edge);
-    min-width: 0;
-  }
-  .level-grid :global(select.ui-select) {
-    width: 100%;
-    min-width: 0;
-    max-width: 100%;
-    box-sizing: border-box;
-  }
-  .level-grid label.wide,
-  .level-grid .wide {
+  .context-form-grid {
     grid-column: 1 / -1;
   }
   .pcs-hint {
@@ -150,11 +129,5 @@
   .pcs-hint strong {
     color: var(--blade);
     font-weight: 500;
-  }
-
-  @container (max-width: 280px) {
-    .level-grid {
-      grid-template-columns: minmax(0, 1fr);
-    }
   }
 </style>

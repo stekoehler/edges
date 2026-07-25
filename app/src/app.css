@@ -281,6 +281,46 @@ input[type='color'].color-swatch::-moz-color-swatch {
   background: var(--surface-error);
 }
 
+/* Design-pane inline actions — Clear / Stage / Replace (Builder, Editor, PathDrawHud) */
+.inline-btn {
+  height: var(--control-height-button);
+  padding: 0 10px;
+  font-size: 10px;
+  font-weight: 500;
+  border-radius: var(--control-radius);
+  cursor: pointer;
+  flex: 0 0 auto;
+  white-space: nowrap;
+  font-family: inherit;
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--border-frost-strong);
+  background: transparent;
+  color: inherit;
+}
+.inline-btn--chip {
+  height: var(--control-height-chip);
+}
+.inline-btn.replace {
+  border: 1px solid var(--border-frost);
+  background: var(--surface-input);
+  color: var(--ink);
+  font-size: 10px;
+}
+.inline-btn.replace.armed {
+  border-color: var(--active-accent-border);
+  background: var(--surface-accent-focused);
+  color: var(--ink);
+}
+.inline-btn.add:disabled,
+.inline-btn.replace:disabled,
+.inline-btn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
 /* Context tier — boolean switch (AthletePane, ProgramMenu, etc.) */
 .switch {
   position: relative;

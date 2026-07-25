@@ -6,6 +6,7 @@
   import { formatDecimal } from '../../studio/formatNumber'
   import { resolveDefaultSuccessRate } from '../../studio/rosterSuccess'
   import { personalizationAllowed } from '../../governance/featureGate'
+  import '../contextForm.css'
 
   interface Props {
     profile: AthleteProfile
@@ -86,8 +87,8 @@
   }
 </script>
 
-<div class="path-roster-grid" aria-label="Path and roster">
-  <label>
+<div class="context-form-grid context-form-grid--pad-block" aria-label="Path and roster">
+  <label class="context-field">
     <span>Glide preset</span>
     <select
       class="ui-select"
@@ -99,7 +100,7 @@
       <option value="custom">Custom</option>
     </select>
   </label>
-  <label>
+  <label class="context-field">
     <span>Speed (m/s)</span>
     <DecimalStepper
       value={glideSpeedDisplay}
@@ -115,7 +116,7 @@
       onManualChange={onGlideCustomChange}
     />
   </label>
-  <label class:locked={!rosterPersonalized}>
+  <label class="context-field" class:context-field--locked={!rosterPersonalized}>
     <span>New element default success rate</span>
     <DecimalStepper
       value={defaultSuccessPct}
@@ -130,7 +131,7 @@
       onManualChange={onDefaultSuccessRateChange}
     />
   </label>
-  <p class="path-roster-hint wide">
+  <p class="context-form-hint">
     {#if designSpeedMismatch}
       Open program uses {formatDecimal(programGlideMps, 1)} m/s — profile is {formatDecimal(resolvedGlide, 1)} m/s.
       Use the recapture control above when you want the program to match.
@@ -144,44 +145,3 @@
     {/if}
   </p>
 </div>
-
-<style>
-  .path-roster-grid {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 8px 10px;
-    padding: 0 12px 12px;
-    min-width: 0;
-  }
-  .path-roster-grid label {
-    display: flex;
-    flex-direction: column;
-    gap: 3px;
-    font-size: 9px;
-    color: var(--edge);
-    min-width: 0;
-  }
-  .path-roster-grid .wide {
-    grid-column: 1 / -1;
-  }
-  .path-roster-grid label.locked {
-    opacity: 0.55;
-  }
-  .path-roster-grid :global(select.ui-select) {
-    width: 100%;
-    min-width: 0;
-    max-width: 100%;
-    box-sizing: border-box;
-    padding: 5px 7px;
-    border: 1px solid var(--border-frost);
-    background: var(--surface-pane-muted);
-    border-radius: var(--control-radius);
-    font-size: 11px;
-  }
-  .path-roster-hint {
-    margin: 0;
-    font-size: 9px;
-    line-height: 1.4;
-    color: var(--edge);
-  }
-</style>

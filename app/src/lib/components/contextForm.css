@@ -1,0 +1,127 @@
+/**
+ * Context form tier — Athlete pane, Program tab, inline config rows.
+ * Settings overlay uses settingsForm.css. Pick ONE module per pane; do not add ad-hoc grids.
+ */
+
+:root {
+  --context-form-pad-x: 12px;
+  --context-form-pad-block: 8px 12px 12px;
+  --context-form-gap: 8px;
+  --context-form-gap-col: 10px;
+  --context-form-label-gap: 3px;
+  --context-form-label-size: 9px;
+}
+
+.context-form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--context-form-gap) var(--context-form-gap-col);
+  min-width: 0;
+}
+
+.context-form-grid--pad {
+  padding: var(--context-form-pad-x);
+}
+
+.context-form-grid--pad-block {
+  padding: var(--context-form-pad-block);
+}
+
+.context-form-grid--cols-3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.context-form-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: var(--context-form-pad-block);
+  min-width: 0;
+}
+
+.context-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--context-form-label-gap);
+  font-size: var(--context-form-label-size);
+  color: var(--edge);
+  min-width: 0;
+}
+
+.context-field--wide {
+  grid-column: 1 / -1;
+}
+
+.context-field--locked {
+  opacity: 0.55;
+}
+
+.context-field-label--caps {
+  font-size: 9px;
+  font-weight: 500;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+}
+
+.context-section-label {
+  margin-top: 6px;
+  padding-top: 8px;
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 0.6px;
+  text-transform: uppercase;
+  color: var(--edge);
+  border-top: 1px solid var(--border-frost-subtle);
+}
+
+.context-form-hint {
+  margin: 0;
+  grid-column: 1 / -1;
+  font-size: 9px;
+  line-height: 1.4;
+  color: var(--edge);
+}
+
+.context-form-hint strong {
+  color: var(--blade);
+  font-weight: 500;
+}
+
+.context-form-grid :global(select.ui-select),
+.context-form-stack :global(select.ui-select),
+.context-field > :global(select.ui-select) {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+  padding: 5px 7px;
+  border: 1px solid var(--border-frost);
+  background: var(--surface-pane-muted);
+  border-radius: var(--control-radius);
+  font-size: 11px;
+}
+
+/* Plain text inputs only — not DecimalStepper internals (descendant inputs). */
+.context-form-grid > .context-field > input:not([type='checkbox']):not([type='radio']),
+.context-field > input:not([type='checkbox']):not([type='radio']) {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  padding: 5px 7px;
+  border: 1px solid var(--border-frost);
+  background: var(--surface-pane-muted);
+  border-radius: var(--control-radius);
+  font-size: 11px;
+}
+
+.context-field > :global(.decimal-stepper) {
+  width: 100%;
+  min-width: 0;
+}
+
+@container (max-width: 280px) {
+  .context-form-grid,
+  .context-form-grid--cols-3 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

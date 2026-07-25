@@ -130,7 +130,7 @@ Tag: **I** intentional · **A** accidental (same-row mismatch) · **M** maintena
 | Control | Sizing | Tag | Notes |
 |---------|--------|-----|-------|
 | Profile / Config `.ui-select` | `padding: 5px 7px` | **I** | Stacked label rows — Context form tier |
-| Glide speed row select | Padding only | **A** | Same row as `DecimalStepper` — fixed Phase 2 |
+| Glide preset + speed row | 2-col grid, same row | **I** | Preset and speed share one grid row (Context form tier) |
 | `.switch` | `app.css` + switch tokens | **I** | Context tier; was duplicated in AthletePane + ProgramMenu — unified Phase 3 |
 | `UndoRedoButtons` | `var(--control-height-button)` | **I** | Phase 3 |
 | Age `DecimalStepper` | `--control-height-input` | **I** | Own labeled cell in grid |
@@ -158,6 +158,26 @@ Known-element grids (Jumps / Spins / Steps) use `table-layout: fixed`. **Column 
 Tokens: `--roster-matrix-gap` (3px), `--roster-matrix-row-head-narrow`, `--roster-matrix-row-head-wide`, `--roster-matrix-row-head-pad`.
 
 Do not use `width: 1%` on the first column or `cqi` border-spacing without explicit corner widths — both caused label/value overlap or huge gaps.
+
+---
+
+## Pane layout library (canonical)
+
+**Principle:** each pane tier picks **one layout module**. New Context form surfaces must compose from `contextForm.css` or `settingsForm.css` — not invent local grids, padding, or select fills.
+
+| Module | File | Tier | Use for |
+|--------|------|------|---------|
+| **Context form** | `app/src/lib/components/contextForm.css` | Context pane | Athlete tab, Program tab — `.context-form-grid`, `.context-field`, `.context-form-stack` |
+| **Settings form** | `settings/settingsForm.css` | Settings overlay | `.settings-form`, `.settings-inline-field`, `.settings-control-grid`, `SettingsCollapsibleSection` |
+| **Field grid** | `settings/fieldGrid.css` | Settings dense numerics | Multi-column `DecimalStepper` rows (Appearance dev, timeline durations) |
+| **Design actions** | `app.css` `.inline-btn` | Design dense | Clear / Stage / Replace row beside builder |
+| **Roster accordion** | `athlete/RosterAccordionSection.svelte` | Context sub-sections | Jumps / Spins / Steps collapsibles inside roster — **canonical for sub-section collapsibles** |
+| **Settings collapsible** | `settings/SettingsCollapsibleSection.svelte` | Settings overlay | Compliance, duration overrides — flat settings chrome |
+| **Context collapsible** | `studio/CollapsibleSection.svelte` | Context pane | Known elements, consent, Appearance advanced in pane |
+
+**Collapsible rule:** sub-section grouping inside a pane body → **Roster accordion** pattern. Settings overlay sections → **Settings collapsible**. Do not cross-migrate without a design pass.
+
+**Padding tokens (Context):** `--context-form-pad-x` (12px), `--context-form-pad-block` (8px 12px 12px), `--context-form-gap` (8px). Change tokens, not per-component padding.
 
 ---
 

@@ -57,7 +57,10 @@ async function loadBeatDetector(): Promise<BeatDetectorModule | null> {
   try {
     const mod = await import('web-audio-beat-detector')
     if (typeof mod.analyze !== 'function' || typeof mod.guess !== 'function') return null
-    return { analyze: mod.analyze, guess: mod.guess }
+    return {
+      analyze: mod.analyze as BeatDetectorModule['analyze'],
+      guess: mod.guess as BeatDetectorModule['guess'],
+    }
   } catch {
     return null
   }

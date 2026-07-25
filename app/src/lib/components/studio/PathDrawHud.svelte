@@ -246,26 +246,6 @@
     gap: 4px;
     align-items: center;
   }
-  .inline-btn {
-    height: var(--control-height-button);
-    padding: 0 10px;
-    font-size: 10px;
-    font-weight: 500;
-    border-radius: var(--control-radius);
-    cursor: pointer;
-    flex: 0 0 auto;
-    white-space: nowrap;
-    font-family: inherit;
-    box-sizing: border-box;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-  }
-  .inline-btn.add:disabled,
-  .inline-btn.replace:disabled {
-    opacity: 0.4;
-    cursor: default;
-  }
   .replace {
     border: 1px solid var(--border-frost-strong);
     background: transparent;

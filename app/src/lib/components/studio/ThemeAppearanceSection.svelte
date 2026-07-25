@@ -696,7 +696,7 @@
   .save-input {
     flex: 1;
     min-width: 0;
-    height: var(--control-height-dense);
+    height: var(--control-height-input);
     font-size: 10px;
     border: 1px solid var(--border-frost);
     border-radius: var(--control-radius);

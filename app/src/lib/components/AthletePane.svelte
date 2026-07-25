@@ -32,6 +32,7 @@
   import { personalizationAllowed } from '../governance/featureGate'
   import AthleteConsentSection from './athlete/AthleteConsentSection.svelte'
   import AthletePathRosterPanel from './athlete/AthletePathRosterPanel.svelte'
+  import './contextForm.css'
   import RosterEditor from './athlete/RosterEditor.svelte'
   import RosterViewToggle from './athlete/RosterViewToggle.svelte'
   import ProgramSettingsPanel from './athlete/ProgramSettingsPanel.svelte'
@@ -168,17 +169,17 @@
       <div class="athlete-scroll">
         <AthleteConsentSection />
 
-        <div class="profile" class:identity-locked={!identityEditable}>
+        <div class="context-form-grid context-form-grid--pad profile" class:identity-locked={!identityEditable}>
           {#if !identityEditable}
             <p class="identity-gate">
               Name, age, and association are locked until personalization consent is granted above.
             </p>
           {/if}
-          <label>
+          <label class="context-field">
             <span>Name</span>
             <input value={profile.label} disabled={!identityEditable} oninput={(e) => onText('label', e)} />
           </label>
-          <label class="age-field">
+          <label class="context-field age-field">
             <span>Age</span>
             <DecimalStepper
               value={profile.age ?? null}
@@ -195,7 +196,7 @@
               onClear={onAgeClear}
             />
           </label>
-          <label>
+          <label class="context-field">
             <span>Club</span>
             <input value={profile.club ?? ''} disabled={!identityEditable} oninput={(e) => onText('club', e)} />
           </label>
@@ -280,23 +281,6 @@
     color: var(--ink);
     box-shadow: inset 0 -2px 0 var(--accent);
   }
-  .profile {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 8px 10px;
-    padding: 12px;
-  }
-  .profile label {
-    display: flex;
-    flex-direction: column;
-    gap: 3px;
-    font-size: 9px;
-    color: var(--edge);
-    min-width: 0;
-  }
-  .profile label.age-field {
-    grid-column: span 1;
-  }
   .profile.identity-locked input:disabled,
   .profile.identity-locked select:disabled {
     opacity: 0.55;
@@ -333,18 +317,6 @@
   .design-speed-recapture {
     font-size: 10px;
     padding: 4px 8px;
-  }
-  .profile input,
-  .profile :global(select.ui-select) {
-    width: 100%;
-    min-width: 0;
-    max-width: 100%;
-    box-sizing: border-box;
-    padding: 5px 7px;
-    border: 1px solid var(--border-frost);
-    background: var(--surface-pane-muted);
-    border-radius: var(--control-radius);
-    font-size: 11px;
   }
   .athlete-scroll {
     flex: 1;

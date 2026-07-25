@@ -24,6 +24,7 @@
   } from '../../studio/rulesetResolver'
   import type { AthleteProfile } from '../../types-athlete'
   import type { ProgramDocument, ProgramSegment, RulesetMode } from '../../types'
+  import '../contextForm.css'
 
   let doc = $state<ProgramDocument | null>(null)
   let athlete = $state<AthleteProfile | null>(null)
@@ -139,14 +140,14 @@
 </script>
 
 {#if doc && ctx && status}
-  <div class="program-settings">
+  <div class="context-form-stack program-settings">
     <p class="lead">
       Competition context for this program. <strong>Short / Free</strong> is in the top bar; requirements
       category follows skater level on the Athlete tab.
     </p>
 
     <div class="segment-row">
-      <span class="label-field">Segment</span>
+      <span class="context-field-label--caps">Segment</span>
       <div class="design-segment-control" role="group" aria-label="Program segment">
         {#each ['short', 'free'] as seg (seg)}
           {@const segDisabled = seg === 'short' && !shortEnabled}
@@ -172,9 +173,9 @@
       </p>
     {/if}
 
-    <div class="context-row">
-      <label>
-        <span class="label-field">Discipline</span>
+    <div class="context-form-grid context-form-grid--cols-3">
+      <label class="context-field">
+        <span class="context-field-label--caps">Discipline</span>
         <select class="ui-select" value={doc.discipline} onchange={onDiscipline}>
           <option value="singles">Singles</option>
           <option
@@ -194,8 +195,8 @@
         </select>
       </label>
 
-      <label>
-        <span class="label-field">Gender</span>
+      <label class="context-field">
+        <span class="context-field-label--caps">Gender</span>
         {#if genderLocked}
           <p class="readonly-value data">mixed</p>
         {:else}
@@ -207,8 +208,8 @@
         {/if}
       </label>
 
-      <label>
-        <span class="label-field">Season</span>
+      <label class="context-field">
+        <span class="context-field-label--caps">Season</span>
         <select class="ui-select season-select" value={ctx.season} onchange={onSeason}>
           {#each COMPETITION_SEASON_OPTIONS as opt (opt.value)}
             <option value={opt.value}>{opt.label}</option>
@@ -220,10 +221,10 @@
       </label>
     </div>
 
-    <div class="label-section">Requirements profile</div>
+    <div class="context-section-label">Requirements profile</div>
 
-    <label>
-      <span class="label-field">Resolution</span>
+    <label class="context-field">
+      <span class="context-field-label--caps">Resolution</span>
       <select class="ui-select" value={mode} onchange={onRulesetMode}>
         <option value="auto">Auto (from skater level + context above)</option>
         <option value="manual">Manual profile pick</option>
@@ -231,8 +232,8 @@
     </label>
 
     {#if mode === 'manual'}
-      <label class="wide">
-        <span class="label-field">Profile ({doc.discipline})</span>
+      <label class="context-field context-field--wide">
+        <span class="context-field-label--caps">Profile ({doc.discipline})</span>
         <select class="ui-select" value={doc.ruleset?.id ?? ''} onchange={onManualRuleset}>
           <option value="">—</option>
           {#each profileIds as id}
@@ -258,8 +259,8 @@
       </p>
     {/if}
 
-    <label class="wide">
-      <span class="label-field">Custom profile</span>
+    <label class="context-field context-field--wide">
+      <span class="context-field-label--caps">Custom profile</span>
       <select class="ui-select" value={customProfileSelectValue} onchange={onCustomProfile}>
         <option value="">None</option>
         {#each customTemplates as t (t.id)}
@@ -298,10 +299,6 @@
 
 <style>
   .program-settings {
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-    padding: 8px 12px 12px;
     overflow: auto;
     min-height: 0;
     min-width: 0;
@@ -333,37 +330,9 @@
     text-decoration: line-through;
     text-decoration-color: var(--text-decoration-muted);
   }
-  .context-row {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 8px;
-  }
   .season-select {
     min-width: 0;
     width: 100%;
-  }
-  label {
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-    font-size: 10px;
-    color: var(--edge);
-    min-width: 0;
-  }
-  label.wide {
-    grid-column: 1 / -1;
-  }
-  label span {
-    font-size: 9px;
-    font-weight: 500;
-    letter-spacing: 0.5px;
-    text-transform: uppercase;
-  }
-  label :global(select.ui-select) {
-    width: 100%;
-    min-width: 0;
-    max-width: 100%;
-    box-sizing: border-box;
   }
   .readonly-value {
     margin: 0;
@@ -373,24 +342,6 @@
     border-radius: var(--control-radius);
     font-size: 11px;
     color: var(--ink);
-  }
-  .context-row input.data {
-    padding: 5px 7px;
-    border: 1px solid var(--border-frost);
-    background: var(--surface-input);
-    border-radius: var(--control-radius);
-    font-size: 11px;
-    font-family: inherit;
-  }
-  .config-section {
-    margin-top: 6px;
-    font-size: 9px;
-    font-weight: 600;
-    letter-spacing: 0.6px;
-    text-transform: uppercase;
-    color: var(--edge);
-    border-top: 1px solid var(--border-frost-subtle);
-    padding-top: 8px;
   }
   .resolved {
     margin: 0;

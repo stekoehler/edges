@@ -416,20 +416,6 @@
     align-self: flex-end;
     min-height: var(--control-height-input);
   }
-  .inline-btn {
-    height: var(--control-height-button);
-    padding: 0 10px;
-    font-size: 10px;
-    font-weight: 500;
-    border-radius: var(--control-radius);
-    cursor: pointer;
-    flex: 0 0 auto;
-    white-space: nowrap;
-    font-family: inherit;
-  }
-  .inline-btn.clear {
-    /* destructive — see .btn-error-outline in app.css */
-  }
   .replace {
     border: 1px solid var(--border-frost-strong);
     background: transparent;
