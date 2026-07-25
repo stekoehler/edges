@@ -116,6 +116,7 @@
   let playing = $state(false)
   let drawing = $state(false)
   let pathDrawing = $state(false)
+  let pathDrawEditing = $state(false)
   let pathDrawLabel = $state('')
   let placing = $state(false)
   let placeLabel = $state('')
@@ -203,6 +204,7 @@
   })
   pathDrawSession.subscribe((v) => {
     pathDrawing = !!v
+    pathDrawEditing = !!v?.editing
     pathDrawLabel = v?.eventLabel ?? ''
   })
   musicNotice.subscribe((v) => {
@@ -702,7 +704,7 @@
           {/if}
         </span>
       {:else if pathDrawing}
-        <span class="place-hint">Drawing path for {pathDrawLabel} · Esc to cancel</span>
+        <span class="place-hint">{pathDrawEditing ? 'Editing' : 'Drawing'} path for {pathDrawLabel} · Esc to cancel</span>
       {:else if placementMsg}
         <span class="place-hint">{placementMsg}</span>
       {:else if timelineMsg}

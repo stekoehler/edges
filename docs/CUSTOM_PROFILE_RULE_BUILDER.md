@@ -2,18 +2,19 @@
 
 *WP-G follow-on. Companion to `docs/COMPLIANCE_PLAN.md`.*
 
-*Last updated: 2026-07-24 (R0 + R1 shipped)*
+*Last updated: 2026-07-25 (R2a rule rows + duration shipped)*
 
 ---
 
-## 0. Shipped status (2026-07-24)
+## 0. Shipped status
 
 | Phase | Status | Notes |
 |-------|--------|-------|
 | **R0** | **Shipped** | Schema v2, evaluator registry, v1 migration, TS + Python parity, CI tests |
-| **R1** | **Shipped (jumps)** | Mandatory + block grids; collapsible sections; no preset chips |
-| **R2** | Next | Spins, StSq, duration pickers (reuse roster / stepper patterns) |
-| **R3–R5** | Planned | Exceptions, base diff, exception UI |
+| **R1** | **Shipped** | Jump mandatory + block shortcut grids |
+| **R2a** | **Shipped** | `CustomProfileRuleRow`, `duration.total` + `graceSec`, Rules section |
+| **R2b–c** | Next | Spin shortcuts, count rows |
+| **R3–R5** | Planned | WHEN / exceptions, base diff |
 
 **R1 jump UI (locked):**
 - Two collapsible subsections under **Jumps**: **Mandatory** (per-cell + column toggle) and **Block**
@@ -26,9 +27,14 @@
 - Rules persist as at most two `jump.code` rows: `effect: require` (mandatory) and `effect: forbid` +
   `listMode: block`. Legacy `jump.axel` / `jump.rotation` profiles map onto grid state on read.
 
-**Modularity split:** the **engine** is generic (`effect` + `scope` + `target`); the **UI** is
-dimension-aware (one picker pattern per skating axis — jump grid, spin grid, duration stepper, type
-checkboxes). Not one bespoke screen per rule sentence; not one generic SQL-style form either.
+**Modularity split (locked 2026-07-25):**
+- **Engine** — generic sentence: optional `when` + `effect` + `scope` + `target` + `value` / grace.
+- **UI** — two tiers on the same `rules[]` array:
+  1. **Shortcuts** — dimension pickers (jump grids, spin F/C pills) that compile to rule rows.
+  2. **Rule rows** — genuine builder: `[Effect] | [Subject] | [Target] | [Value?]` per line.
+- **Exceptions (R3)** — same sentence shape with a **WHEN** prefix (`if this, then that`).
+
+Not one bespoke screen per coach sentence; not a visual programming language either.
 
 ---
 
@@ -70,6 +76,31 @@ builder, jurisdiction packs (`deu.*`).
 ---
 
 ## 3. Conceptual model
+
+### 3.0 Sentence grammar (locked 2026-07-25)
+
+Every enforceable statement is one **sentence**. Optional condition + action:
+
+```text
+[WHEN predicate?]  [EFFECT]  [SUBJECT / scope]  [TARGET]  [VALUE · GRACE?]
+```
+
+**Coach-facing patterns map to the same encoding:**
+
+| Coach UI row | Encoding |
+|--------------|----------|
+| **Force** \| Jump \| 2A | `require` · `jump.code` · `{ codes: ['2A'] }` |
+| **Block** \| Spin \| Fly-in (F) | `forbid` · `spin.features` · `{ features: ['flyIn'] }` |
+| **Block** \| Element type \| Choreo | `forbid` · `element.type` · `{ types: ['choreo_sequence'] }` |
+| **Set** \| Duration \| 2:30 ± 5s | `max` · `duration.total` · `value: 150` · `graceSec: 5` |
+
+**“If this, then that”** is not a third rule type — it is the same sentence with `when` populated
+(phase **R3**). Default rules always apply; exception rules override when the predicate matches.
+
+```text
+WHEN [any triple in program]
+THEN Block · Jumps · row 4 (all quads)
+```
 
 ### 3.1 Three-level hierarchy (Uber-inspired, domain-shaped)
 
@@ -122,18 +153,56 @@ Custom profile
 
 **Target** — optional refinement within scope (code, type, spin match op, axel variant).
 
-**Exception** (phase R2) — same shape as Rule, plus:
+**Exception** (phase R3) — same shape as Rule, plus:
 
 ```typescript
-when?: {
-  scope: RuleScope
-  match: RuleMatch   // e.g. segment === 'short', category === 'junior'
-}
-priority: number     // higher wins when rules conflict within custom profile
+when?: RulePredicate   // bounded vocabulary — see §3.4
+priority?: number      // higher wins when rules conflict within custom profile
 ```
 
-Exceptions are for *within-profile* overrides (“normally no triples, except in the combo slot”) — not
-for overriding ISU base requirements in v1.
+Exceptions are for *within-profile* overrides (“normally no triples, except when…”) — not for
+overriding ISU base requirements in v1.
+
+### 3.4 WHEN predicate vocabulary (R3 — start small)
+
+Coaches rarely need arbitrary logic. Initial predicates:
+
+| Coach says… | Predicate id | Notes |
+|-------------|--------------|-------|
+| In short program | `segment.short` | From `doc.competition.segment` |
+| If jump code present | `element.code.present` | e.g. when 3Lz in program |
+| If any triple exists | `jump.rotation.any` | max rev ≥ 3 on any solo leg |
+| If quad exists | `jump.rotation.any` | threshold 4 *(later)* |
+
+**Rule:** if a WHEN cannot be expressed with this list, add a predicate id + evaluator — not free text.
+
+### 3.5 Four registries (how we cover all bases)
+
+New coach needs = new **scope** (or predicate), not a new UI paradigm.
+
+| Registry | Contents | Grows? |
+|----------|----------|--------|
+| **Effects** | `require` · `forbid` · `min` · `max` · `exact` | Fixed (5) |
+| **Scopes** | `duration.total`, `jump.code`, `spin.features`, … | Slowly — mirrors ISU dimensions |
+| **Target pickers** | scope → UI widget (grid, pills, stepper, checkboxes) | One per scope family |
+| **WHEN predicates** | segment, code present, rotation threshold, … | R3+; bounded list |
+
+Scope registry entry shape (implementation target):
+
+```typescript
+interface RuleScopeDefinition {
+  id: RuleScopeId
+  label: string           // coach: "Jumps", "Duration", …
+  dimension: 'program' | 'jumps' | 'spins' | 'sequences' | 'elements'
+  allowedEffects: RuleEffect[]
+  targetPicker: 'jumpGrid' | 'spinFeatures' | 'spinGrid' | 'duration' | 'typeChecklist' | 'count' | …
+  description: string
+}
+```
+
+**Coverage ceiling:** everything the ISU base profile already expresses, plus element-level
+force/block. If it does not map to a scope in the table below, that is a scope-add signal — not a
+new chip `kind`.
 
 ### 3.2 Allow / block lists (your framing)
 
@@ -161,7 +230,7 @@ interface ComplianceOverlay {
   label: string
   schemaVersion?: 2                    // absent = v1 chip kinds
   rules: CustomProfileRule[]
-  exceptions?: CustomProfileException[] // phase R2
+  exceptions?: CustomProfileException[] // phase R3
   extendsProfileId?: string
   createdUtc?: string
   updatedUtc?: string
@@ -227,54 +296,70 @@ counting/matching functions, not duplicate logic.
 
 ## 6. UI plan
 
-### 6.1 Layout (Settings → Compliance → Custom)
-
-Replace chip picker with **dimension-grouped rule list** (closer to profile inspector than Uber tree):
+### 6.1 Two tiers, one `rules[]` array
 
 ```text
 ┌─ Custom profile: Club meet rules ─────────────────────────────────────┐
 │  Name [ … ]                                                          │
 ├──────────────────────────────────────────────────────────────────────┤
-│  DURATION                                                            │
-│    [ + Add duration rule ]                                           │
-│    └ Max total · 150 sec · "Keep under 2:30"              [Remove]   │
+│  ▾ JUMPS  (shortcuts — compile to rules[])                           │
+│      Mandatory grid · Block grid                                       │
 ├──────────────────────────────────────────────────────────────────────┤
-│  JUMPS                                                               │
-│    [ + Add jump rule ]                                               │
-│    └ Must have · Axel · exactly 1                         [Remove]   │
-│    └ Must not · Rotation · ≥ 3 per leg                    [Remove]   │
-│    └ Block codes · 3Lz, 4T                                  [Remove]   │
+│  RULES (always apply)                                                │
+│  ┌ Row 1 ───────────────────────────────────────────────────────────┐  │
+│  │ [Block ▾] [Jumps ▾] [Jump codes ▾]  [grid / picker…]   [Remove]│  │
+│  └────────────────────────────────────────────────────────────────┘  │
+│  ┌ Row 2 ───────────────────────────────────────────────────────────┐  │
+│  │ [Set ▾]   [Duration ▾]  [2:30]  [± 5s grace]            [Remove]│  │
+│  └────────────────────────────────────────────────────────────────┘  │
+│  [ + Add rule ]                                                      │
 ├──────────────────────────────────────────────────────────────────────┤
-│  SPINS · SEQUENCES · ELEMENTS …                                      │
+│  ▾ EXCEPTIONS (if … then …)                          [R3 — collapsed]│
+│  ┌ Row A ───────────────────────────────────────────────────────────┐  │
+│  │ WHEN [Any triple ▾]  THEN [Block ▾] [Jumps ▾] [Quads row]      │  │
+│  └────────────────────────────────────────────────────────────────┘  │
 ├──────────────────────────────────────────────────────────────────────┤
-│  [ Apply to open program ]  [ Duplicate ]  [ Delete ]              │
+│  [ Apply to open program ]  [ Duplicate ]  [ Delete ]                │
 └──────────────────────────────────────────────────────────────────────┘
 ```
 
-**Add rule flow** — two-step, not one giant form:
+- **Shortcuts** (R1 jumps, R2 spins) read/write the same `rules[]` as rule rows — no duplicate truth.
+- **Rule rows** are the general builder; shortcuts are optional speed paths for high-frequency edits.
+- **Add rule** flow: pick effect → pick subject (scope) → registry renders target picker → optional value/grace.
 
-1. Pick **dimension** (Duration / Jumps / Spins / …)
-2. Pick **template** for that dimension (must have axel, max duration, block codes, …) → renders
-   scoped fields
+### 6.2 Rule row field grammar (locked)
 
-This avoids the Uber accordion complexity while covering all dimensions.
-
-### 6.2 Rule row field grammar
+| Coach column | Internal | Picker |
+|--------------|----------|--------|
+| Force / Block / At least / At most / Exactly | `effect` | Segment or dropdown |
+| Element type / subject | `scope` | Grouped dropdown (Duration, Jumps, Spins, …) |
+| Specific element or feature | `target` | Scope-specific (grid, F/C pills, types, codes) |
+| Count / duration / grace | `value`, `graceSec` | Stepper, M:SS, ±seconds |
 
 | Scope family | Fields shown |
 |--------------|--------------|
-| Duration | effect (max/min/exact) + seconds + tolerance optional |
-| Jump axel | effect require + code (default 2A) |
-| Jump rotation | effect forbid/max + rev cap |
-| Jump codes | allow or block + multi-select from catalogue |
-| Spin count | min/max/exact + count |
-| Spin match | require + prefix/contains picker |
+| Duration | effect (max/min/exact) + seconds + `graceSec` optional |
+| Jump codes | require/forbid + jump roster grid |
+| Jump rotation / passes / combo | effect + count or rev cap |
+| Spin features | require/forbid + F/C pills (Design spin builder grammar) |
+| Spin code | require/forbid + spin type×level grid |
 | Element type | forbid/require + type checkboxes |
 | Sequence | count or forbid choreo |
 
 Use **catalogue-assisted pickers** (existing SOV data) — never raw code typing as primary.
 
-### 6.3 Confirm dialogs
+### 6.3 Fit with Settings → Compliance (see `COMPLIANCE_PLAN.md` §3)
+
+| Mode | Who | Builder role |
+|------|-----|----------------|
+| **Profiles** | Maintainer | Read-only **dimension inspector** on full ISU JSON — same axis names as scope registry |
+| **Custom** | Coach | **Sentence builder** + shortcuts on partial `ComplianceOverlay.rules[]` |
+
+The Profiles inspector tabs (Duration, Jumps, Spins, …) and the Custom scope registry are
+**the same mental model**: maintainer reads the full ISU document per dimension; coach authors marginal
+rules per dimension. Custom never authors a full ISU profile.
+
+### 6.4 Confirm dialogs
 
 All destructive actions use `ConfirmDialog` (in-app overlay) — no `window.confirm`. Same component for
 delete profile, axis change with custom profile attached, discard unsaved rules.
@@ -285,12 +370,14 @@ delete profile, axis change with custom profile attached, discard unsaved rules.
 
 | Phase | Scope | Acceptance |
 |-------|-------|------------|
-| **R0** | Schema v2 + evaluator registry + migrate v1 kinds | ✅ Shipped — old profiles load; CI parity |
-| **R1** | UI: mandatory + block jump grids (roster matrix) | ✅ Shipped — no new chip kinds for jumps |
-| **R2** | Spin + sequence + duration scopes + UI | Parity with chip kinds + spin match |
-| **R3** | Exceptions + priority | One override row per profile |
+| **R0** | Schema v2 + evaluator registry + migrate v1 kinds | ✅ Shipped |
+| **R1** | Jump shortcuts (mandatory + block grids) | ✅ Shipped |
+| **R2a** | Rule row UI + `duration.total` + grace | ✅ Shipped |
+| **R2b** | Spin shortcuts (F/C + spin grid) + spin scopes | Feature forbid common case (§12) |
+| **R2c** | Count rows (passes, spin count, StSq) | Numeric requirements without new chip kinds |
+| **R3** | `when` predicates + exception list | True if/then chaining |
 | **R4** | “Start from base diff” | Import marginal rules from resolved ISU profile as editable rows |
-| **R5** | Exception UI (Uber-style) | Only if R3 proves insufficient |
+| **R5** | Exception UI polish | Only if R3 proves insufficient |
 
 **Do not** expand the v1 chip `kind` list further — freeze at three kinds; new coach needs go through
 the builder phases above.
@@ -341,8 +428,8 @@ Grow `_TO_REVIEW.csv` for coach-authored profiles that need handbook verificatio
 
 ## 11. Immediate next step
 
-**R2** — spin features + spin grid, step sequence levels, duration stepper; retire remaining v1 chip UI
-in Settings → Compliance → Custom. Pick dimension order with maintainer when resuming.
+**R2a** — `CustomProfileRuleRow` component + scope/effect registry shell; first row type: **Set ·
+Duration · grace**. Jump grids remain shortcuts that sync to `rules[]`.
 
 ---
 

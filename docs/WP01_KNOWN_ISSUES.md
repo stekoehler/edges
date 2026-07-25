@@ -1,6 +1,6 @@
 # WP-01 — known issues (post Phase 3)
 
-*Scan date: 2026-07-22. Refactor commits through `549c65a`. CI green at scan time.*
+*Scan date: 2026-07-22. Updated 2026-07-25 (P2-6 closed). Refactor commits through `549c65a`. CI green at scan time.*
 
 ## P0 — build / runtime breakers
 
@@ -63,7 +63,7 @@ In-place clears set `selectedId` to null but did not call `clearMovementSelectio
 | P2-3 | `mutations.ts` vs ARCHITECTURE inventory | Barrel omits `syncProgramIceCoverage` (still on `store.ts` from studio). |
 | P2-4 | `path-draw-cancel-test.ts` | Calls `program.set` directly, bypassing `setPackage` / `applySequenceSync`. Weak regression signal. |
 | P2-5 | `ARCHITECTURE.md` drift | Partially addressed 2026-07-22; keep in sync with `movementSelect`, `studioSession`. |
-| P2-6 | `clearProgram` omits `annotations` | Same as pre-refactor; not introduced by WP-01. |
+| P2-6 | `clearProgram` omits `annotations` | **Fixed** 2026-07-25 — `clearProgram()` clears `annotations`; covered in `event-store-test`. |
 
 ---
 

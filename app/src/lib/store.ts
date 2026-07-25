@@ -7,6 +7,7 @@ export {
   setPackage,
   setProgramSegment,
   setProgramTitle,
+  setProgramNotes,
   updateProgram,
   updateProgramContext,
 } from './document/core'

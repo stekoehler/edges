@@ -304,7 +304,7 @@ export function clearProgram() {
   clearPlacement()
   updateProgram((doc) => ({
     ...doc,
-    meta: { ...doc.meta, title: 'Untitled program' },
+    meta: { ...doc.meta, title: 'Untitled program', notes: undefined },
     protocolPlan: undefined,
     events: [],
     chapters: undefined,

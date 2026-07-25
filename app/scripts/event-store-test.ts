@@ -82,9 +82,16 @@ async function main() {
   addAnnotation({ body: 'Test note', atSec: 5, endSec: 8 })
   check('annotation seeded', (get(program)?.annotations?.length ?? 0) === 1)
 
+  updateProgram((doc) => ({
+    ...doc,
+    meta: { ...doc.meta, notes: 'Handoff context for receiving coach.' },
+  }))
+  check('notes seeded', get(program)?.meta?.notes === 'Handoff context for receiving coach.')
+
   clearProgram()
   check('clearProgram clears annotations', (get(program)?.annotations ?? []).length === 0)
   check('clearProgram resets title', get(program)?.meta?.title === 'Untitled program')
+  check('clearProgram clears notes', get(program)?.meta?.notes === undefined)
   check('clearProgram clears movement multi-select', movementSelect.ids.length === 0)
 
   if (failed) {

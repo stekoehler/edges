@@ -112,4 +112,17 @@ assert(
   'v1 max-triple fixture still fails on 4T via migration',
 )
 
+const duration150 = loadOverlay('overlay.v2.duration-150.json')
+assert(
+  evaluateCustomProfile(
+    { ...baseDoc, music: { ...baseDoc.music, durationSec: 152 } },
+    duration150,
+  ).some((f) => f.status === 'PASS'),
+  'duration exact 150±5 passes at 152s',
+)
+assert(
+  evaluateCustomProfile(baseDoc, duration150).some((f) => f.status === 'FAIL'),
+  'duration exact 150±5 fails at 160s (JL SP fixture)',
+)
+
 process.stdout.write(JSON.stringify({ ok: true }) + '\n')

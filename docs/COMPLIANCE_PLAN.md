@@ -3,7 +3,7 @@
 *North star, architecture, and UI layout for requirements profile sign-off and **custom (modifier)
 profiles**. Companion to `docs/CHECKER.md`, `docs/PROGRAM_CONTEXT.md`, `docs/SETTINGS_SURFACE.md`.*
 
-*Last updated: 2026-07-25 (G2/G3/G5 acceptance checked; G4 partial — G4b deferred).*
+*Last updated: 2026-07-25 (sentence grammar locked in rule builder doc).*
 
 ---
 
@@ -102,8 +102,9 @@ Start small — each kind is schema + `compliance.ts` + `compliance.py` + gold t
 Schema file: `data/schema/compliance-overlay.schema.json` (new), separate from requirements profile schema.
 
 **Follow-on:** fixed chip kinds were a G1–G6 bootstrap. The flexible rule builder is specified in
-`docs/CUSTOM_PROFILE_RULE_BUILDER.md` — dimension-scoped allow/block/require rules with phased delivery
-(R0–R5). Do not add more bespoke `kind` values without updating that plan.
+`docs/CUSTOM_PROFILE_RULE_BUILDER.md` — **sentence grammar** (`effect` + `scope` + `target`, optional
+`when` for exceptions), dimension shortcuts (jump grids, spin pills), and rule rows as the general
+builder. Phased delivery R0–R5 (R0/R1 shipped). Do not add more bespoke `kind` values.
 
 ---
 
@@ -226,23 +227,33 @@ Profiles without `review.status === signed_off` show **pending** badge in list. 
 
 ### 3.2 Mode B — My custom profiles (coach library)
 
-Purpose: create, name, and reuse **custom profile** templates. Applying a template copies constraints onto the **open program**. Full constraint editor lives here — not on Program tab.
+Purpose: create, name, and reuse **custom profile** templates. Applying a template copies rules onto the
+**open program**. Full **sentence builder** lives here — not on Program tab.
 
-#### 3.2.1 Layout
+**Builder model (locked 2026-07-25):** see `CUSTOM_PROFILE_RULE_BUILDER.md` §3.0–§6.3.
+
+- **Shortcuts** — dimension pickers (jump mandatory/block grids; spin F/C + grid in R2b) compile to
+  `rules[]`.
+- **Rule rows** — `[Effect] | [Subject] | [Target] | [Value · grace]` per line (R2a+).
+- **Exceptions** — optional `WHEN … THEN …` on the same sentence shape (R3).
+
+The **Profiles** inspector (Mode A) and the Custom scope registry share the same dimension axis names
+(Duration, Jumps, Spins, Sequences, Elements). Maintainer reads full ISU JSON; coach authors marginal
+rules only.
+
+#### 3.2.1 Layout (target — R2a+)
 
 ```text
-┌─ Custom profiles ─────────────────────────────────────────────────────┐
-│  [ + New custom profile ]                                              │
-│  … flex-wrap cards, min-width ~14rem …                               │
-└────────────────────────────────────────────────────────────────────────┘
-
-┌─ Editor (when Edit) ──────────────────────────────────────────────────┐
-│  Name [ Club meet — no spin features          ]                        │
-│  CONSTRAINTS — kind chips (≤8) or dropdown; kind-specific fields      │
-│  Applies on top of: [ derived ISU profile from open program ]         │
-│  [ Save ]  [ Apply to open program ]  [ Delete ]                      │
-└────────────────────────────────────────────────────────────────────────┘
+┌─ Library (master) ─────────┬─ Editor (detail) ─────────────────────────┐
+│  [ + New custom profile ]  │  Name [ Club meet rules              ]   │
+│  … template list …         │  ▾ Jumps (shortcut grids)              │
+│                            │  RULES — sentence rows [ + Add rule ]    │
+│                            │  ▾ Exceptions (R3)                     │
+│                            │  [ Apply to program ] [ Duplicate ] …  │
+└────────────────────────────┴────────────────────────────────────────┘
 ```
+
+*Current (R1):* library + detail with jump shortcut grids and “Other rules” chips; rule rows land in R2a.
 
 #### 3.2.2 Acceptance (Mode B)
 

@@ -272,7 +272,7 @@ Status: working name, not committed. Do the domain/trademark checks; otherwise E
 
 ## 9. Studio app — next sequence (2026-07-17, app shipped)
 
-*Last updated: 2026-07-25. Live queue: `progress.md` Current Goal. Edit path: draw-session edit shipped; dedicated mode UI not built.*
+*Last updated: 2026-07-25. Live queue: `progress.md` Current Goal. Edit path: **shipped** via draw session (`editing: true`); remaining gap = element drag during session (PLAN E2).*
 
 The Python reference suite and the TypeScript Studio app now coexist. The engine port and basic
 canvas/timeline/placement are in place (`app/`). **Do not relitigate the document model** — focus
@@ -286,20 +286,22 @@ on the next surface (Rinkside) and export projections.
 | 4 | **Optimizer-in-UI** | **Shipped** | Roster-driven EV panel in Protocol; checker validates proposed set |
 | 5 | **Rinkside** | **Not started** | Glanceable phone projection of selected element + cue + scrubber |
 
-### Edit path mode (filed — spec only, no code yet)
+### Edit path mode — shipped (draw session); one gap remains
 
-**Problem:** Saved-path handle editing on select re-derived tangents and fought element drag. Bend editing belongs in an explicit mode, not on every selection.
+**Shipped (2026-07-21+, hardened 2026-07-25):** `beginPathDrawSession(id, { edit: true })` loads committed `pathCurve`, same HUD/handles as draw. Entry: ElementEditor **Edit path**, rink menu **Edit points…**, timeline path clip → menu. Save/Cancel/Esc; `shiftBezierEndpoint` only (no tangent re-derive). See `docs/PATH_AUTHORING.md`.
 
-**Acceptance (when built):**
+**Original problem (solved for normal select):** Saved-path handle editing on select re-derived tangents and fought element drag. Bend editing is now explicit via edit session, not on every selection.
 
-| # | Criterion |
-|---|-----------|
-| E1 | Top-bar or context-menu **“Edit path”** arms edit mode on the path owner for the selected element (or path leg); Esc exits without saving |
-| E2 | Shows p1/p2 bend handles + p0/p3 endpoints; **element markers remain draggable** — path handles do not steal pointer on element hit |
-| E3 | Endpoint drag uses `shiftBezierEndpoint` only — never `tangentHandles` re-derive on saved curves |
-| E4 | p0/p3 snap to anchors within 1.4 m; owner exit self-link preserved on rink element drag |
-| E5 | Save commits to `pathCurve`; Cancel restores pre-edit snapshot; undo stack one gesture |
-| E6 | Draw mode unchanged — new paths still use draw session + `resyncPathEndpointPositions` |
+**Acceptance status:**
+
+| # | Criterion | Status |
+|---|-----------|--------|
+| E1 | **Edit path** arms session; Esc exits without saving | **Shipped** (inspector + rink menu; top bar hint shows Editing vs Drawing) |
+| E2 | Bend handles + **element markers remain draggable** during edit | **Open** — session blocks element drag on rink |
+| E3 | Endpoint drag uses `shiftBezierEndpoint` only | **Shipped** |
+| E4 | p0/p3 snap to anchors within 1.4 m | **Shipped** |
+| E5 | Save commits; Cancel restores snapshot | **Shipped** (HUD Undo = per-point, not whole session) |
+| E6 | Draw mode unchanged for new paths | **Shipped** |
 
 **Out of scope:** multi-owner path split, polyline legacy migration.
 

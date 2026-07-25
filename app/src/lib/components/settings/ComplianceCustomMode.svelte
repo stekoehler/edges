@@ -10,6 +10,7 @@
   } from '../../compliance/customProfiles'
   import {
     editableRules,
+    explicitBuilderRules,
     jumpBlockCodes,
     jumpMandatoryCodes,
     overlayWithRules,
@@ -19,15 +20,11 @@
     toggleJumpMandatoryCode,
     toggleJumpMandatoryType,
   } from '../../compliance/customProfileEditor'
-  import {
-    createOtherRule,
-    OTHER_RULE_TEMPLATES,
-    ruleSummary,
-  } from '../../compliance/ruleTemplates'
-  import { FORBIDDEN_ELEMENT_TYPES } from '../../compliance/constraintKinds'
+  import { createRuleForScope, RULE_ROW_SCOPES } from '../../compliance/ruleRegistry'
   import { program } from '../../store'
-  import type { CustomProfileRule, CustomProfileRuleScope, ComplianceOverlay } from '../../types'
+  import type { CustomProfileRule, ComplianceOverlay } from '../../types'
   import ConfirmDialog from '../studio/ConfirmDialog.svelte'
+  import CustomProfileRuleRow from './CustomProfileRuleRow.svelte'
   import SettingsCollapsibleSection from './SettingsCollapsibleSection.svelte'
   import JumpComplianceGrid from './JumpComplianceGrid.svelte'
   import SettingsSection from './SettingsSection.svelte'
@@ -54,7 +51,7 @@
   const rules = $derived(selected ? editableRules(selected) : [])
   const mandatoryCodes = $derived(jumpMandatoryCodes(rules))
   const blockCodes = $derived(jumpBlockCodes(rules))
-  const otherRules = $derived(rules.filter((r) => !r.scope.startsWith('jump.')))
+  const rowRules = $derived(explicitBuilderRules(rules))
   const jumpBadge = $derived(
     [
       mandatoryCodes.length ? `${mandatoryCodes.length} req` : '',
@@ -140,8 +137,8 @@
     persist(mutator(structuredClone(selected)))
   }
 
-  function addOtherRule(scope: CustomProfileRuleScope) {
-    updateRules((r) => [...r, createOtherRule(scope)])
+  function addRowRule(scope: import('../../types').CustomProfileRuleScope) {
+    updateRules((r) => [...r, createRuleForScope(scope)])
   }
 
   function removeRule(ruleId: string) {
@@ -150,15 +147,6 @@
 
   function patchRule(ruleId: string, patch: Partial<CustomProfileRule>) {
     updateRules((r) => r.map((x) => (x.id === ruleId ? { ...x, ...patch } : x)))
-  }
-
-  function toggleElementType(ruleId: string, typeId: string, checked: boolean) {
-    const rule = rules.find((r) => r.id === ruleId)
-    if (!rule || rule.scope !== 'element.type') return
-    const types = new Set(rule.target?.types ?? [])
-    if (checked) types.add(typeId)
-    else types.delete(typeId)
-    patchRule(ruleId, { target: { ...rule.target, types: [...types] } })
   }
 </script>
 
@@ -260,53 +248,29 @@
       </SettingsCollapsibleSection>
 
       <SettingsCollapsibleSection
-        title="Other rules"
+        title="Rules"
         resetKey={selectedId}
-        badge={otherRules.length ? String(otherRules.length) : undefined}
-        defaultExpanded={otherRules.length > 0}
+        badge={rowRules.length ? String(rowRules.length) : undefined}
+        defaultExpanded={rowRules.length > 0}
       >
-        <div class="kind-chips" role="group" aria-label="Add other rule">
-          {#each OTHER_RULE_TEMPLATES as def (def.scope)}
-            <button type="button" class="kind-chip" onclick={() => addOtherRule(def.scope)}>
-              + {def.label}
+        <p class="settings-section-lead">
+          Sentence rules — duration, spin features, forbidden types. Jump grids above compile separately.
+        </p>
+        <div class="kind-chips" role="group" aria-label="Add rule">
+          {#each RULE_ROW_SCOPES as def (def.id)}
+            <button type="button" class="kind-chip" onclick={() => addRowRule(def.id)}>
+              + {def.addLabel}
             </button>
           {/each}
         </div>
-        {#each otherRules as rule (rule.id)}
-          <div class="constraint-card">
-            <div class="constraint-head">
-              <strong>{ruleSummary(rule)}</strong>
-              <button type="button" class="remove-btn" onclick={() => removeRule(rule.id)}>Remove</button>
-            </div>
-            <label class="message-field">
-              <span class="filter-label">Message (optional)</span>
-              <input
-                class="ui-input"
-                value={rule.message ?? ''}
-                oninput={(e) => {
-                  const message = (e.target as HTMLInputElement).value.trim() || undefined
-                  patchRule(rule.id, { message })
-                }}
-              />
-            </label>
-            {#if rule.scope === 'element.type'}
-              <div class="type-checks">
-                {#each FORBIDDEN_ELEMENT_TYPES as t (t.id)}
-                  <label class="type-check">
-                    <input
-                      type="checkbox"
-                      checked={rule.target?.types?.includes(t.id) ?? false}
-                      onchange={(e) =>
-                        toggleElementType(rule.id, t.id, (e.target as HTMLInputElement).checked)}
-                    />
-                    {t.label}
-                  </label>
-                {/each}
-              </div>
-            {/if}
-          </div>
+        {#each rowRules as rule (rule.id)}
+          <CustomProfileRuleRow
+            {rule}
+            onpatch={(patch) => patchRule(rule.id, patch)}
+            onremove={() => removeRule(rule.id)}
+          />
         {:else}
-          <p class="empty-list">Spin features, forbidden element types, and more.</p>
+          <p class="empty-list">Add a rule — e.g. duration limit or no spin features.</p>
         {/each}
       </SettingsCollapsibleSection>
 

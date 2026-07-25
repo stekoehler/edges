@@ -7,9 +7,9 @@ Reference for the Studio shell layout shipped 2026-07-18. Complements `docs/DESI
 | Zone | Contents |
 |------|----------|
 | Left | `EDGES` · program title · **Short \| Free** · **Fixed \| Floating** · autosave · mode hints |
-| Right | Undo · Redo · **Program ▾** · **Edit ▾** · **⚙** Settings |
+| Right | Undo · Redo · **File ▾** · **Edit ▾** · **⚙** Settings |
 
-### Program ▾
+### File ▾
 
 1. New program… (⌘N)
 2. Open .edges…
@@ -164,7 +164,7 @@ Targeted TS checks: `program-factory-test.ts`, `timeline-zoom-test.ts`, `placeme
 
 ## Known limits (v1)
 
-- Program menu export blob is revoked on document change / unmount; re-Share after Open/New.
+- File menu export blob is revoked on document change / unmount; re-Share after Open/New.
 - Share in flight is discarded if the document changes before export completes.
 - Boot: explicit New/Open/Sample during snapshot load wins over late autosave restore.
 - Pan wheel on timeline only when zoom > 0.25×.

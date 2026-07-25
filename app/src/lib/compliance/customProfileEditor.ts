@@ -170,6 +170,10 @@ export function toggleJumpMandatoryType(rules: CustomProfileRule[], type: import
   return setJumpMandatoryCodes(rules, [...current])
 }
 
+export function explicitBuilderRules(rules: CustomProfileRule[]): CustomProfileRule[] {
+  return rules.filter((r) => r.id !== JUMP_MANDATORY_RULE_ID && r.id !== JUMP_BLOCK_RULE_ID)
+}
+
 export function toggleJumpBlockType(rules: CustomProfileRule[], type: import('../elementCode').JumpType): CustomProfileRule[] {
   const group = codesForJumpType(type)
   const current = new Set(jumpBlockCodes(rules))

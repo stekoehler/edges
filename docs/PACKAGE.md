@@ -38,4 +38,4 @@ uv run python scripts/music_pack_test.py
 cd app && npm run dev
 ```
 
-**Music** attaches from the timeline transport strip; **Share .edges** lives under **Program ▾** (reference export default). Toggle **Include music** / **Include athlete** before Share for a self-contained coach-to-coach file. **New program** is on the welcome screen and Program menu first item.
+**Music** attaches from the timeline transport strip; **Share .edges** lives under **File ▾** (reference export default). Toggle **Include music** / **Include athlete** before Share for a self-contained coach-to-coach file. **New program** is on the welcome screen and File menu first item.

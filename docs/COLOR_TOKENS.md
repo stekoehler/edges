@@ -3,7 +3,7 @@
 *Authoritative input: [`app/src/lib/theme/anchors.default.json`](../app/src/lib/theme/anchors.default.json)*  
 *Generated output: [`app/src/generated/theme.css`](../app/src/generated/theme.css) + [`theme.ts`](../app/src/generated/theme.ts)*  
 *Frozen parity reference: [`theme-baseline.json`](theme-baseline.json)*  
-*Last updated: 2026-07-22*
+*Last updated: 2026-07-25*
 
 Run `npm run theme:build` (from `app/`) after editing anchors. `ci_gate.py` runs build + parity test.
 
@@ -20,7 +20,7 @@ Emitted by `materialPipeline.ts` from `StudioThemePrefs.material.radius`:
 | `--control-radius` | alias | Component CSS |
 | `--control-radius-inner` | control − 2px | Segment inset buttons |
 
-Coach-editable in Config → Appearance. See `DESIGN_CONTROLS.md` §6.
+Coach-editable in Settings → Appearance. See `DESIGN_CONTROLS.md` §6.
 
 ## Destructive / status chrome
 
@@ -47,7 +47,8 @@ Destructive actions use **error**, not `--warn` (`#ff9500`).
 | D8 | Literal-color guard: **enforce** — fails CI above 50 component literals |
 | D10 | **Locked:** `teal` → **`path`** (“Blade path” picker); `depth` derived from path |
 | D11 | **Locked:** `movement` / steps lane derived from **path** (blade family) |
-| D12 | **Locked:** `warm` → **`annotations`** picker; notes + chapters lanes derived |
+| D12 | **Locked:** `warm` → **`annotations`** picker; notes + chapters **lane labels** derived (not transport chrome) |
+| D13 | **Locked:** timeline **playhead** + **scrub** chrome use **UI accent** (`--accent` / `--chrome` family), not annotations red |
 | D14 | **Derivation rule:** family tokens use `gradateOklch` only (ΔL/ΔC, **no hue shift**). If a token needs a different hue, it needs its own anchor. |
 
 ---
@@ -67,7 +68,9 @@ Destructive actions use **error**, not `--warn` (`#ff9500`).
 | Blade path | `path` | `#00c7be` | Rink trace, skater (systemMint) |
 | Annotations | `annotations` | `#ff3b30` | Notes, chapters root (systemRed) |
 
-**Derived (not pickers):** `depth` ← path; `movement`/steps lane ← path; theatrical ← path; notes/chapters lanes ← annotations.
+**Derived (not pickers):** `depth` ← path; `movement`/steps lane ← path; theatrical ← path; notes/chapters **lane** colors ← annotations.
+
+**Transport (not lane pickers):** playhead stroke `--accent`; scrub handle/label `--surface-scrub-handle` / `--surface-scrub-label` (accent RGB in `buildTheme.ts`). Music waveform scrub uses the same handle token.
 
 ### Glass config (`glass` in anchors file)
 
@@ -122,6 +125,17 @@ Legacy alias: `--success` → `--status-info` (blue).
 | theatrical (Expression) | `#00ac9b` | `rgba(4,191,173,0.68)` — clip uses path |
 
 Clips computed by `clipRgba(clipColor ?? color, clipAlpha)` in `buildTheme.ts`.
+
+### Timeline transport (playhead / scrub)
+
+| Element | Token | Source |
+|---------|-------|--------|
+| Playhead line | `--accent` | UI accent (`chrome` anchor family) — `TrackTimeline.svelte` |
+| Playhead scrub pulse | `--ring-accent-pulse` | accent family |
+| Scrub handle (waveform) | `--surface-scrub-handle` | `buildTheme.ts` ← accent RGB |
+| Scrub time label | `--surface-scrub-label` | `buildTheme.ts` ← accent RGB |
+
+Do **not** use `--track-expression` / annotations red for playhead or scrub — that family is for the Notes **lane** only.
 
 ---
 

@@ -74,6 +74,18 @@ export function setProgramTitle(title: string) {
   )
 }
 
+/** Program-wide handoff notes (`meta.notes`) — not timeline annotations. */
+export function setProgramNotes(notes: string) {
+  const trimmed = notes.trim()
+  updateProgram(
+    (doc) => ({
+      ...doc,
+      meta: { ...doc.meta, notes: trimmed || undefined },
+    }),
+    { recordHistory: false },
+  )
+}
+
 /** Update program competition context; re-derives ruleset when mode is auto. */
 export function updateProgramContext(patch: ProgramContextPatch) {
   updateProgram((doc) => syncDocumentRuleset(applyProgramContextPatch(doc, patch)))

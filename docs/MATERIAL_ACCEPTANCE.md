@@ -26,7 +26,7 @@ Manual sign-off after Material v2 shell lighting. **Success = chrome spectacle +
 
 ## Glass (shipping — light liquid glass)
 
-Signed off 2026-07-24 (docked Fixed layout). **Locked** — see `docs/GLASS_THEME.md`.
+Signed off 2026-07-25 (maintainer). **Locked** — see `docs/GLASS_THEME.md`.
 
 - [x] **Frost + lens** — vibrancy blur; unified pane crown/wash; void bleeds through body
 - [x] **Prismatic edge** — conic ring + dark bevel pool on exterior panes (not timeline)
@@ -36,7 +36,7 @@ Signed off 2026-07-24 (docked Fixed layout). **Locked** — see `docs/GLASS_THEM
 
 ## Smoked Glass (shipping — dark liquid glass)
 
-Signed off 2026-07-23 (dark); re-affirmed 2026-07-24 after light/dark split. **Locked** — see `docs/GLASS_THEME.md`.
+Signed off 2026-07-25 (maintainer). **Locked** — see `docs/GLASS_THEME.md`.
 
 - [x] **Dark:** liquid glass (blur + vibrancy + dual-edge rim); pane body/header depth readable
 - [x] **Docked Fixed mode:** unified pane lens; timeline flat data plane (no per-lane glow)

@@ -253,7 +253,7 @@ We already have structured homes; avoid a generic "notes blob" when a typed fiel
 
 | What coaches capture | Schema field | Studio surface (current / planned) |
 |---------------------|--------------|-----------------------------------|
-| Program-level context | `meta.notes`, `meta.title`, `meta.skater`, `meta.choreographer` | Athlete tab or compact program header ( **`meta.notes` not wired yet** ) |
+| Program-level context | `meta.notes`, `meta.title`, `meta.skater`, `meta.choreographer` | Context → **Program** tab (notes); title in top bar |
 | Per-event coach label | `event.label` | Protocol → selected element detail (wired) |
 | Scoring call signs | `element.callSigns[]` (`<`, `<<`, `q`, `e`, …) | Protocol inspector — **not** Design builder |
 | Planned GOE / BV | `element.plannedGOE`, `element.plannedBaseValue` | Protocol table + detail |

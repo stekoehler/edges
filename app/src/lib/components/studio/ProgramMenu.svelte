@@ -89,7 +89,7 @@
   }
 </script>
 
-<MenuButton label="Program">
+<MenuButton label="File">
   {#snippet menu()}
     <button type="button" class="menu-item" onclick={onNewProgram}>
       New program… <span class="menu-kbd">⌘N</span>

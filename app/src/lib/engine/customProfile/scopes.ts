@@ -3,12 +3,18 @@ import type { CustomProfileRuleScope } from '../../types'
 export interface RuleScopeMeta {
   id: CustomProfileRuleScope
   label: string
-  dimension: 'jumps' | 'spins' | 'elements'
+  dimension: 'program' | 'jumps' | 'spins' | 'elements'
   description: string
 }
 
 /** UI + docs registry — R1 builder consumes this. */
 export const CUSTOM_PROFILE_RULE_SCOPES: readonly RuleScopeMeta[] = [
+  {
+    id: 'duration.total',
+    label: 'Program duration',
+    dimension: 'program',
+    description: 'Program music duration with optional grace (± seconds).',
+  },
   {
     id: 'jump.axel',
     label: 'Axel requirement',

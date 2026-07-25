@@ -1,5 +1,8 @@
 import { newCustomProfileId } from './customProfiles'
+import { createRuleForScope, formatDurationClock } from './ruleRegistry'
 import type { CustomProfileRule, CustomProfileRuleScope } from '../types'
+
+export { createRuleForScope, RULE_ROW_SCOPES } from './ruleRegistry'
 
 export const OTHER_RULE_TEMPLATES: readonly {
   scope: CustomProfileRuleScope
@@ -23,29 +26,16 @@ export function newRuleId(): string {
 }
 
 export function createOtherRule(scope: CustomProfileRuleScope): CustomProfileRule {
-  const id = newRuleId()
-  if (scope === 'spin.features') {
-    return {
-      id,
-      effect: 'forbid',
-      scope: 'spin.features',
-      message: 'No spin features allowed',
-    }
-  }
-  if (scope === 'element.type') {
-    return {
-      id,
-      effect: 'forbid',
-      scope: 'element.type',
-      target: { types: ['choreo_sequence'] },
-      message: 'Choreographic sequence not permitted',
-    }
-  }
-  throw new Error(`Unsupported other rule scope: ${scope}`)
+  return createRuleForScope(scope)
 }
 
 export function ruleSummary(rule: CustomProfileRule): string {
   switch (rule.scope) {
+    case 'duration.total': {
+      const clock = rule.value != null ? formatDurationClock(rule.value) : '—'
+      const grace = rule.graceSec ? ` ±${rule.graceSec}s` : ''
+      return `Duration · ${rule.effect} ${clock}${grace}`
+    }
     case 'jump.code':
       if (rule.effect === 'require') {
         return `Mandatory · ${(rule.target?.codes ?? []).join(', ') || '—'}`

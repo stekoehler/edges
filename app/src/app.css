@@ -321,7 +321,7 @@ input[type='color'].color-swatch::-moz-color-swatch {
   cursor: default;
 }
 
-/* Context tier — boolean switch (AthletePane, ProgramMenu, etc.) */
+/* Context tier — boolean switch (AthletePane, File menu, etc.) */
 .switch {
   position: relative;
   display: inline-block;

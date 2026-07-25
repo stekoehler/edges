@@ -49,6 +49,16 @@ def main() -> int:
         print("[FAIL]: v1 migration shape")
         return 1
 
+    duration150 = json.loads((COMPLIANCE / "overlay.v2.duration-150.json").read_text())
+    ok_findings = evaluate_custom_profile({**base, "music": {**base["music"], "durationSec": 152}}, duration150)
+    if not any(s == "PASS" for s, _ in ok_findings):
+        print("[FAIL]: duration 150±5 should pass at 152s")
+        return 1
+    fail_findings = evaluate_custom_profile(base, duration150)
+    if not any(s == "FAIL" for s, _ in fail_findings):
+        print("[FAIL]: duration 150±5 should fail at 160s")
+        return 1
+
     print(json.dumps({"ok": True}))
     return 0
 

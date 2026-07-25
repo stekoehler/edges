@@ -141,6 +141,7 @@ export type ComplianceConstraint =
 export type CustomProfileRuleEffect = 'require' | 'forbid' | 'min' | 'max' | 'exact'
 
 export type CustomProfileRuleScope =
+  | 'duration.total'
   | 'jump.axel'
   | 'jump.rotation'
   | 'jump.code'
@@ -161,6 +162,8 @@ export interface CustomProfileRule {
   scope: CustomProfileRuleScope
   target?: CustomProfileRuleTarget
   value?: number
+  /** Tolerance in seconds (e.g. duration.total ± grace). */
+  graceSec?: number
   message?: string
 }
 
@@ -202,7 +205,7 @@ export interface ProgramDocument {
     /** Links program to athlete profile — round-trips in .edges (WP-02). */
     athleteId?: string
     choreographer?: string
-    /** Schema field — no Studio UI yet; preserved on round-trip. */
+    /** Program-wide handoff notes — Context → Program tab; not timeline annotations. */
     notes?: string
     /** Design-time skater inputs — snapshot, not live-referenced from athlete profile. */
     designInputs?: ProgramDesignInputs

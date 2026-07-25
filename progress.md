@@ -1,6 +1,6 @@
 # EDGES — Project Status Tracker
 
-*Last updated: 2026-07-25 — legacy migration preserves pinned ruleset season.*
+*Last updated: 2026-07-25 — custom profile sentence grammar locked (doc).*
 
 ## North Star
 
@@ -25,7 +25,7 @@
 | M4 Timeline | Shipped |
 | M5 Swap | Deferred |
 
-**Active fork (not in numbered list):** custom compliance **R2** (spin / StSq / duration builders) vs **Rinkside scaffold** — pick per priority. WP-G G1–G7 + rule builder R0+R1 shipped; **G4b** gold fixtures deferred.
+**Active fork (not in numbered list):** custom compliance **R2a** (rule rows + duration) vs **Rinkside scaffold** — pick per priority. WP-G G1–G7 + rule builder R0+R1 shipped; **G4b** deferred.
 
 ## Active workstreams
 
@@ -34,7 +34,7 @@
 | **Studio (v1)** | Shipped | Floating/docked panes, path draw, music, theme, compliance, optimizer |
 | **Config surface WP-A–F** | Done | Settings overlay, preferences seam, durations, glyphs, requirements schema |
 | **WP-G compliance** | Partial | G1–G7 + R0+R1 shipped; G4b (22 gold fixtures, pending badge, filters) deferred |
-| **Rule builder** | R0+R1 shipped | Jump mandatory/block grids; R2+ in `docs/CUSTOM_PROFILE_RULE_BUILDER.md` |
+| **Rule builder** | R2a shipped | Rule rows + duration; R2b spins next (`CUSTOM_PROFILE_RULE_BUILDER.md`) |
 | **Store refactor WP-01** | Phase 3 shipped | `store.ts` ~184-line facade; 14 domain modules — P2 in `docs/WP01_KNOWN_ISSUES.md` |
 | **Format foundation WP-02** | Shipped | See `docs/WP02_REPORT.md` |
 | **Rinkside** | Not started | Read/mutation seam in `app/src/lib/document/`; no UI surface yet |
@@ -53,7 +53,7 @@ No Vitest/Playwright — regression safety is scripted assertion tests in `app/s
 
 - Rinkside scaffold (Current Goal #6)
 - WP-G — **G4b** (remaining gold fixtures, Program pending badge, category/gender filters)
-- WP-G — **Rule builder R2+** (`docs/CUSTOM_PROFILE_RULE_BUILDER.md`) — duration, spin, sequence builders
+- WP-G — **Rule builder R2a** — rule row UI + duration + grace; then R2b spins (`CUSTOM_PROFILE_RULE_BUILDER.md` §7)
 - Appearance **advanced** tier: section tooltips or right-rail explainers (material/glass dev controls)
 - **Beat detection Tier 2** — *deferred* — grid nudge UX, per-region re-suggest, gold-set eval (`MUSIC_PLAN.md`)
 - **Store refactor WP-01** — Phase 3 + P1 fixes shipped. Open P2 in `docs/WP01_KNOWN_ISSUES.md`.
@@ -82,6 +82,24 @@ No Vitest/Playwright — regression safety is scripted assertion tests in `app/s
 - **`app/README.md` overhaul** — *deferred until Studio surface stabilises*
 
 *Journal entries before 2026-07-22: `docs/progress_archive/progress-pre-2026-07-22.md`*
+
+## 2026-07-25 — WP-G7 R2a rule rows + duration scope
+
+**What shipped** — `ruleRegistry.ts`, `CustomProfileRuleRow.svelte`, `duration.total` evaluator (TS +
+Python, `graceSec`), Settings **Rules** section (+ Duration / spin / element type rows). Jump grids
+unchanged.
+
+**Result** — custom profile tests pass.
+
+**Next** — R2b spin shortcuts; R3 WHEN.
+
+## 2026-07-25 — Custom profile sentence grammar locked (doc)
+
+**What** — Locked builder model in `CUSTOM_PROFILE_RULE_BUILDER.md`: sentence grammar (`[WHEN?] [Effect] [Subject] [Target] [Value·grace]`), four registries, two-tier UI
+(shortcuts + rule rows), WHEN as R3. `COMPLIANCE_PLAN.md` §3.2 updated — Profiles inspector vs Custom
+builder share dimension axes.
+
+**Next** — R2b spin shortcuts (doc §12).
 
 ## 2026-07-25 — Bug sprint: legacy migration season / ruleset drift
 

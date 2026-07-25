@@ -6,6 +6,7 @@
     listCustomProfileTemplates,
   } from '../../compliance/customProfiles'
   import ConfirmDialog from '../studio/ConfirmDialog.svelte'
+  import ProgramNotesField from './ProgramNotesField.svelte'
   import { openSettings } from '../../studio/settingsShell'
   import { athleteProfile, program, updateProgramContext } from '../../store'
   import { resolveComplianceCategory } from '../../studio/ageGroupResolver'
@@ -282,6 +283,9 @@
       Auto mode re-resolves when skater level, segment, gender, or season changes. Manual profile list is
       filtered by discipline.
     </p>
+
+    <div class="context-section-label">Program notes</div>
+    <ProgramNotesField />
   </div>
 {:else}
   <p class="empty">Open or create a program to edit competition settings.</p>

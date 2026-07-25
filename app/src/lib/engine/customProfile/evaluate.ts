@@ -1,6 +1,7 @@
 import type { ComplianceOverlay, CustomProfileRule, ProgramDocument } from '../../types'
 import type { Finding } from '../../types'
 import { evaluateElementType } from './evaluators/element'
+import { evaluateDurationTotal } from './evaluators/duration'
 import { evaluateJumpAxel, evaluateJumpCode, evaluateJumpRotation } from './evaluators/jump'
 import { evaluateSpinFeatures } from './evaluators/spin'
 import { overlayUnknownScope } from './findings'
@@ -17,6 +18,8 @@ export function effectiveCustomProfileRules(overlay: ComplianceOverlay): CustomP
 
 function evaluateRule(doc: ProgramDocument, rule: CustomProfileRule): Finding[] {
   switch (rule.scope) {
+    case 'duration.total':
+      return evaluateDurationTotal(doc, rule)
     case 'jump.axel':
       return evaluateJumpAxel(doc, rule)
     case 'jump.rotation':

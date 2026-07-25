@@ -362,6 +362,11 @@ def main() -> int:
         cwd=ROOT / "app",
     )
     code |= run_cmd(
+        "program notes ts",
+        ["npx", "vite-node", "scripts/program-notes-test.ts"],
+        cwd=ROOT / "app",
+    )
+    code |= run_cmd(
         "studio session ts",
         ["npx", "vite-node", "scripts/studio-session-test.ts"],
         cwd=ROOT / "app",

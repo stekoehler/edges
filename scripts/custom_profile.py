@@ -219,8 +219,40 @@ def _evaluate_element_type(doc: dict[str, Any], rule: dict[str, Any]) -> list[tu
     return findings
 
 
+def _evaluate_duration_total(doc: dict[str, Any], rule: dict[str, Any]) -> list[tuple[str, str]]:
+    target = rule.get("value")
+    if target is None:
+        return [_err("duration.total rule requires value (target seconds).")]
+    grace = float(rule.get("graceSec") or 0)
+    duration = float(doc["music"]["durationSec"])
+    effect = rule.get("effect")
+    m = int(target) // 60
+    s = int(round(target)) % 60
+    clock = f"{m}:{s:02d}"
+    grace_label = f" ±{int(grace)}s" if grace else ""
+    label = rule.get("message") or f"Program duration {clock}{grace_label}"
+
+    if effect == "exact":
+        if abs(duration - float(target)) <= grace:
+            return [_ok(f"{label} — {duration:.1f}s within range.")]
+        return [_err(f"{label} — {duration:.1f}s outside {clock}{grace_label}.")]
+    if effect == "max":
+        ceiling = float(target) + grace
+        if duration <= ceiling:
+            return [_ok(f"{label} — {duration:.1f}s at or below {ceiling:.1f}s.")]
+        return [_err(f"{label} — {duration:.1f}s exceeds {ceiling:.1f}s.")]
+    if effect == "min":
+        floor = max(0.0, float(target) - grace)
+        if duration >= floor:
+            return [_ok(f"{label} — {duration:.1f}s at or above {floor:.1f}s.")]
+        return [_err(f"{label} — {duration:.1f}s below {floor:.1f}s.")]
+    return [_err(f"duration.total does not support effect {effect!r}.")]
+
+
 def _evaluate_rule(doc: dict[str, Any], rule: dict[str, Any]) -> list[tuple[str, str]]:
     scope = rule.get("scope")
+    if scope == "duration.total":
+        return _evaluate_duration_total(doc, rule)
     if scope == "jump.axel":
         return _evaluate_jump_axel(doc, rule)
     if scope == "jump.rotation":

@@ -1,0 +1,15 @@
+{
+  "id": "fixture-v2-duration-150",
+  "label": "2:30 ±5s",
+  "schemaVersion": 2,
+  "rules": [
+    {
+      "id": "dur-150",
+      "effect": "exact",
+      "scope": "duration.total",
+      "value": 150,
+      "graceSec": 5,
+      "message": "Program must be 2:30 ±5 seconds"
+    }
+  ]
+}

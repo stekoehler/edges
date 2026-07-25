@@ -1,6 +1,6 @@
 # Path authoring — current state & UX assessment
 
-*Handoff doc for agents. As of 2026-07-21.*
+*Handoff doc for agents. As of 2026-07-25.*
 
 ## What it is
 
@@ -96,8 +96,8 @@ Key files: `app/src/lib/studio/pathDraw.ts`, `pathTimeline.ts`, `pathMetrics.ts`
 
 | Issue | Detail |
 |-------|--------|
-| **Draw = Edit** | Edit reuses draw session; HUD always says "Drawing path" even when editing |
-| **Element drag blocked** | While session active, cannot drag element markers on rink — conflicts with filed PLAN §9 E1–E6 (dedicated edit mode where elements stay draggable) |
+| **Draw = Edit session** | Edit reuses draw session machinery (`editing: true`); HUD title says **Editing path** vs **Drawing path** |
+| **Element drag blocked** | While session active, cannot drag element markers on rink — **only remaining PLAN §9 E2 gap** |
 | **Toolbar asymmetry** | Design bar starts draw only; edit requires inspector or context menu — easy to miss |
 | **Context menu blocked** | Right-click on rink disabled during session — can't pivot to another element without cancel |
 
