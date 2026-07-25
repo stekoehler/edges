@@ -1,6 +1,6 @@
 # EDGES — Project Status Tracker
 
-*Last updated: 2026-07-25 — bug sprint (version restore, beat map, undo placement, collapsibles).*
+*Last updated: 2026-07-25 — legacy migration preserves pinned ruleset season.*
 
 ## North Star
 
@@ -71,7 +71,7 @@ No Vitest/Playwright — regression safety is scripted assertion tests in `app/s
 - Body-channel timeline lane
 - Profile `extends` inheritance
 - Hosting / Netlify (deferred; `netlify.toml` present)
-- Program `meta.notes` — wired in Program menu (whole-program handoff notes)
+- Program `meta.notes` — Context → Program tab (whole-program handoff notes)
 - Annotation authoring (roles + anchor + body + mediaRef)
 - **Ice coverage / stretch** — v1 heatmap + v3a constraints shipped; v2 lasso + v3b optimizer placement filed
 - **Age groups & PCS presets** — domestic ladders pass; see `docs/AGE_GROUPS_AND_PCS.md`
@@ -82,6 +82,24 @@ No Vitest/Playwright — regression safety is scripted assertion tests in `app/s
 - **`app/README.md` overhaul** — *deferred until Studio surface stabilises*
 
 *Journal entries before 2026-07-22: `docs/progress_archive/progress-pre-2026-07-22.md`*
+
+## 2026-07-25 — Bug sprint: legacy migration season / ruleset drift
+
+**Why** — Opening format `0.2` programs with a pinned `ruleset.id` (e.g. 2025-26) but no
+`competition` block stamped the current default season (`2026-27`) and auto mode replaced the
+pinned ISU profile on migrate.
+
+**What shipped**
+- **`legacyCompetitionDefaultsPatch()`** — infers season (and category/gender when missing) from
+  pinned profile data or id/SOV ref; stamps **`ruleset.mode: manual`** for legacy pins so auto-sync
+  cannot swap the profile id
+- **`inferSeasonFromProfileRef()`** — shared `YYYY-YY` parse for profile and SOV ids
+- **Tests** — `format-normalize-test` (junior ladies SP fixture); `ruleset-resolver-test` legacy path
+
+**Result** — `uv run python scripts/ci_gate.py` passes.
+
+**Next** — Handoff gaps (Share `includeAthlete`, ghost `meta.athleteId`); custom profile library sync
+(policy decision).
 
 ## 2026-07-25 — Bug sprint: version restore, beat map, undo placement, collapsibles
 
@@ -101,8 +119,7 @@ last rule was removed.
 
 **Result** — `uv run python scripts/ci_gate.py` passes.
 
-**Next** — Custom profile library ↔ program sync; format migration season/ruleset drift (see backlog
-notes below); handoff gaps (`includeAthlete` default, ghost `meta.athleteId`).
+**Next** — Custom profile library ↔ program sync; handoff gaps (`includeAthlete` default, ghost `meta.athleteId`).
 
 ## 2026-07-25 — Project state documentation pass + path draw / clear-program hardening
 
