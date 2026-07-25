@@ -249,6 +249,17 @@
   .detail-scroll.settings-content--wide {
     max-width: none;
     min-width: min(100%, 36rem);
+    display: flex;
+    flex-direction: column;
+    padding-top: 4px;
+    box-sizing: border-box;
+  }
+
+  .detail-scroll.settings-content--wide > :global(.settings-form) {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
   }
   @media (max-width: 720px) {
     .settings-stage {

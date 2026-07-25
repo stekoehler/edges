@@ -1,4 +1,5 @@
 import manifest from '@data/manifest.json'
+import type { ProfileReview } from '../compliance/profileReview'
 import type { ProgramDocument } from '../types'
 
 export type RequirementsProfileStatus = 'official' | 'community' | 'derived' | 'local'
@@ -50,6 +51,8 @@ export interface RequirementsProfile {
   requiredElements?: string[]
   /** Human-readable FS well-balanced caps (ISU Rule 621) — not evaluated by checker. */
   wellBalanced?: string[]
+  /** Maintainer sign-off — may also live in localStorage until exported to profile JSON. */
+  review?: ProfileReview
 }
 
 export interface ElementsCatalogue {

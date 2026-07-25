@@ -227,6 +227,11 @@ def main() -> int:
         cwd=ROOT / "app",
     )
     code |= run_cmd(
+        "settings button vocabulary ts",
+        ["npx", "vite-node", "scripts/settings-button-vocabulary-test.ts"],
+        cwd=ROOT / "app",
+    )
+    code |= run_cmd(
         "preferences coach prefs ts",
         ["npx", "vite-node", "scripts/preferences-coach-prefs-test.ts"],
         cwd=ROOT / "app",
@@ -531,6 +536,11 @@ def main() -> int:
     code |= run_cmd(
         "compliance overlay ts",
         ["npx", "vite-node", "scripts/compliance-overlay-test.ts"],
+        cwd=ROOT / "app",
+    )
+    code |= run_cmd(
+        "profile review ts",
+        ["npx", "vite-node", "scripts/profile-review-test.ts"],
         cwd=ROOT / "app",
     )
     code |= run_cmd(

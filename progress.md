@@ -1,11 +1,23 @@
 # EDGES — Project Status Tracker
 
-*Last updated: 2026-07-24 — WP-G1 custom profile checker + plan terminology pivot.*
+*Last updated: 2026-07-24 — WP-G4 profile review inspector (first slice).*
 
 ## Ideas / Backlog
 - Rinkside scaffold (Current Goal #6)
-- WP-G compliance product — G2 custom profile pick on Program; G3 Settings library
+- WP-G — G3 custom profile library; G2 Program pick; G5 Protocol strip
 - Appearance **advanced** tier: section tooltips or right-rail explainers (material/glass dev controls)
+
+## 2026-07-24 — WP-G4 profile review inspector (first slice)
+
+**Why** — Maintainer sign-off is the current priority over coach custom-profile UI.
+
+**What shipped**
+- **Settings → Compliance → Profiles** — master–detail browser for all 24 bundled profiles; filters; dimension tabs
+- **Gold fixtures** — `checkCompliance` for JL SP 2025-26 / 2026-27 (legal + adversarial)
+- **Sign-off** — localStorage + Export JSON for `data/profiles/` commit
+- **`profile-review-test.ts`** in CI
+
+**Next** — gold fixtures for more profiles; Program tab pending badge; G3/G2 deferred.
 
 ## 2026-07-24 — Compliance plan: custom profile terminology
 

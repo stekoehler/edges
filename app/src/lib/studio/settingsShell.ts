@@ -84,7 +84,7 @@ export const SETTINGS_TABS: readonly SettingsTabDef[] = [
     label: 'Compliance',
     description: 'ISU profile sign-off and custom profile library — see docs/COMPLIANCE_PLAN.md.',
     contentWidth: 'wide',
-    showDescription: true,
+    showDescription: false,
   },
 ] as const
 

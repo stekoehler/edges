@@ -156,6 +156,13 @@
   cursor: not-allowed;
 }
 
+.settings-reset-btn--primary {
+  font-weight: 600;
+  color: var(--ink);
+  border-color: var(--border-accent);
+  background: var(--surface-input-glass);
+}
+
 .settings-placeholder {
   margin: 0;
   padding: 10px 12px;
