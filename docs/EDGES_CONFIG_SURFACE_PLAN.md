@@ -4,7 +4,7 @@
 (2026-07-23) and stage status as work lands. Read **Decisions locked** first — several correct
 earlier assumptions were revised by the audit.*
 
-*Last updated: 2026-07-24 — WP-G compliance plan + Settings surface rules codified.*
+*Last updated: 2026-07-25 — WP-G marked done (partial: G4b + R2 pending).*
 
 ---
 
@@ -18,7 +18,7 @@ earlier assumptions were revised by the audit.*
 | **WP-D** | Durations | **Done** (D1–D4 + per-element overrides, 2026-07-24) | — |
 | **WP-E** | Glyphs | **Done** (E1–E3, 2026-07-24) | — |
 | **WP-F** | Requirements schema | **Done** (F1–F5, 2026-07-24) | — |
-| **WP-G** | Compliance product | **Planned** | G1 overlay schema + `spin.noFeatures` |
+| **WP-G** | Compliance product | **Done (partial)** | G4b gold fixtures + rule builder R2 |
 
 **Config arrangement rules (canonical):** `docs/SETTINGS_SURFACE.md` — read before any new Settings tab or preference.
 
@@ -397,7 +397,7 @@ so — but **do not build one in this package.**
 
 ## WP-G — Compliance product (profiles + overlays)
 
-**Status: planned** — see **`docs/COMPLIANCE_PLAN.md`** for full UI layouts and sequencing.
+**Status: done (partial)** — G1–G7 + rule builder R0+R1 shipped (2026-07-24/25). **G4b** (remaining gold fixtures, Program pending badge, profile filters) and **R2** (spin/StSq/duration builders) deferred. See **`docs/COMPLIANCE_PLAN.md`**.
 
 North star:
 

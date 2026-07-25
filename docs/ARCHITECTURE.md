@@ -24,9 +24,7 @@ than to a form). That's deliberate and correct — it's the load-bearing one.
   Export is nearly free because the document's geometry already *is* SVG geometry.
 - **Timeline = synchronized second view** under the rink, reading the same events by `time`
   (seconds + beat). Scrub links the two.
-- **Engine = standalone TypeScript library** the UI imports. Ported from this session's Python
-  reference implementations (score, check, catalogue lookup, StSq level derivation). Mechanical port:
-  logic is already specified and tested; TS lets it run client-side live as the user edits.
+- **Engine = standalone TypeScript library** the UI imports. Python in `scripts/` mirrors scoring, compliance, optimizer, ice coverage, music, age groups, governance, and custom profiles for CI parity — TS is the product runtime.
 - **UI framework:** **Svelte 5** (shipped in `app/`).
 
 ## Backend: NONE in v1 (deliberate, not a shortcut)
@@ -89,12 +87,34 @@ the maintainer publishes ISU editions AND federation variants (which use profile
 
 ## Immediate build order when we resume on the app
 
-*Updated 2026-07-21. User-locked sequence — see `progress.md` Current Goal.*
+*Updated 2026-07-25. User-locked sequence — see `progress.md` Current Goal.*
 
 1. ~~**Finish the Bézier primitive (O2 / schema v0.4).**~~ — **shipped**
 2. ~~**Wire physics metadata into placement hints (O20 Tier 1).**~~ — **shipped** (`placementPhysics.ts`)
 3. ~~**Governance gate before any import.**~~ — **shipped** (`docs/GOVERNANCE_GATE_SCOPE.md`)
 4. ~~**Optimizer-in-UI**~~ — **shipped** (Protocol advisor panel)
-5. **Rinkside** — glanceable phone projection (`DESIGN_HANDOVER.md`); next major surface
+5. ~~**Music pipeline M1–M4**~~ — **shipped** (`docs/MUSIC_PLAN.md`; M5 swap deferred)
+6. **Rinkside** — glanceable phone projection (`DESIGN_HANDOVER.md`); next major surface
 
-**Still filed but not blocking Rinkside:** edit path mode spec (PLAN §9 E1–E6, partial via draw-session edit); coach export projection; pairs/ice-dance Studio enablement; annotation authoring UI; body-channel lane.
+**Also shipped (2026-07-23–25):** Config surface WP-A–F (Settings overlay, preferences, durations, glyphs, requirements schema); WP-G compliance G1–G7 + custom profile rule builder R0+R1. See `docs/EDGES_CONFIG_SURFACE_PLAN.md`, `docs/COMPLIANCE_PLAN.md`.
+
+**Still filed but not blocking Rinkside:** edit path dedicated mode (draw-session edit shipped); coach export projection; pairs/ice-dance Studio enablement; annotation authoring UI; body-channel lane; G4b gold fixtures.
+
+## Module map (living detail)
+
+Product code lives under `app/src/lib/`. The authoritative module inventory for the document spine is **`app/src/lib/document/ARCHITECTURE.md`** (14 domain stores, read/mutation seam for future Rinkside). Broader layout:
+
+| Area | Path | Role |
+|------|------|------|
+| Document + stores | `document/` | Program spine, domain stores, read/mutation barrels |
+| Engine | `engine/` | Score, compliance, optimizer, custom-profile evaluators |
+| Compliance UI | `compliance/` | Custom profile editor, rule templates |
+| Package | `package/` | `.edges` I/O, format version, normalize |
+| Data | `data/registry.ts` | Manifest resolution |
+| Governance | `governance/` | Consent gate |
+| Preferences | `preferences/` | Coach-local prefs seam |
+| Theme | `theme/` + `studio/studioTheme.ts` | Chroma + material pipeline |
+| Music | `music/` | Beat detection, beat map |
+| Studio | `studio/` | Autosave, path draw, ice coverage, placement physics |
+| Components | `components/` | Studio + Settings Svelte surfaces |
+| Facade | `store.ts` (~184 lines) | Re-export barrel — components import here |

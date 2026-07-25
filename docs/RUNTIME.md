@@ -18,8 +18,18 @@ Engine code must **never** hardcode edition-specific filenames (`profile.junior-
 
 The Svelte Studio imports the TS engine client-side. Python is **not** in the browser.
 
+**TS layout (product runtime):**
+
+| Area | Path |
+|------|------|
+| Core engine | `app/src/lib/engine/` — score, compliance, optimizer, custom-profile evaluators |
+| Data resolution | `app/src/lib/data/registry.ts` — manifest → profiles, catalogues |
+| Package I/O | `app/src/lib/package/` — `.edges` pack/unpack, format version, normalize |
+| Studio parity | `app/src/lib/studio/` — ice coverage, placement physics, age groups |
+| Music | `app/src/lib/music/` — beat map math |
+
 - **Extend features in TS first** (scorer, checker, package).
-- **Mirror in Python** only for reference + parity tests until we drop Python engine checks.
+- **Mirror in Python** (`scripts/`) for reference + parity tests until we drop Python engine checks.
 - `uv run python scripts/ci_gate.py` runs **Python ↔ TypeScript parity** on the reference fixture (TES 30.80, compliance verdict).
 
 ## Compliance resolution
@@ -38,7 +48,7 @@ The Svelte Studio imports the TS engine client-side. Python is **not** in the br
 
 ## CI gate (`scripts/ci_gate.py`)
 
-Authoritative inventory — do not duplicate here. As of 2026-07-21 the gate runs 40+ checks including:
+Authoritative inventory — do not duplicate here. As of 2026-07-25 the gate runs **~116 steps** (`run_cmd` invocations in `ci_gate.py`), including:
 
 1. Manifest validation (entries exist, `profileId` matches keys, no orphan profile files).
 2. Engine modularity scan (banned hardcoded paths in engine modules).

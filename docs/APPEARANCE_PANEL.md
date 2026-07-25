@@ -25,6 +25,8 @@ Coach vs developer tiers for Studio theme editing.
 
 WIP (dev panel only): Aurora, Tangerine. Archived (dev lab): Copperlight, Deepwater, Glacier, … — combined as **Lab themes** in the developer panel.
 
+**Review kit:** export JSON bundles + screenshot pairs for agent/human sign-off — see [`shipping-themes/README.md`](shipping-themes/README.md).
+
 3. **Colors** — **Program** + **Studio UI** swatches in one flex-wrap flow (4.25rem cells; subgroup labels break rows); not a fixed 3×2 grid
 4. **Saved appearances**
 5. **Corners** — Window corners + Control corners steppers

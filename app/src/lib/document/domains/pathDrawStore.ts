@@ -111,23 +111,33 @@ function ensurePathDrawSnapshot(
   }
 }
 
+function eventHasCommittedPath(eventId: string, events: ProgramEvent[]): boolean {
+  const ownerId = findPathOwnerEventId(eventId, events) ?? eventId
+  const ev = events.find((e) => e.id === ownerId)
+  return Boolean(
+    (ev?.pathCurve?.segments?.length ?? 0) > 0 || (ev?.path?.length ?? 0) > 0,
+  )
+}
+
 export function beginPathDrawSession(eventId: string, options?: { edit?: boolean }) {
   const doc = get(program)
   if (!doc) return
 
+  const editing = options?.edit ?? eventHasCommittedPath(eventId, doc.events)
+
   let ownerId = eventId
   let existing: CubicSegment[] = []
 
-  if (options?.edit) {
-    const storageId = findPathOwnerEventId(eventId, doc.events)
-    if (storageId) {
-      ownerId = storageId
-      const ownerEv = doc.events.find((e) => e.id === storageId)
-      const raw = ownerEv?.pathCurve?.segments ?? []
-      if (storageId === eventId) {
-        existing = truncatePathToFirstTarget(eventId, raw, doc.events)
-      } else if (raw.length) {
-        existing = extractLegSegments(raw, storageId, eventId, doc.events)
+  if (editing) {
+    const linkedOwnerId = findPathOwnerEventId(eventId, doc.events)
+    ownerId = linkedOwnerId ?? eventId
+    const ownerEv = doc.events.find((e) => e.id === ownerId)
+    const raw = ownerEv?.pathCurve?.segments ?? []
+    if (raw.length) {
+      if (!linkedOwnerId || linkedOwnerId === eventId) {
+        existing = truncatePathToFirstTarget(ownerId, raw, doc.events)
+      } else {
+        existing = extractLegSegments(raw, linkedOwnerId, eventId, doc.events)
       }
     }
   }
@@ -144,7 +154,7 @@ export function beginPathDrawSession(eventId: string, options?: { edit?: boolean
     startEventId: ownerId,
     lastSnapEventId: lastSnapEventIdInDraft(draftSegments, ownerId, doc.events),
     eventLabel: eventLabel(ownerEvent),
-    editing: options?.edit ?? false,
+    editing,
     draftSegments,
     savedByEventId: { [ownerId]: snapshotEventPath(ownerEvent) },
     warnings: [],
@@ -178,6 +188,10 @@ export function savePathDrawSession() {
   const session = get(pathDrawSession)
   if (!session) {
     drawMode.set(false)
+    return
+  }
+  if (!session.draftSegments.length && !session.editing) {
+    clearPathDrawState()
     return
   }
   updateProgram((doc) => {

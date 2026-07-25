@@ -5,7 +5,7 @@ every tool is a transform over it. Standard-setter ambition, built core-first.*
 
 *Working name: **EDGES** (supersedes placeholder "ChoreoCode" in older sections).*
 
-Last updated: 2026-07-21. Read `progress.md` first for current status; this file holds thesis + backlog encyclopedia.
+Last updated: 2026-07-25. Read `progress.md` first for current status; this file holds thesis + backlog encyclopedia.
 
 ---
 
@@ -204,36 +204,33 @@ checker (whether it's legal). All over the one document.
 
 ---
 
-## 5. MODULES NOT YET BUILT (the suite)
+## 5. MODULES — status (2026-07-25)
 
-Each is a transform over the document; none requires model changes (except pending O1).
+Each is a transform over the document. **Shipped in Studio** unless marked deferred.
 
-1. **Coach export** (original problem) — rink diagram + annotated timeline + nuance layer, for the
-   receiving coach. Flatten `path` → SVG. *Highest "you can finally SEE it" value.*
-2. **Optimizer — DRAFTED (Python).** Known-elements × scoring. Given a skater's roster, fills the
-   profile's SP slots choosing max **expected value** (base × landRate), output validated LEGAL by
-   the real checker. Proved the thesis: EV beats base-value (picked 3T+3T over 3Lz+3T for +1.33
-   expected pts). Draft is per-slot greedy; O16 lists refinements. See `OPTIMIZER.md`,
-   `athlete.example.json`, `optimizer.py`.
-3. **Planner UI** (choreographer) — rink canvas, draw paths, place elements/body/beats on timeline.
-   Blocked on O2 (path primitive).
-4. **Renderer/animation** — interpolate entry→exit along path; play body channels.
-5. **Athlete profile** — roster of known/landable elements, consistency, feeds optimizer.
-6. **Music sync tools** — beat detection → beatMap; phrase tagging.
-7. **Ruleset/profile content pipeline** — who authors & versions profiles (owns O5/O6).
+| Module | Status | Notes |
+|--------|--------|-------|
+| **Planner / Studio UI** | **Shipped** | Rink canvas, timeline, path draw, music, theme, compliance, optimizer (`app/`) |
+| **Athlete profile** | **Shipped** | `athleteStore`, Settings, Context; `athleteId` round-trip gap remains |
+| **Music sync** | **Shipped** | M1–M4; M5 swap deferred (`docs/MUSIC_PLAN.md`) |
+| **Optimizer** | **Shipped** | Protocol advisor panel + `engine/optimizerPropose.ts` |
+| **Compliance / custom profiles** | **Shipped (partial)** | WP-G G1–G7 + R0+R1; G4b gold fixtures deferred |
+| **Coach export projection** | **Deferred** | Visual handoff artifact; `.edges` data exchange works |
+| **Renderer/animation** | **Not built** | Interpolate entry→exit along path; play body channels |
+| **Ruleset content pipeline** | **Partial** | 24 bundled profiles; maintainer sign-off UI shipped; `extends` inheritance not built |
 
 ---
 
 ## 6. RECOMMENDED SEQUENCE (next sessions)
 
-1. **O1 first (cheap insurance):** stress-test singles-only with a pairs + dance moment. If the shape
-   holds, D10 is safe and the suite can proceed confidently. If it breaks, far better to know now.
-2. **Coach export:** gives a visual artifact to react to on any device; directly solves the original
-   coach-to-coach transmission problem. Good "see it" milestone.
-3. **Optimizer:** the generative payoff; needs nothing new built, just the three existing modules.
-4. **Expressions catalogue (O7) + more profiles (O6):** deepen content in parallel.
-5. **Planner UI:** only after O2 (path primitive) is decided.
-6. **GOE/PCS (O10), spin features (O9):** later content layers.
+*Supersedes 2026-07-21 sequence — Studio core is shipped.*
+
+1. **Rinkside scaffold** — glanceable phone projection (`progress.md` Current Goal #6)
+2. **Custom profile R2** — spin / StSq / duration rule builders (`docs/CUSTOM_PROFILE_RULE_BUILDER.md`) — or parallel if Rinkside is priority
+3. **G4b** — remaining compliance gold fixtures + Program pending badge
+4. **Coach export projection** — visual handoff for coach-to-coach (`.edges` already works)
+5. **Pairs / ice dance Studio enablement** — profiles exist; UI "coming soon"
+6. **Renderer/animation**, body-channel lane, PWA — filed; not blocking
 
 ---
 
@@ -275,7 +272,7 @@ Status: working name, not committed. Do the domain/trademark checks; otherwise E
 
 ## 9. Studio app — next sequence (2026-07-17, app shipped)
 
-*Last updated: 2026-07-21. Live queue: `progress.md` Current Goal.*
+*Last updated: 2026-07-25. Live queue: `progress.md` Current Goal. Edit path: draw-session edit shipped; dedicated mode UI not built.*
 
 The Python reference suite and the TypeScript Studio app now coexist. The engine port and basic
 canvas/timeline/placement are in place (`app/`). **Do not relitigate the document model** — focus

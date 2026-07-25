@@ -44,13 +44,14 @@
       : null,
   )
   const canUndo = $derived(pointCount > 0)
-  const canSave = $derived(
-    session != null &&
-      (session.draftSegments.length > 0 ||
-        Object.values(session.savedByEventId).some(
-          (saved) => (saved.pathCurve?.segments?.length ?? 0) > 0 || (saved.path?.length ?? 0) > 0,
-        )),
-  )
+  const canSave = $derived.by(() => {
+    if (!session) return false
+    if (session.draftSegments.length > 0) return true
+    if (!session.editing) return false
+    return Object.values(session.savedByEventId).some(
+      (saved) => (saved.pathCurve?.segments?.length ?? 0) > 0 || (saved.path?.length ?? 0) > 0,
+    )
+  })
   const startLabel = $derived(
     session ? pathDrawStartLabel(events, session.startEventId) : '—',
   )

@@ -21,6 +21,7 @@ import type { Point, ProgramEvent } from '../../types'
 import { program, updateProgram } from '../core'
 import { chapterMenu, rinkMenu } from './contextMenuStore'
 import { clearPathDrawState } from './pathDrawStore'
+import { clearChapterFilter } from './chapterUiStore'
 import {
   clearBuilderReplace,
   clearPlacement,
@@ -311,6 +312,7 @@ export function clearProgram() {
   }))
   selectedId.set(null)
   clearMovementSelection()
+  clearChapterFilter()
   rinkMenu.set(null)
   chapterMenu.set(null)
 }

@@ -12,10 +12,13 @@ import {
   clearPathDrawState,
   drawMode,
   pathDrawSession,
+  savePathDrawSession,
+  undoPathDrawPoint,
 } from '../src/lib/document/domains/pathDrawStore'
 import { workspaceLoadedPackage } from '../src/lib/package/edges'
 import { createBlankProgram } from '../src/lib/package/programFactory'
 import { program } from '../src/lib/store'
+import type { CubicSegment, ProgramEvent } from '../src/lib/types'
 
 let failed = 0
 
@@ -23,6 +26,18 @@ function check(label: string, cond: boolean) {
   if (!cond) {
     console.error(`[FAIL]: ${label}`)
     failed++
+  }
+}
+
+function step(id: string, start: number, x: number, y: number): ProgramEvent {
+  return {
+    id,
+    kind: 'step',
+    label: id,
+    time: { startSec: start, durationSec: 1 },
+    entry: { pos: { x, y } },
+    exit: { pos: { x, y } },
+    element: { code: id, type: 'step_turn' },
   }
 }
 
@@ -66,6 +81,45 @@ async function main() {
   clearPathDrawState()
   check('clearPathDrawState drops UI only', get(pathDrawSession) === null)
   check('program still loaded', get(program)?.events.length === 1)
+
+  const tw = step('tw', 40, 0, 0)
+  const ch = step('ch', 43, 5, 0)
+  const leg: CubicSegment = {
+    p0: { x: 0, y: 0 },
+    p1: { x: 2, y: 1 },
+    p2: { x: 3, y: 1 },
+    p3: { x: 5, y: 0 },
+  }
+  tw.pathCurve = { kind: 'bezier', segments: [leg] }
+
+  updateProgram(
+    (doc) => ({
+      ...doc,
+      events: [tw, ch],
+    }),
+    { recordHistory: false },
+  )
+  check('committed path survives repair', (get(program)?.events[0]?.pathCurve?.segments?.length ?? 0) > 0)
+
+  beginPathDrawSession('tw')
+  check('path owner with committed path infers edit mode', get(pathDrawSession)?.editing === true)
+  check('existing path loads into draft', (get(pathDrawSession)?.draftSegments.length ?? 0) > 0)
+  clearPathDrawState()
+
+  beginPathDrawSession('tw', { edit: false })
+  const forcedFresh = get(pathDrawSession)
+  if (forcedFresh) {
+    pathDrawSession.set({ ...forcedFresh, editing: false, draftSegments: [] })
+  }
+  savePathDrawSession()
+  check('empty fresh-draw save keeps committed path', (get(program)?.events[0]?.pathCurve?.segments?.length ?? 0) > 0)
+
+  beginPathDrawSession('tw', { edit: true })
+  while ((get(pathDrawSession)?.draftSegments.length ?? 0) > 0) {
+    undoPathDrawPoint()
+  }
+  savePathDrawSession()
+  check('edit session save with empty draft clears path', get(program)?.events[0]?.pathCurve == null)
 
   if (failed) {
     console.error(`[ERROR]: ${failed} assertion(s) failed`)

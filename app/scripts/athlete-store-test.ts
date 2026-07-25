@@ -6,10 +6,13 @@
 import { get } from 'svelte/store'
 import {
   athleteProfile,
+  ensureAthleteProfile,
+  importAthleteProfile,
   setAthleteProfile,
   toggleRosterKnown,
 } from '../src/lib/document/domains/athleteStore'
 import { grantConsent } from '../src/lib/governance/consent'
+import { ATHLETE_PROFILE_STORAGE_KEY } from '../src/lib/preferences/athletePrefs'
 import type { AthleteProfile } from '../src/lib/types-athlete'
 
 let failed = 0
@@ -21,7 +24,7 @@ function check(label: string, cond: boolean) {
   }
 }
 
-function minimalProfile(): AthleteProfile {
+function minimalProfile(overrides: Partial<AthleteProfile> = {}): AthleteProfile {
   return {
     athleteId: 'test-athlete',
     label: 'Test skater',
@@ -34,10 +37,11 @@ function minimalProfile(): AthleteProfile {
     provenance: {
       consent: { status: 'granted', attestedAt: '2026-01-01T00:00:00.000Z' },
     },
+    ...overrides,
   }
 }
 
-function main() {
+async function main() {
   athleteProfile.set(null)
   setAthleteProfile(grantConsent(minimalProfile()))
 
@@ -50,6 +54,22 @@ function main() {
   check('roster toggle adds jump', jump?.code === '2A')
   check('roster toggle sets success rate', jump?.successRate === 0.75)
 
+  const packAthlete = grantConsent(
+    minimalProfile({ athleteId: 'pack-skater', label: 'Pack skater' }),
+  )
+  const localAthlete = grantConsent(
+    minimalProfile({ athleteId: 'local-skater', label: 'Local skater' }),
+  )
+  importAthleteProfile(packAthlete)
+  try {
+    localStorage.setItem(ATHLETE_PROFILE_STORAGE_KEY, JSON.stringify(localAthlete))
+  } catch {
+    /* headless env may omit localStorage */
+  }
+  const ensured = await ensureAthleteProfile()
+  check('ensure keeps in-memory pack athlete over stale localStorage', ensured?.athleteId === 'pack-skater')
+  check('ensure does not revert athlete store', get(athleteProfile)?.athleteId === 'pack-skater')
+
   if (failed) {
     console.error(`[ERROR]: ${failed} assertion(s) failed`)
     process.exit(1)
@@ -57,4 +77,4 @@ function main() {
   console.log('[SUCCESS]: athlete-store-test passed')
 }
 
-main()
+void main()

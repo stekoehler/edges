@@ -1,4 +1,5 @@
 <script lang="ts">
+  import type { Snippet } from 'svelte'
   import { focusFirstIn, focusTrap } from '../../studio/focusTrapAction'
   import { portal } from '../../studio/portalAction'
 
@@ -10,6 +11,8 @@
     cancelLabel?: string
     /** Destructive actions use error-outline confirm button. */
     danger?: boolean
+    /** Optional row between message and actions (e.g. discard-history toggle). */
+    extra?: Snippet
     onConfirm: () => void
     onCancel: () => void
   }
@@ -21,6 +24,7 @@
     confirmLabel = 'Confirm',
     cancelLabel = 'Cancel',
     danger = false,
+    extra,
     onConfirm,
     onCancel,
   }: Props = $props()
@@ -58,6 +62,11 @@
     >
       <h3 id="confirm-dialog-title" class="title">{title}</h3>
       <p id="confirm-dialog-message" class="message">{message}</p>
+      {#if extra}
+        <div class="extra">
+          {@render extra()}
+        </div>
+      {/if}
       <footer class="actions">
         <button type="button" class="btn-secondary confirm-btn" onclick={onCancel}>{cancelLabel}</button>
         <button
@@ -105,6 +114,10 @@
     font-size: 11px;
     line-height: 1.45;
     color: var(--edge);
+  }
+
+  .extra {
+    margin: 0 0 14px;
   }
 
   .actions {

@@ -23,6 +23,7 @@
   import MusicBeatPanel from './lib/components/studio/MusicBeatPanel.svelte'
   import SettingsShell from './lib/components/studio/SettingsShell.svelte'
   import VersionHistoryPanel from './lib/components/studio/VersionHistoryPanel.svelte'
+  import ConfirmDialog from './lib/components/studio/ConfirmDialog.svelte'
   import { documentStorage } from './lib/document/storage/browser'
   import {
     bootFromWorkspace,
@@ -32,6 +33,7 @@
   import {
     autosaveAt,
     autosaveStatus,
+    discardProgramRecovery,
     formatVersionWhen,
   } from './lib/studio/documentAutosave'
   import {
@@ -146,6 +148,9 @@
   let titleInput = $state<HTMLInputElement | undefined>()
   let musicBeatOpen = $state(false)
   let bootComplete = $state(false)
+  let clearProgramOpen = $state(false)
+  let clearProgramDiscardRecovery = $state(false)
+  let clearProgramElementCount = $state(0)
   /** Blocks late workspace snapshot from clobbering an explicit New/Open during boot. */
   let bootUserAction = $state(false)
   let sampleBusy = $state(false)
@@ -298,15 +303,28 @@
   function onClearProgram() {
     if (!doc) return
     const n = doc.events.filter((e) => e.kind === 'element' && e.element).length
-    if (
-      n > 0 &&
-      !window.confirm(
-        `Remove all ${n} element(s) from the timeline, rink, and protocol? Undo or Versions can recover earlier states.`,
-      )
-    ) {
+    if (n === 0) {
+      clearProgram()
       return
     }
+    clearProgramElementCount = n
+    clearProgramDiscardRecovery = false
+    clearProgramOpen = true
+  }
+
+  function cancelClearProgram() {
+    clearProgramOpen = false
+    clearProgramDiscardRecovery = false
+  }
+
+  async function confirmClearProgram() {
+    clearProgramOpen = false
+    const discard = clearProgramDiscardRecovery
+    clearProgramDiscardRecovery = false
     clearProgram()
+    if (discard) {
+      await discardProgramRecovery()
+    }
   }
 
   function onKeydown(e: KeyboardEvent) {
@@ -734,6 +752,28 @@
   <SettingsShell />
   <ChapterCreateDialog />
   <NoteCreateDialog />
+  <ConfirmDialog
+    open={clearProgramOpen}
+    title="Clear program?"
+    message={`Remove all ${clearProgramElementCount} element(s) from the timeline, rink, and protocol? Unless you opt in below, Undo and Versions can recover earlier states.`}
+    confirmLabel="Clear program"
+    cancelLabel="Cancel"
+    danger={true}
+    onConfirm={confirmClearProgram}
+    onCancel={cancelClearProgram}
+  >
+    {#snippet extra()}
+      <label class="clear-program-discard">
+        <input type="checkbox" bind:checked={clearProgramDiscardRecovery} />
+        <span>Discard undo history and saved versions</span>
+      </label>
+      {#if clearProgramDiscardRecovery}
+        <p class="clear-program-discard-note">
+          Recovery will be permanently removed from this device.
+        </p>
+      {/if}
+    {/snippet}
+  </ConfirmDialog>
 
   {#if doc}
     {@const programDoc = doc}
@@ -1035,5 +1075,27 @@
     position: absolute;
     left: 0;
     top: 0;
+  }
+
+  .clear-program-discard {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    font-size: 11px;
+    line-height: 1.4;
+    color: var(--ink);
+    cursor: pointer;
+  }
+
+  .clear-program-discard input {
+    margin: 2px 0 0;
+    flex-shrink: 0;
+  }
+
+  .clear-program-discard-note {
+    margin: 8px 0 0;
+    font-size: 10px;
+    line-height: 1.4;
+    color: var(--warn);
   }
 </style>

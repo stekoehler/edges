@@ -2,6 +2,7 @@
 
 import { writable } from 'svelte/store'
 import type { ProgramDocument } from '../types'
+import { resetProgramHistory } from './programHistory'
 
 const DB_NAME = 'edges-studio'
 const DB_VERSION = 2
@@ -274,6 +275,28 @@ export async function loadProgramVersion(id: number): Promise<ProgramDocument | 
     return row?.program ?? null
   } catch {
     return null
+  }
+}
+
+/** Drop undo stack and all browsable version snapshots on this device. */
+export async function discardProgramRecovery(): Promise<void> {
+  if (versionTimer) {
+    clearTimeout(versionTimer)
+    versionTimer = null
+  }
+  pendingVersion = null
+  lastVersionHash = ''
+  resetProgramHistory()
+  try {
+    const db = await openDb()
+    await new Promise<void>((resolve, reject) => {
+      const tx = db.transaction('versions', 'readwrite')
+      tx.objectStore('versions').clear()
+      tx.oncomplete = () => resolve()
+      tx.onerror = () => reject(tx.error ?? new Error('version purge failed'))
+    })
+  } catch {
+    /* best-effort — clear still applied */
   }
 }
 

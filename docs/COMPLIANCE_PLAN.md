@@ -3,7 +3,7 @@
 *North star, architecture, and UI layout for requirements profile sign-off and **custom (modifier)
 profiles**. Companion to `docs/CHECKER.md`, `docs/PROGRAM_CONTEXT.md`, `docs/SETTINGS_SURFACE.md`.*
 
-*Last updated: 2026-07-24 (terminology: overlay → custom profile).*
+*Last updated: 2026-07-25 (G2/G3/G5 acceptance checked; G4 partial — G4b deferred).*
 
 ---
 
@@ -216,11 +216,11 @@ Profiles without `review.status === signed_off` show **pending** badge in list. 
 
 #### 3.1.4 Acceptance (Mode A)
 
-- [ ] All 24 bundled profiles visible with filters
-- [ ] Every schema dimension has a home in dimension tabs
-- [ ] Gold fixture run invokes real `checkCompliance` and shows pass/fail per finding
-- [ ] Sign-off persists and survives reload
-- [ ] Export JSON for diffing against handbook edits
+- [x] All 24 bundled profiles visible with filters
+- [x] Every schema dimension has a home in dimension tabs
+- [x] Gold fixture run invokes real `checkCompliance` and shows pass/fail per finding *(JL SP 2025-26 / 2026-27 shipped; G4b: 22 more profiles deferred)*
+- [x] Sign-off persists and survives reload
+- [x] Export JSON for diffing against handbook edits
 
 ---
 
@@ -246,10 +246,10 @@ Purpose: create, name, and reuse **custom profile** templates. Applying a templa
 
 #### 3.2.2 Acceptance (Mode B)
 
-- [ ] CRUD custom profile templates in coach prefs
-- [ ] Apply template → copies to `doc.ruleset.overlay`
-- [ ] Program tab pick does not mutate library
-- [ ] Empty library state with clear CTA
+- [x] CRUD custom profile templates in coach prefs
+- [x] Apply template → copies to `doc.ruleset.overlay`
+- [x] Program tab pick does not mutate library
+- [x] Empty library state with clear CTA
 
 ---
 
@@ -307,9 +307,9 @@ Optional later: click finding → select event on timeline.
 
 ### 5.3 Acceptance (Protocol)
 
-- [ ] Ruleset strip shows base + overlay labels
-- [ ] Findings tagged `base` vs `overlay`
-- [ ] Unresolved profile shows existing warn banner (promoted)
+- [x] Ruleset strip shows base + overlay labels
+- [x] Findings tagged `base` vs `overlay`
+- [x] Unresolved profile shows existing warn banner (promoted)
 
 ---
 
@@ -319,8 +319,8 @@ Optional later: click finding → select event on timeline.
 
 - [x] `docs/SETTINGS_SURFACE.md`
 - [x] `docs/COMPLIANCE_PLAN.md`
-- [ ] Update `EDGES_CONFIG_SURFACE_PLAN.md` status table
-- [ ] Fix `STUDIO_CHROME.md` / `DESIGN_CONTROLS.md` Config drift
+- [x] Update `EDGES_CONFIG_SURFACE_PLAN.md` status table
+- [x] Fix `STUDIO_CHROME.md` / `DESIGN_CONTROLS.md` Config drift
 
 ### WP-G1 — Overlay schema + one constraint kind
 

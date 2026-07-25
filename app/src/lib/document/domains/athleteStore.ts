@@ -196,6 +196,12 @@ export function importAthleteProfile(raw: AthleteProfile, opts?: { attestConsent
 }
 
 export async function ensureAthleteProfile() {
+  const current = get(athleteProfile)
+  if (current) {
+    syncProgramCategoryFromAthlete()
+    return current
+  }
+
   const cached = loadAthleteProfile()
   if (cached) {
     const profile = normalizeAthleteProfile(cached)

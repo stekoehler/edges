@@ -1,6 +1,6 @@
 # Store refactor plan (`store.ts`)
 
-*Status: **Phase 1 shipped** (2026-07-21) — `document/core.ts`, `lifecycle.ts`, persistence routing. Domain extraction (Phase 2) next. See `app/src/lib/document/ARCHITECTURE.md`.*
+*Status: **Phase 3 shipped** (2026-07-22) — `store.ts` is a ~184-line facade re-exporting `document/core.ts` + 14 domain modules. Open P2 items in `docs/WP01_KNOWN_ISSUES.md`. Living contract: `app/src/lib/document/ARCHITECTURE.md`.*
 
 ## Why this exists
 

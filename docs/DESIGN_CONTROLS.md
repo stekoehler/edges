@@ -15,7 +15,7 @@ do not cross-tier unless designing a new row layout.
 | **Chrome** | Top bar, floating pane headers, transport, design bar, timeline row labels | Top bar padding; `FloatingPane` header ~34px; `.material-shell-chrome` on shell rails | Shell breathing room — material v2 lighting; see `docs/MATERIAL_LAYER.md` |
 | **Design dense** | Builder / Edit / PCS / Expression / Roster filter | `--control-height-input` (28px), `--design-labeled-row`, `.design-segment-control`, `.design-filter-btn`, `.decimal-stepper` | Precision authoring — controls in one row must share input/chip height |
 | **Design bar** | `BuilderPane` tab strip | `--design-bar-height` (36px); tab buttons padding-sized; bar chips `--control-height-chip` | Taller bar; chips align to each other, tabs float inside bar |
-| **Context form** | Context → Athlete / Program / Config | Padding-sized `.ui-select`; `.switch` 18×34px; stacked label rows; `CollapsibleSection` for **Known elements** + **Appearance** | Settings density — toggles intentionally compact |
+| **Context form** | Context → Athlete / Program / Roster / Path | Padding-sized `.ui-select`; `.switch` 18×34px; stacked label rows; `CollapsibleSection` for **Known elements** + **Appearance** | Settings density — toggles intentionally compact |
 | **Timeline** | Track lanes | Lane `min-height` 22 / 28 / 44px | Independent geometry — do not unify with form controls |
 | **Overlays** | Menus, HUD, beat panel | `.overlay-shell` + `--material-overlay-*` | Material tier; window corners |
 
@@ -129,12 +129,12 @@ Tag: **I** intentional · **A** accidental (same-row mismatch) · **M** maintena
 
 | Control | Sizing | Tag | Notes |
 |---------|--------|-----|-------|
-| Profile / Config `.ui-select` | `padding: 5px 7px` | **I** | Stacked label rows — Context form tier |
+| Profile / Context `.ui-select` | `padding: 5px 7px` | **I** | Stacked label rows — Context form tier |
 | Glide preset + speed row | 2-col grid, same row | **I** | Preset and speed share one grid row (Context form tier) |
 | `.switch` | `app.css` + switch tokens | **I** | Context tier; was duplicated in AthletePane + ProgramMenu — unified Phase 3 |
 | `UndoRedoButtons` | `var(--control-height-button)` | **I** | Phase 3 |
 | Age `DecimalStepper` | `--control-height-input` | **I** | Own labeled cell in grid |
-| Config success rate / stretch floors | `DecimalStepper` | **I** | Bounded numerics; success rate satellite width ~80px |
+| Athlete success rate / stretch floors | `DecimalStepper` | **I** | Bounded numerics; success rate satellite width ~80px |
 | `consent-grant` button | Padding-derived | **I** | Standalone action, not inline row |
 
 ### Timeline & overlays
