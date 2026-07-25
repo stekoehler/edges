@@ -6,6 +6,8 @@
   import { eventDisplayLabel } from '../data/expressions'
   import { formatDecimal } from '../studio/formatNumber'
   import { programContextStatus, rulesetModeForDocument } from '../studio/rulesetResolver'
+  import { openAthleteProgramTab } from '../studio/athletePaneShell'
+  import { openSettings } from '../studio/settingsShell'
   import { turnDisplayName } from '../studio/turnDisplay'
   import {
     activeChapter,
@@ -43,6 +45,7 @@
   })
 
   const profileId = $derived(doc.ruleset?.id ?? '—')
+  const customProfile = $derived(doc.ruleset?.overlay ?? null)
   const rulesetCtx = $derived(programContextStatus(doc))
   const rulesetWarning = $derived.by(() => {
     if (rulesetModeForDocument(doc) !== 'auto') return null
@@ -64,6 +67,9 @@
   const findings = $derived(checkCompliance(doc))
   const compliant = $derived(isCompliant(findings))
   const failCount = $derived(findings.filter((f) => f.status === 'FAIL').length)
+  const baseFindings = $derived(findings.filter((f) => f.source !== 'overlay'))
+  const overlayFindings = $derived(findings.filter((f) => f.source === 'overlay'))
+  const hasOverlayRules = $derived(Boolean(customProfile?.constraints?.length))
 
   const elementEvents = $derived(
     filterEventsByChapter(
@@ -265,7 +271,15 @@
     {#if chapterFilter}
       <span class="chapter-view">Chapter · {chapterFilter.label}</span>
     {/if}
-    <span class="profile data" title={profileId}>{profileId}</span>
+    <div class="ruleset-strip">
+      <span class="strip-label">Base</span>
+      <span class="profile data" title={profileId}>{profileId}</span>
+      {#if customProfile}
+        <span class="strip-sep">·</span>
+        <span class="strip-label">Custom</span>
+        <span class="custom-profile" title={customProfile.id}>{customProfile.label}</span>
+      {/if}
+    </div>
   </div>
 
   {#if rulesetWarning}
@@ -432,11 +446,29 @@
       badgeTone={compliant ? 'ok' : 'warn'}
     >
       {#if findings.length}
-        <ul class="compliance-list">
-          {#each findings as f, i (i)}
-            <li class="finding {f.status.toLowerCase()}">{f.message}</li>
-          {/each}
-        </ul>
+        {#if baseFindings.length}
+          <p class="finding-group-label">Base profile (ISU)</p>
+          <ul class="compliance-list">
+            {#each baseFindings as f, i (`base-${i}`)}
+              <li class="finding {f.status.toLowerCase()}">{f.message}</li>
+            {/each}
+          </ul>
+        {/if}
+        {#if hasOverlayRules && overlayFindings.length}
+          <p class="finding-group-label">Custom profile</p>
+          <ul class="compliance-list">
+            {#each overlayFindings as f, i (`overlay-${i}`)}
+              <li class="finding {f.status.toLowerCase()}">{f.message}</li>
+            {/each}
+          </ul>
+        {/if}
+        <p class="compliance-footnote">
+          <button type="button" class="footnote-link" onclick={openAthleteProgramTab}>Program settings</button>
+          ·
+          <button type="button" class="footnote-link" onclick={() => openSettings('compliance')}>
+            Custom profiles
+          </button>
+        </p>
       {:else}
         <p class="compliance-empty">No compliance checks for this program.</p>
       {/if}
@@ -480,10 +512,37 @@
   }
   .profile {
     min-width: 0;
+    text-align: left;
+    word-break: break-word;
+  }
+  .ruleset-strip {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: flex-end;
+    gap: 4px 6px;
+    min-width: 0;
     flex: 1 1 auto;
     margin-left: auto;
-    text-align: right;
-    word-break: break-word;
+  }
+  .strip-label {
+    font-size: 8px;
+    letter-spacing: 0.6px;
+    text-transform: uppercase;
+    color: var(--edge);
+  }
+  .strip-sep {
+    color: var(--edge);
+    opacity: 0.6;
+  }
+  .custom-profile {
+    font-size: 9px;
+    color: var(--accent-coral);
+    font-weight: 500;
+    max-width: 12rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
   .chapter-view {
     flex: 0 1 auto;
@@ -726,6 +785,32 @@
     margin: 0;
     font-size: 10px;
     color: var(--edge);
+  }
+  .finding-group-label {
+    margin: 8px 0 4px;
+    font-size: 8px;
+    font-weight: 600;
+    letter-spacing: 0.6px;
+    text-transform: uppercase;
+    color: var(--edge);
+  }
+  .finding-group-label:first-child {
+    margin-top: 0;
+  }
+  .compliance-footnote {
+    margin: 8px 0 0;
+    font-size: 9px;
+    color: var(--edge);
+  }
+  .footnote-link {
+    border: none;
+    background: none;
+    padding: 0;
+    font: inherit;
+    font-size: inherit;
+    color: var(--accent-coral);
+    text-decoration: underline;
+    cursor: pointer;
   }
   .detail-body {
     padding: 8px 12px 12px;

@@ -38,6 +38,7 @@
   import AthleteLevelPanel from './athlete/AthleteLevelPanel.svelte'
   import DecimalStepper from './design/DecimalStepper.svelte'
   import CollapsibleSection from './studio/CollapsibleSection.svelte'
+  import { athletePaneTab } from '../studio/athletePaneShell'
 
   interface Props {
     selected?: string | null
@@ -47,6 +48,15 @@
 
   type Tab = 'athlete' | 'program'
   let tab = $state<Tab>('athlete')
+
+  athletePaneTab.subscribe((v) => {
+    tab = v
+  })
+
+  function selectTab(next: Tab) {
+    tab = next
+    athletePaneTab.set(next)
+  }
   let profile = $state<AthleteProfile | null>(null)
   let doc = $state<import('../types').ProgramDocument | null>(null)
   let fileInput: HTMLInputElement | undefined = $state()
@@ -149,8 +159,8 @@
 
 <div class="athlete-pane pane-fill">
   <div class="tabs material-shell-chrome" data-surface="chrome">
-    <button type="button" class:active={tab === 'athlete'} onclick={() => (tab = 'athlete')}>Athlete</button>
-    <button type="button" class:active={tab === 'program'} onclick={() => (tab = 'program')}>Program</button>
+    <button type="button" class:active={tab === 'athlete'} onclick={() => selectTab('athlete')}>Athlete</button>
+    <button type="button" class:active={tab === 'program'} onclick={() => selectTab('program')}>Program</button>
   </div>
 
   {#if profile}

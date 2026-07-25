@@ -247,6 +247,25 @@ def check_overlay(doc: dict[str, Any], overlay: dict[str, Any]) -> list[tuple[st
                     code = event["element"]["code"]
                     el_type = event["element"]["type"]
                     err(f"{label} — {code} ({el_type}).")
+        elif kind == "jump.maxRevolution":
+            from placement_physics import parse_single_jump
+
+            cap = int(constraint.get("max") or 0)
+            label = constraint.get("message") or f"Maximum {cap} rotations per jump leg"
+            jumps = [e for e in els if e["element"].get("type") == "jump"]
+            violating: list[tuple[str, str, int]] = []
+            for event in jumps:
+                code = event["element"]["code"]
+                for segment in code.split("+"):
+                    leg = segment.strip()
+                    parsed = parse_single_jump(leg)
+                    if parsed and parsed[0] > cap:
+                        violating.append((code, leg, parsed[0]))
+            if not violating:
+                ok(f"{label} — all jumps comply.")
+            else:
+                for code, leg, rev in violating:
+                    err(f"{label} — {code} includes {rev} rev ({leg}).")
         else:
             err(f"Unknown overlay constraint kind: {kind!r}.")
 

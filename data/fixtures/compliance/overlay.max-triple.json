@@ -1,0 +1,11 @@
+{
+  "id": "fixture-max-triple",
+  "label": "No quads",
+  "constraints": [
+    {
+      "kind": "jump.maxRevolution",
+      "max": 3,
+      "message": "No quads — triple maximum per jump leg"
+    }
+  ]
+}

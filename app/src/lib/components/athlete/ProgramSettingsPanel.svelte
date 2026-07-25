@@ -1,4 +1,10 @@
 <script lang="ts">
+  import {
+    applyCustomProfileToProgram,
+    clearCustomProfileOnProgram,
+    listCustomProfileTemplates,
+  } from '../../compliance/customProfiles'
+  import { openSettings } from '../../studio/settingsShell'
   import { athleteProfile, program, updateProgramContext } from '../../store'
   import { resolveComplianceCategory } from '../../studio/ageGroupResolver'
   import {
@@ -46,27 +52,58 @@
 
   const UNSUPPORTED_DISCIPLINES = new Set(['pairs', 'ice_dance'])
 
+  const OVERLAY_AXIS_CONFIRM =
+    'This program has a custom profile attached. Changing competition context may make it incompatible with the new ISU base profile. Continue?'
+
+  let templateTick = $state(0)
+  const customTemplates = $derived.by(() => {
+    templateTick
+    return listCustomProfileTemplates()
+  })
+  const attachedOverlay = $derived(doc?.ruleset?.overlay ?? null)
+  const customProfileSelectValue = $derived(attachedOverlay?.id ?? '')
+
+  function refreshTemplates() {
+    templateTick++
+  }
+
+  function patchWithOverlayGuard(partial: Parameters<typeof updateProgramContext>[0]) {
+    if (doc?.ruleset?.overlay && !window.confirm(OVERLAY_AXIS_CONFIRM)) return
+    patch(partial)
+  }
+
   function patch(partial: Parameters<typeof updateProgramContext>[0]) {
     updateProgramContext(partial)
   }
 
+  function onCustomProfile(e: Event) {
+    const id = (e.target as HTMLSelectElement).value
+    if (!id) {
+      clearCustomProfileOnProgram()
+      return
+    }
+    const template = customTemplates.find((t) => t.id === id)
+    if (template) applyCustomProfileToProgram(template)
+    refreshTemplates()
+  }
+
   function onSegmentSelect(segment: ProgramSegment) {
     if (segment === 'short' && !shortEnabled) return
-    patch({ segment })
+    patchWithOverlayGuard({ segment })
   }
 
   function onDiscipline(e: Event) {
     const discipline = (e.target as HTMLSelectElement).value
     if (UNSUPPORTED_DISCIPLINES.has(discipline) && discipline !== doc?.discipline) return
-    patch({ discipline })
+    patchWithOverlayGuard({ discipline })
   }
 
   function onGender(e: Event) {
-    patch({ gender: (e.target as HTMLSelectElement).value as ProgramGender })
+    patchWithOverlayGuard({ gender: (e.target as HTMLSelectElement).value as ProgramGender })
   }
 
   function onSeason(e: Event) {
-    patch({
+    patchWithOverlayGuard({
       season: (e.target as HTMLSelectElement).value || DEFAULT_COMPETITION_SEASON,
       syncDuration: false,
     })
@@ -74,11 +111,11 @@
 
   function onRulesetMode(e: Event) {
     const rulesetMode = (e.target as HTMLSelectElement).value as RulesetMode
-    patch({ rulesetMode })
+    patchWithOverlayGuard({ rulesetMode })
   }
 
   function onManualRuleset(e: Event) {
-    patch({ rulesetMode: 'manual', rulesetId: (e.target as HTMLSelectElement).value })
+    patchWithOverlayGuard({ rulesetMode: 'manual', rulesetId: (e.target as HTMLSelectElement).value })
   }
 </script>
 
@@ -199,6 +236,25 @@
       <p class="warn-block">
         Profile <code>{status.resolvedId}</code> is not registered — compliance checks will fail until a
         matching file is added to <code>data/profiles/</code> and <code>manifest.json</code>.
+      </p>
+    {/if}
+
+    <label class="wide">
+      <span class="label-field">Custom profile</span>
+      <select class="ui-select" value={customProfileSelectValue} onchange={onCustomProfile}>
+        <option value="">None</option>
+        {#each customTemplates as t (t.id)}
+          <option value={t.id}>{t.label}</option>
+        {/each}
+        {#if attachedOverlay && !customTemplates.some((t) => t.id === attachedOverlay.id)}
+          <option value={attachedOverlay.id}>{attachedOverlay.label} (on program)</option>
+        {/if}
+      </select>
+    </label>
+    {#if attachedOverlay}
+      <p class="config-note">
+        <strong>{attachedOverlay.label}</strong> — {attachedOverlay.constraints.length} rule{attachedOverlay.constraints.length === 1 ? '' : 's'}.
+        <button type="button" class="inline-link" onclick={() => openSettings('compliance')}>Edit in Settings</button>
       </p>
     {/if}
 
@@ -338,6 +394,16 @@
     font-size: 9px;
     color: var(--edge);
     line-height: 1.35;
+  }
+  .inline-link {
+    border: none;
+    background: none;
+    padding: 0;
+    font: inherit;
+    font-size: inherit;
+    color: var(--accent-coral);
+    text-decoration: underline;
+    cursor: pointer;
   }
   .empty {
     padding: 12px;

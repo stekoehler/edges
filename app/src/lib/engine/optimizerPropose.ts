@@ -51,8 +51,18 @@ function cloneDoc(doc: ProgramDocument): ProgramDocument {
   return JSON.parse(JSON.stringify(doc)) as ProgramDocument
 }
 
-function failMessages(findings: ReturnType<typeof checkCompliance>): Set<string> {
-  return new Set(findings.filter((f) => f.status === 'FAIL').map((f) => f.message))
+function formatComplianceNote(message: string, source?: string): string {
+  if (source === 'overlay') return `Custom profile: ${message}`
+  return message
+}
+
+function newFailNotes(
+  findings: ReturnType<typeof checkCompliance>,
+  baselineFails: Set<string>,
+): string[] {
+  return findings
+    .filter((f) => f.status === 'FAIL' && !baselineFails.has(f.message))
+    .map((f) => formatComplianceNote(f.message, f.source))
 }
 
 function containerIdForTurn(doc: ProgramDocument, turn: ProgramEvent): string | null {
@@ -106,11 +116,13 @@ function checkTurnSwapCompliance(
     return { compliant: true, deferred: true }
   }
 
-  const baselineFails = failMessages(checkCompliance(doc, profile))
+  const baselineFails = new Set(
+    checkCompliance(doc, profile)
+      .filter((f) => f.status === 'FAIL')
+      .map((f) => f.message),
+  )
   const swapped = simulateTurnSwap(doc, turnEventId, toCode)
-  const newFails = checkCompliance(swapped, profile)
-    .filter((f) => f.status === 'FAIL' && !baselineFails.has(f.message))
-    .map((f) => f.message)
+  const newFails = newFailNotes(checkCompliance(swapped, profile), baselineFails)
 
   if (!newFails.length) return { compliant: true }
   return { compliant: false, note: newFails[0] }
@@ -128,16 +140,18 @@ export function checkSwapCompliance(
     return { compliant: true, deferred: true }
   }
 
-  const baselineFails = failMessages(checkCompliance(doc, profile))
+  const baselineFails = new Set(
+    checkCompliance(doc, profile)
+      .filter((f) => f.status === 'FAIL')
+      .map((f) => f.message),
+  )
 
   const cloned = cloneDoc(doc)
   const target = cloned.events.find((e) => e.id === eventId)
   if (!target?.element) return { compliant: false, note: 'Event not found' }
   target.element.code = candidateCode
 
-  const newFails = checkCompliance(cloned, profile)
-    .filter((f) => f.status === 'FAIL' && !baselineFails.has(f.message))
-    .map((f) => f.message)
+  const newFails = newFailNotes(checkCompliance(cloned, profile), baselineFails)
 
   if (!newFails.length) return { compliant: true }
   return { compliant: false, note: newFails[0] }

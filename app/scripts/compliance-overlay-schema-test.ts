@@ -13,9 +13,14 @@ const FIXTURE_DIR = resolve(ROOT, 'data/fixtures/compliance')
 const FIXTURES = [
   'overlay.no-spin-features.json',
   'overlay.forbidden-choreo.json',
+  'overlay.max-triple.json',
 ] as const
 
-const KINDS = new Set<ComplianceConstraintKind>(['spin.noFeatures', 'element.forbiddenTypes'])
+const KINDS = new Set<ComplianceConstraintKind>([
+  'spin.noFeatures',
+  'element.forbiddenTypes',
+  'jump.maxRevolution',
+])
 
 function assert(cond: boolean, msg: string) {
   if (!cond) throw new Error(msg)
@@ -37,6 +42,12 @@ for (const name of FIXTURES) {
       assert(
         Array.isArray(constraint.types) && constraint.types.length > 0,
         `${name}: forbiddenTypes needs types`,
+      )
+    }
+    if (constraint.kind === 'jump.maxRevolution') {
+      assert(
+        typeof (constraint as { max?: number }).max === 'number',
+        `${name}: jump.maxRevolution needs max`,
       )
     }
   }

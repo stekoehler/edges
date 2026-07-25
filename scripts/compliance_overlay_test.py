@@ -47,6 +47,23 @@ def main() -> int:
         print("[FAIL]: forbiddenTypes overlay should fail on ChSq1")
         return 1
 
+    max_triple = json.loads((COMPLIANCE_FIXTURES / "overlay.max-triple.json").read_text())
+    quad = {
+        **doc,
+        "events": [
+            {
+                "id": "q",
+                "kind": "element",
+                "time": {"startSec": 0},
+                "element": {"code": "4Lz", "type": "jump"},
+            }
+        ],
+    }
+    max_findings = check_overlay(quad, max_triple)
+    if not any(status == "FAIL" and "4Lz" in msg for status, msg in max_findings):
+        print("[FAIL]: jump.maxRevolution overlay should fail on 4Lz")
+        return 1
+
     print(json.dumps({"ok": True, "overlayFailCount": overlay_fail}))
     return 0
 

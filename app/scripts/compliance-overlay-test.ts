@@ -19,6 +19,10 @@ const OVERLAY_NO_CHOREO = JSON.parse(
   readFileSync(resolve(ROOT, 'data/fixtures/compliance/overlay.forbidden-choreo.json'), 'utf-8'),
 ) as ComplianceOverlay
 
+const OVERLAY_MAX_TRIPLE = JSON.parse(
+  readFileSync(resolve(ROOT, 'data/fixtures/compliance/overlay.max-triple.json'), 'utf-8'),
+) as ComplianceOverlay
+
 function assert(cond: boolean, msg: string) {
   if (!cond) throw new Error(msg)
 }
@@ -72,6 +76,39 @@ const cleanDoc: ProgramDocument = {
 assert(
   checkComplianceOverlay(cleanDoc, OVERLAY_NO_CHOREO).some((f) => f.status === 'PASS'),
   'no forbidden types passes overlay check',
+)
+
+const quadDoc: ProgramDocument = {
+  ...baseDoc,
+  events: [
+    {
+      id: 'q',
+      kind: 'element',
+      time: { startSec: 0 },
+      element: { code: '4Lz', type: 'jump' },
+    },
+  ],
+}
+const maxTripleFails = checkComplianceOverlay(quadDoc, OVERLAY_MAX_TRIPLE).filter(
+  (f) => f.status === 'FAIL',
+)
+assert(maxTripleFails.some((f) => f.message.includes('4Lz')), 'max triple fails on 4Lz')
+assert(
+  checkComplianceOverlay(
+    {
+      ...quadDoc,
+      events: [
+        {
+          id: 't',
+          kind: 'element',
+          time: { startSec: 0 },
+          element: { code: '3Lz', type: 'jump' },
+        },
+      ],
+    },
+    OVERLAY_MAX_TRIPLE,
+  ).some((f) => f.status === 'PASS'),
+  'max triple passes on 3Lz',
 )
 
 process.stdout.write(JSON.stringify({ ok: true, overlayFailCount: overlayFails.length }) + '\n')

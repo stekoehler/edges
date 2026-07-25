@@ -1,12 +1,40 @@
 # EDGES — Project Status Tracker
 
-*Last updated: 2026-07-24 — Tier-1 beat detection (library + legacy fallback).*
+*Last updated: 2026-07-24 — WP-G2–G6 coach custom profiles, delete confirm, rule builder plan.*
 
 ## Ideas / Backlog
 - Rinkside scaffold (Current Goal #6)
-- WP-G — G3 custom profile library; G2 Program pick; G5 Protocol strip
+- WP-G — **G4b** (remaining gold fixtures, Program pending badge, category/gender filters)
+- WP-G — **Rule builder R0** (`docs/CUSTOM_PROFILE_RULE_BUILDER.md`) — flexible custom profile rules
 - Appearance **advanced** tier: section tooltips or right-rail explainers (material/glass dev controls)
 - **Beat detection Tier 2** — grid nudge UX, per-region re-suggest, gold-set eval (`MUSIC_PLAN.md`)
+
+## 2026-07-24 — WP-G2–G6 coach custom profiles + delete confirm + rule builder plan
+
+**Why** — After G4 profile review (first slice), coaches needed library CRUD, Program attachment, Protocol
+grouping, and one more constraint kind — without waiting on G4b gold fixtures. Fixed chip kinds are a
+bootstrap; flexible rule builder is the follow-on.
+
+**G4b deferred** — remaining 22 gold fixtures; JL SP real sign-off; Program tab pending badge when base
+profile unsigned; category/gender filters on profile list.
+
+**What shipped**
+- **G3 Settings → Compliance → Custom** — template library CRUD, chip constraint editor, apply to open program;
+  `customProfiles.ts`, `constraintKinds.ts`, `ComplianceCustomMode.svelte`
+- **G2 Program tab** — Custom profile row (`None` + library pick); confirm before axis change when attached;
+  link to Settings Compliance
+- **G5 Protocol** — ruleset strip (Base ISU + Custom label); findings grouped by `source`; footnotes to
+  Program / Settings; optimizer notes prefixed for custom profile violations
+- **G6** — `jump.maxRevolution` (TS + Python + schema + `overlay.max-triple.json` fixture)
+- **ConfirmDialog** — in-app delete confirm for custom profiles (replaces `window.confirm`)
+- **`docs/CUSTOM_PROFILE_RULE_BUILDER.md`** — formal plan for dimension-scoped rules (R0–R5); pointer in
+  `COMPLIANCE_PLAN.md`
+- **CI** — `custom-profiles-test.ts`; extended overlay tests
+
+**Result** — `ci_gate.py` passes except pre-existing `beatDetect.ts` typecheck; production build OK.
+
+**Next** — Rule builder **R0** (schema v2 + jump evaluators + v1 migration); Program axis confirm →
+`ConfirmDialog`; G4b when maintainer path resumes.
 
 ## 2026-07-24 — Tier-1 beat detection (library + fallback)
 

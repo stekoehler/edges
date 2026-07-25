@@ -111,7 +111,10 @@ export interface IceCoverageAnalytics {
 export type ProgramSegment = 'short' | 'free' | 'show'
 export type RulesetMode = 'auto' | 'manual'
 
-export type ComplianceConstraintKind = 'spin.noFeatures' | 'element.forbiddenTypes'
+export type ComplianceConstraintKind =
+  | 'spin.noFeatures'
+  | 'element.forbiddenTypes'
+  | 'jump.maxRevolution'
 
 export interface ComplianceConstraintSpinNoFeatures {
   kind: 'spin.noFeatures'
@@ -124,9 +127,16 @@ export interface ComplianceConstraintForbiddenTypes {
   message?: string
 }
 
+export interface ComplianceConstraintJumpMaxRevolution {
+  kind: 'jump.maxRevolution'
+  max: number
+  message?: string
+}
+
 export type ComplianceConstraint =
   | ComplianceConstraintSpinNoFeatures
   | ComplianceConstraintForbiddenTypes
+  | ComplianceConstraintJumpMaxRevolution
 
 export interface ComplianceOverlay {
   id: string

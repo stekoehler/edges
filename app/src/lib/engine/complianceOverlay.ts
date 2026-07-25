@@ -1,3 +1,4 @@
+import { parseSingleJump } from '../rosterIntel'
 import type {
   ComplianceConstraint,
   ComplianceOverlay,
@@ -36,6 +37,48 @@ function checkSpinNoFeatures(
   return findings
 }
 
+function jumpLegsExceedMax(code: string, max: number): { leg: string; rotations: number }[] {
+  const violations: { leg: string; rotations: number }[] = []
+  for (const segment of code.split('+')) {
+    const leg = segment.trim()
+    const parsed = parseSingleJump(leg)
+    if (parsed && parsed.rotations > max) {
+      violations.push({ leg, rotations: parsed.rotations })
+    }
+  }
+  return violations
+}
+
+function checkJumpMaxRevolution(
+  doc: ProgramDocument,
+  constraint: Extract<ComplianceConstraint, { kind: 'jump.maxRevolution' }>,
+): Finding[] {
+  const findings: Finding[] = []
+  const max = constraint.max
+  const label = constraint.message ?? `Maximum ${max} rotations per jump leg`
+  const jumps = doc.events.filter((e) => e.kind === 'element' && e.element?.type === 'jump')
+
+  const violating: { code: string; leg: string; rotations: number }[] = []
+  for (const event of jumps) {
+    const code = event.element!.code
+    for (const v of jumpLegsExceedMax(code, max)) {
+      violating.push({ code, leg: v.leg, rotations: v.rotations })
+    }
+  }
+
+  if (!violating.length) {
+    findings.push(overlayOk(`${label} — all jumps comply.`))
+    return findings
+  }
+
+  for (const v of violating) {
+    findings.push(
+      overlayFail(`${label} — ${v.code} includes ${v.rotations} rev (${v.leg}).`),
+    )
+  }
+  return findings
+}
+
 function checkForbiddenTypes(
   doc: ProgramDocument,
   constraint: Extract<ComplianceConstraint, { kind: 'element.forbiddenTypes' }>,
@@ -66,6 +109,8 @@ function checkConstraint(doc: ProgramDocument, constraint: ComplianceConstraint)
       return checkSpinNoFeatures(doc, constraint)
     case 'element.forbiddenTypes':
       return checkForbiddenTypes(doc, constraint)
+    case 'jump.maxRevolution':
+      return checkJumpMaxRevolution(doc, constraint)
     default: {
       const _exhaustive: never = constraint
       return [

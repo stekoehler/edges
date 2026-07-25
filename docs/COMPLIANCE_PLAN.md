@@ -101,6 +101,10 @@ Start small — each kind is schema + `compliance.ts` + `compliance.py` + gold t
 
 Schema file: `data/schema/compliance-overlay.schema.json` (new), separate from requirements profile schema.
 
+**Follow-on:** fixed chip kinds were a G1–G6 bootstrap. The flexible rule builder is specified in
+`docs/CUSTOM_PROFILE_RULE_BUILDER.md` — dimension-scoped allow/block/require rules with phased delivery
+(R0–R5). Do not add more bespoke `kind` values without updating that plan.
+
 ---
 
 ## 2. Surfaces — who sees what

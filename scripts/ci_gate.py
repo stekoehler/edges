@@ -544,6 +544,11 @@ def main() -> int:
         cwd=ROOT / "app",
     )
     code |= run_cmd(
+        "custom profiles ts",
+        ["npx", "vite-node", "scripts/custom-profiles-test.ts"],
+        cwd=ROOT / "app",
+    )
+    code |= run_cmd(
         "package validate ts",
         ["npx", "vite-node", "scripts/package-validate-test.ts"],
         cwd=ROOT / "app",

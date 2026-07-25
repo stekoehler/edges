@@ -1,11 +1,12 @@
 <script lang="ts">
+  import ComplianceCustomMode from './ComplianceCustomMode.svelte'
   import ComplianceProfilesMode from './ComplianceProfilesMode.svelte'
   import SettingsSection from './SettingsSection.svelte'
   import './settingsForm.css'
 
   type ComplianceMode = 'profiles' | 'custom'
 
-  let mode = $state<ComplianceMode>('profiles')
+  let mode = $state<ComplianceMode>('custom')
 </script>
 
 <div class="settings-form compliance-panel">
@@ -37,12 +38,7 @@
   {#if mode === 'profiles'}
     <ComplianceProfilesMode />
   {:else}
-    <SettingsSection title="Custom profiles">
-      <p class="settings-placeholder">
-        Custom profile library ships in WP-G3. Checker support for <code>spin.noFeatures</code> and
-        <code>element.forbiddenTypes</code> is already in place (WP-G1).
-      </p>
-    </SettingsSection>
+    <ComplianceCustomMode />
   {/if}
 </div>
 
@@ -55,7 +51,8 @@
     flex-direction: column;
   }
 
-  .compliance-panel :global(.compliance-profiles) {
+  .compliance-panel :global(.compliance-profiles),
+  .compliance-panel :global(.custom-profiles) {
     flex: 1;
     min-height: 0;
   }
