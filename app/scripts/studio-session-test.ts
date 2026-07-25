@@ -10,6 +10,7 @@ import {
   drawMode,
   pathDrawSession,
 } from '../src/lib/document/domains/pathDrawStore'
+import { beginPlacementGhost, placementGhost } from '../src/lib/document/domains/placementStore'
 import {
   movementSelect,
   selectedAnnotationId,
@@ -93,6 +94,17 @@ async function main() {
   check('undo clears movement multi-select', movementSelect.ids.length === 0)
   check('undo clears selectedAnnotationId', get(selectedAnnotationId) === null)
   check('undo restores title', get(program)?.meta?.title === 'Studio session test')
+
+  updateProgram((doc) => ({
+    ...doc,
+    meta: { ...doc.meta, title: 'Before placement ghost' },
+  }))
+  beginPlacementGhost({ code: '2A', mode: 'jump' })
+  check('placement ghost armed', get(placementGhost) != null)
+
+  undo()
+  check('undo clears placement ghost', get(placementGhost) === null)
+  check('undo restores title after ghost', get(program)?.meta?.title === 'Studio session test')
 
   if (failed) {
     console.error(`[ERROR]: ${failed} assertion(s) failed`)

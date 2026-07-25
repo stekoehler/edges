@@ -29,9 +29,9 @@
   let appliedSyncToken = $state('')
 
   $effect(() => {
-    const token = resetKey === undefined ? `:${defaultExpanded}` : `${resetKey}:${defaultExpanded}`
-    if (token !== appliedSyncToken) {
-      appliedSyncToken = token
+    const key = resetKey ?? ''
+    if (key !== appliedSyncToken) {
+      appliedSyncToken = key
       open = defaultExpanded
     }
   })

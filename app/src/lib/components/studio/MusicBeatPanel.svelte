@@ -8,6 +8,18 @@
   import { formatNumber } from '../../studio/formatNumber'
   import { getLoadedAudioBytes, getLoadedAudioMime, program, updateProgram } from '../../store'
 
+  type DraftBeatRow = BeatMapEntry & { _rowId: string }
+
+  let beatRowSeq = 0
+  function nextBeatRowId(): string {
+    beatRowSeq += 1
+    return `beat-row-${beatRowSeq}`
+  }
+
+  function toDraftRows(entries: BeatMapEntry[]): DraftBeatRow[] {
+    return entries.map((entry) => ({ ...entry, _rowId: nextBeatRowId() }))
+  }
+
   interface Props {
     open: boolean
     onClose: () => void
@@ -16,7 +28,7 @@
   let { open, onClose }: Props = $props()
 
   let suggesting = $state(false)
-  let draftBeatMap = $state<BeatMapEntry[]>([])
+  let draftBeatMap = $state<DraftBeatRow[]>([])
   let draftPhrases = $state<MusicPhrase[]>([])
   let trackDurationSec = $state(120)
 
@@ -24,7 +36,7 @@
     if (!open) return
     const doc = get(program)
     trackDurationSec = doc?.music.durationSec ?? 120
-    draftBeatMap = structuredClone(doc?.music.beatMap ?? defaultBeatMap(trackDurationSec))
+    draftBeatMap = toDraftRows(doc?.music.beatMap ?? defaultBeatMap(trackDurationSec))
     draftPhrases = structuredClone(doc?.music.phrases ?? [])
   })
 
@@ -32,17 +44,24 @@
     const last = draftBeatMap[draftBeatMap.length - 1]
     draftBeatMap = [
       ...draftBeatMap,
-      { atSec: last ? last.atSec + 30 : 0, bpm: last?.bpm ?? 120, beatsPerBar: last?.beatsPerBar ?? 4 },
+      {
+        _rowId: nextBeatRowId(),
+        atSec: last ? last.atSec + 30 : 0,
+        bpm: last?.bpm ?? 120,
+        beatsPerBar: last?.beatsPerBar ?? 4,
+      },
     ]
   }
 
-  function removeBeatRow(idx: number) {
+  function removeBeatRow(rowId: string) {
     if (draftBeatMap.length <= 1) return
-    draftBeatMap = draftBeatMap.filter((_, i) => i !== idx)
+    draftBeatMap = draftBeatMap.filter((row) => row._rowId !== rowId)
   }
 
-  function updateBeatRow(idx: number, patch: Partial<BeatMapEntry>) {
-    draftBeatMap = draftBeatMap.map((row, i) => (i === idx ? { ...row, ...patch } : row))
+  function updateBeatRow(rowId: string, patch: Partial<BeatMapEntry>) {
+    draftBeatMap = draftBeatMap.map((row) =>
+      row._rowId === rowId ? { ...row, ...patch } : row,
+    )
   }
 
   function updatePhrase(id: string, patch: Partial<MusicPhrase>) {
@@ -89,7 +108,7 @@
     if (!bytes) return
     suggesting = true
     try {
-      draftBeatMap = await suggestBeatMap(bytes, doc.music.durationSec, getLoadedAudioMime())
+      draftBeatMap = toDraftRows(await suggestBeatMap(bytes, doc.music.durationSec, getLoadedAudioMime()))
     } finally {
       suggesting = false
     }
@@ -134,7 +153,7 @@
           </tr>
         </thead>
         <tbody>
-          {#each draftBeatMap as row, idx (idx)}
+          {#each draftBeatMap as row (row._rowId)}
             <tr>
               <td class="stepper-cell">
                 <DecimalStepper
@@ -145,8 +164,8 @@
                   editable
                   format={formatSec}
                   ariaLabel="Segment start seconds"
-                  onChange={(v) => updateBeatRow(idx, { atSec: v })}
-                  onManualChange={(v) => updateBeatRow(idx, { atSec: v })}
+                  onChange={(v) => updateBeatRow(row._rowId, { atSec: v })}
+                  onManualChange={(v) => updateBeatRow(row._rowId, { atSec: v })}
                 />
               </td>
               <td class="stepper-cell">
@@ -158,8 +177,8 @@
                   editable
                   format={formatBpm}
                   ariaLabel="Beats per minute"
-                  onChange={(v) => updateBeatRow(idx, { bpm: v })}
-                  onManualChange={(v) => updateBeatRow(idx, { bpm: v })}
+                  onChange={(v) => updateBeatRow(row._rowId, { bpm: v })}
+                  onManualChange={(v) => updateBeatRow(row._rowId, { bpm: v })}
                 />
               </td>
               <td class="stepper-cell stepper-cell--narrow">
@@ -171,12 +190,12 @@
                   editable
                   format={(v) => String(Math.round(v))}
                   ariaLabel="Beats per bar"
-                  onChange={(v) => updateBeatRow(idx, { beatsPerBar: Math.round(v) })}
-                  onManualChange={(v) => updateBeatRow(idx, { beatsPerBar: Math.round(v) })}
+                  onChange={(v) => updateBeatRow(row._rowId, { beatsPerBar: Math.round(v) })}
+                  onManualChange={(v) => updateBeatRow(row._rowId, { beatsPerBar: Math.round(v) })}
                 />
               </td>
               <td class="stepper-cell">
-                {#if idx === 0}
+                {#if draftBeatMap[0]?._rowId === row._rowId}
                   <DecimalStepper
                     value={row.beatOffsetSec ?? null}
                     min={0}
@@ -186,13 +205,13 @@
                     emptyLabel="0"
                     format={formatBeatOffset}
                     ariaLabel="Beat zero offset seconds"
-                    onChange={(v) => updateBeatRow(idx, { beatOffsetSec: v })}
-                    onManualChange={(v) => updateBeatRow(idx, { beatOffsetSec: v })}
-                    onClear={() => updateBeatRow(idx, { beatOffsetSec: undefined })}
+                    onChange={(v) => updateBeatRow(row._rowId, { beatOffsetSec: v })}
+                    onManualChange={(v) => updateBeatRow(row._rowId, { beatOffsetSec: v })}
+                    onClear={() => updateBeatRow(row._rowId, { beatOffsetSec: undefined })}
                   />
                 {/if}
               </td>
-              <td><button type="button" onclick={() => removeBeatRow(idx)}>×</button></td>
+              <td><button type="button" onclick={() => removeBeatRow(row._rowId)}>×</button></td>
             </tr>
           {/each}
         </tbody>

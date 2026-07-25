@@ -23,7 +23,7 @@ import {
   clearPathDrawState,
   pathDrawSession,
 } from './domains/pathDrawStore'
-import { clearBuilderReplace } from './domains/placementStore'
+import { clearBuilderReplace, clearPlacement } from './domains/placementStore'
 import {
   clearMovementSelection,
   selectedAnnotationId,
@@ -50,6 +50,7 @@ function clearSelectionAfterDocumentHistory() {
 export function undo() {
   endPathDrawForDocumentHistory()
   closeContextMenus()
+  clearPlacement()
   applyDocumentUndo()
   clearSelectionAfterDocumentHistory()
 }
@@ -57,6 +58,7 @@ export function undo() {
 export function redo() {
   endPathDrawForDocumentHistory()
   closeContextMenus()
+  clearPlacement()
   applyDocumentRedo()
   clearSelectionAfterDocumentHistory()
 }

@@ -197,6 +197,11 @@ def main() -> int:
         cwd=ROOT / "app",
     )
     code |= run_cmd(
+        "document restore-version ts",
+        ["npx", "vite-node", "scripts/document-restore-version-test.ts"],
+        cwd=ROOT / "app",
+    )
+    code |= run_cmd(
         "document storage delegate ts",
         ["npx", "vite-node", "scripts/document-storage-delegate-test.ts"],
         cwd=ROOT / "app",

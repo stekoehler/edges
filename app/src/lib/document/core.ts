@@ -21,6 +21,7 @@ import {
 } from '../studio/rulesetResolver'
 import { documentStorage } from './storage/browser'
 import { runUiResets } from './resetRegistry'
+import { resolveLoadedPackageAudio } from '../package/edges'
 import { normalizeLoadedProgram } from '../package/normalizeProgram'
 import type { LoadedPackage, ProgramDocument, ProgramSegment } from '../types'
 
@@ -107,8 +108,24 @@ export async function restoreProgramVersion(doc: ProgramDocument) {
     pushProgramHistory(current)
   }
   runUiResets()
-  loaded.update((l) => (l ? { ...l, program: structuredClone(doc) } : l))
-  program.set(applySequenceSync(structuredClone(doc)))
+  const prev = get(loaded)
+  let basePkg = await documentStorage.workspaceLoadedPackage(structuredClone(doc))
+  if (!basePkg.program.music?.audioRef) {
+    basePkg = { ...basePkg, audioBlob: null, musicMissing: false }
+  } else {
+    basePkg = await resolveLoadedPackageAudio(basePkg)
+  }
+  const loadedPkg: LoadedPackage = {
+    ...basePkg,
+    manifest: prev?.manifest ?? basePkg.manifest,
+    program: applySequenceSync(basePkg.program),
+    athleteProfile: prev?.athleteProfile,
+  }
+  if (loadedPkg.warnings?.length === 0) delete loadedPkg.warnings
+
+  loaded.set(loadedPkg)
+  program.set(loadedPkg.program)
+  runPackageLoadEffects(loadedPkg)
 }
 
 export function setPackage(

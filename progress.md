@@ -1,6 +1,6 @@
 # EDGES — Project Status Tracker
 
-*Last updated: 2026-07-25 — comprehensive project state documentation pass.*
+*Last updated: 2026-07-25 — bug sprint (version restore, beat map, undo placement, collapsibles).*
 
 ## North Star
 
@@ -55,13 +55,14 @@ No Vitest/Playwright — regression safety is scripted assertion tests in `app/s
 - WP-G — **G4b** (remaining gold fixtures, Program pending badge, category/gender filters)
 - WP-G — **Rule builder R2+** (`docs/CUSTOM_PROFILE_RULE_BUILDER.md`) — duration, spin, sequence builders
 - Appearance **advanced** tier: section tooltips or right-rail explainers (material/glass dev controls)
-- **Beat detection Tier 2** — grid nudge UX, per-region re-suggest, gold-set eval (`MUSIC_PLAN.md`)
+- **Beat detection Tier 2** — *deferred* — grid nudge UX, per-region re-suggest, gold-set eval (`MUSIC_PLAN.md`)
 - **Store refactor WP-01** — Phase 3 + P1 fixes shipped. Open P2 in `docs/WP01_KNOWN_ISSUES.md`.
 - **Per-preset glass overrides** — dark/light glass bundles beyond border lock
 - **Responsive pane layout (stretch)** — intra-pane reflow via `@container` + optional wide layouts (`docs/STUDIO_CHROME.md` § Stretch goals)
 - **Replace mode: rink highlight** — dashed/glow on target marker + timeline row while `builderReplaceTargetId` armed (deferred)
 - **Control tokens Phase 4** — CI grep for new literal heights (`docs/DESIGN_CONTROLS.md` § Deferred)
-- **Docs drift** — `COLOR_TOKENS.md` still references annotations for playhead/scrub in places; playhead + scrub chrome now follow UI accent
+- **ThemeAppearanceSection layout dedup** — settings vs pane duplicate rows
+- **Coach export projection** — **high priority** — visual handoff artifact (rink + timeline + cues); `.edges` data exchange works
 - **shadowStrength knob** — optional light-mode shadow intensity (deferred after bug scan)
 - **UI font scale** — global density control (timeline, protocol, design bar); today fixed ~9–13px
 - Docked pane defaults (incremental on floating panes — no grid rewrite)
@@ -70,16 +71,38 @@ No Vitest/Playwright — regression safety is scripted assertion tests in `app/s
 - Body-channel timeline lane
 - Profile `extends` inheritance
 - Hosting / Netlify (deferred; `netlify.toml` present)
-- Program `meta.notes` field in Athlete or header UI
+- Program `meta.notes` — program-level freeform string in schema; round-trips in `.edges` but **no Studio UI** (see below)
 - Annotation authoring (roles + anchor + body + mediaRef)
 - **Ice coverage / stretch** — v1 heatmap + v3a constraints shipped; v2 lasso + v3b optimizer placement filed
 - **Age groups & PCS presets** — domestic ladders pass; see `docs/AGE_GROUPS_AND_PCS.md`
-- **Edit path mode (PLAN §9 E1–E6)** — draw-session edit shipped; full dedicated mode UI not built
-- **Coach export projection** — visual handoff artifact (rink + timeline + cues); `.edges` data exchange works
-- **Pairs / ice dance Studio enablement** — pairs profiles exist; UI still "coming soon"
-- **Shipping theme review kit** — `docs/shipping-themes/README.md` + `export-shipping-theme-bundles.ts` (local bundles gitignored)
+- **Edit path (PLAN §9)** — **shipped** via draw session; open gap: element drag during edit session (E2)
+- **Music M5 (track swap)** — *deferred*
+- **Pairs / ice dance Studio enablement** — *deferred* (profiles exist; UI "coming soon")
+- **Bug sprint (open)** — custom profile library edits vs attached program; 0.2→0.4 season/ruleset drift on migrate; Share `includeAthlete` default; ghost `meta.athleteId`
+- **`app/README.md` overhaul** — *deferred until Studio surface stabilises*
 
 *Journal entries before 2026-07-22: `docs/progress_archive/progress-pre-2026-07-22.md`*
+
+## 2026-07-25 — Bug sprint: version restore, beat map, undo placement, collapsibles
+
+**Why** — Audit bug pass: version restore left audio out of sync with program; beat-map row delete
+corrupted steppers; placement ghost survived undo; custom-profile collapsibles snapped shut when the
+last rule was removed.
+
+**What shipped**
+- **`restoreProgramVersion`** — rebuilds `LoadedPackage`, re-resolves audio from cache, runs package
+  load effects (same spine as `setPackage`); strips placeholder blob when restored version has no
+  `audioRef`
+- **`MusicBeatPanel`** — stable `_rowId` keys on beat-map draft rows (not array index)
+- **`studioSession` undo/redo** — `clearPlacement()` so armed placement ghost does not survive history
+- **`SettingsCollapsibleSection`** — re-sync `defaultExpanded` only when `resetKey` changes (profile
+  switch), not when rule counts change
+- **Tests** — `document-restore-version-test.ts`; `studio-session-test` placement-ghost case; CI gate
+
+**Result** — `uv run python scripts/ci_gate.py` passes.
+
+**Next** — Custom profile library ↔ program sync; format migration season/ruleset drift (see backlog
+notes below); handoff gaps (`includeAthlete` default, ghost `meta.athleteId`).
 
 ## 2026-07-25 — Project state documentation pass + path draw / clear-program hardening
 
