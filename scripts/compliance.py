@@ -213,63 +213,9 @@ def check(doc: dict[str, Any], profile: dict[str, Any]) -> list[tuple[str, str]]
 
 
 def check_overlay(doc: dict[str, Any], overlay: dict[str, Any]) -> list[tuple[str, str]]:
-    findings: list[tuple[str, str]] = []
+    from custom_profile import evaluate_custom_profile
 
-    def ok(msg: str) -> None:
-        findings.append(("PASS", msg))
-
-    def err(msg: str) -> None:
-        findings.append(("FAIL", msg))
-
-    els = [e for e in doc["events"] if e["kind"] == "element" and e.get("element")]
-
-    for constraint in overlay.get("constraints") or []:
-        kind = constraint.get("kind")
-        if kind == "spin.noFeatures":
-            label = constraint.get("message") or "No spin features allowed"
-            spin_codes = [
-                e["element"]["code"] for e in els if e["element"].get("type") == "spin"
-            ]
-            violating = [c for c in spin_codes if spin_code_has_features(c)]
-            if not violating:
-                ok(f"{label} — all spins comply.")
-            else:
-                for code in violating:
-                    err(f"{label} — {code} uses spin features.")
-        elif kind == "element.forbiddenTypes":
-            forbidden = set(constraint.get("types") or [])
-            label = constraint.get("message") or f"Forbidden element types: {sorted(forbidden)}"
-            matches = [e for e in els if e["element"].get("type") in forbidden]
-            if not matches:
-                ok(f"{label} — none present.")
-            else:
-                for event in matches:
-                    code = event["element"]["code"]
-                    el_type = event["element"]["type"]
-                    err(f"{label} — {code} ({el_type}).")
-        elif kind == "jump.maxRevolution":
-            from placement_physics import parse_single_jump
-
-            cap = int(constraint.get("max") or 0)
-            label = constraint.get("message") or f"Maximum {cap} rotations per jump leg"
-            jumps = [e for e in els if e["element"].get("type") == "jump"]
-            violating: list[tuple[str, str, int]] = []
-            for event in jumps:
-                code = event["element"]["code"]
-                for segment in code.split("+"):
-                    leg = segment.strip()
-                    parsed = parse_single_jump(leg)
-                    if parsed and parsed[0] > cap:
-                        violating.append((code, leg, parsed[0]))
-            if not violating:
-                ok(f"{label} — all jumps comply.")
-            else:
-                for code, leg, rev in violating:
-                    err(f"{label} — {code} includes {rev} rev ({leg}).")
-        else:
-            err(f"Unknown overlay constraint kind: {kind!r}.")
-
-    return findings
+    return evaluate_custom_profile(doc, overlay)
 
 
 def is_compliant(findings: list[tuple[str, str]]) -> bool:

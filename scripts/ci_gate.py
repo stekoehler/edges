@@ -549,6 +549,20 @@ def main() -> int:
         cwd=ROOT / "app",
     )
     code |= run_cmd(
+        "custom profile rules ts",
+        ["npx", "vite-node", "scripts/custom-profile-rules-test.ts"],
+        cwd=ROOT / "app",
+    )
+    code |= run_cmd(
+        "custom profile migrate ts",
+        ["npx", "vite-node", "scripts/custom-profile-migrate-test.ts"],
+        cwd=ROOT / "app",
+    )
+    code |= run_cmd(
+        "custom profile rules py",
+        ["uv", "run", "python", "scripts/custom_profile_rules_test.py"],
+    )
+    code |= run_cmd(
         "package validate ts",
         ["npx", "vite-node", "scripts/package-validate-test.ts"],
         cwd=ROOT / "app",

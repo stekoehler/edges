@@ -16,6 +16,10 @@ FIXTURE_DIR = ROOT / "data" / "fixtures" / "compliance"
 FIXTURES = (
     "overlay.no-spin-features.json",
     "overlay.forbidden-choreo.json",
+    "overlay.max-triple.json",
+    "overlay.v2.must-have-2a.json",
+    "overlay.v2.block-3lz.json",
+    "overlay.v2.allow-jumps.json",
 )
 
 

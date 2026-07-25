@@ -1,5 +1,6 @@
 <script lang="ts">
   import { focusFirstIn, focusTrap } from '../../studio/focusTrapAction'
+  import { portal } from '../../studio/portalAction'
 
   interface Props {
     open: boolean
@@ -41,9 +42,8 @@
 </script>
 
 {#if open}
-  <div class="confirm-stage">
-    <!-- svelte-ignore a11y_click_events_have_key_events a11y_no_static_element_interactions -->
-    <div class="backdrop" onclick={onCancel} role="presentation"></div>
+  <!-- Portal escapes Settings overflow; no scrim — Settings backdrop is enough. -->
+  <div class="confirm-stage" use:portal>
     <div
       bind:this={dialogEl}
       class="dialog overlay-shell material-shell-overlay"
@@ -59,10 +59,10 @@
       <h3 id="confirm-dialog-title" class="title">{title}</h3>
       <p id="confirm-dialog-message" class="message">{message}</p>
       <footer class="actions">
-        <button type="button" class="btn-secondary" onclick={onCancel}>{cancelLabel}</button>
+        <button type="button" class="btn-secondary confirm-btn" onclick={onCancel}>{cancelLabel}</button>
         <button
           type="button"
-          class={danger ? 'btn-error-outline' : 'btn-affirm'}
+          class="confirm-btn {danger ? 'btn-error-outline' : 'btn-affirm'}"
           onclick={onConfirm}
         >
           {confirmLabel}
@@ -76,18 +76,12 @@
   .confirm-stage {
     position: fixed;
     inset: 0;
-    z-index: 1200;
+    z-index: 1400;
     display: flex;
     align-items: center;
     justify-content: center;
     padding: 16px;
-  }
-
-  .backdrop {
-    position: absolute;
-    inset: 0;
-    background: var(--surface-scrim, rgba(0, 0, 0, 0.35));
-    backdrop-filter: blur(2px);
+    pointer-events: none;
   }
 
   .dialog {
@@ -96,6 +90,7 @@
     padding: 14px 16px 12px;
     border-radius: var(--window-radius, 12px);
     box-shadow: var(--shadow-overlay, 0 12px 40px rgba(0, 0, 0, 0.18));
+    pointer-events: auto;
   }
 
   .title {
@@ -114,7 +109,16 @@
 
   .actions {
     display: flex;
+    align-items: center;
     justify-content: flex-end;
     gap: 8px;
+  }
+
+  .actions :global(.confirm-btn) {
+    align-self: auto;
+    min-height: var(--control-height-button);
+    padding: var(--control-padding-y) 10px;
+    font-size: 10px;
+    cursor: pointer;
   }
 </style>

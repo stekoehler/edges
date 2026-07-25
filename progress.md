@@ -1,13 +1,33 @@
 # EDGES — Project Status Tracker
 
-*Last updated: 2026-07-24 — WP-G2–G6 coach custom profiles, delete confirm, rule builder plan.*
+*Last updated: 2026-07-24 — WP-G7 R0+R1 committed; R2 next.*
 
 ## Ideas / Backlog
 - Rinkside scaffold (Current Goal #6)
 - WP-G — **G4b** (remaining gold fixtures, Program pending badge, category/gender filters)
-- WP-G — **Rule builder R0** (`docs/CUSTOM_PROFILE_RULE_BUILDER.md`) — flexible custom profile rules
+- WP-G — **Rule builder R2+** (`docs/CUSTOM_PROFILE_RULE_BUILDER.md`) — duration, spin, sequence builders
 - Appearance **advanced** tier: section tooltips or right-rail explainers (material/glass dev controls)
 - **Beat detection Tier 2** — grid nudge UX, per-region re-suggest, gold-set eval (`MUSIC_PLAN.md`)
+
+## 2026-07-24 — WP-G7 R0+R1 custom profile rule engine + jump builder
+
+**Why** — Fixed chip kinds do not scale; coaches need dimension-scoped rules and a jump picker that
+matches how they think (mandatory + block on the roster grid).
+
+**R0 — engine**
+- Schema v2 (`CustomProfileRule`, `oneOf` v1/v2), evaluator registry, v1 migration, TS + Python parity
+- `customProfile/` evaluators; `complianceHelpers.ts`; CI tests + v2 gold fixtures
+
+**R1 — jumps UI**
+- **Mandatory** + **Block** grids (`JumpComplianceGrid.svelte`) — collapsible sections; row-tier bulk
+  toggle on block only; Euler excluded
+- `customProfileEditor.ts`, `jumpRuleGrid.ts`, `ruleTemplates.ts` (other rules only)
+- Program axis confirm → `ConfirmDialog` (portal, no scrim); new profiles `schemaVersion: 2`
+
+**Result** — `custom-profiles-test`, `custom-profile-rules-test`, `custom-profile-migrate-test`, Python
+parity test pass.
+
+**Next** — R2 (spin / StSq / duration builders); G4b when path resumes.
 
 ## 2026-07-24 — WP-G2–G6 coach custom profiles + delete confirm + rule builder plan
 

@@ -31,7 +31,8 @@ import {
   newCustomProfileTemplate,
   saveCustomProfileTemplate,
 } from '../src/lib/compliance/customProfiles'
-import { defaultConstraint } from '../src/lib/compliance/constraintKinds'
+import { overlayWithRules } from '../src/lib/compliance/customProfileEditor'
+import { createOtherRule } from '../src/lib/compliance/ruleTemplates'
 import { program } from '../src/lib/document/core'
 import type { ProgramDocument } from '../src/lib/types'
 
@@ -45,8 +46,9 @@ function assert(cond: boolean, msg: string) {
 const baseDoc = JSON.parse(readFileSync(FIXTURE, 'utf-8')) as ProgramDocument
 program.set(baseDoc)
 
-const created = newCustomProfileTemplate('Test no features')
-created.constraints = [defaultConstraint('spin.noFeatures')]
+const created = overlayWithRules(newCustomProfileTemplate('Test no features'), [
+  createOtherRule('spin.features'),
+])
 saveCustomProfileTemplate(created)
 
 const listed = listCustomProfileTemplates()

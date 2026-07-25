@@ -2,35 +2,90 @@
   "$schema": "http://json-schema.org/draft-07/schema#",
   "$id": "https://chorecode.org/schema/v0.2/compliance-overlay.schema.json",
   "title": "EDGES compliance overlay",
-  "description": "Coach-authored marginal rules attached to a program (doc.ruleset.overlay). Evaluated after the bundled base profile.",
-  "type": "object",
-  "additionalProperties": false,
-  "required": ["id", "label", "constraints"],
-  "properties": {
-    "id": {
-      "type": "string",
-      "minLength": 1,
-      "description": "Stable overlay id (uuid when created in-app)."
-    },
-    "label": {
-      "type": "string",
-      "minLength": 1,
-      "description": "Coach-facing name shown on Program tab and Protocol strip."
-    },
-    "constraints": {
-      "type": "array",
-      "minItems": 1,
-      "items": { "$ref": "#/definitions/constraint" }
-    },
-    "extendsProfileId": {
-      "type": "string",
-      "minLength": 1,
-      "description": "Optional audit trail — base profile id when overlay was authored."
-    },
-    "createdUtc": { "type": "string", "format": "date-time" },
-    "updatedUtc": { "type": "string", "format": "date-time" }
-  },
+  "description": "Coach-authored marginal rules attached to a program (doc.ruleset.overlay). v1 = chip constraints; v2 = rules array.",
+  "oneOf": [
+    { "$ref": "#/definitions/overlayV1" },
+    { "$ref": "#/definitions/overlayV2" }
+  ],
   "definitions": {
+    "overlayV1": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "label", "constraints"],
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "label": { "type": "string", "minLength": 1 },
+        "constraints": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "#/definitions/constraint" }
+        },
+        "extendsProfileId": { "type": "string", "minLength": 1 },
+        "createdUtc": { "type": "string", "format": "date-time" },
+        "updatedUtc": { "type": "string", "format": "date-time" }
+      }
+    },
+    "overlayV2": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "label", "schemaVersion", "rules"],
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "label": { "type": "string", "minLength": 1 },
+        "schemaVersion": { "const": 2 },
+        "rules": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "#/definitions/rule" }
+        },
+        "extendsProfileId": { "type": "string", "minLength": 1 },
+        "createdUtc": { "type": "string", "format": "date-time" },
+        "updatedUtc": { "type": "string", "format": "date-time" }
+      }
+    },
+    "rule": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "effect", "scope"],
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "effect": {
+          "type": "string",
+          "enum": ["require", "forbid", "min", "max", "exact"]
+        },
+        "scope": {
+          "type": "string",
+          "enum": [
+            "jump.axel",
+            "jump.rotation",
+            "jump.code",
+            "spin.features",
+            "element.type"
+          ]
+        },
+        "target": { "$ref": "#/definitions/ruleTarget" },
+        "value": { "type": "number" },
+        "message": { "type": "string", "minLength": 1 }
+      }
+    },
+    "ruleTarget": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "codes": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "types": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "axelCode": { "type": "string", "minLength": 1 },
+        "listMode": { "type": "string", "enum": ["block", "allow"] }
+      }
+    },
     "constraint": {
       "oneOf": [
         { "$ref": "#/definitions/spinNoFeatures" },
@@ -70,8 +125,7 @@
         "max": {
           "type": "integer",
           "minimum": 1,
-          "maximum": 4,
-          "description": "Maximum allowed rotations per jump leg (e.g. 3 = no quads)."
+          "maximum": 4
         },
         "message": { "type": "string", "minLength": 1 }
       }

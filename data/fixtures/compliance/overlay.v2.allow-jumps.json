@@ -1,0 +1,17 @@
+{
+  "id": "fixture-v2-allow-jumps",
+  "label": "Novice jump set",
+  "schemaVersion": 2,
+  "rules": [
+    {
+      "id": "rule-allow",
+      "effect": "forbid",
+      "scope": "jump.code",
+      "target": {
+        "codes": ["2A", "2Lo", "2F", "2Lz", "2S", "2T"],
+        "listMode": "allow"
+      },
+      "message": "Only novice doubles permitted"
+    }
+  ]
+}

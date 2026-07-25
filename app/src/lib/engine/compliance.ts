@@ -1,27 +1,24 @@
 import type { Finding, ProgramDocument } from '../types'
 import { resolveProfile, type RequirementsProfile } from '../data/registry'
 import { formatDecimal } from '../studio/formatNumber'
+import {
+  isAxel,
+  matchSpinCodes,
+  scoredElements,
+  soloJumpCodes,
+  spinAbbrev,
+  stripSigns,
+} from './complianceHelpers'
 import { checkComplianceOverlay } from './complianceOverlay'
 
-function stripSigns(code: string): string {
-  return ['<<', '<', 'e', '!', 'q'].reduce((c, s) => c.replaceAll(s, ''), code)
-}
-
-function isAxel(code: string): boolean {
-  return stripSigns(code).endsWith('A')
-}
-
-function abbrev(code: string): string {
-  return code.replace(/[B1234]$/, '')
-}
-
-function matchSpinCodes(codes: string[], matcher: { op: string; value?: string }): boolean {
-  const value = matcher.value ?? ''
-  if (matcher.op === 'prefix') return codes.some((c) => c.startsWith(value))
-  if (matcher.op === 'contains') return codes.some((c) => c.includes(value))
-  if (matcher.op === 'abbrev_not_prefix') return codes.some((c) => !abbrev(c).startsWith(value))
-  return false
-}
+export {
+  isAxel,
+  matchSpinCodes,
+  scoredElements,
+  soloJumpCodes,
+  spinAbbrev,
+  stripSigns,
+} from './complianceHelpers'
 
 export function checkCompliance(
   doc: ProgramDocument,
@@ -45,7 +42,7 @@ export function checkCompliance(
   const ok = (message: string) => findings.push({ status: 'PASS', message, source: 'base' })
   const err = (message: string) => findings.push({ status: 'FAIL', message, source: 'base' })
 
-  const els = doc.events.filter((e) => e.kind === 'element' && e.element)
+  const els = scoredElements(doc)
 
   const d = doc.music.durationSec
   const tgt = resolved.durationSec
@@ -67,7 +64,7 @@ export function checkCompliance(
     else err(`${jumpPasses.length} jumping passes; profile requires ${jp.passes}.`)
   }
 
-  const soloJumps = els.filter((e) => e.element?.type === 'jump').map((e) => e.element!.code)
+  const soloJumps = soloJumpCodes(doc)
   const reqAxel = jp.requiredAxel
   if (reqAxel?.axelType) {
     const allJumpCodes = jumpPasses.map((e) => e.element!.code)
@@ -99,14 +96,14 @@ export function checkCompliance(
   }
 
   const sp = resolved.spins ?? {}
-  const spinCodes = els.filter((e) => e.element?.type === 'spin').map((e) => e.element!.code)
+  const spinCodesList = els.filter((e) => e.element?.type === 'spin').map((e) => e.element!.code)
   if (sp.count !== undefined) {
-    if (spinCodes.length === sp.count) ok(`${spinCodes.length} spins (need ${sp.count}).`)
-    else err(`${spinCodes.length} spins; profile requires ${sp.count}.`)
+    if (spinCodesList.length === sp.count) ok(`${spinCodesList.length} spins (need ${sp.count}).`)
+    else err(`${spinCodesList.length} spins; profile requires ${sp.count}.`)
   }
 
   if (sp.distinctAbbrev) {
-    const abbrevs = spinCodes.map(abbrev)
+    const abbrevs = spinCodesList.map(spinAbbrev)
     if (new Set(abbrevs).size === abbrevs.length) ok(`Spins are distinct types (${JSON.stringify(abbrevs)}).`)
     else err(`Spins not all distinct: ${JSON.stringify(abbrevs)}.`)
   }
@@ -114,7 +111,7 @@ export function checkCompliance(
   for (const req of sp.requirements ?? []) {
     if (!req.match) continue
     const label = req.must ?? req.id
-    if (matchSpinCodes(spinCodes, req.match)) ok(`${label} present.`)
+    if (matchSpinCodes(spinCodesList, req.match)) ok(`${label} present.`)
     else err(`${label} required but missing.`)
   }
 

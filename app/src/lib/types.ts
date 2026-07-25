@@ -138,10 +138,39 @@ export type ComplianceConstraint =
   | ComplianceConstraintForbiddenTypes
   | ComplianceConstraintJumpMaxRevolution
 
+export type CustomProfileRuleEffect = 'require' | 'forbid' | 'min' | 'max' | 'exact'
+
+export type CustomProfileRuleScope =
+  | 'jump.axel'
+  | 'jump.rotation'
+  | 'jump.code'
+  | 'spin.features'
+  | 'element.type'
+
+export interface CustomProfileRuleTarget {
+  codes?: string[]
+  types?: string[]
+  axelCode?: string
+  /** `block` (default) or `allow` for jump.code forbid rules. */
+  listMode?: 'block' | 'allow'
+}
+
+export interface CustomProfileRule {
+  id: string
+  effect: CustomProfileRuleEffect
+  scope: CustomProfileRuleScope
+  target?: CustomProfileRuleTarget
+  value?: number
+  message?: string
+}
+
 export interface ComplianceOverlay {
   id: string
   label: string
-  constraints: ComplianceConstraint[]
+  /** Absent or 1 = v1 chip constraints; 2 = rules array. */
+  schemaVersion?: 1 | 2
+  constraints?: ComplianceConstraint[]
+  rules?: CustomProfileRule[]
   extendsProfileId?: string
   createdUtc?: string
   updatedUtc?: string

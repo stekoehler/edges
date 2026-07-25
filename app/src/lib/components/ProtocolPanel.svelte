@@ -1,5 +1,6 @@
 <script lang="ts">
   import { checkCompliance, isCompliant } from '../engine/compliance'
+  import { customProfileRuleCount } from '../compliance/customProfiles'
   import { elementValue, elementDisplayName } from '../engine/score'
   import { childChoreoMovesForSequence } from '../engine/choreoSequence'
   import { childTurnsForSequence, turnCodeFromEvent } from '../engine/stepSequence'
@@ -69,7 +70,9 @@
   const failCount = $derived(findings.filter((f) => f.status === 'FAIL').length)
   const baseFindings = $derived(findings.filter((f) => f.source !== 'overlay'))
   const overlayFindings = $derived(findings.filter((f) => f.source === 'overlay'))
-  const hasOverlayRules = $derived(Boolean(customProfile?.constraints?.length))
+  const hasOverlayRules = $derived(
+    customProfile ? customProfileRuleCount(customProfile) > 0 : false,
+  )
 
   const elementEvents = $derived(
     filterEventsByChapter(

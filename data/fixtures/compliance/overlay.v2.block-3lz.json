@@ -1,0 +1,14 @@
+{
+  "id": "fixture-v2-block-3lz",
+  "label": "No 3Lz",
+  "schemaVersion": 2,
+  "rules": [
+    {
+      "id": "rule-block-3lz",
+      "effect": "forbid",
+      "scope": "jump.code",
+      "target": { "codes": ["3Lz"], "listMode": "block" },
+      "message": "Triple Lutz not permitted"
+    }
+  ]
+}

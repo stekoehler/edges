@@ -1,6 +1,7 @@
 <script lang="ts">
   import {
     applyCustomProfileToProgram,
+    customProfileRuleCount,
     deleteCustomProfileTemplate,
     duplicateCustomProfileTemplate,
     listCustomProfileTemplates,
@@ -8,18 +9,28 @@
     saveCustomProfileTemplate,
   } from '../../compliance/customProfiles'
   import {
-    defaultConstraint,
-    FORBIDDEN_ELEMENT_TYPES,
-    OVERLAY_CONSTRAINT_KINDS,
-  } from '../../compliance/constraintKinds'
+    editableRules,
+    jumpBlockCodes,
+    jumpMandatoryCodes,
+    overlayWithRules,
+    toggleJumpBlockCode,
+    toggleJumpBlockRotation,
+    toggleJumpBlockType,
+    toggleJumpMandatoryCode,
+    toggleJumpMandatoryType,
+  } from '../../compliance/customProfileEditor'
+  import {
+    createOtherRule,
+    OTHER_RULE_TEMPLATES,
+    ruleSummary,
+  } from '../../compliance/ruleTemplates'
+  import { FORBIDDEN_ELEMENT_TYPES } from '../../compliance/constraintKinds'
   import { program } from '../../store'
-  import type {
-    ComplianceConstraint,
-    ComplianceConstraintKind,
-    ComplianceOverlay,
-  } from '../../types'
-  import SettingsSection from './SettingsSection.svelte'
+  import type { CustomProfileRule, CustomProfileRuleScope, ComplianceOverlay } from '../../types'
   import ConfirmDialog from '../studio/ConfirmDialog.svelte'
+  import CollapsibleSection from '../studio/CollapsibleSection.svelte'
+  import JumpComplianceGrid from './JumpComplianceGrid.svelte'
+  import SettingsSection from './SettingsSection.svelte'
   import './settingsForm.css'
 
   let prefsTick = $state(0)
@@ -39,6 +50,19 @@
 
   const selected = $derived(templates.find((t) => t.id === selectedId) ?? null)
   const programOverlayId = $derived(doc?.ruleset?.overlay?.id ?? null)
+
+  const rules = $derived(selected ? editableRules(selected) : [])
+  const mandatoryCodes = $derived(jumpMandatoryCodes(rules))
+  const blockCodes = $derived(jumpBlockCodes(rules))
+  const otherRules = $derived(rules.filter((r) => !r.scope.startsWith('jump.')))
+  const jumpBadge = $derived(
+    [
+      mandatoryCodes.length ? `${mandatoryCodes.length} req` : '',
+      blockCodes.length ? `${blockCodes.length} blocked` : '',
+    ]
+      .filter(Boolean)
+      .join(' · ') || undefined,
+  )
 
   $effect(() => {
     if (!selectedId && templates.length) {
@@ -62,14 +86,19 @@
 
   function persist(overlay: ComplianceOverlay) {
     if (!overlay.label.trim()) return
-    if (!overlay.constraints.length) return
+    if (customProfileRuleCount(overlay) === 0) return
     saveCustomProfileTemplate(overlay)
     refreshPrefs()
   }
 
+  function updateRules(mutator: (rules: CustomProfileRule[]) => CustomProfileRule[]) {
+    if (!selected) return
+    const nextRules = mutator(editableRules(selected))
+    persist(overlayWithRules(selected, nextRules))
+  }
+
   function onNew() {
     const created = newCustomProfileTemplate()
-    created.constraints = [defaultConstraint('spin.noFeatures')]
     saveCustomProfileTemplate(created)
     refreshPrefs()
     selectTemplate(created.id)
@@ -108,53 +137,28 @@
 
   function updateSelected(mutator: (overlay: ComplianceOverlay) => ComplianceOverlay) {
     if (!selected) return
-    const next = mutator(structuredClone(selected))
-    persist(next)
+    persist(mutator(structuredClone(selected)))
   }
 
-  function addConstraint(kind: ComplianceConstraintKind) {
-    updateSelected((o) => ({
-      ...o,
-      constraints: [...o.constraints, defaultConstraint(kind)],
-    }))
+  function addOtherRule(scope: CustomProfileRuleScope) {
+    updateRules((r) => [...r, createOtherRule(scope)])
   }
 
-  function removeConstraint(index: number) {
-    updateSelected((o) => ({
-      ...o,
-      constraints: o.constraints.filter((_, i) => i !== index),
-    }))
+  function removeRule(ruleId: string) {
+    updateRules((r) => r.filter((x) => x.id !== ruleId))
   }
 
-  function updateConstraint(index: number, constraint: ComplianceConstraint) {
-    updateSelected((o) => ({
-      ...o,
-      constraints: o.constraints.map((c, i) => (i === index ? constraint : c)),
-    }))
+  function patchRule(ruleId: string, patch: Partial<CustomProfileRule>) {
+    updateRules((r) => r.map((x) => (x.id === ruleId ? { ...x, ...patch } : x)))
   }
 
-  function toggleForbiddenType(index: number, typeId: string, checked: boolean) {
-    const c = selected?.constraints[index]
-    if (!c || c.kind !== 'element.forbiddenTypes') return
-    const types = new Set(c.types)
+  function toggleElementType(ruleId: string, typeId: string, checked: boolean) {
+    const rule = rules.find((r) => r.id === ruleId)
+    if (!rule || rule.scope !== 'element.type') return
+    const types = new Set(rule.target?.types ?? [])
     if (checked) types.add(typeId)
     else types.delete(typeId)
-    updateConstraint(index, { ...c, types: [...types] })
-  }
-
-  function constraintSummary(c: ComplianceConstraint): string {
-    switch (c.kind) {
-      case 'spin.noFeatures':
-        return 'No spin features'
-      case 'element.forbiddenTypes':
-        return `Ban: ${c.types.join(', ')}`
-      case 'jump.maxRevolution':
-        return `Max ${c.max} rev per leg`
-      default: {
-        const _x: never = c
-        return String(_x)
-      }
-    }
+    patchRule(ruleId, { target: { ...rule.target, types: [...types] } })
   }
 </script>
 
@@ -179,7 +183,9 @@
                 onclick={() => selectTemplate(t.id)}
               >
                 <span class="template-label">{t.label}</span>
-                <span class="constraint-count">{t.constraints.length} rule{t.constraints.length === 1 ? '' : 's'}</span>
+                <span class="constraint-count"
+                  >{customProfileRuleCount(t)} rule{customProfileRuleCount(t) === 1 ? '' : 's'}</span
+                >
                 {#if programOverlayId === t.id}
                   <span class="attached-badge">on program</span>
                 {/if}
@@ -210,80 +216,95 @@
         </label>
       </div>
 
-      <SettingsSection title="Rules">
-        <div class="kind-chips" role="group" aria-label="Add constraint">
-          {#each OVERLAY_CONSTRAINT_KINDS as def (def.kind)}
-            <button type="button" class="kind-chip" onclick={() => addConstraint(def.kind)}>
+      <CollapsibleSection title="Jumps" badge={jumpBadge} expanded={Boolean(jumpBadge)}>
+        <CollapsibleSection
+          title="Mandatory"
+          badge={mandatoryCodes.length ? String(mandatoryCodes.length) : undefined}
+          expanded={mandatoryCodes.length > 0}
+        >
+          <p class="section-hint">Each selected jump must appear at least once (solo jumps).</p>
+          <JumpComplianceGrid
+            mode="mandatory"
+            selected={mandatoryCodes}
+            allowRowToggle={false}
+            ontogglecell={(code) => updateRules((r) => toggleJumpMandatoryCode(r, code))}
+            ontogglecol={(type) => updateRules((r) => toggleJumpMandatoryType(r, type))}
+          />
+        </CollapsibleSection>
+
+        <CollapsibleSection
+          title="Block"
+          badge={blockCodes.length ? String(blockCodes.length) : undefined}
+          expanded={blockCodes.length > 0}
+        >
+          <p class="section-hint">
+            All jumps allowed by default — click cells, rows, or columns to forbid.
+          </p>
+          <JumpComplianceGrid
+            mode="block"
+            selected={blockCodes}
+            ontogglecell={(code) => updateRules((r) => toggleJumpBlockCode(r, code))}
+            ontogglerow={(rot) => updateRules((r) => toggleJumpBlockRotation(r, rot))}
+            ontogglecol={(type) => updateRules((r) => toggleJumpBlockType(r, type))}
+          />
+        </CollapsibleSection>
+      </CollapsibleSection>
+
+      <CollapsibleSection
+        title="Other rules"
+        badge={otherRules.length ? String(otherRules.length) : undefined}
+        expanded={otherRules.length > 0}
+      >
+        <div class="kind-chips" role="group" aria-label="Add other rule">
+          {#each OTHER_RULE_TEMPLATES as def (def.scope)}
+            <button type="button" class="kind-chip" onclick={() => addOtherRule(def.scope)}>
               + {def.label}
             </button>
           {/each}
         </div>
-
-        {#each selected.constraints as constraint, index (index)}
+        {#each otherRules as rule (rule.id)}
           <div class="constraint-card">
             <div class="constraint-head">
-              <strong>{constraintSummary(constraint)}</strong>
-              <button type="button" class="remove-btn" onclick={() => removeConstraint(index)}>Remove</button>
+              <strong>{ruleSummary(rule)}</strong>
+              <button type="button" class="remove-btn" onclick={() => removeRule(rule.id)}>Remove</button>
             </div>
-            <p class="kind-hint">
-              {OVERLAY_CONSTRAINT_KINDS.find((k) => k.kind === constraint.kind)?.description ?? ''}
-            </p>
             <label class="message-field">
               <span class="filter-label">Message (optional)</span>
               <input
                 class="ui-input"
-                value={constraint.message ?? ''}
-                placeholder="Shown in Protocol compliance list"
+                value={rule.message ?? ''}
                 oninput={(e) => {
                   const message = (e.target as HTMLInputElement).value.trim() || undefined
-                  updateConstraint(index, { ...constraint, message })
+                  patchRule(rule.id, { message })
                 }}
               />
             </label>
-            {#if constraint.kind === 'element.forbiddenTypes'}
+            {#if rule.scope === 'element.type'}
               <div class="type-checks">
                 {#each FORBIDDEN_ELEMENT_TYPES as t (t.id)}
                   <label class="type-check">
                     <input
                       type="checkbox"
-                      checked={constraint.types.includes(t.id)}
+                      checked={rule.target?.types?.includes(t.id) ?? false}
                       onchange={(e) =>
-                        toggleForbiddenType(index, t.id, (e.target as HTMLInputElement).checked)}
+                        toggleElementType(rule.id, t.id, (e.target as HTMLInputElement).checked)}
                     />
                     {t.label}
                   </label>
                 {/each}
               </div>
-            {:else if constraint.kind === 'jump.maxRevolution'}
-              <label class="max-field">
-                <span class="filter-label">Max rotations per leg</span>
-                <select
-                  class="ui-select"
-                  value={String(constraint.max)}
-                  onchange={(e) =>
-                    updateConstraint(index, {
-                      ...constraint,
-                      max: Number((e.target as HTMLSelectElement).value),
-                    })}
-                >
-                  <option value="1">1 (single)</option>
-                  <option value="2">2 (double)</option>
-                  <option value="3">3 (triple — no quads)</option>
-                  <option value="4">4 (quad)</option>
-                </select>
-              </label>
             {/if}
           </div>
         {:else}
-          <p class="empty-list">Add at least one rule before applying to a program.</p>
+          <p class="empty-list">Spin features, forbidden element types, and more.</p>
         {/each}
-      </SettingsSection>
+      </CollapsibleSection>
 
       <div class="settings-actions detail-actions">
         <button
           type="button"
           class="settings-reset-btn"
-          disabled={!doc || !selected.constraints.length}
+          disabled={!doc || customProfileRuleCount(selected) === 0}
           onclick={onApply}
         >
           Apply to open program
@@ -351,11 +372,16 @@
     padding-left: 0;
   }
 
-  .lead {
+  .lead,
+  .section-hint {
     margin: 0 0 8px;
     font-size: 10px;
     color: var(--edge);
     line-height: 1.4;
+  }
+
+  .detail :global(.collapse-section + .collapse-section) {
+    margin-top: 4px;
   }
 
   .template-list {
@@ -436,7 +462,8 @@
     color: var(--edge);
   }
 
-  .ui-input {
+  .ui-input,
+  .ui-select {
     padding: 5px 7px;
     border: 1px solid var(--border-frost);
     background: var(--surface-input);
@@ -504,11 +531,15 @@
     margin-top: 6px;
   }
 
-  .type-checks {
+  .type-checks,
+  .code-picks {
     display: flex;
     flex-wrap: wrap;
     gap: 8px 12px;
     margin-top: 8px;
+    max-height: 9rem;
+    overflow-y: auto;
+    padding: 4px 0;
   }
 
   .type-check {

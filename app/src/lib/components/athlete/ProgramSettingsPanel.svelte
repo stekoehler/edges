@@ -2,8 +2,10 @@
   import {
     applyCustomProfileToProgram,
     clearCustomProfileOnProgram,
+    customProfileRuleCount,
     listCustomProfileTemplates,
   } from '../../compliance/customProfiles'
+  import ConfirmDialog from '../studio/ConfirmDialog.svelte'
   import { openSettings } from '../../studio/settingsShell'
   import { athleteProfile, program, updateProgramContext } from '../../store'
   import { resolveComplianceCategory } from '../../studio/ageGroupResolver'
@@ -55,6 +57,8 @@
   const OVERLAY_AXIS_CONFIRM =
     'This program has a custom profile attached. Changing competition context may make it incompatible with the new ISU base profile. Continue?'
 
+  let axisConfirmOpen = $state(false)
+  let pendingContextPatch = $state<Parameters<typeof updateProgramContext>[0] | null>(null)
   let templateTick = $state(0)
   const customTemplates = $derived.by(() => {
     templateTick
@@ -68,8 +72,23 @@
   }
 
   function patchWithOverlayGuard(partial: Parameters<typeof updateProgramContext>[0]) {
-    if (doc?.ruleset?.overlay && !window.confirm(OVERLAY_AXIS_CONFIRM)) return
+    if (doc?.ruleset?.overlay) {
+      pendingContextPatch = partial
+      axisConfirmOpen = true
+      return
+    }
     patch(partial)
+  }
+
+  function cancelAxisChange() {
+    axisConfirmOpen = false
+    pendingContextPatch = null
+  }
+
+  function confirmAxisChange() {
+    if (pendingContextPatch) patch(pendingContextPatch)
+    pendingContextPatch = null
+    axisConfirmOpen = false
   }
 
   function patch(partial: Parameters<typeof updateProgramContext>[0]) {
@@ -253,7 +272,7 @@
     </label>
     {#if attachedOverlay}
       <p class="config-note">
-        <strong>{attachedOverlay.label}</strong> — {attachedOverlay.constraints.length} rule{attachedOverlay.constraints.length === 1 ? '' : 's'}.
+        <strong>{attachedOverlay.label}</strong> — {customProfileRuleCount(attachedOverlay)} rule{customProfileRuleCount(attachedOverlay) === 1 ? '' : 's'}.
         <button type="button" class="inline-link" onclick={() => openSettings('compliance')}>Edit in Settings</button>
       </p>
     {/if}
@@ -266,6 +285,16 @@
 {:else}
   <p class="empty">Open or create a program to edit competition settings.</p>
 {/if}
+
+<ConfirmDialog
+  open={axisConfirmOpen}
+  title="Change competition context?"
+  message={OVERLAY_AXIS_CONFIRM}
+  confirmLabel="Continue"
+  cancelLabel="Cancel"
+  onConfirm={confirmAxisChange}
+  onCancel={cancelAxisChange}
+/>
 
 <style>
   .program-settings {

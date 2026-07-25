@@ -1,0 +1,14 @@
+{
+  "id": "fixture-v2-must-have-2a",
+  "label": "Must have 2A",
+  "schemaVersion": 2,
+  "rules": [
+    {
+      "id": "jump-mandatory",
+      "effect": "require",
+      "scope": "jump.code",
+      "target": { "codes": ["2A"] },
+      "message": "Must include double axel"
+    }
+  ]
+}

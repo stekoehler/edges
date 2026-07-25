@@ -58,7 +58,8 @@ export function newCustomProfileTemplate(label = 'New custom profile'): Complian
   const overlay: ComplianceOverlay = {
     id: newCustomProfileId(),
     label,
-    constraints: [],
+    schemaVersion: 2,
+    rules: [],
   }
   saveCustomProfileTemplate(overlay)
   return overlay
@@ -84,4 +85,9 @@ export function clearCustomProfileOnProgram(): void {
 
 export function programHasCustomProfile(): boolean {
   return Boolean(get(program)?.ruleset?.overlay)
+}
+
+export function customProfileRuleCount(overlay: ComplianceOverlay): number {
+  if (overlay.rules?.length) return overlay.rules.length
+  return overlay.constraints?.length ?? 0
 }

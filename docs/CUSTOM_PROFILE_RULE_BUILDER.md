@@ -2,7 +2,33 @@
 
 *WP-G follow-on. Companion to `docs/COMPLIANCE_PLAN.md`.*
 
-*Last updated: 2026-07-24*
+*Last updated: 2026-07-24 (R0 + R1 shipped)*
+
+---
+
+## 0. Shipped status (2026-07-24)
+
+| Phase | Status | Notes |
+|-------|--------|-------|
+| **R0** | **Shipped** | Schema v2, evaluator registry, v1 migration, TS + Python parity, CI tests |
+| **R1** | **Shipped (jumps)** | Mandatory + block grids; collapsible sections; no preset chips |
+| **R2** | Next | Spins, StSq, duration pickers (reuse roster / stepper patterns) |
+| **R3–R5** | Planned | Exceptions, base diff, exception UI |
+
+**R1 jump UI (locked):**
+- Two collapsible subsections under **Jumps**: **Mandatory** (per-cell + column toggle) and **Block**
+  (per-cell + row tier + column toggle). Row-tier bulk toggle applies to **block only** — requiring an
+  entire revolution tier is not a valid coach intent.
+- All jumps **allowed by default**; blocklist only. No allowlist UI in v1 (engine still supports allow
+  mode for fixtures / migration).
+- Grid reuses athlete **Known elements** roster matrix (4×6, T/S/Lo/F/Lz/A × 1–4). **Euler excluded**
+  (not a scored solo jump).
+- Rules persist as at most two `jump.code` rows: `effect: require` (mandatory) and `effect: forbid` +
+  `listMode: block`. Legacy `jump.axel` / `jump.rotation` profiles map onto grid state on read.
+
+**Modularity split:** the **engine** is generic (`effect` + `scope` + `target`); the **UI** is
+dimension-aware (one picker pattern per skating axis — jump grid, spin grid, duration stepper, type
+checkboxes). Not one bespoke screen per rule sentence; not one generic SQL-style form either.
 
 ---
 
@@ -259,9 +285,9 @@ delete profile, axis change with custom profile attached, discard unsaved rules.
 
 | Phase | Scope | Acceptance |
 |-------|-------|------------|
-| **R0** | Schema v2 + evaluator registry + migrate v1 kinds | Old profiles still load; CI parity on migrated rules |
-| **R1** | UI: duration + jump rules (axel, rotation, code block) | Coach can build “no triples + must have 2A” without new `kind` |
-| **R2** | Spin + sequence + element scopes | Parity with current chip kinds + spin match |
+| **R0** | Schema v2 + evaluator registry + migrate v1 kinds | ✅ Shipped — old profiles load; CI parity |
+| **R1** | UI: mandatory + block jump grids (roster matrix) | ✅ Shipped — no new chip kinds for jumps |
+| **R2** | Spin + sequence + duration scopes + UI | Parity with chip kinds + spin match |
 | **R3** | Exceptions + priority | One override row per profile |
 | **R4** | “Start from base diff” | Import marginal rules from resolved ISU profile as editable rows |
 | **R5** | Exception UI (Uber-style) | Only if R3 proves insufficient |
@@ -315,9 +341,7 @@ Grow `_TO_REVIEW.csv` for coach-authored profiles that need handbook verificatio
 
 ## 11. Immediate next step
 
-**R0 spike** (1 session): define `RuleScopeId` enum + `evaluateCustomProfile()` dispatch shell; migrate
-existing three kinds to rules in memory; one gold fixture per scope family. Review with maintainer before
-R1 UI.
+**R2** — spin features + spin grid, step sequence levels, duration stepper; retire remaining v1 chip UI
+in Settings → Compliance → Custom. Pick dimension order with maintainer when resuming.
 
-Does this match your mental model (element allow/block + counts across dimensions), or should exceptions
-move earlier in the sequence?
+---
