@@ -35,6 +35,12 @@ check('0.2 assigns documentId', Boolean(norm02.program.documentId))
 check('0.2 preserves meta.notes', norm02.program.meta?.notes === raw02.meta?.notes)
 check('0.2 event count unchanged', norm02.program.events.length === raw02.events.length)
 check('0.2 no warning', norm02.warnings.length === 0)
+check('0.2 preserves pinned ruleset id', norm02.program.ruleset?.id === raw02.ruleset?.id)
+check(
+  '0.2 infers season from pinned ruleset',
+  norm02.program.competition?.season === '2025-26',
+)
+check('0.2 stamps manual mode for legacy pin', norm02.program.ruleset?.mode === 'manual')
 
 const raw03 = JSON.parse(readFileSync(fixture03, 'utf-8')) as ProgramDocument
 const norm03 = normalizeLoadedProgram(raw03)

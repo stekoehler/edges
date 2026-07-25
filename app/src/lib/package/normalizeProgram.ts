@@ -4,10 +4,8 @@
 
 import {
   applyProgramContextPatch,
-  readProgramContext,
-  suggestProgramGender,
+  legacyCompetitionDefaultsPatch,
   syncDocumentRuleset,
-  type ProgramGender,
 } from '../studio/rulesetResolver'
 import type { ProgramDocument } from '../types'
 import { CURRENT_PROGRAM_FORMAT_VERSION, MAX_READ_PROGRAM_FORMAT_VERSION } from './formatVersion'
@@ -44,16 +42,7 @@ function ensureDocumentId(doc: ProgramDocument): ProgramDocument {
 }
 
 function ensureCompetitionDefaults(doc: ProgramDocument): ProgramDocument {
-  const ctx = readProgramContext(doc)
-  const gender = (doc.competition?.gender ?? suggestProgramGender(ctx.discipline)) as ProgramGender
-  return applyProgramContextPatch(doc, {
-    discipline: ctx.discipline,
-    segment: ctx.segment,
-    category: ctx.category,
-    season: ctx.season,
-    gender,
-    syncDuration: false,
-  })
+  return applyProgramContextPatch(doc, legacyCompetitionDefaultsPatch(doc))
 }
 
 function migrateProgramVersion(doc: ProgramDocument): { program: ProgramDocument; migrated: boolean } {

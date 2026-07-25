@@ -5,6 +5,8 @@
 import {
   DEFAULT_COMPETITION_SEASON,
   deriveRulesetProfile,
+  inferSeasonFromProfileRef,
+  legacyCompetitionDefaultsPatch,
   listProfileIdsForDiscipline,
   profileGenderFromProgram,
   programGenderOptions,
@@ -13,8 +15,10 @@ import {
   syncDocumentRuleset,
   applyProgramContextPatch,
 } from '../src/lib/studio/rulesetResolver'
+import { normalizeLoadedProgram } from '../src/lib/package/normalizeProgram'
 import { normalizeAthleteProfile } from '../src/lib/types-athlete'
 import { createBlankProgram, blankProgramOptionsFromAthlete } from '../src/lib/package/programFactory'
+import type { ProgramDocument } from '../src/lib/types'
 
 let failed = 0
 
@@ -117,6 +121,35 @@ assert(
     `isu.singles.${DEFAULT_COMPETITION_SEASON}.intermediate-novice.ladies.fs`,
   `intermediate novice FS profile resolves, got ${intermediate.ruleset?.id}`,
 )
+
+assert(
+  inferSeasonFromProfileRef('isu.singles.2025-26.junior.ladies.sp') === '2025-26',
+  'infer season from profile id',
+)
+assert(
+  inferSeasonFromProfileRef('isu.comm2701.sov.2025-26') === '2025-26',
+  'infer season from sov table id',
+)
+
+const legacy02: ProgramDocument = {
+  ...structuredClone(sp),
+  formatVersion: '0.2',
+  competition: undefined,
+  ruleset: {
+    id: 'isu.singles.2025-26.junior.ladies.sp',
+    sovTableId: 'isu.comm2701.sov.2025-26',
+  },
+}
+const legacyPatch = legacyCompetitionDefaultsPatch(legacy02)
+assert(legacyPatch.season === '2025-26', 'legacy patch infers season from pinned profile')
+assert(legacyPatch.rulesetMode === 'manual', 'legacy patch preserves pin via manual mode')
+
+const migratedLegacy = normalizeLoadedProgram(legacy02).program
+assert(
+  migratedLegacy.ruleset?.id === 'isu.singles.2025-26.junior.ladies.sp',
+  'normalize keeps legacy pinned ruleset id',
+)
+assert(migratedLegacy.competition?.season === '2025-26', 'normalize stamps inferred season')
 
 if (failed > 0) process.exit(1)
 process.stdout.write(JSON.stringify({ ok: true }) + '\n')

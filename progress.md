@@ -71,14 +71,14 @@ No Vitest/Playwright — regression safety is scripted assertion tests in `app/s
 - Body-channel timeline lane
 - Profile `extends` inheritance
 - Hosting / Netlify (deferred; `netlify.toml` present)
-- Program `meta.notes` — program-level freeform string in schema; round-trips in `.edges` but **no Studio UI** (see below)
+- Program `meta.notes` — wired in Program menu (whole-program handoff notes)
 - Annotation authoring (roles + anchor + body + mediaRef)
 - **Ice coverage / stretch** — v1 heatmap + v3a constraints shipped; v2 lasso + v3b optimizer placement filed
 - **Age groups & PCS presets** — domestic ladders pass; see `docs/AGE_GROUPS_AND_PCS.md`
 - **Edit path (PLAN §9)** — **shipped** via draw session; open gap: element drag during edit session (E2)
 - **Music M5 (track swap)** — *deferred*
 - **Pairs / ice dance Studio enablement** — *deferred* (profiles exist; UI "coming soon")
-- **Bug sprint (open)** — custom profile library edits vs attached program; 0.2→0.4 season/ruleset drift on migrate; Share `includeAthlete` default; ghost `meta.athleteId`
+- **Bug sprint (open)** — custom profile library edits vs attached program; Share `includeAthlete` default; ghost `meta.athleteId`
 - **`app/README.md` overhaul** — *deferred until Studio surface stabilises*
 
 *Journal entries before 2026-07-22: `docs/progress_archive/progress-pre-2026-07-22.md`*

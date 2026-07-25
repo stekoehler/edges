@@ -26,6 +26,61 @@ export function formatSeasonShort(season: string): string {
   return season
 }
 
+/** Parse `YYYY-YY` from a profile id or SOV table id (e.g. `isu.singles.2025-26.junior.ladies.sp`). */
+export function inferSeasonFromProfileRef(ref: string): string | null {
+  const m = ref.match(/\.(\d{4}-\d{2})(?:\.|$)/)
+  return m?.[1] ?? null
+}
+
+export function programGenderFromProfileGender(
+  profileGender: string,
+  discipline: string,
+): ProgramGender {
+  if (discipline === 'pairs' || discipline === 'ice_dance') return 'mixed'
+  if (profileGender === 'men' || profileGender === 'male') return 'male'
+  return 'female'
+}
+
+/**
+ * Fill missing competition axes from a legacy pinned `ruleset.id` (format 0.2 → 0.3).
+ * Avoids stamping the current default season and auto-replacing the pinned profile.
+ */
+export function legacyCompetitionDefaultsPatch(doc: ProgramDocument): ProgramContextPatch {
+  const pinnedId = doc.ruleset?.id?.trim()
+  const pinnedProfile = pinnedId ? loadRequirementsProfile(pinnedId) : null
+  const ctx = readProgramContext(doc)
+
+  const patch: ProgramContextPatch = {
+    discipline: ctx.discipline,
+    segment: ctx.segment,
+    syncDuration: false,
+  }
+
+  if (!doc.competition?.season) {
+    patch.season =
+      pinnedProfile?.season ??
+      (pinnedId ? inferSeasonFromProfileRef(pinnedId) : undefined) ??
+      (doc.ruleset?.sovTableId ? inferSeasonFromProfileRef(doc.ruleset.sovTableId) : undefined) ??
+      ctx.season
+  }
+
+  if (!doc.competition?.category) {
+    patch.category = pinnedProfile?.category ?? ctx.category
+  }
+
+  if (!doc.competition?.gender) {
+    patch.gender = pinnedProfile?.gender
+      ? programGenderFromProfileGender(pinnedProfile.gender, ctx.discipline)
+      : suggestProgramGender(ctx.discipline)
+  }
+
+  if (pinnedId && doc.ruleset?.mode !== 'auto' && doc.ruleset?.mode !== 'manual') {
+    patch.rulesetMode = 'manual'
+  }
+
+  return patch
+}
+
 export const PROGRAM_SEGMENT_OPTIONS = ['short', 'free', 'show'] as const
 export const PROGRAM_CATEGORY_OPTIONS = [
   'grassroots',
