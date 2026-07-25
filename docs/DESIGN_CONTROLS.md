@@ -72,7 +72,7 @@ Left-align actions in labeled rows; use `.sep` at chip height between groups.
 
 ### 6 — Corner radius tokens
 
-Coach-tunable in Config → Appearance (**Window corners** / **Control corners**).
+Coach-tunable in **Settings → Appearance** (**Window corners** / **Control corners**).
 
 | Token | Default | Applies to |
 |-------|---------|------------|

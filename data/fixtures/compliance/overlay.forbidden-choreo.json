@@ -1,0 +1,11 @@
+{
+  "id": "overlay-test-no-choreo",
+  "label": "No choreographic sequence",
+  "constraints": [
+    {
+      "kind": "element.forbiddenTypes",
+      "types": ["choreo_sequence"],
+      "message": "Choreographic sequence not permitted"
+    }
+  ]
+}

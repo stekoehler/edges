@@ -4,7 +4,7 @@
 (2026-07-23) and stage status as work lands. Read **Decisions locked** first — several correct
 earlier assumptions were revised by the audit.*
 
-*Last updated: 2026-07-24 — WP-F requirements schema shipped.*
+*Last updated: 2026-07-24 — WP-G compliance plan + Settings surface rules codified.*
 
 ---
 
@@ -18,6 +18,11 @@ earlier assumptions were revised by the audit.*
 | **WP-D** | Durations | **Done** (D1–D4 + per-element overrides, 2026-07-24) | — |
 | **WP-E** | Glyphs | **Done** (E1–E3, 2026-07-24) | — |
 | **WP-F** | Requirements schema | **Done** (F1–F5, 2026-07-24) | — |
+| **WP-G** | Compliance product | **Planned** | G1 overlay schema + `spin.noFeatures` |
+
+**Config arrangement rules (canonical):** `docs/SETTINGS_SURFACE.md` — read before any new Settings tab or preference.
+
+**Compliance product plan (canonical):** `docs/COMPLIANCE_PLAN.md` — profile sign-off + program overlays.
 
 ---
 
@@ -65,7 +70,7 @@ Context → Config tab is **removed**; consent moves to the Athlete tab.
 | **Duration defaults (WP-D)** | **Materialize on placement** — placed events always get explicit `durationSec`; coach defaults are local and do not affect recipient; originating coach's defaults do not travel |
 | **Global reset (WP-B)** | **Per-section reset only** in v1 — no nuclear “reset everything” |
 | **Profile status taxonomy (WP-F)** | `official` \| `community` \| `derived` \| `local` |
-| **Compliance UI (WP-F)** | Schema + validation now; **reserve Settings tab slot** for future profile editor (Stage 2) |
+| **Compliance UI (WP-F)** | Schema + validation (Stage 1 done); **WP-G** product UI — see `docs/COMPLIANCE_PLAN.md` |
 | **ThemeAppearanceDevPanel** | Settings → Appearance → Advanced (same as today, moved with Appearance) |
 
 ### Proposed Settings tab structure (v1)
@@ -79,7 +84,7 @@ Context → Config tab is **removed**; consent moves to the Athlete tab.
 | **Appearance** | Theme section + Advanced dev panel |
 | **Glyphs** | WP-E rink glyph customization |
 | **Data** | Data source, import profile, load demo |
-| **Compliance** *(placeholder)* | “Coming soon” until profile editor ships |
+| **Compliance** | Maintainer: profile catalogue + sign-off. Coach: overlay template library. Program attach on Context → Program. | `docs/COMPLIANCE_PLAN.md` |
 
 ---
 
@@ -387,6 +392,31 @@ code changes plus data. If the schema work suggests a path toward a more generic
 so — but **do not build one in this package.**
 
 **Done when:** all bundled profiles validate against schema; CI enforces shape; placeholder tab exists.
+
+---
+
+## WP-G — Compliance product (profiles + overlays)
+
+**Status: planned** — see **`docs/COMPLIANCE_PLAN.md`** for full UI layouts and sequencing.
+
+North star:
+
+1. **Maintainer** — review and sign off bundled ISU profiles against handbook + catalogue
+2. **Coach** — add marginal rules (e.g. no spin features), save templates, **attach overlay on program**
+
+Stage 1 (WP-F) delivered schema validation only. WP-G delivers surfaces:
+
+| Stage | Scope |
+|-------|--------|
+| **G1** | Overlay schema + `doc.ruleset.overlay` + first constraint kind (`spin.noFeatures`) + checker merge |
+| **G2** | Context → Program tab overlay attach/edit |
+| **G3** | Settings → Compliance **My overlays** (template library) |
+| **G4** | Settings → Compliance **Profiles** (dimension inspector + sign-off) |
+| **G5** | Protocol grouped findings + ruleset strip |
+
+**Settings tab width:** `wide` when G4 ships (master–detail catalogue). **Arrangement rules:** `docs/SETTINGS_SURFACE.md`.
+
+**Done when:** maintainer can sign off a profile with fixture run; coach can attach overlay on program and see base + overlay failures in Protocol.
 
 ---
 

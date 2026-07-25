@@ -28,7 +28,7 @@ WIP (dev panel only): Aurora, Tangerine. Archived (dev lab): Copperlight, Deepwa
 3. **Colors** — **Program** + **Studio UI** swatches in one flex-wrap flow (4.25rem cells; subgroup labels break rows); not a fixed 3×2 grid
 4. **Saved appearances**
 5. **Corners** — Window corners + Control corners steppers
-6. **Advanced** (collapsed) — Theme developer; **Reset to Ice** + **Reset Appearance section** at bottom
+6. **Advanced** (collapsed) — Theme developer with ▸/▾ expand indicator; **Reset to Ice** + **Reset Appearance section** at bottom
 
 Glass steppers and material presets are **not** in the coach tier.
 

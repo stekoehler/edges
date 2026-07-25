@@ -123,6 +123,24 @@ check(
 )
 check('manifest.athlete summary', rtAthlete.opened.manifest.athlete?.athleteId === athlete.athleteId)
 
+// --- ruleset.overlay round-trip (WP-G) ---
+const overlayFixture = resolve(
+  import.meta.dirname,
+  '../../data/fixtures/compliance/overlay.no-spin-features.json',
+)
+const overlay = JSON.parse(readFileSync(overlayFixture, 'utf-8'))
+const withOverlay = structuredClone(rt02.norm.program)
+withOverlay.ruleset = { ...withOverlay.ruleset, overlay }
+const rtOverlay = await roundTrip('overlay', withOverlay, { embedAudio: false })
+check(
+  'ruleset.overlay preserved',
+  rtOverlay.opened.program.ruleset?.overlay?.id === overlay.id,
+)
+check(
+  'ruleset.overlay constraints preserved',
+  rtOverlay.opened.program.ruleset?.overlay?.constraints?.length === overlay.constraints.length,
+)
+
 if (failed) {
   console.error(`[ERROR]: ${failed} assertion(s) failed`)
   process.exit(1)

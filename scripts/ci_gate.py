@@ -501,6 +501,14 @@ def main() -> int:
         ["uv", "run", "python", "scripts/validate_requirements_profiles.py"],
     )
     code |= run_cmd(
+        "compliance overlay schema py",
+        ["uv", "run", "python", "scripts/validate_compliance_overlay_schema.py"],
+    )
+    code |= run_cmd(
+        "compliance overlay py",
+        ["uv", "run", "python", "scripts/compliance_overlay_test.py"],
+    )
+    code |= run_cmd(
         "profiles pack ts",
         ["npx", "vite-node", "scripts/profiles-pack-test.ts"],
         cwd=ROOT / "app",
@@ -513,6 +521,16 @@ def main() -> int:
     code |= run_cmd(
         "requirements profile schema ts",
         ["npx", "vite-node", "scripts/requirements-profile-schema-test.ts"],
+        cwd=ROOT / "app",
+    )
+    code |= run_cmd(
+        "compliance overlay schema ts",
+        ["npx", "vite-node", "scripts/compliance-overlay-schema-test.ts"],
+        cwd=ROOT / "app",
+    )
+    code |= run_cmd(
+        "compliance overlay ts",
+        ["npx", "vite-node", "scripts/compliance-overlay-test.ts"],
         cwd=ROOT / "app",
     )
     code |= run_cmd(

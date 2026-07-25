@@ -1,6 +1,7 @@
 import type { Finding, ProgramDocument } from '../types'
 import { resolveProfile, type RequirementsProfile } from '../data/registry'
 import { formatDecimal } from '../studio/formatNumber'
+import { checkComplianceOverlay } from './complianceOverlay'
 
 function stripSigns(code: string): string {
   return ['<<', '<', 'e', '!', 'q'].reduce((c, s) => c.replaceAll(s, ''), code)
@@ -36,12 +37,13 @@ export function checkCompliance(
         message: doc.ruleset?.id
           ? `No requirements profile registered for ruleset ${doc.ruleset.id}.`
           : 'Program has no ruleset.id — cannot check compliance.',
+        source: 'base',
       },
     ]
   }
 
-  const ok = (message: string) => findings.push({ status: 'PASS', message })
-  const err = (message: string) => findings.push({ status: 'FAIL', message })
+  const ok = (message: string) => findings.push({ status: 'PASS', message, source: 'base' })
+  const err = (message: string) => findings.push({ status: 'FAIL', message, source: 'base' })
 
   const els = doc.events.filter((e) => e.kind === 'element' && e.element)
 
@@ -147,6 +149,7 @@ export function checkCompliance(
     else err(`Need at least ${minN} ${type}; found ${count}.`)
   }
 
+  findings.push(...checkComplianceOverlay(doc))
   return findings
 }
 

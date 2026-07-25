@@ -280,6 +280,7 @@ export function applyProgramContextPatch(
 
 /** Apply auto derivation or preserve manual ruleset id. */
 export function syncDocumentRuleset(doc: ProgramDocument): ProgramDocument {
+  const overlay = doc.ruleset?.overlay
   const mode = rulesetModeForDocument(doc)
   if (mode === 'manual') {
     const id = doc.ruleset?.id
@@ -291,6 +292,7 @@ export function syncDocumentRuleset(doc: ProgramDocument): ProgramDocument {
         mode: 'manual',
         id,
         sovTableId: doc.ruleset?.sovTableId ?? profile?.sovTableId ?? DEFAULT_SOV_TABLE_ID,
+        ...(overlay ? { overlay } : {}),
       },
     }
   }
@@ -309,6 +311,7 @@ export function syncDocumentRuleset(doc: ProgramDocument): ProgramDocument {
       ruleset: {
         mode: 'auto',
         sovTableId: doc.ruleset?.sovTableId ?? DEFAULT_SOV_TABLE_ID,
+        ...(overlay ? { overlay } : {}),
       },
     }
   }
@@ -319,6 +322,7 @@ export function syncDocumentRuleset(doc: ProgramDocument): ProgramDocument {
       mode: 'auto',
       id: derived.id,
       sovTableId: derived.sovTableId,
+      ...(overlay ? { overlay } : {}),
     },
   }
 }

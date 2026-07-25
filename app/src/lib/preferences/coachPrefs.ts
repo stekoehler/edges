@@ -1,6 +1,7 @@
 /** Versioned coach preferences bucket (WP-B). Studio fields migrate from legacy prefs.v2. */
 
 import type { StudioConfig } from '../studio/studioConfig'
+import type { ComplianceOverlay } from '../types'
 import {
   CANONICAL_DURATION_DEFAULTS,
   type DurationDefaults,
@@ -25,6 +26,8 @@ export interface CoachPrefsDocument {
   glyphOutline?: boolean
   glyphOutlineColor?: GlyphSwatchId
   glyphGlow?: boolean
+  /** Named overlay templates — copied onto program when applied (WP-G). */
+  overlayTemplates?: Record<string, ComplianceOverlay>
 }
 
 export function defaultCoachPrefsDocument(defaultStudio: StudioConfig): CoachPrefsDocument {
@@ -38,6 +41,7 @@ export function defaultCoachPrefsDocument(defaultStudio: StudioConfig): CoachPre
     glyphOutline: false,
     glyphOutlineColor: GLYPH_OUTLINE_COLOR_DEFAULT,
     glyphGlow: GLYPH_GLOW_DEFAULT,
+    overlayTemplates: {},
   }
 }
 
@@ -67,6 +71,7 @@ export function loadCoachPrefsDocument(defaultStudio: StudioConfig): CoachPrefsD
           glyphOutline: parsed.glyphOutline ?? false,
           glyphOutlineColor: parsed.glyphOutlineColor ?? GLYPH_OUTLINE_COLOR_DEFAULT,
           glyphGlow: parsed.glyphGlow ?? GLYPH_GLOW_DEFAULT,
+          overlayTemplates: { ...parsed.overlayTemplates },
         }
       }
     }
@@ -99,6 +104,7 @@ export function writeCoachPrefsStudio(studio: StudioConfig): void {
   let glyphOutline = false
   let glyphOutlineColor: GlyphSwatchId = GLYPH_OUTLINE_COLOR_DEFAULT
   let glyphGlow = GLYPH_GLOW_DEFAULT
+  let overlayTemplates: Record<string, ComplianceOverlay> = {}
   try {
     const raw = localStorage.getItem(COACH_PREFS_STORAGE_KEY)
     if (raw) {
@@ -124,6 +130,9 @@ export function writeCoachPrefsStudio(studio: StudioConfig): void {
       if (parsed.glyphGlow != null) {
         glyphGlow = parsed.glyphGlow
       }
+      if (parsed.overlayTemplates) {
+        overlayTemplates = { ...parsed.overlayTemplates }
+      }
     }
   } catch {
     /* use canonical durations */
@@ -138,5 +147,6 @@ export function writeCoachPrefsStudio(studio: StudioConfig): void {
     glyphOutline,
     glyphOutlineColor,
     glyphGlow,
+    overlayTemplates,
   })
 }

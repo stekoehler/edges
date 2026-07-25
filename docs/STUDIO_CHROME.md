@@ -110,7 +110,7 @@ Welcome: **New program** · **Open .edges…** · *Open sample program* (tertiar
 
 ## Context pane (floating)
 
-Tabs: **Athlete** (identity + collapsible **Known elements** roster) · **Program** (competition context + ruleset resolution) · **Config** (consent, glide speed, studio prefs, Appearance). Athlete tab uses a **single scroll** (identity grid + roster section). See `docs/PROGRAM_CONTEXT.md`.
+Tabs: **Athlete** (identity + collapsible **Known elements** roster + path/roster) · **Program** (competition context + ruleset resolution + overlay attach). Settings (⚙) holds studio prefs, appearance, glyphs, compliance catalogue — see `docs/SETTINGS_SURFACE.md`. Athlete tab uses a **single scroll** (identity grid + roster section). See `docs/PROGRAM_CONTEXT.md`.
 
 ## Rink map glyphs
 

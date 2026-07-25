@@ -1,11 +1,58 @@
 # EDGES — Project Status Tracker
 
-*Last updated: 2026-07-24 — Appearance panel width + flex-wrap polish.*
+*Last updated: 2026-07-24 — WP-G1 custom profile checker + plan terminology pivot.*
 
 ## Ideas / Backlog
 - Rinkside scaffold (Current Goal #6)
-- More Settings tab polish (ongoing config menu workstream)
+- WP-G compliance product — G2 custom profile pick on Program; G3 Settings library
 - Appearance **advanced** tier: section tooltips or right-rail explainers (material/glass dev controls)
+
+## 2026-07-24 — Compliance plan: custom profile terminology
+
+**Why** — “Overlay” implied a separate surface; coach model is **custom compliance profile** (partial
+rules) stacking on ISU base — same checker, not a second system.
+
+**What changed (docs)**
+- **`COMPLIANCE_PLAN.md`**, **`SETTINGS_SURFACE.md`**, plan — coach-facing “custom profile”; Program =
+  third row in Requirements block (pick only); full editor in Settings → My custom profiles
+- G1 code unchanged (`ruleset.overlay` retained for R7)
+
+**Next** — G2 + G3 per revised plan.
+
+## 2026-07-24 — WP-G1 custom profile checker (G1)
+
+**Why** — Coach custom profiles need real data and engine support before any UI (Program pick, Settings
+library, Protocol grouping).
+
+**What shipped**
+- **`data/schema/compliance-overlay.schema.json`** — `spin.noFeatures`, `element.forbiddenTypes`
+- **Types** — `ComplianceOverlay`, `ComplianceConstraint`, `ruleset.overlay` on program; `Finding.source`
+- **Checker** — overlay pass after base profile in `compliance.ts` / `compliance.py`; `spinCodeHasFeatures`
+  (fly-in, change of foot, CoSp)
+- **Coach prefs** — `overlayTemplates` bucket (empty default)
+- **`syncDocumentRuleset`** — preserves `ruleset.overlay` on round-trip
+- **CI** — overlay schema + checker tests (TS + Python); format round-trip includes overlay
+
+**Result** — JL SP + no-spin-features overlay fails on FSSp4/CCoSp4; overlay-less programs unchanged;
+`ci_gate.py` passes.
+
+**Next** — G2 custom profile row on Program; G3 Settings library (parallel).
+
+## 2026-07-24 — Settings surface rules + compliance plan (WP-G)
+
+**Why** — Incremental config work (Appearance, Personalization, glyphs, …) needed a single placement
+ruleset so future tabs land consistently; compliance north star (profile sign-off + coach marginal
+rules on program) was only partially captured in WP-F schema work.
+
+**What shipped**
+- **`docs/SETTINGS_SURFACE.md`** — tab charter, placement decision tree, layout vocabulary, duplication policy, new-tab checklist
+- **`docs/COMPLIANCE_PLAN.md`** — architecture (base profile + program overlay), constraint vocabulary phases, detailed UI layouts for Settings Compliance (Profiles \| My overlays), Program tab, Protocol
+- **`docs/COMPLIANCE_ACCEPTANCE.md`** — per-profile sign-off checklist skeleton
+- **`EDGES_CONFIG_SURFACE_PLAN.md`** — WP-G row; pointers to canonical docs; STUDIO_CHROME / DESIGN_CONTROLS drift fixes
+
+**Result** — planning only; no runtime changes.
+
+**Next** — WP-G1 (overlay schema + `spin.noFeatures`); commit pending Advanced chevron polish.
 
 ## 2026-07-24 — Appearance panel width + flex-wrap polish
 

@@ -111,6 +111,32 @@ export interface IceCoverageAnalytics {
 export type ProgramSegment = 'short' | 'free' | 'show'
 export type RulesetMode = 'auto' | 'manual'
 
+export type ComplianceConstraintKind = 'spin.noFeatures' | 'element.forbiddenTypes'
+
+export interface ComplianceConstraintSpinNoFeatures {
+  kind: 'spin.noFeatures'
+  message?: string
+}
+
+export interface ComplianceConstraintForbiddenTypes {
+  kind: 'element.forbiddenTypes'
+  types: string[]
+  message?: string
+}
+
+export type ComplianceConstraint =
+  | ComplianceConstraintSpinNoFeatures
+  | ComplianceConstraintForbiddenTypes
+
+export interface ComplianceOverlay {
+  id: string
+  label: string
+  constraints: ComplianceConstraint[]
+  extendsProfileId?: string
+  createdUtc?: string
+  updatedUtc?: string
+}
+
 export interface ProgramCompetition {
   category?: string
   gender?: string
@@ -154,6 +180,8 @@ export interface ProgramDocument {
     sovTableId?: string
     /** auto = derive id from competition context; manual = coach-picked profile id. */
     mode?: RulesetMode
+    /** Coach marginal rules — travels on program; evaluated after base profile. */
+    overlay?: ComplianceOverlay
   }
   rink: {
     standard: string
@@ -226,10 +254,12 @@ export interface LoadedPackage {
 }
 
 export type FindingStatus = 'PASS' | 'FAIL' | 'WARN'
+export type FindingSource = 'base' | 'overlay'
 
 export interface Finding {
   status: FindingStatus
   message: string
+  source?: FindingSource
 }
 
 export interface ScoredElement {

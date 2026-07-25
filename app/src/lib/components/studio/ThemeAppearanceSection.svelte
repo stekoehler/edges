@@ -306,8 +306,17 @@
     </div>
 
     <details class="dev-collapse" open={devOpen}>
-      <summary class="dev-summary" onclick={(e) => { e.preventDefault(); toggleDev() }}>
-        Advanced · theme developer
+      <summary
+        class="dev-summary"
+        aria-expanded={devOpen}
+        onclick={(e) => {
+          e.preventDefault()
+          toggleDev()
+        }}
+      >
+        Advanced · theme developer<span class="dev-summary-chevron" aria-hidden="true"
+          >{devOpen ? ' ▾' : ' ▸'}</span
+        >
       </summary>
       {#if devOpen}
         <ThemeAppearanceDevPanel {prefs} compact />
@@ -487,8 +496,15 @@
     </div>
 
     <details class="dev-collapse" open={devOpen}>
-      <summary class="dev-summary" onclick={(e) => { e.preventDefault(); toggleDev() }}>
-        Theme developer
+      <summary
+        class="dev-summary"
+        aria-expanded={devOpen}
+        onclick={(e) => {
+          e.preventDefault()
+          toggleDev()
+        }}
+      >
+        Theme developer<span class="dev-summary-chevron" aria-hidden="true">{devOpen ? ' ▾' : ' ▸'}</span>
       </summary>
       {#if devOpen}
         <ThemeAppearanceDevPanel {prefs} compact />
@@ -714,6 +730,9 @@
     color: var(--edge);
     cursor: pointer;
     list-style: none;
+  }
+  .dev-summary-chevron {
+    font-weight: 600;
   }
   .dev-summary::-webkit-details-marker {
     display: none;

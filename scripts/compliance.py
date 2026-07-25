@@ -20,6 +20,41 @@ def abbrev_spin(code: str) -> str:
     return re.sub(r"[B1234]$", "", code)
 
 
+SPIN_TYPE_ORDER = ("CoSp", "SSp", "CSp", "LSp", "USp")
+SPIN_LEVELS = frozenset({"0", "B", "1", "2", "3", "4"})
+
+
+def parse_spin_code(code: str) -> dict[str, Any] | None:
+    rest = re.sub(r"[V*]+$", "", code)
+    fly_in = False
+    change_foot = False
+    if rest.startswith("F"):
+        fly_in = True
+        rest = rest[1:]
+    if rest.startswith("C"):
+        change_foot = True
+        rest = rest[1:]
+    for spin_type in SPIN_TYPE_ORDER:
+        if not rest.startswith(spin_type):
+            continue
+        level = rest[len(spin_type) :]
+        if level in SPIN_LEVELS:
+            return {
+                "flyIn": fly_in,
+                "changeFoot": change_foot,
+                "type": spin_type,
+                "level": level,
+            }
+    return None
+
+
+def spin_code_has_features(code: str) -> bool:
+    parsed = parse_spin_code(code)
+    if not parsed:
+        return False
+    return bool(parsed["flyIn"] or parsed["changeFoot"] or parsed["type"] == "CoSp")
+
+
 def _spin_codes(elements: list[dict[str, Any]]) -> list[str]:
     return [e["element"]["code"] for e in elements if e["element"].get("type") == "spin"]
 
@@ -169,6 +204,51 @@ def check(doc: dict[str, Any], profile: dict[str, Any]) -> list[tuple[str, str]]
             ok(f"At least {min_n} {el_type} ({count}).")
         else:
             err(f"Need at least {min_n} {el_type}; found {count}.")
+
+    overlay = (doc.get("ruleset") or {}).get("overlay")
+    if overlay:
+        findings.extend(check_overlay(doc, overlay))
+
+    return findings
+
+
+def check_overlay(doc: dict[str, Any], overlay: dict[str, Any]) -> list[tuple[str, str]]:
+    findings: list[tuple[str, str]] = []
+
+    def ok(msg: str) -> None:
+        findings.append(("PASS", msg))
+
+    def err(msg: str) -> None:
+        findings.append(("FAIL", msg))
+
+    els = [e for e in doc["events"] if e["kind"] == "element" and e.get("element")]
+
+    for constraint in overlay.get("constraints") or []:
+        kind = constraint.get("kind")
+        if kind == "spin.noFeatures":
+            label = constraint.get("message") or "No spin features allowed"
+            spin_codes = [
+                e["element"]["code"] for e in els if e["element"].get("type") == "spin"
+            ]
+            violating = [c for c in spin_codes if spin_code_has_features(c)]
+            if not violating:
+                ok(f"{label} — all spins comply.")
+            else:
+                for code in violating:
+                    err(f"{label} — {code} uses spin features.")
+        elif kind == "element.forbiddenTypes":
+            forbidden = set(constraint.get("types") or [])
+            label = constraint.get("message") or f"Forbidden element types: {sorted(forbidden)}"
+            matches = [e for e in els if e["element"].get("type") in forbidden]
+            if not matches:
+                ok(f"{label} — none present.")
+            else:
+                for event in matches:
+                    code = event["element"]["code"]
+                    el_type = event["element"]["type"]
+                    err(f"{label} — {code} ({el_type}).")
+        else:
+            err(f"Unknown overlay constraint kind: {kind!r}.")
 
     return findings
 

@@ -82,8 +82,8 @@ export const SETTINGS_TABS: readonly SettingsTabDef[] = [
   {
     id: 'compliance',
     label: 'Compliance',
-    description: 'Requirements profile editor — placeholder until Stage 2 of the compliance plan.',
-    contentWidth: 'narrow',
+    description: 'ISU profile sign-off and custom profile library — see docs/COMPLIANCE_PLAN.md.',
+    contentWidth: 'wide',
     showDescription: true,
   },
 ] as const

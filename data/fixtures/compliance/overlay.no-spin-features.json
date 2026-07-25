@@ -1,0 +1,11 @@
+{
+  "id": "overlay-test-no-spin-features",
+  "label": "Club meet — no spin features",
+  "constraints": [
+    {
+      "kind": "spin.noFeatures",
+      "message": "No spin features allowed"
+    }
+  ],
+  "extendsProfileId": "isu.singles.2026-27.junior.ladies.sp"
+}

@@ -1,0 +1,64 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://chorecode.org/schema/v0.2/compliance-overlay.schema.json",
+  "title": "EDGES compliance overlay",
+  "description": "Coach-authored marginal rules attached to a program (doc.ruleset.overlay). Evaluated after the bundled base profile.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "label", "constraints"],
+  "properties": {
+    "id": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Stable overlay id (uuid when created in-app)."
+    },
+    "label": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Coach-facing name shown on Program tab and Protocol strip."
+    },
+    "constraints": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/definitions/constraint" }
+    },
+    "extendsProfileId": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Optional audit trail — base profile id when overlay was authored."
+    },
+    "createdUtc": { "type": "string", "format": "date-time" },
+    "updatedUtc": { "type": "string", "format": "date-time" }
+  },
+  "definitions": {
+    "constraint": {
+      "oneOf": [
+        { "$ref": "#/definitions/spinNoFeatures" },
+        { "$ref": "#/definitions/elementForbiddenTypes" }
+      ]
+    },
+    "spinNoFeatures": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind"],
+      "properties": {
+        "kind": { "const": "spin.noFeatures" },
+        "message": { "type": "string", "minLength": 1 }
+      }
+    },
+    "elementForbiddenTypes": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "types"],
+      "properties": {
+        "kind": { "const": "element.forbiddenTypes" },
+        "types": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "message": { "type": "string", "minLength": 1 }
+      }
+    }
+  }
+}
