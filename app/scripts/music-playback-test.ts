@@ -37,4 +37,8 @@ if (Math.abs(back - 30) > 0.02) fail('beat map round-trip failed')
 const snapped = snapSecToBeat(1.03, beatMap)
 if (Math.abs(snapped - 1.0) > 0.02) fail(`snap expected ~1.0 got ${snapped}`)
 
+const offsetMap = [{ atSec: 0, bpm: 120, beatsPerBar: 4, beatOffsetSec: 0.25 }]
+const offsetBeat = beatAtSec(1.25, offsetMap)
+if (Math.abs(offsetBeat - 2) > 0.02) fail(`offset beat map failed at 1.25s: ${offsetBeat}`)
+
 process.stdout.write(JSON.stringify({ ok: true }) + '\n')

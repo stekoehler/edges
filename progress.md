@@ -1,11 +1,30 @@
 # EDGES — Project Status Tracker
 
-*Last updated: 2026-07-24 — WP-G4 profile review inspector (first slice).*
+*Last updated: 2026-07-24 — Tier-1 beat detection (library + legacy fallback).*
 
 ## Ideas / Backlog
 - Rinkside scaffold (Current Goal #6)
 - WP-G — G3 custom profile library; G2 Program pick; G5 Protocol strip
 - Appearance **advanced** tier: section tooltips or right-rail explainers (material/glass dev controls)
+- **Beat detection Tier 2** — grid nudge UX, per-region re-suggest, gold-set eval (`MUSIC_PLAN.md`)
+
+## 2026-07-24 — Tier-1 beat detection (library + fallback)
+
+**Why** — Suggest beats needed first-beat alignment and tempo changes; single global BPM was not enough
+for snap/grid trust on real cuts.
+
+**What shipped**
+- **`beatOffsetSec`** — first `beatMap` row; schema + `beatMap.ts` / `music_beat_map.py` parity
+- **`web-audio-beat-detector`** — `guess` (BPM + offset) + windowed `analyze` → `beatMapFit.ts` segments
+- **Fallback** — legacy onset-median heuristic when the library is unavailable or throws
+- **Music grid** — **Beat 0 (s)** on first row; waveform beat grid respects offset
+- **Beats** timeline chip uses UI accent when active (not coral)
+- **CI** — `beat-map-tier1-test.ts`; Tier 2/3 deferred in `MUSIC_PLAN.md`
+
+**Result** — Suggest beats produces offset + multi-segment map on typical cuts; degrades to prior
+single-BPM behavior without breaking.
+
+**Next** — Manual smoke on local MP3; Tier 2 when grid UX needs it.
 
 ## 2026-07-24 — WP-G4 profile review inspector (first slice)
 

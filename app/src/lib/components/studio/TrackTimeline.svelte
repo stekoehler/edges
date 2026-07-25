@@ -1345,9 +1345,9 @@
     line-height: 1.4;
   }
   .chip.active {
-    background: var(--surface-coral-soft);
-    border-color: var(--border-coral);
-    color: var(--accent-coral);
+    background: var(--surface-accent-soft);
+    border-color: var(--border-accent-medium);
+    color: var(--accent);
   }
   .chapter-block {
     position: absolute;

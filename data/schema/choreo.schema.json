@@ -183,6 +183,11 @@
               "beatsPerBar": {
                 "type": "integer",
                 "default": 4
+              },
+              "beatOffsetSec": {
+                "type": "number",
+                "minimum": 0,
+                "description": "Wall-clock second of musical beat 0. First beatMap segment only; assist/coach truth."
               }
             }
           }

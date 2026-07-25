@@ -1,26 +1,145 @@
+import { fitTempoSegments, type TempoReading } from './beatMapFit'
 import type { BeatMapEntry } from './types'
 
-/** Assist-only beat suggestion from audio bytes — modest BPM estimate, not ground truth. */
+const DEFAULT_BEATS_PER_BAR = 4
+const TEMPO_RANGE = { minTempo: 60, maxTempo: 200 } as const
+const WINDOW_SEC = 20
+const WINDOW_STEP_SEC = 15
+const MIN_WINDOW_SEC = 4
+
+type BeatDetectorModule = {
+  analyze: (
+    buffer: AudioBuffer,
+    offset?: number,
+    duration?: number,
+    tempoSettings?: { minTempo?: number; maxTempo?: number },
+  ) => Promise<number>
+  guess: (
+    buffer: AudioBuffer,
+    offset?: number,
+    duration?: number,
+    tempoSettings?: { minTempo?: number; maxTempo?: number },
+  ) => Promise<{ bpm: number; offset: number }>
+}
+
+/** Assist-only beat suggestion from audio bytes — library when available, legacy fallback. */
 export async function suggestBeatMap(
   audioBytes: ArrayBuffer | Uint8Array,
   durationSec: number,
-  mime = 'audio/mpeg',
+  _mime = 'audio/mpeg',
 ): Promise<BeatMapEntry[]> {
   if (typeof AudioContext === 'undefined') {
-    return [{ atSec: 0, bpm: 120, beatsPerBar: 4 }]
+    return legacyBeatMap(120)
   }
+
   const bytes = audioBytes instanceof Uint8Array ? audioBytes : new Uint8Array(audioBytes)
   const copy = new Uint8Array(bytes).buffer
   const ctx = new AudioContext()
   try {
     const buffer = await ctx.decodeAudioData(copy)
-    const bpm = estimateBpm(buffer) ?? 120
-    return [{ atSec: 0, bpm: Math.round(bpm * 10) / 10, beatsPerBar: 4 }]
+    const detector = await loadBeatDetector()
+    if (detector) {
+      try {
+        return await suggestWithDetector(buffer, durationSec, detector)
+      } catch {
+        // Library path failed — fall through to legacy heuristic.
+      }
+    }
+    return suggestLegacy(buffer)
   } catch {
-    return [{ atSec: 0, bpm: 120, beatsPerBar: 4 }]
+    return legacyBeatMap(120)
   } finally {
     await ctx.close()
   }
+}
+
+async function loadBeatDetector(): Promise<BeatDetectorModule | null> {
+  try {
+    const mod = await import('web-audio-beat-detector')
+    if (typeof mod.analyze !== 'function' || typeof mod.guess !== 'function') return null
+    return { analyze: mod.analyze, guess: mod.guess }
+  } catch {
+    return null
+  }
+}
+
+async function suggestWithDetector(
+  buffer: AudioBuffer,
+  durationSec: number,
+  detector: BeatDetectorModule,
+): Promise<BeatMapEntry[]> {
+  const trackDur = Math.min(buffer.duration, durationSec > 0 ? durationSec : buffer.duration)
+  const { bpm: guessedBpm, offset } = await detector.guess(
+    buffer,
+    0,
+    trackDur,
+    TEMPO_RANGE,
+  )
+
+  const readings = await windowedTempoReadings(buffer, trackDur, detector)
+  const segments = fitTempoSegments(readings, guessedBpm)
+  const beatOffsetSec = Math.max(0, Math.round(offset * 1000) / 1000)
+
+  if (segments.length === 1) {
+    return [
+      {
+        atSec: 0,
+        bpm: segments[0].bpm,
+        beatsPerBar: DEFAULT_BEATS_PER_BAR,
+        beatOffsetSec,
+      },
+    ]
+  }
+
+  return segments.map((seg, i) => ({
+    atSec: seg.atSec,
+    bpm: seg.bpm,
+    beatsPerBar: seg.beatsPerBar ?? DEFAULT_BEATS_PER_BAR,
+    ...(i === 0 ? { beatOffsetSec } : {}),
+  }))
+}
+
+async function windowedTempoReadings(
+  buffer: AudioBuffer,
+  durationSec: number,
+  detector: BeatDetectorModule,
+): Promise<TempoReading[]> {
+  if (durationSec < MIN_WINDOW_SEC * 2) return []
+
+  const readings: TempoReading[] = []
+  for (let start = 0; start < durationSec - MIN_WINDOW_SEC; start += WINDOW_STEP_SEC) {
+    const dur = Math.min(WINDOW_SEC, durationSec - start)
+    if (dur < MIN_WINDOW_SEC) break
+    try {
+      const bpm = await detector.analyze(buffer, start, dur, TEMPO_RANGE)
+      if (bpm >= TEMPO_RANGE.minTempo && bpm <= TEMPO_RANGE.maxTempo) {
+        readings.push({ startSec: start, bpm })
+      }
+    } catch {
+      // Skip unreadable window.
+    }
+  }
+  return readings
+}
+
+function suggestLegacy(buffer: AudioBuffer): BeatMapEntry[] {
+  const bpm = estimateBpm(buffer) ?? 120
+  return legacyBeatMap(bpm)
+}
+
+function legacyBeatMap(bpm: number): BeatMapEntry[] {
+  return [
+    {
+      atSec: 0,
+      bpm: Math.round(bpm * 10) / 10,
+      beatsPerBar: DEFAULT_BEATS_PER_BAR,
+    },
+  ]
+}
+
+/** Legacy onset-median BPM estimate — used when the detector library is unavailable. */
+export function estimateBpmLegacy(buffer: AudioBuffer): number | null {
+  return estimateBpm(buffer)
 }
 
 function estimateBpm(buffer: AudioBuffer): number | null {

@@ -55,6 +55,10 @@ The beatMap maps between the two clocks: **seconds** (audio truth, what elements
 - Tempo/beat detection → proposes `music.beatMap`. Phrase-boundary suggestion → `music.phrases`.
 - Presented as a suggested grid the coach accepts/edits. Manual add/move/delete beats + phrases.
 - Modest by design: a decent first guess, fully overridable. No cleverness arms race.
+- **Tier 1 shipped (2026-07-24):** `web-audio-beat-detector` when available (`guess` → BPM +
+  `beatOffsetSec`; windowed `analyze` → multi-segment tempo map via `beatMapFit.ts`). On library load
+  failure or analysis error, falls back to the legacy onset-median heuristic (single BPM row). See
+  **Beat detection tiers** below.
 
 ### M4 — Timeline grid
 - Beat grid on the timeline ruler (from the confirmed beatMap). Phrase bands.
@@ -88,6 +92,7 @@ beatMap). Parity via `ci_gate.py` (`music_pack_test.py` + `music-pack-test.ts`).
 | Area | Path |
 |------|------|
 | Types + beat math | `app/src/lib/music/` |
+| Tier-1 detect + legacy fallback | `beatDetect.ts`, `beatMapFit.ts` |
 | Attach + cache | `attachMusic.ts`, `audioCache.ts` (IDB via `documentAutosave.ts`) |
 | Hybrid pack | `app/src/lib/package/edges.ts`, `scripts/package_lib.py` |
 | Import UI | `MusicControls.svelte` (top bar) |
@@ -112,9 +117,10 @@ beatMap). Parity via `ci_gate.py` (`music_pack_test.py` + `music-pack-test.ts`).
 - [ ] Manual: no drift over 60s continuous play (±100ms)
 
 ### M3 — Analysis (assist-only)
-- [x] Manual beatMap editor (Music grid panel)
-- [x] Suggest beats button (modest Web Audio heuristic)
-- [x] `beatAtSec` / `secAtBeat` round-trip in CI
+- [x] Manual beatMap editor (Music grid panel) — includes **Beat 0** offset on first row
+- [x] Suggest beats — `web-audio-beat-detector` with legacy fallback
+- [x] `beatOffsetSec` on first segment + dynamic tempo segments (windowed analyze)
+- [x] `beatAtSec` / `secAtBeat` round-trip in CI (incl. offset + multi-segment)
 
 ### M4 — Timeline grid
 - [x] Ruler shows bars/beats from saved beatMap
@@ -122,4 +128,28 @@ beatMap). Parity via `ci_gate.py` (`music_pack_test.py` + `music-pack-test.ts`).
 
 ### M5 — Swap
 - [ ] Not implemented (separate milestone)
+
+## Beat detection tiers
+
+Assist-only by design — coach correction remains truth. Tiers describe engineering depth, not a
+correctness guarantee.
+
+### Tier 1 — shipped
+- **Library:** `web-audio-beat-detector` (`guess` for global BPM + first-beat offset; windowed
+  `analyze` for tempo-change hints).
+- **Schema:** `beatOffsetSec` on the first `beatMap` row (wall-clock second of musical beat 0).
+- **Fitting:** `beatMapFit.ts` merges window readings into piecewise-constant segments (~4% tolerance).
+- **Fallback:** if the library fails to load or throws, `beatDetect.ts` uses the original onset-median
+  heuristic (single BPM row, no offset) — still sufficient for manual correction.
+- **Verify:** toggle beat grid on the music lane; nudge **Beat 0** in Music grid if phase looks wrong.
+- **CI:** `app/scripts/beat-map-tier1-test.ts`.
+
+### Tier 2 — deferred
+- Per-region re-suggest without wiping manual edits; drag-to-nudge grid on waveform; expanded gold-set
+  eval on real skating cuts (~20 tracks); smarter segment boundaries aligned to bar lines.
+- **Estimate:** ~2–3 weeks when prioritized.
+
+### Tier 3 — deferred / likely out of scope
+- Reliable tracking on rubato, orchestral, and ambiguous edits; explicit beat timestamp layer; phrase
+  auto-suggestion. Treat as research — not a Studio gate.
 

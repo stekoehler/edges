@@ -4,6 +4,8 @@ export interface BeatMapEntry {
   atSec: number
   bpm: number
   beatsPerBar?: number
+  /** Wall-clock second of musical beat 0 — first segment only (assist / coach truth). */
+  beatOffsetSec?: number
 }
 
 export interface MusicPhrase {

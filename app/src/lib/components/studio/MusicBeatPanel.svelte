@@ -50,10 +50,13 @@
       ...doc,
       music: {
         ...doc.music,
-        beatMap: draftBeatMap.map((e) => ({
+        beatMap: draftBeatMap.map((e, i) => ({
           atSec: Number(e.atSec),
           bpm: Number(e.bpm),
           beatsPerBar: Number(e.beatsPerBar) || 4,
+          ...(i === 0 && e.beatOffsetSec != null && Number.isFinite(Number(e.beatOffsetSec))
+            ? { beatOffsetSec: Number(e.beatOffsetSec) }
+            : {}),
         })),
         phrases: draftPhrases.map((p) => ({
           id: p.id,
@@ -107,6 +110,7 @@
             <th>At (s)</th>
             <th>BPM</th>
             <th>Beats/bar</th>
+            <th>Beat 0 (s)</th>
             <th></th>
           </tr>
         </thead>
@@ -116,6 +120,11 @@
               <td><input type="number" step="0.1" min="0" bind:value={row.atSec} /></td>
               <td><input type="number" step="0.1" min="1" bind:value={row.bpm} /></td>
               <td><input type="number" step="1" min="1" bind:value={row.beatsPerBar} /></td>
+              <td>
+                {#if idx === 0}
+                  <input type="number" step="0.01" min="0" bind:value={row.beatOffsetSec} placeholder="0" />
+                {/if}
+              </td>
               <td><button type="button" onclick={() => removeBeatRow(idx)}>×</button></td>
             </tr>
           {/each}

@@ -559,6 +559,11 @@ def main() -> int:
         cwd=ROOT / "app",
     )
     code |= run_cmd(
+        "beat map tier1 ts",
+        ["npx", "vite-node", "scripts/beat-map-tier1-test.ts"],
+        cwd=ROOT / "app",
+    )
+    code |= run_cmd(
         "skater trajectory ts",
         ["npx", "vite-node", "scripts/skater-trajectory-test.ts"],
         cwd=ROOT / "app",
