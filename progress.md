@@ -80,6 +80,7 @@ No Vitest/Playwright — regression safety is scripted assertion tests in `app/s
 - **Pairs / ice dance Studio enablement** — *deferred* (profiles exist; UI "coming soon")
 - **Bug sprint (open)** — custom profile library edits vs attached program; Share `includeAthlete` default; ghost `meta.athleteId`
 - **`app/README.md` overhaul** — *deferred until Studio surface stabilises*
+- **Copy audit** — in progress: `docs/copy/COPY_CATALOG.tsv` (regenerate via `export-copy-catalog.ts`)
 
 *Journal entries before 2026-07-22: `docs/progress_archive/progress-pre-2026-07-22.md`*
 
