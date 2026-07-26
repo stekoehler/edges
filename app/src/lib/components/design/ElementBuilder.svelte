@@ -64,7 +64,7 @@
 
   let profile = $state<AthleteProfile | null>(null)
 
-  let segments = $state<JumpSegment[]>([{}])
+  let segments = $state<JumpSegment[]>([{ rotations: 1 }])
   let suggestedEulerIndex = $state<number | null>(null)
   let spin: SpinBuild = $state({})
   let step: StepBuild = $state({ kind: 'sequence' })
@@ -164,7 +164,7 @@
     )
     const connector = suggestComboConnectorSegment(completed)
     const nextIndex = segments.length
-    segments = [...segments, connector ?? {}]
+    segments = [...segments, connector ?? { rotations: 1 }]
     suggestedEulerIndex = connector?.type === 'Eu' ? nextIndex : null
   }
 
@@ -215,7 +215,7 @@
 
   function clearEntry() {
     if (mode === 'jump') {
-      segments = [{}]
+      segments = [{ rotations: 1 }]
       suggestedEulerIndex = null
     } else if (mode === 'spin') spin = {}
     else step = { kind: step.kind }
@@ -362,13 +362,13 @@
         <div class="jump-segment">
           <div class="rot-stepper" class:unknown={rotUnknown(seg)}>
             <DecimalStepper
-              value={seg.rotations ?? 0}
-              min={0}
+              value={seg.rotations ?? 1}
+              min={1}
               max={4}
               step={1}
               format={(n) => String(Math.round(n))}
               ariaLabel="Rotations"
-              title="Rotations (0–4)"
+              title="Rotations (1–4)"
               onChange={(v) => onRotationsChange(i, v)}
             />
           </div>

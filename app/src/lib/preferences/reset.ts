@@ -33,7 +33,11 @@ export function studioSectionAtDefaults(current = get(studioConfig)): boolean {
     current.showIceCoverageHeatmap === d.showIceCoverageHeatmap &&
     current.showPathDirectionMarkers === d.showPathDirectionMarkers &&
     current.showElementNumbering === d.showElementNumbering &&
-    current.showChapterMarkerColors === d.showChapterMarkerColors
+    current.showChapterMarkerColors === d.showChapterMarkerColors &&
+    current.autoPathOnPlacement === d.autoPathOnPlacement &&
+    current.autoSavePaths === d.autoSavePaths &&
+    current.autoRefitPathGlide === d.autoRefitPathGlide &&
+    current.rippleTimelineMoves === d.rippleTimelineMoves
   )
 }
 

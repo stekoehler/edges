@@ -2,7 +2,10 @@ import {
   occupiedRinkPositions,
   positionsTooClose,
   resolveStagingPosition,
+  resolveVisibleStagingPosition,
 } from '../src/lib/studio/placement'
+import { buildRinkViewportContext } from '../src/lib/studio/rinkViewport'
+import { defaultDockLayout } from '../src/lib/studio/dockLayout'
 import type { ProgramEvent } from '../src/lib/types'
 
 function placed(id: string, x: number, y: number): ProgramEvent {
@@ -33,6 +36,25 @@ assert('second not overlapping first', !positionsTooClose(first, second))
 
 const occupied = occupiedRinkPositions([placed('e1', 0, 0)])
 assert('occupied includes placed marker', occupied.length === 1)
+
+const visibleCtx = buildRinkViewportContext(
+  {
+    paneLayoutMode: 'docked',
+    studioW: 1200,
+    studioH: 800,
+    dockState: defaultDockLayout(),
+    panes: {
+      athlete: { x: 16, y: 72, w: 280, h: 460 },
+      builder: { x: 312, y: 72, w: 640, h: 108 },
+      timeline: { x: 16, y: 540, w: 1168, h: 232 },
+      protocol: { x: 840, y: 72, w: 360, h: 460 },
+    },
+  },
+  { w: 560, h: 420, panX: -420, panY: -147 },
+  14,
+)
+const visible = resolveVisibleStagingPosition([], visibleCtx)
+assert('visible staging not top-left band', visible.x > -15)
 
 if (failed) {
   console.error(`[ERROR]: ${failed} staging position test(s) failed`)

@@ -41,7 +41,8 @@
     segmentsToSvgD,
     snapToAnchorsWithOwners,
   } from '../../studio/pathDraw'
-  import { pathDrawAnchorPos } from '../../studio/pathDrawAnchor'
+  import { pathDrawAnchorPos, resolvePathDrawRoles } from '../../studio/pathDrawAnchor'
+  import { tryAutoRefitMovementTail } from '../../studio/pathSaveEffects'
   import { filterEventsByChapter, resolveEventChapterIndex } from '../../studio/chapters'
   import { ringColorForProgress } from '../../studio/colors'
   import { chapterMarkerRingMetrics, glyphLayoutMetrics } from '../../studio/glyphs'
@@ -331,8 +332,10 @@
 
   function handlePointerUp(e: PointerEvent) {
     if (elementDrag) {
+      const draggedId = elementDrag
       if (!elementDragPending) {
         finishRinkElementDrag()
+        tryAutoRefitMovementTail(draggedId)
       }
       elementDrag = null
       elementDragPending = false
@@ -637,12 +640,25 @@
 
   {#if drawSession}
     {@const session = drawSession}
-    {@const startEv = doc.events.find((e) => e.id === session.startEventId)}
-    {@const anchorEv = doc.events.find((e) => e.id === session.lastSnapEventId)}
-    {@const startPos = pathDrawAnchorPos(startEv)}
+    {@const pathRoles = resolvePathDrawRoles(
+      doc.events,
+      session.armedEventId ?? session.startEventId,
+      session.lastSnapEventId,
+    )}
+    {@const targetEv = doc.events.find((e) => e.id === pathRoles.targetId)}
+    {@const anchorEv = pathRoles.anchorId
+      ? doc.events.find((e) => e.id === pathRoles.anchorId)
+      : undefined}
+    {@const targetPos = pathDrawAnchorPos(targetEv)}
     {@const anchorPos = pathDrawAnchorPos(anchorEv)}
-    {#if startPos}
-      {@const { sx, sy } = toSvg(startPos.x, startPos.y, width, height)}
+    {@const unsnapped =
+      session.lastSnapEventId === (session.armedEventId ?? session.startEventId)}
+    {#if targetPos}
+      {@const { sx, sy } = toSvg(targetPos.x, targetPos.y, width, height)}
+      {#if anchorPos && unsnapped && !session.draftSegments.length}
+        {@const { sx: px, sy: py } = toSvg(anchorPos.x, anchorPos.y, width, height)}
+        <line x1={sx} y1={sy} x2={px} y2={py} class="path-predecessor-hint" pointer-events="none" />
+      {/if}
       <g class="path-anchor path-anchor-start" pointer-events="none">
         <circle cx={sx} cy={sy} r="16" class="anchor-ring" />
         <circle cx={sx} cy={sy} r="6" class="anchor-dot" />
@@ -654,26 +670,24 @@
           font-size="9"
           font-weight="600"
           font-family="Nunito Sans, system-ui, sans-serif"
-        >Start</text>
+        >Target</text>
       </g>
     {/if}
-    {#if anchorPos}
+    {#if anchorPos && !unsnapped}
       {@const { sx, sy } = toSvg(anchorPos.x, anchorPos.y, width, height)}
-      {#if session.lastSnapEventId !== session.startEventId}
-        <g class="path-anchor path-anchor-active" pointer-events="none">
-          <circle cx={sx} cy={sy} r="16" class="anchor-ring active" />
-          <circle cx={sx} cy={sy} r="6" class="anchor-dot active" />
-          <text
-            x={sx}
-            y={sy - 20}
-            text-anchor="middle"
-            class="anchor-label active"
-            font-size="9"
-            font-weight="600"
-            font-family="Nunito Sans, system-ui, sans-serif"
-          >Anchored</text>
-        </g>
-      {/if}
+      <g class="path-anchor path-anchor-active" pointer-events="none">
+        <circle cx={sx} cy={sy} r="16" class="anchor-ring active" />
+        <circle cx={sx} cy={sy} r="6" class="anchor-dot active" />
+        <text
+          x={sx}
+          y={sy - 20}
+          text-anchor="middle"
+          class="anchor-label active"
+          font-size="9"
+          font-weight="600"
+          font-family="Nunito Sans, system-ui, sans-serif"
+        >Anchor</text>
+      </g>
       {#if session.draftSegments.length}
         {@const last = session.draftSegments[session.draftSegments.length - 1].p3}
         {@const { sx: lx, sy: ly } = toSvg(last.x, last.y, width, height)}
@@ -684,9 +698,17 @@
 
   {#each rinkMarkers as ev (ev.id)}
     {@const pos = ev.exit?.pos ?? ev.entry?.pos}
+    {@const pathRoles = drawSession
+      ? resolvePathDrawRoles(
+          doc.events,
+          drawSession.armedEventId ?? drawSession.startEventId,
+          drawSession.lastSnapEventId,
+        )
+      : null}
     {@const isPathAnchor =
       drawSession &&
-      (ev.id === drawSession.startEventId || ev.id === drawSession.lastSnapEventId)}
+      pathRoles &&
+      (ev.id === pathRoles.targetId || ev.id === pathRoles.anchorId)}
     {#if pos}
       {@const { sx, sy } = toSvg(pos.x, pos.y, width, height)}
       {@const glyph = markerGlyphForEvent(ev)}
@@ -922,6 +944,13 @@
     stroke-width: 1.4;
     stroke-dasharray: 4 5;
     opacity: 0.75;
+    pointer-events: none;
+  }
+  .path-predecessor-hint {
+    stroke: var(--accent-forest);
+    stroke-width: 1.2;
+    stroke-dasharray: 3 6;
+    opacity: 0.45;
     pointer-events: none;
   }
   @keyframes anchor-pulse {

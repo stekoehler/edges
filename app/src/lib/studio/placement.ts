@@ -3,6 +3,8 @@
 import type { Point, ProgramDocument, ProgramEvent } from '../types'
 import { isCompiledStepSequence, seqPrefixFromCode } from '../engine/stepSequence'
 import { isCompiledChoreoSequence } from '../engine/choreoSequence'
+import type { RinkViewportContext } from './rinkViewport'
+import { visibleRinkCenterMeters } from './rinkViewport'
 
 export type BuilderMode = 'jump' | 'spin' | 'step' | 'theatrical' | 'choreo' | 'pose'
 
@@ -69,6 +71,39 @@ export function resolveStagingPosition(
     x: STAGING_ORIGIN.x,
     y: STAGING_ORIGIN.y - 6 * STAGING_STEP_Y,
   })
+}
+
+/** Stage at unobscured viewport center; spiral outward when occupied. */
+export function resolveVisibleStagingPosition(
+  events: ProgramEvent[],
+  ctx: RinkViewportContext | null,
+  options?: { excludeEventId?: string; extra?: Point[] },
+): Point {
+  if (!ctx || ctx.canvasView.w <= 0 || ctx.canvasView.h <= 0) {
+    return resolveStagingPosition(events, options)
+  }
+
+  const seed = visibleRinkCenterMeters(ctx)
+  if (!seed) return resolveStagingPosition(events, options)
+
+  const occupied = occupiedRinkPositions(events, options)
+  const seedClamped = clampToRink(seed)
+  if (!occupied.some((p) => positionsTooClose(seedClamped, p))) return seedClamped
+
+  for (let ring = 1; ring <= 24; ring++) {
+    const samples = ring * 8
+    const dist = ring * STAGING_STEP_X
+    for (let i = 0; i < samples; i++) {
+      const angle = (i / samples) * Math.PI * 2
+      const candidate = clampToRink({
+        x: seedClamped.x + Math.cos(angle) * dist,
+        y: seedClamped.y + Math.sin(angle) * dist,
+      })
+      if (!occupied.some((p) => positionsTooClose(candidate, p))) return candidate
+    }
+  }
+
+  return resolveStagingPosition(events, options)
 }
 
 export function clampToRink(pos: Point): Point {

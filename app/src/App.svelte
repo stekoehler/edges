@@ -61,6 +61,7 @@
     type DockLayoutState,
   } from './lib/studio/dockLayout'
   import { setStudioConfig, studioConfig } from './lib/studio/studioConfig'
+  import { studioLayoutContext } from './lib/studio/studioLayoutContext'
   import { closeSettings, openSettings, settingsOpen, toggleSettings } from './lib/studio/settingsShell'
   import { LAYOUT_GEOMETRY_RESET_EVENT } from './lib/studio/layoutReset'
   import {
@@ -70,6 +71,7 @@
     canRedo,
     canUndo,
     cancelPathDrawSession,
+    disarmPathDrawSession,
     clearIce,
     clearProgram,
     clearPlacement,
@@ -271,6 +273,20 @@
     }
   })
 
+  $effect(() => {
+    if (studioSize.w < 1 || studioSize.h < 1) {
+      studioLayoutContext.set(null)
+      return
+    }
+    studioLayoutContext.set({
+      paneLayoutMode,
+      studioW: studioSize.w,
+      studioH: studioSize.h,
+      dockState,
+      panes,
+    })
+  })
+
   function onDockChange(state: DockLayoutState) {
     dockState = state
     saveDockLayout(state)
@@ -405,7 +421,7 @@
 
   function togglePathDraw() {
     if (pathDrawing) {
-      cancelPathDrawSession()
+      disarmPathDrawSession()
       return
     }
     if (sel) beginPathDrawSession(sel)
@@ -634,6 +650,9 @@
   }
 
   function select(id: string) {
+    if (pathDrawing && id !== sel) {
+      disarmPathDrawSession()
+    }
     selectedAnnotationId.set(null)
     selectedId.set(id)
   }

@@ -320,6 +320,22 @@ input[type='color'].color-swatch::-moz-color-swatch {
   opacity: 0.4;
   cursor: default;
 }
+.inline-btn.btn-affirm {
+  border: 1px solid var(--border-success);
+  background: var(--surface-success-medium);
+  color: var(--status-success-text);
+}
+.inline-btn.btn-affirm:not(:disabled):hover {
+  background: var(--surface-success);
+}
+.inline-btn.btn-error-outline {
+  border: 1px solid var(--border-error);
+  background: transparent;
+  color: var(--status-error);
+}
+.inline-btn.btn-error-outline:not(:disabled):hover {
+  background: var(--surface-error);
+}
 
 /* Context tier — boolean switch (AthletePane, File menu, etc.) */
 .switch {

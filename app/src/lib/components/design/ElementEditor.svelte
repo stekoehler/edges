@@ -436,4 +436,12 @@
     opacity: 0.4;
     cursor: default;
   }
+  .path-btn.btn-error-outline {
+    border-color: var(--border-error);
+    color: var(--status-error);
+    background: transparent;
+  }
+  .path-btn.btn-error-outline:not(:disabled):hover {
+    background: var(--surface-error);
+  }
 </style>

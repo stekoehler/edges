@@ -66,14 +66,21 @@
 .settings-collapsible-title {
   margin: 0;
   flex: 0 1 auto;
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 0.8px;
+  text-transform: uppercase;
+  color: var(--edge);
+  line-height: 1.2;
 }
 
 .settings-collapsible-badge {
   font-size: 9px;
-  font-weight: 500;
+  font-weight: 600;
   letter-spacing: 0.2px;
   text-transform: none;
   color: var(--edge);
+  line-height: 1.2;
 }
 
 .settings-collapsible-chevron {

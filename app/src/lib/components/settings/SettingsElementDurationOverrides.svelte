@@ -77,7 +77,7 @@
 <SettingsCollapsibleSection
   title="Per-element overrides"
   badge={overrideCount > 0 ? String(overrideCount) : undefined}
-  defaultExpanded={overrideCount > 0}
+  defaultExpanded={true}
 >
   <p class="hint">
     Optional defaults for specific protocol codes (e.g. 3Lz, StSq3). Overrides the kind defaults above

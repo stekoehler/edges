@@ -2,6 +2,7 @@
 
 import { derived, writable } from 'svelte/store'
 import { CROSS_INTERVAL_M, RINK_LENGTH_M, RINK_WIDTH_M } from '../rink/sheet-geometry'
+import type { Point } from '../types'
 
 export const RINK_PX_PER_M = 14
 export const ZOOM_MIN = 0.35
@@ -88,6 +89,24 @@ export interface MeterBounds {
   xMax: number
   yMin: number
   yMax: number
+}
+
+/** Canvas pixel position → rink meters (inverse of visibleMeterBounds origin math). */
+export function viewPxToRinkMeters(
+  px: number,
+  py: number,
+  view: CanvasViewState & { rinkScale: number },
+): Point {
+  const { w, h, panX, panY, rinkScale } = view
+  if (w <= 0 || h <= 0 || rinkScale <= 0) {
+    return { x: 0, y: 0 }
+  }
+  const originX = w / 2 + panX + (RINK_LENGTH_M / 2) * rinkScale
+  const originY = h / 2 + panY + (RINK_WIDTH_M / 2) * rinkScale
+  return {
+    x: (px - originX) / rinkScale,
+    y: (originY - py) / rinkScale,
+  }
 }
 
 /** Visible rink-meter rectangle from canvas pan/zoom (for grid culling). */

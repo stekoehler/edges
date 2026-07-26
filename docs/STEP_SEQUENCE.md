@@ -39,7 +39,7 @@ Derived code/BV are read-only in Protocol and rink menu when turns are linked.
 
 ## Staging
 
-New elements from Design bar **Stage** land in a top-left padded slot (`resolveStagingPosition`) — no overlap with existing ice positions.
+New elements from Design bar **Stage** land in the **visible rink center** (pane-aware — docked canvas cell or floating layout minus overlapping panes), spiraling to the nearest free slot when occupied. Headless / zero-size viewports fall back to the legacy top-left band (`resolveStagingPosition`).
 
 ## Known limitations
 

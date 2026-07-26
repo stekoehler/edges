@@ -16,6 +16,30 @@ export const PREFERENCE_REGISTRY: readonly PreferenceDef[] = [
     label: 'Show coverage heatmap on rink',
   },
   {
+    id: 'studio.autoPathOnPlacement',
+    scope: 'coach-local',
+    section: 'studio',
+    label: 'Auto-connect paths when staging',
+  },
+  {
+    id: 'studio.autoSavePaths',
+    scope: 'coach-local',
+    section: 'studio',
+    label: 'Save paths when leaving draw mode',
+  },
+  {
+    id: 'studio.autoRefitPathGlide',
+    scope: 'coach-local',
+    section: 'studio',
+    label: 'Make room for path glide time',
+  },
+  {
+    id: 'studio.rippleTimelineMoves',
+    scope: 'coach-local',
+    section: 'studio',
+    label: 'Shift later elements when moving an earlier one',
+  },
+  {
     id: 'studio.snapToBeat',
     scope: 'coach-local',
     section: 'timeline',

@@ -1,6 +1,6 @@
 # EDGES — Project Status Tracker
 
-*Last updated: 2026-07-25 — custom profile sentence grammar locked (doc).*
+*Last updated: 2026-07-25 — Design menu & path follow-ups batch.*
 
 ## North Star
 
@@ -83,6 +83,30 @@ No Vitest/Playwright — regression safety is scripted assertion tests in `app/s
 - **Copy audit** — in progress: `docs/copy/COPY_CATALOG.tsv` (regenerate via `export-copy-catalog.ts`)
 
 *Journal entries before 2026-07-22: `docs/progress_archive/progress-pre-2026-07-22.md`*
+
+## 2026-07-25 — Design menu & path follow-ups
+
+- **Why:** Polish from same daughter session — button colors, path semantics, jump defaults, refit timing, ripple edits, tab disarm.
+- **What shipped:**
+  - **Design button colors** — Stage/Delete use Studio UI success/error tokens via `.inline-btn.btn-affirm` / `.btn-error-outline` compounds.
+  - **Jump builder** — default **1** rotation; stepper min 1 (no null/0 in UI).
+  - **Target › Anchor fix** — `resolvePathDrawRoles`: target is always timeline-newest; `armedEventId` separate from path storage owner.
+  - **Tail glide refit** — `tryAutoRefitMovementTail` after auto-path placement, ghost commit, path save, and tail rink drag (latest element only).
+  - **Ripple timeline moves** — `rippleTimelineMoves` pref (default **on**); shifts later events when an earlier one moves.
+  - **Path draw tab switch** — changing Design tab disarms path draw (auto-save when pref on); bar shows brief **Path autosaved**.
+- **Guarantee:** `uv run python scripts/ci_gate.py` + `npm run check` passed (~121 steps).
+- **Next:** Daughter rink pass on ripple + refit together.
+
+## 2026-07-25 — Timeline & path UX (daughter session)
+
+- **Why:** Real coaching session with daughter surfaced staging, pathing, and timeline-friction pain.
+- **What shipped:**
+  - **Pane-aware staging** — new elements land at unobscured rink center (`rinkViewport.ts`); docked canvas cell + floating pane occlusion; spiral to nearest free slot.
+  - **Path draw labels** — HUD/rink use **Target › Anchor**; predecessor hint line when drawing fresh.
+  - **Path authoring prefs** (Personalization → Path authoring; all default **on**): auto-connect on staging, auto-save on disarm, glide refit after path save.
+  - Auto-refit moves **only the path target**; warns/blocks on overlap per existing `blockPathTimeOverlap`.
+- **Guarantee:** `uv run python scripts/ci_gate.py` passed (~119 steps incl. rink-viewport, auto-path, path-glide-refit tests).
+- **Next:** Live rink pass with daughter to confirm staging center feels right in both docked + floating layouts.
 
 ## 2026-07-25 — WP-G7 R2a rule rows + duration scope
 

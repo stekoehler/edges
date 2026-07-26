@@ -7,7 +7,7 @@ import { get, writable } from 'svelte/store'
 
 import { applyChoreoSequenceSync } from '../engine/choreoSequence'
 import { applyStepSequenceSync } from '../engine/stepSequence'
-import { repairPathLegs } from '../studio/pathDraw'
+import { repairPathLegsForProgram } from '../studio/pathPlacement'
 import {
   pushProgramHistory,
   redoProgram,
@@ -49,7 +49,7 @@ function runPackageLoadEffects(pkg: LoadedPackage): void {
 
 export function applySequenceSync(doc: ProgramDocument): ProgramDocument {
   const synced = applyChoreoSequenceSync(applyStepSequenceSync(doc))
-  return { ...synced, events: repairPathLegs(synced.events) }
+  return { ...synced, events: repairPathLegsForProgram(synced.events) }
 }
 
 export function updateProgram(

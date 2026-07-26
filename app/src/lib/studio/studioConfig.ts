@@ -27,6 +27,14 @@ export interface StudioConfig {
   floatPanesManual: boolean
   /** User explicitly chose fixed dock — blocks auto-float on narrow viewport. */
   dockPanesManual: boolean
+  /** Draw a straight path from the previous element when staging on ice. */
+  autoPathOnPlacement: boolean
+  /** Commit path edits when leaving draw mode (Esc still cancels). */
+  autoSavePaths: boolean
+  /** Push the path target later on the timeline when glide needs more gap. */
+  autoRefitPathGlide: boolean
+  /** Shift later timeline events when an earlier one moves (preserve gaps). */
+  rippleTimelineMoves: boolean
 }
 
 /** @deprecated Legacy key — reads migrate into coachPrefs.v1 on first load. */
@@ -43,6 +51,10 @@ export const DEFAULT_STUDIO_CONFIG: StudioConfig = {
   paneLayoutMode: 'docked',
   floatPanesManual: false,
   dockPanesManual: false,
+  autoPathOnPlacement: true,
+  autoSavePaths: true,
+  autoRefitPathGlide: true,
+  rippleTimelineMoves: true,
 }
 
 export function loadStudioConfig(): StudioConfig {

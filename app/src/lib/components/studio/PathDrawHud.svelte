@@ -14,7 +14,8 @@
   } from '../../store'
   import {
     pathDrawAnchorLabel,
-    pathDrawStartLabel,
+    pathDrawTargetLabel,
+    resolvePathDrawRoles,
   } from '../../studio/pathDrawAnchor'
 
   interface Props {
@@ -52,17 +53,34 @@
       (saved) => (saved.pathCurve?.segments?.length ?? 0) > 0 || (saved.path?.length ?? 0) > 0,
     )
   })
-  const startLabel = $derived(
-    session ? pathDrawStartLabel(events, session.startEventId) : '—',
+  const pathRoles = $derived(
+    session
+      ? resolvePathDrawRoles(
+          events,
+          session.armedEventId ?? session.startEventId,
+          session.lastSnapEventId,
+        )
+      : null,
+  )
+  const targetLabel = $derived(
+    pathRoles ? pathDrawTargetLabel(events, pathRoles.targetId) : '—',
   )
   const anchorLabel = $derived(
-    session ? pathDrawAnchorLabel(events, session.lastSnapEventId) : '—',
+    pathRoles?.anchorId ? pathDrawAnchorLabel(events, pathRoles.anchorId) : '—',
   )
-  const sameAnchor = $derived(session != null && session.lastSnapEventId === session.startEventId)
+  const unsnapped = $derived(
+    session != null &&
+      session.lastSnapEventId === (session.armedEventId ?? session.startEventId),
+  )
+  const showAnchorPill = $derived(pathRoles != null && pathRoles.anchorId != null && !unsnapped)
+  const hasPredecessor = $derived(pathRoles?.anchorId != null)
   const hudTitle = $derived(session?.editing ? 'Editing path' : 'Drawing path')
 
   const footnoteLine = $derived.by(() => {
-    const guide = 'Click to add · drag to bend · snaps to anchors'
+    const guide =
+      session && unsnapped && !session.draftSegments.length && hasPredecessor
+        ? 'Draw from target toward the previous element on the timeline'
+        : 'Click to add · drag to bend · snaps to anchors'
     const stats = [
       `${pointCount} pt${pointCount === 1 ? '' : 's'}`,
       ...(pathStat ? [formatPathMetrics(pathStat), `${speedMps.toFixed(1)} m/s`] : []),
@@ -89,12 +107,12 @@
     </div>
     <div class="main-row">
       <div class="anchor-chain" role="status">
-        <span class="anchor-pill start">Start · {startLabel}</span>
-        {#if !sameAnchor}
-          <span class="anchor-arrow">→</span>
-          <span class="anchor-pill active">Anchored · {anchorLabel}</span>
-        {:else}
-          <span class="anchor-pill active solo">Anchored here</span>
+        <span class="anchor-pill start">Target · {targetLabel}</span>
+        {#if showAnchorPill}
+          <span class="anchor-arrow">›</span>
+          <span class="anchor-pill active">Anchor · {anchorLabel}</span>
+        {:else if hasPredecessor}
+          <span class="anchor-pill active solo">Anchor · draw toward previous</span>
         {/if}
       </div>
       <div class="actions">

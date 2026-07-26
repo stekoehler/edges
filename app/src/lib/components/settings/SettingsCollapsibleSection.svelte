@@ -18,14 +18,14 @@
 
   let {
     title,
-    defaultExpanded = false,
+    defaultExpanded = true,
     resetKey,
     badge,
     nested = false,
     children,
   }: Props = $props()
 
-  let open = $state(false)
+  let open = $state(defaultExpanded)
   let appliedSyncToken = $state('')
 
   $effect(() => {
@@ -44,7 +44,7 @@
     aria-expanded={open}
     onclick={() => (open = !open)}
   >
-    <span class="settings-section-header settings-collapsible-title">{title}</span>
+    <span class="settings-collapsible-title">{title}</span>
     {#if badge}
       <span class="settings-collapsible-badge">{badge}</span>
     {/if}

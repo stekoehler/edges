@@ -10,11 +10,14 @@ import {
   beginPathDrawSession,
   cancelPathDrawSession,
   clearPathDrawState,
+  disarmPathDrawSession,
   drawMode,
   pathDrawSession,
+  pathDrawSessionCanSave,
   savePathDrawSession,
   undoPathDrawPoint,
 } from '../src/lib/document/domains/pathDrawStore'
+import { setStudioConfig } from '../src/lib/studio/studioConfig'
 import { workspaceLoadedPackage } from '../src/lib/package/edges'
 import { createBlankProgram } from '../src/lib/package/programFactory'
 import { program } from '../src/lib/store'
@@ -58,6 +61,7 @@ async function main() {
           time: { startSec: 10, durationSec: 1.6 },
           element: { code: '2A', type: 'jump' },
           entry: { pos: { x: 0.2, y: 0.5 } },
+          exit: { pos: { x: 0.2, y: 0.5 } },
         },
       ],
     }),
@@ -120,6 +124,25 @@ async function main() {
   }
   savePathDrawSession()
   check('edit session save with empty draft clears path', get(program)?.events[0]?.pathCurve == null)
+
+  tw.pathCurve = { kind: 'bezier', segments: [leg] }
+  updateProgram((doc) => ({ ...doc, events: [tw, ch] }), { recordHistory: false })
+
+  setStudioConfig({ autoSavePaths: true })
+  beginPathDrawSession('tw', { edit: true })
+  check('tryAutoSave with draft returns true', pathDrawSessionCanSave(get(pathDrawSession)))
+  check('disarm auto-save returns saved', disarmPathDrawSession() === 'saved')
+  check('disarm auto-save keeps committed path', (get(program)?.events[0]?.pathCurve?.segments?.length ?? 0) > 0)
+
+  setStudioConfig({ autoSavePaths: false })
+  beginPathDrawSession('tw', { edit: true })
+  pathDrawSession.update((s) =>
+    s ? { ...s, draftSegments: s.draftSegments.slice(0, -1) } : s,
+  )
+  check('disarm without auto-save returns cancelled', disarmPathDrawSession() === 'cancelled')
+  check('disarm without auto-save restores snapshot', (get(program)?.events[0]?.pathCurve?.segments?.length ?? 0) === 1)
+
+  check('disarm when idle returns idle', disarmPathDrawSession() === 'idle')
 
   if (failed) {
     console.error(`[ERROR]: ${failed} assertion(s) failed`)

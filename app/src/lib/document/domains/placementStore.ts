@@ -14,11 +14,15 @@ import {
   inferEventFromPlacement,
   nextEventId,
   placePayloadOnEvent,
-  resolveStagingPosition,
+  resolveVisibleStagingPosition,
   type BuilderMode,
   type PlacementPayload,
   type TheatricalPlacement,
 } from '../../studio/placement'
+import { canvasRinkScale, canvasView } from '../../studio/canvasView'
+import { buildRinkViewportContext } from '../../studio/rinkViewport'
+import { studioLayoutContext } from '../../studio/studioLayoutContext'
+import { applyAutoPathAfterPlacement } from '../../studio/pathPlacement'
 import { defaultDurationForPlacement, eventDurationSec } from '../../studio/durationDefaults'
 import {
   formatPlacementHint,
@@ -45,6 +49,13 @@ export const timelineNotice = writable<string | null>(null)
 
 let placementNoticeTimer: ReturnType<typeof setTimeout> | undefined
 let timelineNoticeTimer: ReturnType<typeof setTimeout> | undefined
+
+/** Deferred to avoid placementStore ↔ pathSaveEffects import cycle. */
+function refitTailAfterPlacement(eventId: string) {
+  void import('../../studio/pathSaveEffects').then(({ tryAutoRefitMovementTail }) => {
+    refitTailAfterPlacement(eventId)
+  })
+}
 
 export function flashPlacementNotice(text: string, ms = 5000) {
   placementNotice.set(text)
@@ -145,7 +156,14 @@ function resolvePlacementPos(
   if (explicit !== undefined) return clampToRink(explicit)
   const anchored = takePlacementAnchorPos()
   if (anchored) return clampToRink(anchored)
-  return resolveStagingPosition(docEvents, opts)
+  const layout = get(studioLayoutContext)
+  const view = get(canvasView)
+  const rinkScale = get(canvasRinkScale)
+  const ctx =
+    layout && view.w > 0
+      ? buildRinkViewportContext(layout, view, rinkScale)
+      : null
+  return resolveVisibleStagingPosition(docEvents, ctx, opts)
 }
 
 export function clearPlacementAnchor() {
@@ -318,14 +336,17 @@ export function commitPlacementGhost(): string | null {
 
   if (g.existingEventId) {
     const rinkPos = clampToRink(g.pos)
-    updateProgram((doc) => ({
-      ...doc,
-      events: doc.events.map((e) =>
-        e.id === g.existingEventId ? placePayloadOnEvent(e, rinkPos) : e,
-      ),
-    }))
-    selectedId.set(g.existingEventId)
-    return g.existingEventId
+    const eventId = g.existingEventId
+    updateProgram((doc) => {
+      let events = doc.events.map((e) =>
+        e.id === eventId ? placePayloadOnEvent(e, rinkPos) : e,
+      )
+      events = applyAutoPathAfterPlacement(eventId, events)
+      return { ...doc, events }
+    })
+    selectedId.set(eventId)
+    refitTailAfterPlacement(eventId)
+    return eventId
   }
 
   if (!g.payload) return null
@@ -353,9 +374,8 @@ export function placeElementAt(
   const existing = findUnplacedEventForPayload(doc.events, payload)
   if (existing) {
     const id: string | null = existing.id
-    updateProgram((d) => ({
-      ...d,
-      events: d.events.map((e) => {
+    updateProgram((d) => {
+      let events = d.events.map((e) => {
         if (e.id !== existing.id) return e
         const placed = placePayloadOnEvent(e, rinkPos)
         if (placed.element && placed.element.plannedGOE == null) {
@@ -365,8 +385,11 @@ export function placeElementAt(
           }
         }
         return placed
-      }),
-    }))
+      })
+      events = applyAutoPathAfterPlacement(existing.id, events)
+      return { ...d, events }
+    })
+    refitTailAfterPlacement(existing.id)
     selectedId.set(existing.id)
     pendingPlacement.set(null)
     rinkMenu.set(null)
@@ -429,10 +452,12 @@ export function placeElementAt(
         : {}),
       ...(inferred.beat ? { beat: inferred.beat } : {}),
     }
-    const events = [...d.events, event].sort((a, b) => a.time.startSec - b.time.startSec)
+    let events = [...d.events, event].sort((a, b) => a.time.startSec - b.time.startSec)
+    events = applyAutoPathAfterPlacement(id, events)
     return { ...d, events }
   })
   if (newId) {
+    refitTailAfterPlacement(newId)
     currentTime.set(placedStart)
     const after = placementAfterEventHint(doc.events, playheadAtPlace, startSec)
     flashPlacementNotice(formatPlacementHint(placedStart, after, placedCode))

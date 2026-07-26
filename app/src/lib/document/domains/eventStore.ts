@@ -16,6 +16,7 @@ import {
 } from '../../studio/pathTimeConflict'
 import { inferEventFromPlacement, nextEventId } from '../../studio/placement'
 import { studioConfig } from '../../studio/studioConfig'
+import { planRippleTimelineMove } from '../../studio/timelineRipple'
 import { syncProgramIceCoverage } from '../../studio/syncProgramIceCoverage'
 import type { Point, ProgramEvent } from '../../types'
 import { program, updateProgram } from '../core'
@@ -111,8 +112,19 @@ export function moveEventStart(
     return false
   }
 
+  const cfg = get(studioConfig)
+  const useRipple = cfg.rippleTimelineMoves && !options?.silent
+
   updateProgram(
     (doc) => {
+      if (useRipple) {
+        const rippled = planRippleTimelineMove(doc.events, id, t, {
+          snapToBeat: cfg.snapToBeat,
+          beatMap: doc.music.beatMap,
+          musicDurationSec: doc.music.durationSec,
+        })
+        if (rippled) return { ...doc, events: rippled }
+      }
       const events = doc.events
         .map((e) => (e.id === id ? { ...e, time: { ...e.time, startSec: t } } : e))
         .sort((a, b) => a.time.startSec - b.time.startSec)

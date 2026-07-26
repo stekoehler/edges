@@ -58,6 +58,8 @@ Flush **4-pane grid** below the top bar: Context | Design + rink | Protocol over
 
 **Persistence:** dock splits + minimize → `edges.studio.dock.v1`; floating positions → `edges.studio.panes.v5` (written only while floating).
 
+**Element staging:** new rink placements without an explicit click position land at the unobscured viewport center (`rinkViewport.ts`), not a fixed top-left band.
+
 **Field tint:** `.studio-field` on the studio root applies `--canvas-void` + spotlight/dot grid behind **all** panes in both Fixed and Floating modes (not only the rink cell).
 
 **Chapters:** `+` opens anchored popover (name · start/end steppers · `Enter`/`Escape`) → focuses new chapter.

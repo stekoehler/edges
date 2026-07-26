@@ -140,6 +140,19 @@ def main() -> int:
     code |= run_cmd("step sequence", ["uv", "run", "python", "scripts/step_sequence_test.py"])
     code |= run_cmd("choreo sequence", ["uv", "run", "python", "scripts/choreo_sequence_test.py"])
     code |= run_cmd("staging position", ["uv", "run", "python", "scripts/staging_position_test.py"])
+    code |= run_cmd("rink viewport", ["uv", "run", "python", "scripts/rink_viewport_test.py"])
+    code |= run_cmd("auto-path placement", ["uv", "run", "python", "scripts/auto_path_placement_test.py"])
+    code |= run_cmd("path glide refit", ["uv", "run", "python", "scripts/path_glide_refit_test.py"])
+    code |= run_cmd(
+        "path draw roles ts",
+        ["npx", "vite-node", "scripts/path-draw-roles-test.ts"],
+        cwd=ROOT / "app",
+    )
+    code |= run_cmd(
+        "timeline ripple ts",
+        ["npx", "vite-node", "scripts/timeline-ripple-test.ts"],
+        cwd=ROOT / "app",
+    )
     code |= run_cmd("path preserve", ["uv", "run", "python", "scripts/path_preserve_test.py"])
     code |= run_cmd(
         "path legs ts",

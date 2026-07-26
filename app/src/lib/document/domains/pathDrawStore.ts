@@ -10,7 +10,6 @@ import {
   eventLabel,
   findPathOwnerEventId,
   lastSnapEventIdInDraft,
-  repairPathLegs,
   resyncPathEndpointPositions,
   resolvePathLegTarget,
   snappedLegTarget,
@@ -18,6 +17,9 @@ import {
   truncatePathToFirstTarget,
   updateSegmentControl,
 } from '../../studio/pathDraw'
+import { repairPathLegsForProgram } from '../../studio/pathPlacement'
+import { applyGlideRefitAfterPathSave } from '../../studio/pathSaveEffects'
+import { studioConfig } from '../../studio/studioConfig'
 import { extractLegSegments } from '../../studio/skaterTrajectory'
 import { clampToRink } from '../../studio/placement'
 import { syncProgramIceCoverage } from '../../studio/syncProgramIceCoverage'
@@ -36,7 +38,9 @@ export interface SavedEventPath {
 
 export interface PathDrawSession {
   eventId: string
-  /** Element the coach started drawing from (succession chain origin). */
+  /** Element the coach clicked to arm path draw (may differ from path storage owner). */
+  armedEventId: string
+  /** @deprecated use armedEventId — kept for session migration. */
   startEventId: string
   /** Last event anchor snapped to while extending this path. */
   lastSnapEventId: string
@@ -143,7 +147,8 @@ export function beginPathDrawSession(eventId: string, options?: { edit?: boolean
   }
 
   const ownerEvent = doc.events.find((e) => e.id === ownerId)
-  if (!ownerEvent) return
+  const armedEvent = doc.events.find((e) => e.id === eventId)
+  if (!ownerEvent || !armedEvent) return
 
   const draftSegments = existing.length
     ? resyncPathEndpointPositions(ownerEvent, [...existing], doc.events)
@@ -151,9 +156,10 @@ export function beginPathDrawSession(eventId: string, options?: { edit?: boolean
 
   pathDrawSession.set({
     eventId: ownerId,
-    startEventId: ownerId,
-    lastSnapEventId: lastSnapEventIdInDraft(draftSegments, ownerId, doc.events),
-    eventLabel: eventLabel(ownerEvent),
+    armedEventId: eventId,
+    startEventId: eventId,
+    lastSnapEventId: lastSnapEventIdInDraft(draftSegments, eventId, doc.events),
+    eventLabel: eventLabel(armedEvent),
     editing,
     draftSegments,
     savedByEventId: { [ownerId]: snapshotEventPath(ownerEvent) },
@@ -163,6 +169,39 @@ export function beginPathDrawSession(eventId: string, options?: { edit?: boolean
   rinkMenu.set(null)
   placementGhost.set(null)
   placementAnchorPos.set(null)
+}
+
+export function pathDrawSessionCanSave(session: PathDrawSession | null): boolean {
+  if (!session) return false
+  if (session.draftSegments.length > 0) return true
+  if (!session.editing) return false
+  return Object.values(session.savedByEventId).some(
+    (saved) => (saved.pathCurve?.segments?.length ?? 0) > 0 || (saved.path?.length ?? 0) > 0,
+  )
+}
+
+export function tryAutoSavePathDrawSession(): boolean {
+  if (!get(studioConfig).autoSavePaths) return false
+  if (!pathDrawSessionCanSave(get(pathDrawSession))) return false
+  savePathDrawSession()
+  return true
+}
+
+export type PathDrawDisarmResult = 'saved' | 'cancelled' | 'idle'
+
+/** Leave draw mode — auto-save when enabled, otherwise cancel (restore snapshots). */
+export function disarmPathDrawSession(): PathDrawDisarmResult {
+  const session = get(pathDrawSession)
+  if (!session) {
+    drawMode.set(false)
+    return 'idle'
+  }
+  if (get(studioConfig).autoSavePaths && pathDrawSessionCanSave(session)) {
+    savePathDrawSession()
+    return 'saved'
+  }
+  cancelPathDrawSession()
+  return 'cancelled'
 }
 
 export function cancelPathDrawSession() {
@@ -194,6 +233,8 @@ export function savePathDrawSession() {
     clearPathDrawState()
     return
   }
+  let refitToId = ''
+  const ownerId = session.eventId
   updateProgram((doc) => {
     let events = doc.events
     const owner = doc.events.find((e) => e.id === session.eventId)
@@ -210,6 +251,7 @@ export function savePathDrawSession() {
       const target =
         snappedLegTarget(session.eventId, leg, doc.events) ??
         resolvePathLegTarget(session.eventId, leg, doc.events, { allowSuccessorFallback: true })
+      refitToId = target?.id ?? ''
       const finalLeg =
         target && owner
           ? resyncPathEndpointPositions(owner, leg, doc.events).map((seg, i, arr) =>
@@ -231,9 +273,12 @@ export function savePathDrawSession() {
         }
       })
     }
-    return { ...doc, events: repairPathLegs(events) }
+    return { ...doc, events: repairPathLegsForProgram(events) }
   })
   syncProgramIceCoverage()
+
+  applyGlideRefitAfterPathSave(ownerId, refitToId)
+
   clearPathDrawState()
 }
 
@@ -243,8 +288,8 @@ export function undoPathDrawPoint() {
     if (!session || !session.draftSegments.length) return session
     const draftSegments = session.draftSegments.slice(0, -1)
     const lastSnapEventId = doc
-      ? lastSnapEventIdInDraft(draftSegments, session.startEventId, doc.events)
-      : session.startEventId
+      ? lastSnapEventIdInDraft(draftSegments, session.armedEventId ?? session.startEventId, doc.events)
+      : session.lastSnapEventId
     return { ...session, draftSegments, warnings: [], lastSnapEventId }
   })
 }
@@ -282,7 +327,7 @@ export function draftPathDrawPoint(point: Point) {
       updateProgram(
         (d) => ({
           ...d,
-          events: repairPathLegs(
+          events: repairPathLegsForProgram(
             d.events.map((e) =>
               e.id === prevOwnerId
                 ? {
@@ -344,4 +389,4 @@ export function updatePathDrawHandle(
 
 registerUiReset(clearPathDrawState)
 
-registerPlacementArmHook(() => cancelPathDrawSession())
+registerPlacementArmHook(() => disarmPathDrawSession())

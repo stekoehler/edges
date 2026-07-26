@@ -20,6 +20,10 @@
     showPathDirectionMarkers: false,
     showElementNumbering: false,
     showChapterMarkerColors: true,
+    autoPathOnPlacement: true,
+    autoSavePaths: true,
+    autoRefitPathGlide: true,
+    rippleTimelineMoves: true,
   })
 
   athleteProfile.subscribe((v) => {
@@ -32,6 +36,10 @@
       showPathDirectionMarkers: v.showPathDirectionMarkers,
       showElementNumbering: v.showElementNumbering,
       showChapterMarkerColors: v.showChapterMarkerColors,
+      autoPathOnPlacement: v.autoPathOnPlacement,
+      autoSavePaths: v.autoSavePaths,
+      autoRefitPathGlide: v.autoRefitPathGlide,
+      rippleTimelineMoves: v.rippleTimelineMoves,
     }
   })
 
@@ -70,6 +78,38 @@
         footnote="When off, overlapping a glide path shows a warning. When on, timeline drags that cut into path time are rejected."
         onchange={(checked) => setStudioConfig({ blockPathTimeOverlap: checked })}
       />
+    </SettingsSection>
+
+    <SettingsSection title="Path authoring">
+      <div class="settings-toggle-stack">
+        <SettingsToggleRow
+          label="Auto-connect paths when staging"
+          checked={studioPrefs.autoPathOnPlacement}
+          onchange={(checked) => setStudioConfig({ autoPathOnPlacement: checked })}
+        />
+        <SettingsToggleRow
+          label="Save paths when leaving draw mode"
+          checked={studioPrefs.autoSavePaths}
+          onchange={(checked) => setStudioConfig({ autoSavePaths: checked })}
+        />
+        <SettingsToggleRow
+          label="Make room for path glide time"
+          checked={studioPrefs.autoRefitPathGlide}
+          onchange={(checked) => setStudioConfig({ autoRefitPathGlide: checked })}
+        />
+        <SettingsToggleRow
+          label="Shift later elements when moving an earlier one"
+          checked={studioPrefs.rippleTimelineMoves}
+          onchange={(checked) => setStudioConfig({ rippleTimelineMoves: checked })}
+        />
+      </div>
+      <p class="settings-footnote">
+        Auto-connect draws a straight blade path from the previous element when you stage on ice.
+        Auto-save commits path edits when you leave draw mode — Esc still cancels. Glide refit nudges
+        the path target later on the timeline when the gap is too short (warns or blocks if that
+        would overlap the next event). Ripple edit shifts everything at or after the moved element
+        by the same amount so gaps stay even.
+      </p>
     </SettingsSection>
 
     <SettingsSection title="Rink settings">

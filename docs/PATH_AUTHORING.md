@@ -33,8 +33,8 @@ Key files: `app/src/lib/studio/pathDraw.ts`, `pathTimeline.ts`, `pathMetrics.ts`
 2. **Session:** `drawMode` + `pathDrawSession` — top bar shows *"Drawing path for {label} · Esc to cancel"*
 3. **On rink:** click ice to append Bézier segments; snap ring on hover; drag square handles (p1/p2) or endpoint circles (p0/p3)
 4. **Multi-leg:** clicking a new snapped anchor commits the completed leg and continues from that anchor (e.g. Tw→Ch→Mo)
-5. **HUD** (`PathDrawHud.svelte`, floating over rink): Start/Anchored pills, point count, `m · ~s` metrics, warnings, **Save / Undo / Cancel**
-6. **Commit:** Save → `repairPathLegs`, ice coverage sync. Cancel → restores all touched owners from snapshot. Esc → cancel
+5. **HUD** (`PathDrawHud.svelte`, Design tab while drawing): **Target › Anchor** pills (target = timeline-newest element), point count, `m · ~s` metrics, warnings, **Save / Undo / Cancel**
+6. **Commit:** Save → `repairPathLegs`, ice coverage sync, optional glide refit. Cancel → restores snapshots. Esc → cancel. **Design tab switch** → `disarmPathDrawSession` (auto-save when pref on; bar shows "Path autosaved")
 
 ### Edit (existing path)
 
@@ -73,7 +73,7 @@ Key files: `app/src/lib/studio/pathDraw.ts`, `pathTimeline.ts`, `pathMetrics.ts`
 | Rink map (`ProgramMap`) | Click/drag in session; right-click menu **blocked** during session |
 | Timeline Movement lane | Path clips; right-click opens rink menu with leg label |
 | Top bar | Session hint + Esc |
-| Config (Athlete) | Glide speed preset; block path-time overlap toggle |
+| Config (Personalization) | Path authoring: auto-connect, auto-save, glide refit, ripple timeline moves; block path-time overlap |
 
 ---
 
@@ -126,6 +126,17 @@ Key files: `app/src/lib/studio/pathDraw.ts`, `pathTimeline.ts`, `pathMetrics.ts`
 | **Overlap blocking off by default** | `blockPathTimeOverlap` pref defaults off; glide cutting into event windows is hint-only unless enabled |
 | **Jump physics hints ≠ path** | `placementPhysics.ts` guides jump *placement*, not curve shape or entry speed into a leg |
 
+### Path authoring prefs (Personalization → Path authoring)
+
+| Pref | Default | Behavior |
+|------|---------|----------|
+| `autoPathOnPlacement` | on | Straight leg pred→new on rink staging |
+| `autoSavePaths` | on | Disarm (tab switch, bar Cancel draw) commits; Esc still cancels |
+| `autoRefitPathGlide` | on | Pushes **movement-lane tail** later when glide exceeds gap — after placement, path save, tail rink drag |
+| `rippleTimelineMoves` | on | Shifts all events at/after moved start by same delta (DAW ripple) |
+
+**Target vs Anchor:** coaches draw from the **newest** element (Target) toward the previous (Anchor). Labels use `resolvePathDrawRoles` — not path storage owner id.
+
 ### Polish gaps (filed / partial)
 
 - Per-leg stroke reveal on multi-hop playback (backlog)
@@ -151,6 +162,9 @@ Dedicated mode: arm from top bar or context menu; element markers remain draggab
 |------|----------------|
 | `path-legs-test.ts` | Leg split, normalize, repair, multi-click curves |
 | `path-draw-cancel-test.ts` | Multi-owner cancel restore |
+| `path-draw-roles-test.ts` | Target = newest; anchor = predecessor |
+| `path-glide-refit-test.ts` | Glide gap refit plan |
+| `timeline-ripple-test.ts` | Ripple shift on timeline move |
 | `path-preserve-test.ts` | Endpoint preservation on element drag |
 | `path-time-conflict-test.ts` | Timeline placement vs glide windows |
 | `skater-trajectory-test.ts` | Playback position + reveal |

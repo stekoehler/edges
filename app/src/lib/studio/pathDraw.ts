@@ -85,6 +85,21 @@ export function movementTimeSuccessor(fromId: string, events: ProgramEvent[]): P
   return null
 }
 
+/** Previous event on the movement timeline before fromId (skips StSq/ChSq shells). */
+export function movementTimePredecessor(fromId: string, events: ProgramEvent[]): ProgramEvent | null {
+  const ordered = eventsByTime(events)
+  const idx = ordered.findIndex((e) => e.id === fromId)
+  if (idx <= 0) return null
+  for (let i = idx - 1; i >= 0; i--) {
+    const e = ordered[i]
+    if (e.kind === 'element' && e.element?.type === 'step_sequence') continue
+    if (e.kind === 'element' && e.element?.type === 'choreo_sequence') continue
+    if (e.kind === 'element' && !e.element) continue
+    if (['transition', 'step', 'choreo', 'pose', 'element', 'theatrical'].includes(e.kind)) return e
+  }
+  return null
+}
+
 /** Target element when the leg endpoint is snapped to an anchor (not heuristic). */
 export function snappedLegTarget(
   fromId: string,
@@ -420,7 +435,11 @@ function assignLegTo(
  * Fix stale path storage (wrong owner, missed snap, legacy chains) — runs on load/save.
  * Avoids delete-and-re-add when anchors drifted or legs were orphaned.
  */
-export function repairPathLegs(events: ProgramEvent[]): ProgramEvent[] {
+export function repairPathLegs(
+  events: ProgramEvent[],
+  options?: { harvestInferredLegs?: boolean },
+): ProgramEvent[] {
+  const harvestInferred = options?.harvestInferredLegs !== false
   let result = normalizePathStorage(events)
   const movement = movementLaneEvents(result)
 
@@ -435,6 +454,8 @@ export function repairPathLegs(events: ProgramEvent[]): ProgramEvent[] {
       continue
     }
 
+    if (!harvestInferred) continue
+
     const harvested = harvestLegBetween(from, to, result)
     if (harvested) {
       result = assignLegTo(from.id, to.id, harvested, result)
@@ -442,6 +463,22 @@ export function repairPathLegs(events: ProgramEvent[]): ProgramEvent[] {
   }
 
   return normalizePathStorage(result)
+}
+
+/** Straight Bézier leg between movement-lane neighbors when none exists yet. */
+export function autoConnectPathLeg(newEventId: string, events: ProgramEvent[]): ProgramEvent[] {
+  const newer = events.find((e) => e.id === newEventId)
+  const pred = movementTimePredecessor(newEventId, events)
+  if (!newer || !pred) return events
+  if (hasResolvedLeg(pred.id, newer.id, events)) return events
+  const fromPos = anchorPoint(pred)
+  const toPos = anchorPoint(newer)
+  if (!fromPos || !toPos) return events
+  const segments = appendBezierSegment([], fromPos, toPos, {
+    startFacing: pred.exit?.facing ?? pred.entry?.facing,
+    endFacing: newer.entry?.facing ?? newer.exit?.facing,
+  })
+  return assignLegTo(pred.id, newer.id, segments, events)
 }
 
 export function collectSnapAnchors(events: ProgramEvent[], excludeId?: string): Point[] {

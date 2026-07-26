@@ -16,6 +16,7 @@
     builderPreview,
     builderReplaceTargetId,
     clearBuilderReplace,
+    disarmPathDrawSession,
     programDesignSpeedMps,
     placementAnchorPos,
     placementPhysicsHint,
@@ -87,19 +88,40 @@
   )
 
   let lastAutoEditFor = $state<string | null>(null)
+  let statusTimer: ReturnType<typeof setTimeout> | undefined
 
-  function chooseTab(next: Tab) {
+  function flashPathAutosaved() {
+    statusMsg = 'Path autosaved'
+    if (statusTimer) clearTimeout(statusTimer)
+    statusTimer = setTimeout(() => {
+      statusMsg = ''
+      statusTimer = undefined
+    }, 3000)
+  }
+
+  function disarmPathDrawForTabSwitch() {
+    if (!pathDrawing) return
+    const result = disarmPathDrawSession()
+    if (result === 'saved') flashPathAutosaved()
+  }
+
+  function switchDesignTab(next: Tab) {
+    if (pathDrawing && next !== activeTab) disarmPathDrawForTabSwitch()
     if (next === 'edit' && replaceTargetId) clearBuilderReplace()
     activeTab = next
   }
 
+  function chooseTab(next: Tab) {
+    switchDesignTab(next)
+  }
+
   function onReplaceArm(tab: BuilderReplaceTab) {
-    activeTab = tab
+    switchDesignTab(tab)
   }
 
   function cancelReplace() {
     clearBuilderReplace()
-    activeTab = 'edit'
+    switchDesignTab('edit')
   }
 
   $effect(() => {
@@ -111,7 +133,7 @@
       const d = doc
       if (!d) return
       const ev = d.events.find((e) => e.id === id)
-      if (ev && isDesignEditable(ev)) activeTab = 'edit'
+      if (ev && isDesignEditable(ev)) switchDesignTab('edit')
     })
   })
 
