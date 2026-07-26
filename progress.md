@@ -1,6 +1,6 @@
 # EDGES — Project Status Tracker
 
-*Last updated: 2026-07-25 — Design menu & path follow-ups batch.*
+*Last updated: 2026-07-25 — path/timeline follow-up fixes.*
 
 ## North Star
 
@@ -83,6 +83,18 @@ No Vitest/Playwright — regression safety is scripted assertion tests in `app/s
 - **Copy audit** — in progress: `docs/copy/COPY_CATALOG.tsv` (regenerate via `export-copy-catalog.ts`)
 
 *Journal entries before 2026-07-22: `docs/progress_archive/progress-pre-2026-07-22.md`*
+
+## 2026-07-25 — Path/timeline follow-up fixes
+
+- **Why:** Daughter-session polish — clear-path behavior, ripple not firing, combo Euler false positive, expression lane placement.
+- **What shipped:**
+  - **Clear path** — respects `autoPathOnPlacement` (off = path stays cleared; on = neighbors re-connect like staging).
+  - **Ripple timeline** — decoupled from `silent` moves; timeline drags ripple again; glide refit uses `suppressRipple`.
+  - **Context menu** — **Edit path…** (was Edit points).
+  - **Expression lane** — choreo/pose clips moved off Movement lane; draggable in Expression lane.
+  - **Jump combos** — `1Eu` connector legs no longer trigger false “needs connector” block.
+- **Guarantee:** `uv run python scripts/ci_gate.py` + `npm run check` passed.
+- **Open:** Coach notes (annotations) do not ripple yet — only program events.
 
 ## 2026-07-25 — Design menu & path follow-ups
 

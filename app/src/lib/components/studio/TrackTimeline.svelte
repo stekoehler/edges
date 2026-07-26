@@ -59,7 +59,7 @@
   import type { ProgramChapter, ProgramDocument } from '../../types'
 
   /** Timeline lanes that support shift-click multi-select (tooltip on draggable clips). */
-  const MULTI_SELECT_TRACKS = new Set<string>(['elements', 'steps', 'theatrical'])
+  const MULTI_SELECT_TRACKS = new Set<string>(['elements', 'steps', 'theatrical', 'expression'])
 
   interface Props {
     doc: ProgramDocument
@@ -302,7 +302,7 @@
       }))
 
     const steps = doc.events
-      .filter((e) => ['transition', 'step', 'choreo', 'pose'].includes(e.kind))
+      .filter((e) => ['transition', 'step'].includes(e.kind))
       .map((e) => ({
         id: e.id,
         start: e.time.startSec,
@@ -325,7 +325,19 @@
 
     const movementClips = [...pathClips, ...steps].sort((a, b) => a.start - b.start || (a.kind === 'path' ? -1 : 1))
 
-    const expr = buildAnnotationMarkers(doc.annotations ?? [], doc.events, doc.music.phrases)
+    const expressionEvents = doc.events
+      .filter((e) => e.kind === 'choreo' || e.kind === 'pose')
+      .map((e) => ({
+        id: e.id,
+        start: e.time.startSec,
+        dur: eventDurationSec(e),
+        label: theatricalClipLabel(e),
+        kind: 'event' as const,
+      }))
+
+    const expr = [...buildAnnotationMarkers(doc.annotations ?? [], doc.events, doc.music.phrases), ...expressionEvents].sort(
+      (a, b) => a.start - b.start || a.id.localeCompare(b.id),
+    )
 
     const theat = doc.events
       .filter((e) => e.kind === 'theatrical')
@@ -355,7 +367,7 @@
       lane('ruler', []),
       lane('music', []),
       lane('chapters', []),
-      lane('expression', expr, false, true),
+      lane('expression', expr, true, true),
       lane('elements', el, true, true),
       lane('steps', movementClips, true, true),
       lane('theatrical', theat, true, true),

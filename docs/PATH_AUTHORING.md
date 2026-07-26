@@ -38,7 +38,7 @@ Key files: `app/src/lib/studio/pathDraw.ts`, `pathTimeline.ts`, `pathMetrics.ts`
 
 ### Edit (existing path)
 
-1. **Arm:** ElementEditor **Edit path**, or rink menu **Edit points…**, or timeline path-clip right-click → rink menu
+1. **Arm:** ElementEditor **Edit path**, or rink menu **Edit path…**, or timeline path-clip right-click → rink menu
 2. **Mechanism:** `beginPathDrawSession(id, { edit: true })` — loads leg segments, same HUD and handle UI as draw
 3. **Not available from Design bar** — toolbar only starts *new* draw on selected event
 
@@ -69,7 +69,7 @@ Key files: `app/src/lib/studio/pathDraw.ts`, `pathTimeline.ts`, `pathMetrics.ts`
 |---------|---------|
 | Design bar (`BuilderPane`) | Draw path / Cancel draw |
 | ElementEditor (Edit tab) | Edit path, Delete path |
-| Rink context menu | Draw path…, Edit points…, Clear path, metrics line |
+| Rink context menu | Draw path…, Edit path…, Clear path, metrics line |
 | Rink map (`ProgramMap`) | Click/drag in session; right-click menu **blocked** during session |
 | Timeline Movement lane | Path clips; right-click opens rink menu with leg label |
 | Top bar | Session hint + Esc |
@@ -130,7 +130,7 @@ Key files: `app/src/lib/studio/pathDraw.ts`, `pathTimeline.ts`, `pathMetrics.ts`
 
 | Pref | Default | Behavior |
 |------|---------|----------|
-| `autoPathOnPlacement` | on | Straight leg pred→new on rink staging |
+| `autoPathOnPlacement` | on | Straight leg pred→new on rink staging; **Clear path** re-connects neighbors when on |
 | `autoSavePaths` | on | Disarm (tab switch, bar Cancel draw) commits; Esc still cancels |
 | `autoRefitPathGlide` | on | Pushes **movement-lane tail** later when glide exceeds gap — after placement, path save, tail rink drag |
 | `rippleTimelineMoves` | on | Shifts all events at/after moved start by same delta (DAW ripple) |

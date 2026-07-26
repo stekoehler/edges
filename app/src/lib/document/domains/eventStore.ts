@@ -76,7 +76,7 @@ export function updateTurnCode(id: string, code: string) {
 export function moveEventStart(
   id: string,
   startSec: number,
-  options?: { recordHistory?: boolean; silent?: boolean },
+  options?: { recordHistory?: boolean; silent?: boolean; suppressRipple?: boolean },
 ): boolean {
   const doc = get(program)
   if (!doc) return false
@@ -113,7 +113,7 @@ export function moveEventStart(
   }
 
   const cfg = get(studioConfig)
-  const useRipple = cfg.rippleTimelineMoves && !options?.silent
+  const useRipple = cfg.rippleTimelineMoves && !options?.suppressRipple
 
   updateProgram(
     (doc) => {
@@ -280,7 +280,9 @@ export function deleteEvent(id: string) {
 export function clearEventPath(id: string) {
   updateProgram((doc) => ({
     ...doc,
-    events: repairPathLegs(clearPathForAnchor(doc.events, id)),
+    events: repairPathLegs(clearPathForAnchor(doc.events, id), {
+      harvestInferredLegs: get(studioConfig).autoPathOnPlacement,
+    }),
   }))
 }
 

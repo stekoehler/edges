@@ -34,6 +34,8 @@ assert('3F+3S blocked (salchow after flip)', comboLoop?.severity === 'block')
 assert('2F+2F invalid combo', !comboInternalLegsValid('2F+2F'))
 assert('2F+2Lz invalid combo', !comboInternalLegsValid('2F+2Lz'))
 assert('2Lz+2T valid combo', comboInternalLegsValid('2Lz+2T'))
+assert('1A+1Eu valid with euler connector', comboInternalLegsValid('1A+1Eu'))
+assert('1A+1Eu+2T valid combo', comboInternalLegsValid('1A+1Eu+2T'))
 
 // sequence after prior jump
 const afterJump = analyzePlacementPhysics(jumpEvent('3Lz'), { code: '3S', mode: 'jump' })

@@ -116,9 +116,13 @@ export function validateComboInternalLegs(code: string): PlacementPhysicsHint | 
   const legs = parseJumpLegs(code)
   if (legs.length < 2) return null
 
-  const landing = { ...physics.universalLanding }
+  let landing = { ...physics.universalLanding }
 
   for (let i = 1; i < legs.length; i++) {
+    if (legs[i].type === 'Eu') {
+      landing = { ...physics.universalLanding }
+      continue
+    }
     const takeoff = takeoffForJumpType(legs[i].type)
     if (!takeoff) continue
     if (!footEdgesMatch(landing, takeoff)) {

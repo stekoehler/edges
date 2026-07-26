@@ -348,7 +348,7 @@
       <div class="sep"></div>
 
       {#if canEditPath}
-        <button type="button" role="menuitem" onclick={doEditPath}>Edit points…</button>
+        <button type="button" role="menuitem" onclick={doEditPath}>Edit path…</button>
       {:else}
         <button type="button" role="menuitem" onclick={doDrawPath}>Draw path…</button>
       {/if}

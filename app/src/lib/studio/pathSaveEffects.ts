@@ -28,7 +28,10 @@ export function tryAutoRefitMovementTail(triggerEventId?: string): void {
   const plan = planGlideRefitForSavedLeg(doc.events, pred.id, pred.id, tail.id, speedMps)
   if (!plan) return
 
-  const moved = moveEventStart(plan.targetEventId, plan.requiredStartSec, { silent: true })
+  const moved = moveEventStart(plan.targetEventId, plan.requiredStartSec, {
+    silent: true,
+    suppressRipple: true,
+  })
   if (moved) {
     flashTimelineNotice(
       `Moved ${eventLabelForRefit(doc.events, plan.targetEventId)} to fit glide (~${plan.glideSec.toFixed(1)} s)`,
