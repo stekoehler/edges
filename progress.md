@@ -99,6 +99,18 @@ No Vitest/Playwright — regression safety is scripted assertion tests in `app/s
 
 **Next** — Slice 3: layout + athlete tests; slice 4 drift guard.
 
+## 2026-07-26 — Coach settings export slice 3 (layout + athlete)
+
+**Why** — Full portable snapshot must include dock/pane geometry and athlete roster/consent, with identity keys left untouched.
+
+**What shipped**
+- **`coachLocalSections.ts`** — athlete apply preserves granted consent via `importAthleteProfile`
+- **`coach-local-sections-test.ts`** — full six-section round-trip; install/attestor ids unchanged
+
+**Guarantee** — Layout ratios, pane rects, and athlete consent survive collect → wipe → apply.
+
+**Next** — Slice 4: registry ↔ adapter drift guard.
+
 ## 2026-07-26 — Coach settings export slice 1 (types + registry)
 
 **Why** — Portable coach-settings backup needs a frozen bundle shape and a complete exportable-prefs catalog before serialization adapters land.

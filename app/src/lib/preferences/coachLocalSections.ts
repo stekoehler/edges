@@ -4,7 +4,7 @@
 
 import { get } from 'svelte/store'
 
-import { athleteProfile, setAthleteProfile } from '../document/domains/athleteStore'
+import { athleteProfile, importAthleteProfile, setAthleteProfile } from '../document/domains/athleteStore'
 import { defaultDockLayout, loadDockLayout, saveDockLayout } from '../studio/dockLayout'
 import type { PaneLayout } from '../studio/layout'
 import {
@@ -142,7 +142,12 @@ function applyAthleteProfileSection(profile: AthleteProfile | null): void {
     }
     return
   }
-  setAthleteProfile(normalizeImportedAthleteProfile(profile))
+  const normalized = normalizeImportedAthleteProfile(profile)
+  if (normalized.provenance?.consent?.status === 'granted') {
+    importAthleteProfile(normalized, { attestConsent: true })
+    return
+  }
+  setAthleteProfile(normalized)
 }
 
 /** Sections included in coach-settings export. */
