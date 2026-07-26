@@ -51,6 +51,13 @@
   import type { RecoveryProgramSummary } from './lib/document/storage/types'
   import type { LibraryProgramRef } from './lib/document/library/types'
   import type { DurabilityState } from './lib/document/storage/durability'
+  import { loadFileBinding } from './lib/document/storage/fileBindings'
+  import {
+    dismissFsaaNudge,
+    FSAA_NUDGE_COPY,
+    readFsaaNudgeDismissed,
+    shouldShowFsaaNudge,
+  } from './lib/document/storage/fsaaNudge'
   import {
     autosaveAt,
     autosaveStatus,
@@ -211,6 +218,38 @@
   let spaceArmedForPlay = $state(false)
   let musicWarn = $state<string | null>(null)
   let packageWarn = $state<string | null>(null)
+  let hasFileBinding = $state(false)
+  let fsaaNudgeDismissed = $state(readFsaaNudgeDismissed())
+
+  const showFsaaNudge = $derived(
+    shouldShowFsaaNudge({
+      fsaaAvailable: documentStorage.fsaaAvailable(),
+      hasFileBinding,
+      studioActive: !libraryActive && Boolean(doc),
+      durabilityState,
+      dismissed: fsaaNudgeDismissed,
+    }),
+  )
+
+  $effect(() => {
+    const documentId = doc?.documentId
+    if (!documentId) {
+      hasFileBinding = false
+      return
+    }
+    let cancelled = false
+    void loadFileBinding(documentId).then((binding) => {
+      if (!cancelled) hasFileBinding = Boolean(binding)
+    })
+    return () => {
+      cancelled = true
+    }
+  })
+
+  function onDismissFsaaNudge() {
+    dismissFsaaNudge()
+    fsaaNudgeDismissed = true
+  }
 
   $effect(() => {
     if (editingTitle && titleInput) {
@@ -1113,6 +1152,15 @@
         {/if}
         {#if packageWarn}
           <span class="save-hint warn"> · {packageWarn}</span>
+        {/if}
+        {#if showFsaaNudge}
+          <span class="save-hint"> · {FSAA_NUDGE_COPY}</span>
+          <button type="button" class="save-hint save-hint-btn" onclick={reopenFileSaveConsent}>
+            Save to file…
+          </button>
+          <button type="button" class="save-hint save-hint-btn" onclick={onDismissFsaaNudge}>
+            Dismiss
+          </button>
         {/if}
         {#if musicWarn}
           <span class="save-hint warn"> · {musicWarn}</span>

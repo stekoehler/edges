@@ -1,6 +1,6 @@
 # EDGES — Project Status Tracker
 
-*Last updated: 2026-07-26 — Settings Data: hide native file picker; global sr-only.*
+*Last updated: 2026-07-26 — Static deploy productization shipped.*
 
 ## North Star
 
@@ -15,7 +15,7 @@
 3. ~~**Governance gate before any import**~~ — shipped (`provenance.consent`, v1 attestation gate)
 4. ~~**Optimizer-in-UI**~~ — shipped
 5. ~~**Music pipeline (desktop)**~~ — M1–M4 shipped; M5 swap deferred
-6. **Rinkside** — not started (next major surface)
+6. **Rinkside** — RS-0 shipped; RS-1+ not started (next major surface)
 
 | Music phase | Status |
 |-------------|--------|
@@ -25,7 +25,24 @@
 | M4 Timeline | Shipped |
 | M5 Swap | Deferred |
 
-**Active fork (not in numbered list):** custom compliance **R2a** (rule rows + duration) vs **Rinkside scaffold** — pick per priority. WP-G G1–G7 + rule builder R0+R1 shipped; **G4b** deferred.
+**Active fork (not in numbered list):** custom compliance **R2a** (rule rows + duration) vs **Rinkside scaffold** — RS-0 entry scaffold shipped; RS-1+ not started. WP-G G1–G7 + rule builder R0+R1 shipped; **G4b** deferred.
+
+## 2026-07-26 — Static deploy productization
+
+**Why** — Close the remaining deploy-readiness gaps before Netlify smoke: fonts, error recovery, durability nudges, schema validation, Rinkside RS-0 boundary. Coach-settings export excluded (parallel workstream).
+
+**What shipped**
+- Self-hosted Nunito Sans (`app/public/fonts/`, `fonts.css`); Google Fonts CDN removed; `favicon.svg` placeholder (branding TBD)
+- `AppErrorBoundary` (`svelte:boundary` + global `onerror`/`unhandledrejection`) via `Root.svelte`
+- FSAA informational nudge (status bar, one-time dismiss); `navigator.storage.persist()` + low-quota warning on boot
+- Runtime program validation (Ajv + `choreo.schema.json`, warn-and-open); `manifest.library` in `package.schema.json`
+- Schema drift fix: `step_turn`, `step`, `jump_solo` added to `elementSpec.type` enum (movement-lane tokens were false-positive warnings)
+- Rinkside RS-0: `app/rinkside/` entry + multi-page Vite build; `scan_rinkside_imports.py` in CI
+- `docs/HOSTING.md` smoke checklist + viewport minimum note
+
+**Guarantee** — `npm run check` + `npm run build` + `uv run python scripts/ci_gate.py` green (~121 steps).
+
+**Next** — Netlify preview smoke (manual); Rinkside RS-1 read plumbing; real favicon when branding lands.
 
 ## Active workstreams
 
@@ -37,7 +54,7 @@
 | **Rule builder** | R2a shipped | Rule rows + duration; R2b spins next (`CUSTOM_PROFILE_RULE_BUILDER.md`) |
 | **Store refactor WP-01** | Phase 3 shipped | `store.ts` ~184-line facade; 14 domain modules — P2 in `docs/WP01_KNOWN_ISSUES.md` |
 | **Format foundation WP-02** | Shipped | See `docs/WP02_REPORT.md` |
-| **Rinkside** | Not started | Plan: `docs/RINKSIDE_BUILD_PLAN.md`; handoff: `docs/AGENT_HANDOFF.md` |
+| **Rinkside** | RS-0 shipped | Entry scaffold + CI import boundary; RS-1+ not started — `docs/RINKSIDE_BUILD_PLAN.md` |
 | **Library UI** | Shipped | Launch screen + File → Library…; vault + recents; athlete rail + preview pane — `docs/EDGES_LIBRARY.md` |
 
 ## Verification
@@ -71,7 +88,7 @@ No Vitest/Playwright — regression safety is scripted assertion tests in `app/s
 - PWA service worker (offline rinkside)
 - Body-channel timeline lane
 - Profile `extends` inheritance
-- Hosting / Netlify (deferred; `netlify.toml` present)
+- Hosting / Netlify — productization shipped; preview smoke remains manual (`docs/HOSTING.md`)
 - Program `meta.notes` — Context → Program tab (whole-program handoff notes)
 - Annotation authoring (roles + anchor + body + mediaRef)
 - **Ice coverage / stretch** — v1 heatmap + v3a constraints shipped; v2 lasso + v3b optimizer placement filed

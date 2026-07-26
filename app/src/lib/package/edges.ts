@@ -8,6 +8,7 @@ import { applyAthleteMetaToProgram, ATHLETE_FILENAME } from './athletePack'
 import { buildManifestFromProgram, PROGRAM_FILENAME } from './buildManifest'
 import { EXPORTED_BY_APP, PACKAGE_VERSION } from './formatVersion'
 import { normalizeLoadedProgram } from './normalizeProgram'
+import { mergeLoadWarnings, validateProgramDocument } from './validateProgram'
 
 const MANIFEST_FILENAME = 'manifest.json'
 const REQUIRED_PROGRAM_KEYS = ['formatVersion', 'discipline', 'rink', 'music', 'events'] as const
@@ -216,6 +217,7 @@ export async function unpackPackage(data: Uint8Array): Promise<LoadedPackage> {
   validateLoadedPackage(manifest, program)
 
   const normalized = normalizeLoadedProgram(program)
+  const schemaWarnings = validateProgramDocument(normalized.program)
 
   let audioBlob: Blob | null = null
   const music = findMusicAsset(manifest, files)
@@ -242,7 +244,10 @@ export async function unpackPackage(data: Uint8Array): Promise<LoadedPackage> {
     program: normalized.program,
     audioBlob,
     athleteProfile,
-    warnings: normalized.warnings.length ? normalized.warnings : undefined,
+    warnings: mergeLoadWarnings(
+      normalized.warnings.length ? normalized.warnings : undefined,
+      schemaWarnings,
+    ),
   }
 }
 
@@ -274,7 +279,11 @@ export async function workspaceLoadedPackage(
     assets: [],
   })
 
-  const warnings = normalized.warnings.length ? normalized.warnings : undefined
+  const schemaWarnings = validateProgramDocument(programOut)
+  const warnings = mergeLoadWarnings(
+    normalized.warnings.length ? normalized.warnings : undefined,
+    schemaWarnings,
+  )
 
   if (audio) {
     return {

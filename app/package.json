@@ -12,6 +12,8 @@
     "theme:build": "vite-node scripts/theme-build.ts"
   },
   "dependencies": {
+    "ajv": "^8.17.1",
+    "ajv-formats": "^3.0.1",
     "fflate": "^0.8.2",
     "web-audio-beat-detector": "^8.2.37"
   },

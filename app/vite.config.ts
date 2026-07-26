@@ -12,4 +12,12 @@ export default defineConfig({
   server: {
     fs: { allow: ['..'] },
   },
+  build: {
+    rollupOptions: {
+      input: {
+        main: fileURLToPath(new URL('./index.html', import.meta.url)),
+        rinkside: fileURLToPath(new URL('./rinkside/index.html', import.meta.url)),
+      },
+    },
+  },
 })

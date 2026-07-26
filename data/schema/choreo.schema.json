@@ -484,7 +484,10 @@
             "jump",
             "jump_combo",
             "jump_sequence",
+            "jump_solo",
             "spin",
+            "step",
+            "step_turn",
             "step_sequence",
             "choreo_sequence",
             "pair_lift",
@@ -492,7 +495,8 @@
             "throw_jump",
             "death_spiral",
             "pair_spin"
-          ]
+          ],
+          "description": "Protocol element family. step_turn / step are movement-lane turn tokens linked to step_sequence containers."
         },
         "callSigns": {
           "type": "array",

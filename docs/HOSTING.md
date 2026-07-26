@@ -65,3 +65,17 @@ Repo includes `netlify.toml`. Connect the Git repo in Netlify:
 - Publish directory: `app/dist`
 
 Preview deploys on PR; production on `main`.
+
+`netlify.toml` sets `base = "app"` (monorepo build directory) and `publish = "dist"` → output is `app/dist/`.
+
+### Smoke checklist (root-domain deploy)
+
+1. `cd app && npm ci && npm run build`
+2. Upload `app/dist/` (or connect Netlify to the repo — config matches above)
+3. Open the site URL at the **domain root** (not a subpath — v1 assumes root hosting)
+4. Library screen loads; fonts render without `fonts.googleapis.com` requests
+5. Open sample program → Studio loads
+
+### Viewport
+
+Studio is designed for **~960px+ width** (docked layout). **720–960px** auto-switches to floating panes (usable, cramped). Below ~720px the library collapses further; Studio is not a phone layout — Rinkside is the boards surface.

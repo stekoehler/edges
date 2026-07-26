@@ -111,6 +111,29 @@
           "mimeType": { "type": "string" }
         }
       }
+    },
+    "library": {
+      "type": "object",
+      "description": "Library glance stamp written on pack/save",
+      "properties": {
+        "tss": { "type": "number" },
+        "tes": { "type": "number" },
+        "pcs": { "type": "number" },
+        "rulesetId": { "type": "string" },
+        "rulesetLabel": { "type": "string" },
+        "overlayLabel": { "type": "string" },
+        "complianceStatus": {
+          "type": "string",
+          "enum": ["pass", "warn", "fail", "deferred", "unknown"]
+        },
+        "complianceFailCount": { "type": "integer", "minimum": 0 },
+        "complianceWarnCount": { "type": "integer", "minimum": 0 },
+        "topFindings": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "stampedAt": { "type": "string", "format": "date-time" }
+      }
     }
   }
 }

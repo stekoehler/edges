@@ -119,6 +119,17 @@ def main() -> int:
         else:
             print(f"[OK]: {label}")
 
+    from scan_rinkside_imports import scan_rinkside_imports
+
+    print("\n[CI]: rinkside import boundary")
+    rinkside_errors = scan_rinkside_imports()
+    if rinkside_errors:
+        for err in rinkside_errors:
+            print(f"[ERROR]: {err}")
+        code |= 1
+    else:
+        print("[OK]: rinkside import boundary")
+
     code |= run_cmd("score engine", ["uv", "run", "python", "scripts/score_engine.py"])
     code |= run_cmd("compliance reference", [
         "uv", "run", "python", "scripts/compliance_checker.py",
@@ -698,6 +709,26 @@ def main() -> int:
     code |= run_cmd(
         "package validate ts",
         ["npx", "vite-node", "scripts/package-validate-test.ts"],
+        cwd=ROOT / "app",
+    )
+    code |= run_cmd(
+        "program schema validate ts",
+        ["npx", "vite-node", "scripts/program-schema-validate-test.ts"],
+        cwd=ROOT / "app",
+    )
+    code |= run_cmd(
+        "error boundary ts",
+        ["npx", "vite-node", "scripts/error-boundary-test.ts"],
+        cwd=ROOT / "app",
+    )
+    code |= run_cmd(
+        "fsaa nudge ts",
+        ["npx", "vite-node", "scripts/fsaa-nudge-test.ts"],
+        cwd=ROOT / "app",
+    )
+    code |= run_cmd(
+        "storage persist ts",
+        ["npx", "vite-node", "scripts/storage-persist-test.ts"],
         cwd=ROOT / "app",
     )
     code |= run_cmd(
