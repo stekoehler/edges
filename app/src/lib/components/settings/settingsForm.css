@@ -24,7 +24,7 @@
 
 .settings-inline-field > .settings-row-label,
 .settings-inline-field > .settings-toggle-label {
-  font-size: 10px;
+  font-size: var(--type-sm);
   color: var(--ink);
   line-height: 1.35;
   text-align: right;
@@ -66,7 +66,7 @@
 .settings-collapsible-title {
   margin: 0;
   flex: 0 1 auto;
-  font-size: 9px;
+  font-size: var(--type-caption);
   font-weight: 600;
   letter-spacing: 0.8px;
   text-transform: uppercase;
@@ -75,7 +75,7 @@
 }
 
 .settings-collapsible-badge {
-  font-size: 9px;
+  font-size: var(--type-caption);
   font-weight: 600;
   letter-spacing: 0.2px;
   text-transform: none;
@@ -85,7 +85,7 @@
 
 .settings-collapsible-chevron {
   margin-left: auto;
-  font-size: 9px;
+  font-size: var(--type-caption);
   line-height: 1;
   color: var(--edge);
   flex-shrink: 0;
@@ -96,7 +96,7 @@
 }
 
 .settings-collapsible--nested .settings-collapsible-title {
-  font-size: 8px;
+  font-size: var(--type-micro);
   font-weight: 500;
   letter-spacing: 0.6px;
 }
@@ -113,7 +113,7 @@
 
 .settings-section-header {
   margin: 0 0 6px;
-  font-size: 9px;
+  font-size: var(--type-caption);
   font-weight: 600;
   letter-spacing: 0.8px;
   text-transform: uppercase;
@@ -122,7 +122,7 @@
 
 .settings-section-lead {
   margin: 0 0 8px;
-  font-size: 10px;
+  font-size: var(--type-sm);
   line-height: 1.4;
   color: var(--edge);
 }
@@ -143,7 +143,7 @@
 
 .settings-row-label {
   line-height: 1.35;
-  font-size: 10px;
+  font-size: var(--type-sm);
   color: var(--ink);
 }
 
@@ -158,7 +158,7 @@
   border: 1px solid var(--border-frost);
   background: var(--surface-pane-muted);
   border-radius: var(--control-radius);
-  font-size: 11px;
+  font-size: var(--type-md);
   font-family: inherit;
   color: var(--ink);
   width: 100%;
@@ -182,14 +182,14 @@
 }
 
 .settings-toggle-label {
-  font-size: 10px;
+  font-size: var(--type-sm);
   color: var(--ink);
   line-height: 1.35;
 }
 
 .settings-footnote {
   margin: 0;
-  font-size: 9px;
+  font-size: var(--type-caption);
   line-height: 1.4;
   color: var(--edge);
 }
@@ -203,7 +203,7 @@
 
 .settings-reset-btn {
   padding: 4px 8px;
-  font-size: 10px;
+  font-size: var(--type-sm);
   border-radius: var(--control-radius);
   border: 1px solid var(--border-frost);
   background: var(--surface-pane-muted);
@@ -232,7 +232,7 @@
 .settings-placeholder {
   margin: 0;
   padding: 10px 12px;
-  font-size: 10px;
+  font-size: var(--type-sm);
   line-height: 1.45;
   color: var(--edge);
   background: var(--surface-glass-faint);
@@ -263,7 +263,7 @@
 }
 
 .settings-control-label {
-  font-size: 9px;
+  font-size: var(--type-caption);
   font-weight: 600;
   letter-spacing: 0.35px;
   text-transform: uppercase;

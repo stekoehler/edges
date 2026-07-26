@@ -155,10 +155,10 @@
     z-index: 200;
     width: 228px;
     padding: 6px 8px 8px;
-    --control-height-input: 22px;
+    --control-height-input: var(--control-height-compact);
   }
   .head {
-    font-size: 11px;
+    font-size: var(--type-md);
     font-weight: 600;
     color: var(--ink);
     padding: 2px 2px 6px;
@@ -169,7 +169,7 @@
   }
   .field-label {
     display: block;
-    font-size: 8px;
+    font-size: var(--type-micro);
     font-weight: 600;
     letter-spacing: 0.05em;
     text-transform: uppercase;
@@ -183,7 +183,7 @@
     background: var(--surface-input-muted);
     padding: 3px 6px;
     font: inherit;
-    font-size: 10px;
+    font-size: var(--type-sm);
     color: var(--ink);
     border-radius: var(--control-radius);
     height: var(--control-height-input);
@@ -201,16 +201,16 @@
   }
   .popover :global(.decimal-stepper .step) {
     width: 12px;
-    font-size: 10px;
+    font-size: var(--type-sm);
   }
   .popover :global(.decimal-stepper .value),
   .popover :global(.decimal-stepper .value-input) {
-    font-size: 8px;
+    font-size: var(--type-micro);
     font-variant-numeric: tabular-nums;
   }
   .hint {
     margin: 6px 2px 0;
-    font-size: 8px;
+    font-size: var(--type-micro);
     color: var(--edge);
     opacity: 0.85;
   }
@@ -224,7 +224,7 @@
   footer :global(.btn-affirm) {
     min-height: auto;
     padding: 3px 8px;
-    font-size: 10px;
+    font-size: var(--type-sm);
     font-family: inherit;
     cursor: pointer;
   }

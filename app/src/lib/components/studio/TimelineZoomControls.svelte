@@ -144,7 +144,7 @@
     border-radius: var(--control-radius-inner);
     background: transparent;
     color: var(--edge);
-    font-size: 10px;
+    font-size: var(--type-sm);
     line-height: 1;
     cursor: pointer;
     font-family: inherit;
@@ -164,7 +164,7 @@
     border: none;
     background: transparent;
     text-align: center;
-    font-size: 8px;
+    font-size: var(--type-micro);
     font-weight: 500;
     color: var(--ink);
     padding: 0;

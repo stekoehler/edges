@@ -351,7 +351,7 @@
     min-width: 0;
   }
   .field .label-field {
-    font-size: 8px;
+    font-size: var(--type-micro);
     line-height: 1.1;
     white-space: nowrap;
   }
@@ -382,7 +382,7 @@
     border: 1px solid var(--border-frost);
     background: var(--surface-input-muted);
     border-radius: var(--control-radius);
-    font-size: 11px;
+    font-size: var(--type-md);
     color: var(--ink);
     font-family: inherit;
   }
@@ -390,7 +390,7 @@
     display: flex;
     align-items: center;
     min-height: var(--control-height-input);
-    font-size: 11px;
+    font-size: var(--type-md);
     font-weight: 500;
     color: var(--ink);
     overflow: hidden;
@@ -398,11 +398,11 @@
     white-space: nowrap;
   }
   .code-identity {
-    font-size: 12px;
+    font-size: var(--type-md-plus);
     font-weight: 600;
   }
   .field-display .display-plain {
-    font-size: 10px;
+    font-size: var(--type-sm);
     font-weight: 500;
     color: var(--edge);
   }
@@ -432,7 +432,7 @@
     border: 1px solid var(--border-frost-strong);
     background: transparent;
     color: var(--edge);
-    font-size: 9px;
+    font-size: var(--type-caption);
   }
   .replace:disabled {
     opacity: 0.4;
@@ -442,7 +442,7 @@
     border: 1px solid var(--border-frost-strong);
     background: transparent;
     color: var(--edge);
-    font-size: 9px;
+    font-size: var(--type-caption);
   }
   .path-btn:disabled {
     opacity: 0.4;

@@ -21,6 +21,7 @@ import {
   type StudioThemePrefs,
 } from '../studio/studioTheme'
 import { DEFAULT_STUDIO_CONFIG, setStudioConfig, studioConfig } from '../studio/studioConfig'
+import { initUiScaleFromPrefs } from '../studio/uiScalePrefs'
 import type { AthleteProfile } from '../types-athlete'
 import { DEFAULT_ATHLETE_PLANNING } from './athletePrefs'
 import { loadCoachPrefsDocument, writeCoachPrefsStudio } from './coachPrefs'
@@ -42,7 +43,8 @@ export function studioSectionAtDefaults(current = get(studioConfig)): boolean {
     current.rippleTimelineMoves === d.rippleTimelineMoves &&
     current.showTimelineChapters === d.showTimelineChapters &&
     current.showTimelineNotes === d.showTimelineNotes &&
-    current.minimizeMusicLane === d.minimizeMusicLane
+    current.minimizeMusicLane === d.minimizeMusicLane &&
+    current.uiScale === d.uiScale
   )
 }
 
@@ -129,8 +131,10 @@ export function resetPreferencesSection(section: PreferenceSection): void {
       nextStudio.showPathDirectionMarkers = DEFAULT_STUDIO_CONFIG.showPathDirectionMarkers
       nextStudio.showElementNumbering = DEFAULT_STUDIO_CONFIG.showElementNumbering
       nextStudio.showChapterMarkerColors = DEFAULT_STUDIO_CONFIG.showChapterMarkerColors
+      nextStudio.uiScale = DEFAULT_STUDIO_CONFIG.uiScale
       writeCoachPrefsStudio(nextStudio)
       setStudioConfig(nextStudio)
+      initUiScaleFromPrefs(nextStudio.uiScale)
       resetStudioShortcuts()
       return
     } else if (section === 'timeline') {

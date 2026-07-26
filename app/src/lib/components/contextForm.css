@@ -4,12 +4,11 @@
  */
 
 :root {
-  --context-form-pad-x: 12px;
-  --context-form-pad-block: 8px 12px 12px;
-  --context-form-gap: 8px;
-  --context-form-gap-col: 10px;
-  --context-form-label-gap: 3px;
-  --context-form-label-size: 9px;
+  --context-form-pad-x: var(--space-3);
+  --context-form-pad-block: var(--space-2) var(--space-3) var(--space-3);
+  --context-form-gap: var(--space-2);
+  --context-form-gap-col: calc(10px * var(--ui-scale));
+  --context-form-label-gap: calc(3px * var(--ui-scale));
 }
 
 .context-form-grid {
@@ -34,7 +33,7 @@
 .context-form-stack {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: calc(10px * var(--ui-scale));
   padding: var(--context-form-pad-block);
   min-width: 0;
 }
@@ -57,16 +56,16 @@
 }
 
 .context-field-label--caps {
-  font-size: 9px;
+  font-size: var(--type-caption);
   font-weight: 500;
   letter-spacing: 0.5px;
   text-transform: uppercase;
 }
 
 .context-section-label {
-  margin-top: 6px;
-  padding-top: 8px;
-  font-size: 9px;
+  margin-top: calc(6px * var(--ui-scale));
+  padding-top: var(--space-2);
+  font-size: var(--type-caption);
   font-weight: 600;
   letter-spacing: 0.6px;
   text-transform: uppercase;
@@ -77,7 +76,7 @@
 .context-form-hint {
   margin: 0;
   grid-column: 1 / -1;
-  font-size: 9px;
+  font-size: var(--type-caption);
   line-height: 1.4;
   color: var(--edge);
 }
@@ -94,11 +93,11 @@
   min-width: 0;
   max-width: 100%;
   box-sizing: border-box;
-  padding: 5px 7px;
+  padding: var(--control-padding-y) var(--control-padding-x);
   border: 1px solid var(--border-frost);
   background: var(--surface-pane-muted);
   border-radius: var(--control-radius);
-  font-size: 11px;
+  font-size: var(--type-md);
 }
 
 /* Plain text inputs only — not DecimalStepper internals (descendant inputs). */
@@ -107,11 +106,11 @@
   width: 100%;
   min-width: 0;
   box-sizing: border-box;
-  padding: 5px 7px;
+  padding: var(--control-padding-y) var(--control-padding-x);
   border: 1px solid var(--border-frost);
   background: var(--surface-pane-muted);
   border-radius: var(--control-radius);
-  font-size: 11px;
+  font-size: var(--type-md);
 }
 
 .context-field > :global(.decimal-stepper) {

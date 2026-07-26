@@ -116,7 +116,7 @@
   }
   .pcs-hint {
     margin: 0;
-    font-size: 9px;
+    font-size: var(--type-caption);
     line-height: 1.5;
     color: var(--edge);
   }

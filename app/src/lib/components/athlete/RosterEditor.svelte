@@ -104,7 +104,7 @@
   .consent-gate {
     margin: 0 0 4px;
     padding: var(--space-2) 10px;
-    font-size: 9px;
+    font-size: var(--type-caption);
     line-height: 1.4;
     color: var(--warn);
     background: var(--surface-warn);

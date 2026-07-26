@@ -763,19 +763,19 @@
     padding-top: 8px;
   }
   .dev-section-label {
-    font-size: 8px;
+    font-size: var(--type-micro);
     font-weight: 600;
     letter-spacing: 0.6px;
     text-transform: uppercase;
     color: var(--edge);
   }
   .dev-error {
-    font-size: 9px;
+    font-size: var(--type-caption);
     color: var(--fail);
     margin: 0;
   }
   .dev-hint {
-    font-size: 9px;
+    font-size: var(--type-caption);
     color: var(--edge);
     line-height: 1.4;
     margin: 0;

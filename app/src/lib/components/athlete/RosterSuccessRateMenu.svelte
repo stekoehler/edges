@@ -144,12 +144,12 @@
     padding: 6px 8px 6px;
   }
   .head-label {
-    font-size: 12px;
+    font-size: var(--type-md-plus);
     font-weight: 600;
     color: var(--accent-forest);
   }
   .head-kind {
-    font-size: 8px;
+    font-size: var(--type-micro);
     letter-spacing: 0.6px;
     text-transform: uppercase;
     color: var(--edge);
@@ -164,7 +164,7 @@
     flex: 1 1 calc(33% - 4px);
     min-width: 44px;
     padding: 5px 4px;
-    font-size: 10px;
+    font-size: var(--type-sm);
     font-weight: 500;
     border: 1px solid var(--border-frost);
     border-radius: var(--control-radius);
@@ -194,7 +194,7 @@
     grid-template-columns: 42px minmax(0, 1fr) auto;
     align-items: center;
     gap: 4px;
-    font-size: 9px;
+    font-size: var(--type-caption);
     color: var(--edge);
   }
   .custom input {
@@ -206,16 +206,16 @@
     border: 1px solid var(--border-frost);
     background: var(--surface-input-muted);
     border-radius: var(--control-radius);
-    font-size: 11px;
+    font-size: var(--type-md);
     color: var(--ink);
   }
   .unit {
-    font-size: 9px;
+    font-size: var(--type-caption);
     color: var(--edge);
   }
   .apply {
     padding: 5px 8px;
-    font-size: 10px;
+    font-size: var(--type-sm);
     font-weight: 500;
     border: 1px solid var(--border-teal-muted);
     border-radius: var(--control-radius);
@@ -230,7 +230,7 @@
   .note {
     margin: 0;
     padding: 2px 8px 6px;
-    font-size: 8px;
+    font-size: var(--type-micro);
     color: var(--edge);
   }
 </style>

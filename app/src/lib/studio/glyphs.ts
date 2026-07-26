@@ -75,8 +75,12 @@ export function clampGlyphScale(scale: number): number {
   return snapGlyphScale(scale)
 }
 
-export function glyphLayoutMetrics(ghost: boolean, scale = GLYPH_SIZE_DEFAULT): GlyphLayoutMetrics {
-  const s = clampGlyphScale(scale)
+export function glyphLayoutMetrics(
+  ghost: boolean,
+  scale = GLYPH_SIZE_DEFAULT,
+  uiScale = 1,
+): GlyphLayoutMetrics {
+  const s = clampGlyphScale(scale) * uiScale
   return {
     radius: (ghost ? LAYOUT_BASE.ghostRadius : LAYOUT_BASE.radius) * s,
     squareHalf: (ghost ? LAYOUT_BASE.ghostSquareHalf : LAYOUT_BASE.squareHalf) * s,
@@ -103,11 +107,13 @@ export function scaledSymbolSize(
   shape: string,
   ghost: boolean,
   scale = GLYPH_SIZE_DEFAULT,
+  uiScale = 1,
 ): number {
-  const metrics = glyphLayoutMetrics(ghost, scale)
+  const metrics = glyphLayoutMetrics(ghost, scale, uiScale)
   const nudge = symbol ? GLYPH_NUDGE[symbol] : undefined
+  const s = clampGlyphScale(scale) * uiScale
   if (ghost) return metrics.ghostSymbolFont
-  if (nudge?.size) return nudge.size * clampGlyphScale(scale)
+  if (nudge?.size) return nudge.size * s
   return shape === 'none' ? metrics.symbolOnlyFont : metrics.inShapeFont
 }
 
@@ -145,9 +151,10 @@ export interface ChapterMarkerRingMetrics {
 export function chapterMarkerRingMetrics(
   scale = GLYPH_SIZE_DEFAULT,
   ghost = false,
+  uiScale = 1,
 ): ChapterMarkerRingMetrics {
-  const layout = glyphLayoutMetrics(ghost, scale)
-  const s = clampGlyphScale(scale)
+  const layout = glyphLayoutMetrics(ghost, scale, uiScale)
+  const s = clampGlyphScale(scale) * uiScale
   const strokeWidth = 1.5 * s
   const radius = layout.radius + 0.65 * s + strokeWidth * 0.35
   return {

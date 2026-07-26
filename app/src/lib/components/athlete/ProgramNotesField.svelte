@@ -69,7 +69,7 @@
     border: 1px solid var(--border-frost);
     background: var(--surface-pane-muted);
     border-radius: var(--control-radius);
-    font-size: 11px;
+    font-size: var(--type-md);
     line-height: 1.4;
     font-family: inherit;
     color: var(--ink);

@@ -15,6 +15,7 @@ import { buildTheme } from '../src/lib/theme/buildTheme'
 import { defaultDeriveForPreset } from '../src/lib/theme/types'
 import defaultInput from '../src/lib/theme/anchors.default.json'
 import { JUMP_MARK, SPIN_MARK, GLYPH_SIZE_DEFAULT, clampGlyphScale, formatGlyphScale, glyphLayoutMetrics, glyphShapeStroke, glyphSymbolStroke, scaledSymbolSize } from '../src/lib/studio/glyphs'
+import { uiScaleMultiplier, UI_SCALE_LARGE } from '../src/lib/studio/uiScale'
 
 function assert(cond: boolean, msg: string) {
   if (!cond) throw new Error(msg)
@@ -78,5 +79,11 @@ assert(
   resolveGlyphSpec('spin', { spin: { shapeColor: 'path' } }).shape === spinBase.shape,
   'shape without override uses canonical',
 )
+
+assert(uiScaleMultiplier('default') === 1, 'default ui scale multiplier')
+assert(uiScaleMultiplier('large') === UI_SCALE_LARGE, 'large ui scale multiplier')
+const baseLabel = glyphLayoutMetrics(false, GLYPH_SIZE_DEFAULT, 1).labelFont
+const largeLabel = glyphLayoutMetrics(false, GLYPH_SIZE_DEFAULT, UI_SCALE_LARGE).labelFont
+assert(largeLabel > baseLabel, 'ui scale enlarges rink label font')
 
 console.log('[SUCCESS]: glyph-registry-test passed')

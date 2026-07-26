@@ -90,7 +90,7 @@
     font: inherit;
   }
   .collapse-title {
-    font-size: 8px;
+    font-size: var(--type-micro);
     letter-spacing: 1px;
     text-transform: uppercase;
     color: var(--edge);
@@ -102,7 +102,7 @@
     flex-shrink: 0;
   }
   .badge {
-    font-size: 8px;
+    font-size: var(--type-micro);
     letter-spacing: 0.5px;
     padding: 2px 6px;
     border-radius: var(--control-radius-inner);
@@ -132,7 +132,7 @@
     padding: 0;
     border: none;
     background: transparent;
-    font-size: 10px;
+    font-size: var(--type-sm);
     color: var(--edge);
     cursor: pointer;
     display: inline-flex;

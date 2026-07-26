@@ -1,53 +1,67 @@
+@import './lib/theme/uiScale.css';
 @import './generated/theme.css';
 @import './lib/theme/materialShell.css';
 
 :root {
   /* Spacing scale (4/8/12/16) */
-  --space-1: 4px;
-  --space-2: 8px;
-  --space-3: 12px;
-  --space-4: 16px;
+  --space-1: calc(4px * var(--ui-scale));
+  --space-2: calc(8px * var(--ui-scale));
+  --space-3: calc(12px * var(--ui-scale));
+  --space-4: calc(16px * var(--ui-scale));
 
   /* Control geometry — canonical builder / form row */
-  --control-height-input: 28px;
-  --control-height-button: 28px;
-  --control-height-chip: 28px;
-  --control-radius: var(--material-control-radius, 12px);
-  --control-radius-inner: max(0px, calc(var(--control-radius) - 2px));
-  --control-padding-y: 5px;
-  --control-padding-x: 7px;
+  --control-height-input: calc(28px * var(--ui-scale));
+  --control-height-button: calc(28px * var(--ui-scale));
+  --control-height-chip: calc(28px * var(--ui-scale));
+  --control-height-compact: calc(22px * var(--ui-scale));
+  --control-radius: calc(var(--material-control-radius, 12px) * var(--ui-scale));
+  --control-radius-inner: max(0px, calc(var(--control-radius) - calc(2px * var(--ui-scale))));
+  --control-padding-y: calc(5px * var(--ui-scale));
+  --control-padding-x: calc(7px * var(--ui-scale));
 
   /* Context tier — compact boolean switch (not form-row height) */
-  --control-height-switch: 18px;
-  --control-width-switch: 34px;
-  --control-switch-knob: 12px;
-  --control-switch-inset: 2px;
-  --control-switch-travel: 16px;
+  --control-height-switch: calc(18px * var(--ui-scale));
+  --control-width-switch: calc(34px * var(--ui-scale));
+  --control-switch-knob: calc(12px * var(--ui-scale));
+  --control-switch-inset: calc(2px * var(--ui-scale));
+  --control-switch-travel: calc(16px * var(--ui-scale));
 
   /* Docked pane minimize motion */
   --pane-collapse-duration: 260ms;
   --pane-collapse-ease: cubic-bezier(0.22, 1, 0.36, 1);
   --pane-body-fade-duration: 220ms;
 
+  /* Pane chrome */
+  --pane-header-min-height: calc(34px * var(--ui-scale));
+  --pane-collapse-btn-size: calc(28px * var(--ui-scale));
+
+  /* Timeline lane heights */
+  --timeline-lane-compact: calc(22px * var(--ui-scale));
+  --timeline-lane-standard: calc(28px * var(--ui-scale));
+  --timeline-lane-tall: calc(44px * var(--ui-scale));
+
   /* Design pane — shared tab bar + labeled control row */
-  --design-label-line: 9px;
-  --design-label-gap: 3px;
+  --design-label-line: var(--type-caption);
+  --design-label-gap: calc(3px * var(--ui-scale));
   --design-labeled-row: calc(
     var(--design-label-line) + var(--design-label-gap) + var(--control-height-input)
   );
   --design-tab-pad-y: var(--space-2);
   --design-tab-pad-x: var(--space-3);
-  --design-bar-height: 36px;
-  --design-tab-foot-height: 32px;
+  --design-bar-height: calc(36px * var(--ui-scale));
+  --design-tab-foot-height: calc(32px * var(--ui-scale));
 
   /* Roster matrix — fixed label column (set on corner + row-head in thead) */
-  --roster-matrix-gap: 3px;
-  --roster-matrix-row-head-narrow: 18px;
-  --roster-matrix-row-head-wide: 28px;
-  --roster-matrix-row-head-pad: 2px;
+  --roster-matrix-gap: calc(3px * var(--ui-scale));
+  --roster-matrix-row-head-narrow: calc(18px * var(--ui-scale));
+  --roster-matrix-row-head-wide: calc(28px * var(--ui-scale));
+  --roster-matrix-row-head-pad: calc(2px * var(--ui-scale));
+
+  /* Context form aliases */
+  --context-form-label-size: var(--type-caption);
 
   font-family: 'Nunito Sans', system-ui, sans-serif;
-  font-size: 13px;
+  font-size: var(--type-base);
   font-weight: 300;
   color: var(--ink);
   background: var(--ice);
@@ -81,14 +95,14 @@ input,
 select,
 textarea {
   font-family: 'Nunito Sans', system-ui, sans-serif;
-  font-size: 11px;
+  font-size: var(--type-md);
   font-weight: 400;
   color: var(--ink);
 }
 
 select.ui-select,
 .ui-select {
-  padding: 5px 7px;
+  padding: var(--control-padding-y) var(--control-padding-x);
   border: 1px solid var(--border-frost);
   background: var(--surface-input);
   border-radius: var(--control-radius);
@@ -96,8 +110,8 @@ select.ui-select,
   -webkit-appearance: none;
   background-image: var(--icon-chevron);
   background-repeat: no-repeat;
-  background-position: right 7px center;
-  padding-right: 22px;
+  background-position: right var(--control-padding-x) center;
+  padding-right: calc(22px * var(--ui-scale));
 }
 
 select.ui-select option,
@@ -114,7 +128,7 @@ select.ui-select option:disabled {
 
 /* Label tiers — section header vs field label */
 .label-section {
-  font-size: 9px;
+  font-size: var(--type-caption);
   font-weight: 600;
   letter-spacing: 0.8px;
   text-transform: uppercase;
@@ -122,7 +136,7 @@ select.ui-select option:disabled {
 }
 
 .label-field {
-  font-size: 9px;
+  font-size: var(--type-caption);
   font-weight: 400;
   letter-spacing: 0;
   text-transform: none;
@@ -184,10 +198,10 @@ input[type='color'].color-swatch::-moz-color-swatch {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 28px;
-  height: 28px;
-  min-width: 28px;
-  min-height: 28px;
+  width: var(--pane-collapse-btn-size);
+  height: var(--pane-collapse-btn-size);
+  min-width: var(--pane-collapse-btn-size);
+  min-height: var(--pane-collapse-btn-size);
   padding: 0;
   border: none;
   border-radius: var(--control-radius);
@@ -212,7 +226,7 @@ input[type='color'].color-swatch::-moz-color-swatch {
   background-image:
     radial-gradient(ellipse 120% 80% at 50% 0%, var(--surface-ice-spotlight) 0%, transparent 55%),
     radial-gradient(circle at 1px 1px, var(--surface-accent-muted) 1px, transparent 0);
-  background-size: 100% 100%, 28px 28px;
+  background-size: 100% 100%, calc(28px * var(--ui-scale)) calc(28px * var(--ui-scale));
 }
 
 /* Secondary actions — config / import / revoke */
@@ -220,7 +234,7 @@ input[type='color'].color-swatch::-moz-color-swatch {
   align-self: flex-start;
   min-height: var(--control-height-button);
   padding: var(--control-padding-y) 10px;
-  font-size: 10px;
+  font-size: var(--type-sm);
   border: 1px solid var(--border-frost);
   background: var(--surface-input);
   border-radius: var(--control-radius);
@@ -285,7 +299,7 @@ input[type='color'].color-swatch::-moz-color-swatch {
 .inline-btn {
   height: var(--control-height-button);
   padding: 0 10px;
-  font-size: 10px;
+  font-size: var(--type-sm);
   font-weight: 500;
   border-radius: var(--control-radius);
   cursor: pointer;
@@ -307,7 +321,7 @@ input[type='color'].color-swatch::-moz-color-swatch {
   border: 1px solid var(--border-frost);
   background: var(--surface-input);
   color: var(--ink);
-  font-size: 10px;
+  font-size: var(--type-sm);
 }
 .inline-btn.replace.armed {
   border-color: var(--active-accent-border);
@@ -398,7 +412,7 @@ input[type='color'].color-swatch::-moz-color-swatch {
 .roster-matrix th.corner,
 .roster-matrix th.row-head,
 .roster-matrix th.col-head {
-  font-size: 8px;
+  font-size: var(--type-micro);
   font-weight: 500;
   color: var(--edge);
   text-align: center;
@@ -475,7 +489,7 @@ input[type='color'].color-swatch::-moz-color-swatch {
 
 .design-tab-footnote {
   margin: 0;
-  font-size: 9px;
+  font-size: var(--type-caption);
   line-height: 1.35;
   color: var(--ink);
   overflow: hidden;
@@ -497,7 +511,7 @@ input[type='color'].color-swatch::-moz-color-swatch {
   height: var(--control-height-chip);
   box-sizing: border-box;
   padding: 0 8px;
-  font-size: 9px;
+  font-size: var(--type-caption);
   font-weight: 500;
   letter-spacing: 0.6px;
   text-transform: uppercase;
@@ -539,7 +553,7 @@ input[type='color'].color-swatch::-moz-color-swatch {
 .design-segment-btn {
   box-sizing: border-box;
   padding: 0 8px;
-  font-size: 9px;
+  font-size: var(--type-caption);
   font-weight: 600;
   letter-spacing: 0.4px;
   text-transform: uppercase;

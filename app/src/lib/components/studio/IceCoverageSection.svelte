@@ -99,26 +99,26 @@
     margin-bottom: 4px;
   }
   .coverage-index {
-    font-size: 18px;
+    font-size: calc(18px * var(--ui-scale));
     font-weight: 500;
     color: var(--accent-teal);
   }
   .coverage-index-label {
-    font-size: 9px;
+    font-size: var(--type-caption);
     letter-spacing: 0.6px;
     text-transform: uppercase;
     color: var(--edge);
   }
   .coverage-summary {
     margin: 0 0 6px;
-    font-size: 10px;
+    font-size: var(--type-sm);
     color: var(--ink);
   }
   .coverage-stats {
     display: flex;
     flex-wrap: wrap;
     gap: 8px;
-    font-size: 9px;
+    font-size: var(--type-caption);
     color: var(--edge);
     margin-bottom: 8px;
   }
@@ -135,7 +135,7 @@
     min-width: 0;
   }
   .zone-label {
-    font-size: 7px;
+    font-size: var(--type-2xs);
     letter-spacing: 0.3px;
     color: var(--edge);
   }
@@ -153,7 +153,7 @@
   }
   .coverage-note {
     margin: 6px 0 0;
-    font-size: 9px;
+    font-size: var(--type-caption);
     color: var(--warn);
   }
   .coverage-note.constraint {
@@ -162,13 +162,13 @@
   }
   .coverage-disclaimer {
     margin: 8px 0 0;
-    font-size: 8px;
+    font-size: var(--type-micro);
     color: var(--edge);
     line-height: 1.35;
     opacity: 0.9;
   }
   .coverage-empty {
-    font-size: 10px;
+    font-size: var(--type-sm);
     color: var(--edge);
     margin: 0;
   }

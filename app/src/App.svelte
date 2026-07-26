@@ -1355,7 +1355,7 @@
     border: 1px solid var(--border-accent);
     border-radius: var(--control-radius);
     background: var(--surface-input-strong);
-    font-size: 11px;
+    font-size: var(--type-md);
     color: var(--ink);
   }
   :global(.place-hint) {
@@ -1444,7 +1444,7 @@
     display: flex;
     align-items: flex-start;
     gap: 8px;
-    font-size: 11px;
+    font-size: var(--type-md);
     line-height: 1.4;
     color: var(--ink);
     cursor: pointer;
@@ -1457,7 +1457,7 @@
 
   .clear-program-discard-note {
     margin: 8px 0 0;
-    font-size: 10px;
+    font-size: var(--type-sm);
     line-height: 1.4;
     color: var(--warn);
   }

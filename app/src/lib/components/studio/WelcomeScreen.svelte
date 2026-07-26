@@ -35,12 +35,12 @@
   h1 {
     font-weight: 500;
     letter-spacing: 3px;
-    font-size: 22px;
+    font-size: var(--type-display);
     margin: 0;
   }
   p {
     margin: 0;
-    font-size: 13px;
+    font-size: var(--type-base);
     color: var(--edge);
     max-width: 360px;
   }
@@ -55,7 +55,7 @@
   .secondary {
     border: 1px solid var(--border-frost-strong);
     padding: 10px 20px;
-    font-size: 12px;
+    font-size: var(--type-md-plus);
     font-family: inherit;
     cursor: pointer;
     border-radius: var(--control-radius);
@@ -78,7 +78,7 @@
     margin-top: 8px;
     border: none;
     background: none;
-    font-size: 11px;
+    font-size: var(--type-md);
     color: var(--accent);
     text-decoration: underline;
     cursor: pointer;

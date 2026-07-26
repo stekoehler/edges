@@ -42,7 +42,7 @@
     background: var(--surface-frost);
     border-radius: var(--control-radius);
     padding: 2px 8px;
-    font-size: 9px;
+    font-size: var(--type-caption);
     font-weight: 600;
     color: var(--ink);
     cursor: pointer;

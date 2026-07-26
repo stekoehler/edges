@@ -389,7 +389,7 @@
     align-items: center;
     gap: 10px;
     padding: 6px 10px 6px 14px;
-    font-size: 10px;
+    font-size: var(--type-sm);
     font-weight: 500;
     letter-spacing: 1.4px;
     text-transform: uppercase;
@@ -408,7 +408,7 @@
     );
     user-select: none;
     flex: 0 0 auto;
-    min-height: 34px;
+    min-height: var(--pane-header-min-height);
     overflow: visible;
     z-index: 1;
   }

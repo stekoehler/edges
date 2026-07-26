@@ -25,6 +25,26 @@ export const CONTROL_HEIGHT = {
   button: 'var(--control-height-button)',
   chip: 'var(--control-height-chip)',
   switch: 'var(--control-height-switch)',
+  compact: 'var(--control-height-compact)',
+} as const
+
+export const TYPE = {
+  '2xs': 'var(--type-2xs)',
+  micro: 'var(--type-micro)',
+  caption: 'var(--type-caption)',
+  sm: 'var(--type-sm)',
+  md: 'var(--type-md)',
+  mdPlus: 'var(--type-md-plus)',
+  base: 'var(--type-base)',
+  lg: 'var(--type-lg)',
+  xl: 'var(--type-xl)',
+  display: 'var(--type-display)',
+} as const
+
+export const TIMELINE_LANE = {
+  compact: 'var(--timeline-lane-compact)',
+  standard: 'var(--timeline-lane-standard)',
+  tall: 'var(--timeline-lane-tall)',
 } as const
 
 export const CONTROL_SWITCH = {

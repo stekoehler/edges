@@ -101,7 +101,7 @@
   }
 
   .shortcut-label {
-    font-size: 11px;
+    font-size: var(--type-md);
     color: var(--ink);
     line-height: 1.35;
     min-width: 0;
@@ -117,7 +117,7 @@
     border-radius: var(--control-radius);
     border: 1px solid var(--border-frost);
     background: var(--surface-pane-muted);
-    font-size: 10px;
+    font-size: var(--type-sm);
     font-weight: 600;
     font-family: inherit;
     color: var(--edge);

@@ -290,11 +290,11 @@
   h2,
   h3 {
     margin: 0;
-    font-size: 13px;
+    font-size: var(--type-base);
     font-weight: 600;
   }
   h3 {
-    font-size: 11px;
+    font-size: var(--type-md);
     text-transform: uppercase;
     letter-spacing: 0.4px;
   }
@@ -310,7 +310,7 @@
   table {
     width: 100%;
     border-collapse: collapse;
-    font-size: 11px;
+    font-size: var(--type-md);
   }
   th,
   td {
@@ -326,7 +326,6 @@
     min-width: 84px;
   }
   .stepper-cell :global(.decimal-stepper) {
-    --control-height-input: 28px;
   }
   .text-input {
     width: 100%;
@@ -334,14 +333,14 @@
     background: var(--surface-input-frosted);
     padding: 5px 7px;
     font: inherit;
-    font-size: 11px;
+    font-size: var(--type-md);
     border-radius: var(--control-radius);
   }
   button {
     border: 1px solid var(--border-frost-strong);
     background: var(--surface-input-overlay);
     padding: 5px 10px;
-    font-size: 11px;
+    font-size: var(--type-md);
     font-family: inherit;
     border-radius: var(--control-radius);
     cursor: pointer;

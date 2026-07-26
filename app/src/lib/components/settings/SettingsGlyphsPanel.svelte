@@ -243,7 +243,7 @@
   }
 
   .glyph-bar-label {
-    font-size: 10px;
+    font-size: var(--type-sm);
     color: var(--ink);
     line-height: 1.35;
     white-space: nowrap;
@@ -298,7 +298,7 @@
   }
 
   .glyph-head-label {
-    font-size: 9px;
+    font-size: var(--type-caption);
     color: var(--edge);
     line-height: 1.2;
     min-width: 0;
@@ -333,7 +333,7 @@
   }
 
   .glyph-kind {
-    font-size: 9px;
+    font-size: var(--type-caption);
     font-weight: 600;
     color: var(--ink);
     line-height: 1.2;
@@ -392,7 +392,7 @@
     border: 1px solid var(--border-frost);
     background: var(--surface-pane-muted);
     border-radius: var(--control-radius);
-    font-size: 14px;
+    font-size: var(--type-lg);
     font-family: inherit;
     color: var(--ink);
     text-align: center;

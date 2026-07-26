@@ -542,7 +542,7 @@
   }
   .section-heading {
     margin: 0;
-    font-size: 10px;
+    font-size: var(--type-sm);
     font-weight: 600;
     letter-spacing: 0.6px;
     text-transform: uppercase;
@@ -580,7 +580,7 @@
   }
   .appearance--settings .swatch-group-label {
     flex: 0 0 100%;
-    font-size: 10px;
+    font-size: var(--type-sm);
     font-weight: 600;
     letter-spacing: 0.6px;
     text-transform: uppercase;
@@ -605,7 +605,7 @@
     min-width: 0;
   }
   .config-note {
-    font-size: 9px;
+    font-size: var(--type-caption);
     color: var(--edge);
     line-height: 1.4;
     margin: 0 0 4px;
@@ -624,7 +624,7 @@
     border-top: none;
   }
   .meta-heading {
-    font-size: 10px;
+    font-size: var(--type-sm);
     font-weight: 600;
     letter-spacing: 0.6px;
     text-transform: uppercase;
@@ -637,7 +637,7 @@
     margin-bottom: 4px;
   }
   .preset-section-label {
-    font-size: 8px;
+    font-size: var(--type-micro);
     font-weight: 600;
     letter-spacing: 0.6px;
     text-transform: uppercase;
@@ -664,7 +664,7 @@
     height: 26px;
   }
   .swatch-label {
-    font-size: 8px;
+    font-size: var(--type-micro);
     line-height: 1.2;
     color: var(--edge);
     text-align: center;
@@ -676,7 +676,7 @@
     display: flex;
     flex-direction: column;
     gap: 3px;
-    font-size: 9px;
+    font-size: var(--type-caption);
     color: var(--edge);
     min-width: 0;
   }
@@ -697,7 +697,7 @@
     flex: 1;
     min-width: 0;
     height: var(--control-height-input);
-    font-size: 10px;
+    font-size: var(--type-sm);
     border: 1px solid var(--border-frost);
     border-radius: var(--control-radius);
     padding: 0 6px;
@@ -723,7 +723,7 @@
     border-top: 1px solid var(--border-frost-light);
   }
   .dev-summary {
-    font-size: 9px;
+    font-size: var(--type-caption);
     font-weight: 600;
     letter-spacing: 0.5px;
     text-transform: uppercase;

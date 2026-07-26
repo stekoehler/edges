@@ -174,14 +174,14 @@
     padding: var(--design-tab-pad-y) var(--design-tab-pad-x);
   }
   h3 {
-    font-size: 12px;
+    font-size: var(--type-md-plus);
     font-weight: 500;
     color: var(--ink);
     margin: 0 0 4px;
   }
   .pcs-source {
     margin: 0 0 6px;
-    font-size: 9px;
+    font-size: var(--type-caption);
     color: var(--edge);
     line-height: 1.35;
   }
@@ -197,7 +197,7 @@
     display: flex;
     flex-direction: column;
     gap: 3px;
-    font-size: 9px;
+    font-size: var(--type-caption);
     color: var(--edge);
     flex: 0 0 auto;
   }
@@ -215,7 +215,7 @@
     border: 1px solid var(--border-frost);
     background: var(--surface-input);
     border-radius: var(--control-radius);
-    font-size: 10px;
+    font-size: var(--type-sm);
     text-align: center;
     color: var(--ink);
     font-family: inherit;
@@ -224,7 +224,7 @@
     width: 100%;
   }
   .empty {
-    font-size: 11px;
+    font-size: var(--type-md);
     color: var(--edge);
     margin: 0;
   }

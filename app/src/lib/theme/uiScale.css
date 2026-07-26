@@ -1,0 +1,24 @@
+/**
+ * UI scale — single multiplier for typography + density tokens.
+ * Token definitions only; components use var(--type-*) — no bare px font-size elsewhere.
+ */
+
+:root {
+  --ui-scale: 1;
+
+  /* Typography ladder */
+  --type-2xs: calc(7px * var(--ui-scale));
+  --type-micro: calc(8px * var(--ui-scale));
+  --type-caption: calc(9px * var(--ui-scale));
+  --type-sm: calc(10px * var(--ui-scale));
+  --type-md: calc(11px * var(--ui-scale));
+  --type-md-plus: calc(12px * var(--ui-scale));
+  --type-base: calc(13px * var(--ui-scale));
+  --type-lg: calc(14px * var(--ui-scale));
+  --type-xl: calc(16px * var(--ui-scale));
+  --type-display: calc(22px * var(--ui-scale));
+}
+
+:root[data-ui-scale='large'] {
+  --ui-scale: 1.35;
+}

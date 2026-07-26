@@ -56,6 +56,7 @@
     theatricalClipLabel,
     visibleClipLabel,
   } from '../../studio/timelineClipLabels'
+  import { uiScaleMultiplier } from '../../studio/uiScale'
   import type { ProgramChapter, ProgramDocument } from '../../types'
 
   /** Timeline lanes that support shift-click multi-select (tooltip on draggable clips). */
@@ -132,6 +133,7 @@
   let viewStart = $state(0)
   let tracksEl: HTMLDivElement | undefined = $state()
   let viewportWidth = $state(400)
+  let uiScaleFactor = $state(1)
 
   loaded.subscribe((pkg) => {
     audioBlob = pkg?.audioBlob ?? null
@@ -141,6 +143,7 @@
     showTimelineChapters = cfg.showTimelineChapters
     showTimelineNotes = cfg.showTimelineNotes
     minimizeMusicLane = cfg.minimizeMusicLane
+    uiScaleFactor = uiScaleMultiplier(cfg.uiScale ?? 'default')
   })
   timelineZoom.subscribe((z) => {
     zoom = z
@@ -401,7 +404,7 @@
   }
 
   function clipText(clip: Clip, trackId: keyof typeof TRACK_LANES): string {
-    return visibleClipLabel(clip.label, clipWidthPx(clip), clipLabelKind(trackId, clip))
+    return visibleClipLabel(clip.label, clipWidthPx(clip), clipLabelKind(trackId, clip), uiScaleFactor)
   }
 
   function onTracksWheel(e: WheelEvent) {
@@ -1026,7 +1029,7 @@
 <style>
   .tracks {
     overflow: hidden;
-    font-size: 9px;
+    font-size: var(--type-caption);
     display: flex;
     flex-direction: column;
   }
@@ -1053,20 +1056,20 @@
     border-bottom: 1px solid var(--border-neutral);
     align-items: stretch;
     flex: 1 1 0;
-    min-height: 22px;
+    min-height: var(--timeline-lane-compact);
   }
   .ruler-row {
-    flex: 0 0 28px;
-    min-height: 28px;
+    flex: 0 0 var(--timeline-lane-standard);
+    min-height: var(--timeline-lane-standard);
     border-bottom: 1px solid var(--border-neutral-medium);
   }
   .music-row {
     flex: 1.6 1 0;
-    min-height: 44px;
+    min-height: var(--timeline-lane-tall);
   }
   .music-row-compact {
     flex: 1 1 0;
-    min-height: 22px;
+    min-height: var(--timeline-lane-compact);
   }
   .lane.music-lane {
     cursor: ew-resize;
@@ -1074,7 +1077,7 @@
   .row-label {
     padding: 4px 8px;
     color: var(--ink);
-    font-size: 9px;
+    font-size: var(--type-caption);
     font-weight: 600;
     line-height: 1.25;
     letter-spacing: 0.03em;
@@ -1091,7 +1094,7 @@
   }
   .ruler-row .row-label {
     color: var(--edge);
-    font-size: 8px;
+    font-size: var(--type-micro);
     font-weight: 500;
     letter-spacing: 0.05em;
     text-transform: uppercase;
@@ -1133,7 +1136,7 @@
     background: var(--surface-scrub-label);
     border: 1px solid var(--border-accent-medium);
     color: var(--ink);
-    font-size: 8px;
+    font-size: var(--type-micro);
     font-weight: 600;
     pointer-events: none;
     z-index: 5;
@@ -1190,7 +1193,7 @@
   }
   .sub-major-label {
     display: block;
-    font-size: 7px;
+    font-size: var(--type-2xs);
     font-weight: 500;
     color: var(--edge);
     white-space: nowrap;
@@ -1198,7 +1201,7 @@
   }
   .second-label {
     display: block;
-    font-size: 7px;
+    font-size: var(--type-2xs);
     font-weight: 500;
     color: var(--edge);
     white-space: nowrap;
@@ -1216,7 +1219,7 @@
   }
   .major-label {
     display: block;
-    font-size: 8px;
+    font-size: var(--type-micro);
     color: var(--edge);
     white-space: nowrap;
   }
@@ -1276,7 +1279,7 @@
     background: var(--surface-path-clip);
     border: 1px dashed var(--border-path-clip);
     color: var(--ink);
-    font-size: 7px;
+    font-size: var(--type-2xs);
     font-weight: 600;
     letter-spacing: 0.2px;
     cursor: pointer;
@@ -1301,7 +1304,7 @@
     background: color-mix(in oklab, var(--track-notes-clip) 30%, transparent);
     border: 1px dashed color-mix(in oklab, var(--track-notes) 50%, transparent);
     color: var(--ink);
-    font-size: 7px;
+    font-size: var(--type-2xs);
     font-weight: 600;
     letter-spacing: 0.2px;
     z-index: 0;
@@ -1362,7 +1365,7 @@
     background: var(--surface-frost);
     border-radius: var(--control-radius);
     padding: 1px 5px;
-    font-size: 8px;
+    font-size: var(--type-micro);
     font-weight: 600;
     color: var(--ink);
     cursor: pointer;
@@ -1381,7 +1384,7 @@
     background: var(--surface-neutral-overlay);
     border: 1px solid var(--border-neutral-medium);
     color: var(--ink);
-    font-size: 8px;
+    font-size: var(--type-micro);
     font-weight: 600;
     display: flex;
     align-items: center;

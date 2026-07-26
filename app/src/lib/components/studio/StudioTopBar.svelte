@@ -97,11 +97,11 @@
   .brand {
     font-weight: 500;
     letter-spacing: 2.5px;
-    font-size: 14px;
+    font-size: var(--type-lg);
   }
   .file {
     color: var(--edge);
-    font-size: 11px;
+    font-size: var(--type-md);
     flex: 1;
     overflow: hidden;
     text-overflow: ellipsis;

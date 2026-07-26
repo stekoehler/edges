@@ -104,7 +104,7 @@
     border-radius: var(--control-radius);
     background: var(--surface-input-light);
     color: var(--edge);
-    font-size: 9px;
+    font-size: var(--type-caption);
     line-height: 1.1;
   }
   .cell {
@@ -112,7 +112,7 @@
   }
   .cell.compact,
   .rate-cell.compact {
-    font-size: 8px;
+    font-size: var(--type-micro);
   }
   .cell:hover {
     background: var(--surface-success);
@@ -153,12 +153,12 @@
     outline: none;
   }
   .rate-suffix {
-    font-size: 7px;
+    font-size: var(--type-2xs);
     opacity: 0.85;
     flex: 0 0 auto;
   }
   .rate-placeholder {
-    font-size: 8px;
+    font-size: var(--type-micro);
     opacity: 0.55;
   }
   .implied-mark {

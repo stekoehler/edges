@@ -81,7 +81,7 @@
   .preset-chip {
     height: var(--control-height-chip);
     padding: 0 8px;
-    font-size: 9px;
+    font-size: var(--type-caption);
     border: 1px solid var(--border-frost);
     border-radius: var(--control-radius);
     background: var(--surface-input);
@@ -101,7 +101,7 @@
     font-weight: 600;
   }
   .chip-delete {
-    font-size: 11px;
+    font-size: var(--type-md);
     line-height: 1;
     opacity: 0.55;
     padding: 0 2px;

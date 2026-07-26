@@ -76,6 +76,12 @@ export const PREFERENCE_REGISTRY: readonly PreferenceDef[] = [
     label: 'Minimize music lane',
   },
   {
+    id: 'studio.uiScale',
+    scope: 'coach-local',
+    section: 'studio',
+    label: 'Interface size (Default / Large)',
+  },
+  {
     id: 'studio.paneLayoutMode',
     scope: 'coach-local',
     section: 'layout',

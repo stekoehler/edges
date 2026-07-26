@@ -190,7 +190,7 @@
   .chip {
     flex: 0 0 auto;
     padding: 3px 7px;
-    font-size: 9px;
+    font-size: var(--type-caption);
     border: 1px solid var(--border-frost);
     border-radius: var(--control-radius);
     background: var(--surface-input);
@@ -210,7 +210,7 @@
     border-color: var(--border-accent-subtle);
   }
   .hint {
-    font-size: 10px;
+    font-size: var(--type-sm);
     color: var(--edge);
     white-space: nowrap;
     overflow: hidden;

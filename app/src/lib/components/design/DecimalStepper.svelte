@@ -163,7 +163,7 @@
     border-radius: var(--control-radius-inner);
     background: transparent;
     color: var(--edge);
-    font-size: 12px;
+    font-size: var(--type-md-plus);
     line-height: 1;
     cursor: pointer;
     font-family: inherit;
@@ -180,7 +180,7 @@
     flex: 1 1 auto;
     min-width: 0;
     text-align: center;
-    font-size: 10px;
+    font-size: var(--type-sm);
     font-weight: 500;
     color: var(--ink);
     white-space: nowrap;
@@ -198,7 +198,7 @@
     border: none;
     background: transparent;
     text-align: center;
-    font-size: 10px;
+    font-size: var(--type-sm);
     font-weight: 500;
     color: var(--ink);
     padding: 0;

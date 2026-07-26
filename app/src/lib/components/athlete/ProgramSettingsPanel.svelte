@@ -309,7 +309,7 @@
   }
   .lead {
     margin: 0;
-    font-size: 10px;
+    font-size: var(--type-sm);
     color: var(--edge);
     line-height: 1.4;
   }
@@ -320,7 +320,7 @@
     flex-wrap: wrap;
   }
   .field-tag {
-    font-size: 9px;
+    font-size: var(--type-caption);
     font-weight: 500;
     letter-spacing: 0.5px;
     text-transform: uppercase;
@@ -344,18 +344,18 @@
     border: 1px solid var(--border-frost-subtle);
     background: var(--surface-pane-faint);
     border-radius: var(--control-radius);
-    font-size: 11px;
+    font-size: var(--type-md);
     color: var(--ink);
   }
   .resolved {
     margin: 0;
-    font-size: 10px;
+    font-size: var(--type-sm);
     color: var(--ink);
     overflow-wrap: anywhere;
   }
   .resolved code,
   .warn-block code {
-    font-size: 9px;
+    font-size: var(--type-caption);
   }
   .warn {
     color: var(--warn);
@@ -363,7 +363,7 @@
   .warn-block {
     margin: 0;
     padding: 8px;
-    font-size: 10px;
+    font-size: var(--type-sm);
     line-height: 1.35;
     color: var(--warn);
     border: 1px solid var(--border-warn-subtle);
@@ -375,7 +375,7 @@
   }
   .config-note {
     margin: 0;
-    font-size: 9px;
+    font-size: var(--type-caption);
     color: var(--edge);
     line-height: 1.35;
   }
@@ -391,7 +391,7 @@
   }
   .empty {
     padding: 12px;
-    font-size: 10px;
+    font-size: var(--type-sm);
     color: var(--edge);
   }
 </style>

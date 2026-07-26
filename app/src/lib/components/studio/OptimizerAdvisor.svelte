@@ -287,7 +287,7 @@
     margin-bottom: 6px;
   }
   .pick-label {
-    font-size: 8px;
+    font-size: var(--type-micro);
     letter-spacing: 1px;
     text-transform: uppercase;
     color: var(--edge);
@@ -298,7 +298,7 @@
   }
   .sorts button {
     padding: 2px 5px;
-    font-size: 8px;
+    font-size: var(--type-micro);
     border: 1px solid var(--border-frost-medium);
     background: var(--surface-input-light);
     border-radius: var(--control-radius);
@@ -310,13 +310,13 @@
     color: var(--ink);
   }
   .locked {
-    font-size: 10px;
+    font-size: var(--type-sm);
     color: var(--edge);
     line-height: 1.4;
     margin: 0;
   }
   .defer-note {
-    font-size: 9px;
+    font-size: var(--type-caption);
     color: var(--edge);
     line-height: 1.35;
     margin: 0 0 6px;
@@ -376,7 +376,7 @@
     border-style: dashed;
   }
   .code {
-    font-size: 11px;
+    font-size: var(--type-md);
     font-weight: 500;
     grid-row: 1 / 3;
     align-self: center;
@@ -386,19 +386,19 @@
     white-space: nowrap;
   }
   .primary {
-    font-size: 11px;
+    font-size: var(--type-md);
     font-weight: 600;
     justify-self: end;
     align-self: end;
   }
   .secondary {
-    font-size: 9px;
+    font-size: var(--type-caption);
     color: var(--edge);
     justify-self: end;
     align-self: start;
   }
   .conf-label {
-    font-size: 9px;
+    font-size: var(--type-caption);
     letter-spacing: 0.4px;
     text-transform: uppercase;
     color: var(--ink);
@@ -415,7 +415,7 @@
     color: var(--edge);
   }
   .delta {
-    font-size: 11px;
+    font-size: var(--type-md);
     font-weight: 600;
     justify-self: end;
   }
@@ -429,7 +429,7 @@
     color: var(--edge);
   }
   .abs {
-    font-size: 9px;
+    font-size: var(--type-caption);
     color: var(--edge);
     justify-self: end;
   }
@@ -441,13 +441,13 @@
     flex-wrap: wrap;
   }
   .tier {
-    font-size: 8px;
+    font-size: var(--type-micro);
     color: var(--edge);
     text-transform: uppercase;
     letter-spacing: 0.5px;
   }
   .flag {
-    font-size: 7px;
+    font-size: var(--type-2xs);
     letter-spacing: 0.6px;
     text-transform: uppercase;
     padding: 1px 4px;
@@ -461,7 +461,7 @@
   .note {
     margin: 2px 0 0;
     padding-left: 8px;
-    font-size: 9px;
+    font-size: var(--type-caption);
     line-height: 1.3;
     color: var(--edge);
   }

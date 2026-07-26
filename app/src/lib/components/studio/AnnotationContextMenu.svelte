@@ -227,7 +227,7 @@
     z-index: 200;
     width: 228px;
     padding: 6px 8px 4px;
-    --control-height-input: 22px;
+    --control-height-input: var(--control-height-compact);
   }
   .head {
     display: flex;
@@ -237,12 +237,12 @@
     padding: 2px 2px 6px;
   }
   .head-label {
-    font-size: 11px;
+    font-size: var(--type-md);
     font-weight: 600;
     color: var(--ink);
   }
   .head-kind {
-    font-size: 8px;
+    font-size: var(--type-micro);
     font-weight: 500;
     color: var(--edge);
     font-variant-numeric: tabular-nums;
@@ -255,7 +255,7 @@
   }
   .field-label {
     display: block;
-    font-size: 8px;
+    font-size: var(--type-micro);
     font-weight: 600;
     letter-spacing: 0.05em;
     text-transform: uppercase;
@@ -269,7 +269,7 @@
     background: var(--surface-input-muted);
     border-radius: var(--control-radius);
     padding: 4px 6px;
-    font-size: 10px;
+    font-size: var(--type-sm);
     color: var(--ink);
     font-family: inherit;
     line-height: 1.35;
@@ -289,28 +289,28 @@
   }
   .menu :global(.decimal-stepper .step) {
     width: 12px;
-    font-size: 10px;
+    font-size: var(--type-sm);
   }
   .menu :global(.decimal-stepper .value),
   .menu :global(.decimal-stepper .value-input) {
-    font-size: 8px;
+    font-size: var(--type-micro);
     font-variant-numeric: tabular-nums;
   }
   .hint {
     margin: 6px 2px 0;
-    font-size: 8px;
+    font-size: var(--type-micro);
     color: var(--edge);
     opacity: 0.85;
   }
   .meta {
     margin: 4px 2px 0;
-    font-size: 8px;
+    font-size: var(--type-micro);
     color: var(--edge);
     line-height: 1.35;
   }
   .meta.media {
     font-family: ui-monospace, monospace;
-    font-size: 8px;
+    font-size: var(--type-micro);
     word-break: break-all;
   }
   .sep {
@@ -323,7 +323,7 @@
     width: 100%;
     text-align: left;
     padding: 6px 8px;
-    font-size: 10px;
+    font-size: var(--type-sm);
     font-weight: 400;
     color: var(--ink);
     background: transparent;

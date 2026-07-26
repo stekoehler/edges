@@ -122,7 +122,7 @@
     border: 1px solid var(--border-frost-strong);
     background: var(--surface-input-overlay);
     padding: 6px 12px;
-    font-size: 11px;
+    font-size: var(--type-md);
     font-weight: 500;
     letter-spacing: 0.3px;
     color: var(--ink);
@@ -142,11 +142,11 @@
   }
   .menu-trigger.compact {
     padding: 3px 8px;
-    font-size: 10px;
+    font-size: var(--type-sm);
     letter-spacing: 0.2px;
   }
   .caret {
-    font-size: 9px;
+    font-size: var(--type-caption);
     opacity: 0.75;
   }
   .menu-panel {
@@ -162,7 +162,7 @@
     border: none;
     background: none;
     padding: 7px 14px;
-    font-size: 11px;
+    font-size: var(--type-md);
     color: var(--ink);
     font-family: inherit;
     cursor: pointer;
@@ -194,6 +194,6 @@
   :global(.menu-kbd) {
     float: right;
     opacity: 0.55;
-    font-size: 10px;
+    font-size: var(--type-sm);
   }
 </style>

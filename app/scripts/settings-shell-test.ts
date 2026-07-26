@@ -17,7 +17,8 @@ function assert(cond: boolean, msg: string) {
   if (!cond) throw new Error(msg)
 }
 
-assert(SETTINGS_TABS.length === 8, 'eight settings tabs registered')
+assert(SETTINGS_TABS.length === 9, 'nine settings tabs registered')
+assert(SETTINGS_TABS.some((t) => t.id === 'accessibility'), 'accessibility tab exists')
 assert(SETTINGS_TABS.some((t) => t.id === 'appearance'), 'appearance tab exists')
 assert(SETTINGS_TABS.some((t) => t.id === 'compliance'), 'compliance placeholder tab exists')
 

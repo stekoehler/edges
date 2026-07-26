@@ -31,6 +31,8 @@
     glow?: boolean
     /** Outer ring stroke for chapter progression (theme progress ladder). */
     chapterRingColor?: string | null
+    /** UI density multiplier (Default 1, Large ~1.35). */
+    uiScale?: number
     class?: string
   }
 
@@ -47,6 +49,7 @@
     outlineColor = GLYPH_OUTLINE_COLOR_DEFAULT,
     glow = true,
     chapterRingColor = null,
+    uiScale = 1,
     class: className = '',
   }: Props = $props()
 
@@ -57,12 +60,14 @@
   const markerClass = $derived(
     `${className} ${pathAnchor ? 'path-anchor-marker' : ''}`.trim(),
   )
-  const layout = $derived(glyphLayoutMetrics(ghost, scale))
+  const layout = $derived(glyphLayoutMetrics(ghost, scale, uiScale))
   const symbolNudge = $derived(scaledSymbolNudge(spec.symbol, scale))
-  const symbolSize = $derived(scaledSymbolSize(spec.symbol, spec.shape, ghost, scale))
+  const symbolSize = $derived(scaledSymbolSize(spec.symbol, spec.shape, ghost, scale, uiScale))
   const shapeStroke = $derived(glyphShapeStroke(ghost, scale, outline, shapeCss, outlineCss))
   const symbolStroke = $derived(glyphSymbolStroke(ghost, scale, outline, outlineCss))
-  const chapterRing = $derived(chapterRingColor && !ghost ? chapterMarkerRingMetrics(scale, ghost) : null)
+  const chapterRing = $derived(
+    chapterRingColor && !ghost ? chapterMarkerRingMetrics(scale, ghost, uiScale) : null,
+  )
 </script>
 
 {#if spec.shape === 'none' && spec.symbol}

@@ -506,7 +506,7 @@
     align-items: flex-start;
     gap: 8px;
     padding: 6px 12px;
-    font-size: 9px;
+    font-size: var(--type-caption);
     color: var(--edge);
     border-bottom: 1px solid var(--border-frost-row);
     flex: 0 0 auto;
@@ -526,7 +526,7 @@
   }
   .ruleset-meta {
     margin: 0;
-    font-size: 9px;
+    font-size: var(--type-caption);
     line-height: 1.4;
     color: var(--ink);
     text-align: right;
@@ -560,12 +560,12 @@
     font-weight: 500;
     letter-spacing: 0.6px;
     text-transform: none;
-    font-size: 9px;
+    font-size: var(--type-caption);
   }
   .ruleset-warn {
     margin: 0;
     padding: 8px 12px;
-    font-size: 10px;
+    font-size: var(--type-sm);
     line-height: 1.35;
     color: var(--warn);
     background: var(--surface-warn);
@@ -580,13 +580,13 @@
   table {
     width: 100%;
     border-collapse: collapse;
-    font-size: clamp(9px, 2.2cqi, 11px);
+    font-size: clamp(var(--type-caption), 2.2cqi, var(--type-md));
   }
   th {
     text-align: left;
     font-weight: 500;
     color: var(--edge);
-    font-size: 9px;
+    font-size: var(--type-caption);
     letter-spacing: 0;
     text-transform: none;
     padding: 5px 8px;
@@ -622,7 +622,7 @@
     color: var(--edge);
   }
   .pass-cell {
-    font-size: 8px;
+    font-size: var(--type-micro);
     letter-spacing: 0.4px;
     color: var(--edge);
   }
@@ -631,7 +631,7 @@
     font-weight: 500;
   }
   tr.turn-row td {
-    font-size: 9px;
+    font-size: var(--type-caption);
     color: var(--edge);
     background: var(--surface-neutral);
   }
@@ -642,7 +642,7 @@
     padding-left: 14px;
   }
   .turn-count {
-    font-size: 8px;
+    font-size: var(--type-micro);
     color: var(--edge);
     font-weight: 400;
   }
@@ -655,14 +655,14 @@
     display: flex;
     justify-content: space-between;
     align-items: center;
-    font-size: 8px;
+    font-size: var(--type-micro);
     letter-spacing: 1px;
     text-transform: uppercase;
     color: var(--edge);
     margin-bottom: 6px;
   }
   .derived-hint {
-    font-size: 8px;
+    font-size: var(--type-micro);
     color: var(--edge);
     text-transform: none;
     letter-spacing: 0;
@@ -677,7 +677,7 @@
     background: var(--surface-input);
     border-radius: var(--control-radius);
     padding: 2px 6px;
-    font-size: 8px;
+    font-size: var(--type-micro);
     color: var(--ink);
     cursor: pointer;
     text-transform: none;
@@ -689,7 +689,7 @@
   .turn-ol {
     margin: 0;
     padding-left: 18px;
-    font-size: 10px;
+    font-size: var(--type-sm);
   }
   .turn-pick {
     border: none;
@@ -704,7 +704,7 @@
     text-decoration: underline;
   }
   .status {
-    font-size: 8px;
+    font-size: var(--type-micro);
     text-transform: uppercase;
     letter-spacing: 0.5px;
     color: var(--edge);
@@ -722,7 +722,7 @@
     background: var(--surface-input-muted);
     border-radius: var(--control-radius);
     padding: 2px 6px;
-    font-size: 8px;
+    font-size: var(--type-micro);
     font-weight: 500;
     color: var(--ink);
     cursor: pointer;
@@ -744,7 +744,7 @@
     border: 1px solid var(--border-accent);
     border-radius: var(--control-radius);
     background: var(--surface-accent-soft);
-    font-size: 10px;
+    font-size: var(--type-sm);
     font-weight: 500;
     color: var(--ink);
     cursor: pointer;
@@ -770,7 +770,7 @@
     list-style: none;
     margin: 0;
     padding: 0;
-    font-size: 10px;
+    font-size: var(--type-sm);
     color: var(--edge);
   }
   .compliance-list .finding {
@@ -791,12 +791,12 @@
   }
   .compliance-empty {
     margin: 0;
-    font-size: 10px;
+    font-size: var(--type-sm);
     color: var(--edge);
   }
   .finding-group-label {
     margin: 8px 0 4px;
-    font-size: 8px;
+    font-size: var(--type-micro);
     font-weight: 600;
     letter-spacing: 0.6px;
     text-transform: uppercase;
@@ -807,7 +807,7 @@
   }
   .compliance-footnote {
     margin: 8px 0 0;
-    font-size: 9px;
+    font-size: var(--type-caption);
     color: var(--edge);
   }
   .footnote-link {
@@ -825,23 +825,23 @@
     flex: 1;
   }
   .hero {
-    font-size: clamp(18px, 6cqi, 28px);
+    font-size: clamp(calc(18px * var(--ui-scale)), 6cqi, calc(28px * var(--ui-scale)));
     font-weight: 500;
     line-height: 1.1;
   }
   .sub {
-    font-size: 10px;
+    font-size: var(--type-sm);
     color: var(--edge);
     margin: 4px 0 10px;
   }
   .meta {
     margin-top: 10px;
-    font-size: 10px;
+    font-size: var(--type-sm);
     color: var(--edge);
   }
   .empty {
     padding: 12px;
-    font-size: 11px;
+    font-size: var(--type-md);
     color: var(--edge);
   }
 </style>

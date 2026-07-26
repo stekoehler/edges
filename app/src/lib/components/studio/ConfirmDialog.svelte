@@ -104,14 +104,14 @@
 
   .title {
     margin: 0 0 8px;
-    font-size: 12px;
+    font-size: var(--type-md-plus);
     font-weight: 600;
     color: var(--ink);
   }
 
   .message {
     margin: 0 0 14px;
-    font-size: 11px;
+    font-size: var(--type-md);
     line-height: 1.45;
     color: var(--edge);
   }
@@ -131,7 +131,7 @@
     align-self: auto;
     min-height: var(--control-height-button);
     padding: var(--control-padding-y) 10px;
-    font-size: 10px;
+    font-size: var(--type-sm);
     cursor: pointer;
   }
 </style>

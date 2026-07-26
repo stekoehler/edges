@@ -83,7 +83,6 @@
 
   function persist(overlay: ComplianceOverlay) {
     if (!overlay.label.trim()) return
-    if (customProfileRuleCount(overlay) === 0) return
     saveCustomProfileTemplate(overlay)
     refreshPrefs()
   }
@@ -208,14 +207,14 @@
         title="Jumps"
         badge={jumpBadge}
         resetKey={selectedId}
-        defaultExpanded={Boolean(jumpBadge)}
+        defaultExpanded={true}
       >
         <SettingsCollapsibleSection
           title="Mandatory"
           nested
           resetKey={selectedId}
           badge={mandatoryCodes.length ? String(mandatoryCodes.length) : undefined}
-          defaultExpanded={mandatoryCodes.length > 0}
+          defaultExpanded={true}
         >
           <p class="settings-section-lead">Each selected jump must appear at least once (solo jumps).</p>
           <JumpComplianceGrid
@@ -232,7 +231,7 @@
           nested
           resetKey={selectedId}
           badge={blockCodes.length ? String(blockCodes.length) : undefined}
-          defaultExpanded={blockCodes.length > 0}
+          defaultExpanded={true}
         >
           <p class="settings-section-lead">
             All jumps allowed by default — click cells, rows, or columns to forbid.
@@ -251,7 +250,7 @@
         title="Rules"
         resetKey={selectedId}
         badge={rowRules.length ? String(rowRules.length) : undefined}
-        defaultExpanded={rowRules.length > 0}
+        defaultExpanded={true}
       >
         <p class="settings-section-lead">
           Sentence rules — duration, spin features, forbidden types. Jump grids above compile separately.
@@ -348,7 +347,7 @@
 
   .lead {
     margin: 0 0 8px;
-    font-size: 10px;
+    font-size: var(--type-sm);
     color: var(--edge);
     line-height: 1.4;
   }
@@ -372,7 +371,7 @@
     border: 1px solid var(--border-frost-subtle);
     border-radius: var(--control-radius);
     background: var(--surface-pane-faint);
-    font-size: 10px;
+    font-size: var(--type-sm);
     text-align: left;
     cursor: pointer;
   }
@@ -391,7 +390,7 @@
 
   .constraint-count,
   .attached-badge {
-    font-size: 8px;
+    font-size: var(--type-micro);
     letter-spacing: 0.4px;
     text-transform: uppercase;
     color: var(--edge);
@@ -409,7 +408,7 @@
 
   .back-btn {
     align-self: flex-start;
-    font-size: 10px;
+    font-size: var(--type-sm);
     padding: 4px 0;
     border: none;
     background: none;
@@ -424,7 +423,7 @@
   }
 
   .filter-label {
-    font-size: 9px;
+    font-size: var(--type-caption);
     font-weight: 500;
     letter-spacing: 0.5px;
     text-transform: uppercase;
@@ -437,7 +436,7 @@
     border: 1px solid var(--border-frost);
     background: var(--surface-input);
     border-radius: var(--control-radius);
-    font-size: 11px;
+    font-size: var(--type-md);
     font-family: inherit;
     width: 100%;
     box-sizing: border-box;
@@ -451,7 +450,7 @@
   }
 
   .kind-chip {
-    font-size: 9px;
+    font-size: var(--type-caption);
     padding: 4px 8px;
     border: 1px solid var(--border-frost-subtle);
     border-radius: var(--control-radius);
@@ -473,11 +472,11 @@
     justify-content: space-between;
     align-items: center;
     gap: 8px;
-    font-size: 10px;
+    font-size: var(--type-sm);
   }
 
   .remove-btn {
-    font-size: 9px;
+    font-size: var(--type-caption);
     border: none;
     background: none;
     color: var(--edge);
@@ -487,7 +486,7 @@
 
   .kind-hint {
     margin: 4px 0 8px;
-    font-size: 9px;
+    font-size: var(--type-caption);
     color: var(--edge);
     line-height: 1.35;
   }
@@ -515,7 +514,7 @@
     display: flex;
     align-items: center;
     gap: 4px;
-    font-size: 10px;
+    font-size: var(--type-sm);
     color: var(--ink);
   }
 
@@ -531,7 +530,7 @@
   .empty-detail,
   .foot-note {
     margin: 0;
-    font-size: 10px;
+    font-size: var(--type-sm);
     color: var(--edge);
     line-height: 1.35;
   }

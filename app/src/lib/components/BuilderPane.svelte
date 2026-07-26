@@ -397,7 +397,7 @@
   }
   .tabs button {
     padding: 5px 10px;
-    font-size: 9px;
+    font-size: var(--type-caption);
     font-weight: 500;
     letter-spacing: 0.8px;
     text-transform: uppercase;
@@ -425,7 +425,7 @@
   }
   .draw-path {
     padding: 0 10px;
-    font-size: 9px;
+    font-size: var(--type-caption);
     font-weight: 500;
     letter-spacing: 0.6px;
     text-transform: uppercase;
@@ -480,7 +480,7 @@
     white-space: nowrap;
   }
   .replace-chip {
-    font-size: 9px;
+    font-size: var(--type-caption);
     font-weight: 600;
     letter-spacing: 0.3px;
     color: var(--ink);
@@ -498,7 +498,7 @@
     padding: 0 8px;
     border: 1px solid var(--border-frost);
     background: var(--surface-input);
-    font-size: 9px;
+    font-size: var(--type-caption);
     font-weight: 500;
     letter-spacing: 0.4px;
     text-transform: uppercase;
@@ -511,7 +511,7 @@
     background: var(--hover-accent-subtle);
   }
   .status {
-    font-size: 9px;
+    font-size: var(--type-caption);
     color: var(--accent);
     white-space: nowrap;
     flex: 0 0 auto;
@@ -519,7 +519,7 @@
   .edit-empty-hint {
     margin: 0;
     padding: var(--design-tab-pad-y) var(--design-tab-pad-x);
-    font-size: 9px;
+    font-size: var(--type-caption);
     line-height: 1.25;
     color: var(--edge);
   }

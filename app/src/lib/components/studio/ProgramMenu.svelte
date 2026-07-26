@@ -182,7 +182,7 @@
     flex-direction: row;
     align-items: center;
     gap: 10px;
-    font-size: 11px;
+    font-size: var(--type-md);
     color: var(--ink);
     user-select: none;
   }
@@ -197,7 +197,7 @@
     border: 1px solid var(--border-frost-strong);
     background: var(--surface-input-overlay);
     padding: 6px 12px;
-    font-size: 11px;
+    font-size: var(--type-md);
     color: var(--ink);
     border-radius: var(--control-radius);
     font-family: inherit;

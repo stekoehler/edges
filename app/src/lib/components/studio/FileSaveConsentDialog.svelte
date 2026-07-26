@@ -88,20 +88,20 @@
 
   h2 {
     margin: 0 0 8px;
-    font-size: 13px;
+    font-size: var(--type-base);
     font-weight: 600;
   }
 
   .lead {
     margin: 0 0 10px;
-    font-size: 11px;
+    font-size: var(--type-md);
     line-height: 1.45;
     color: var(--edge);
   }
 
   .file-name {
     margin: 0 0 14px;
-    font-size: 11px;
+    font-size: var(--type-md);
     color: var(--ink);
     word-break: break-all;
   }
@@ -115,7 +115,7 @@
   .actions :global(button) {
     min-height: var(--control-height-button);
     padding: var(--control-padding-y) 10px;
-    font-size: 10px;
+    font-size: var(--type-sm);
     cursor: pointer;
   }
 </style>

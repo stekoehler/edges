@@ -125,7 +125,7 @@
   .variant {
     height: var(--control-height-chip);
     padding: 0 var(--space-2);
-    font-size: 9px;
+    font-size: var(--type-caption);
     border: 1px solid var(--border-frost);
     border-radius: var(--control-radius);
     background: var(--surface-input);

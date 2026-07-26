@@ -179,19 +179,19 @@
     margin-bottom: 3px;
   }
   .title {
-    font-size: 9px;
+    font-size: var(--type-caption);
     font-weight: 600;
     letter-spacing: 1.1px;
     text-transform: uppercase;
     color: var(--edge);
   }
   .event {
-    font-size: 13px;
+    font-size: var(--type-base);
     font-weight: 500;
     color: var(--ink);
   }
   .hud.embedded .event {
-    font-size: 11px;
+    font-size: var(--type-md);
   }
   .main-row {
     display: flex;
@@ -214,7 +214,7 @@
     box-sizing: border-box;
     display: inline-flex;
     align-items: center;
-    font-size: 9px;
+    font-size: var(--type-caption);
     font-weight: 600;
     letter-spacing: 0.35px;
     padding: 0 8px;
@@ -235,14 +235,14 @@
     background: var(--surface-teal-light);
   }
   .anchor-arrow {
-    font-size: 10px;
+    font-size: var(--type-sm);
     color: var(--edge);
     opacity: 0.7;
     flex: 0 0 auto;
   }
   .footnote {
     margin: 0;
-    font-size: 9px;
+    font-size: var(--type-caption);
     color: var(--edge);
     line-height: 1.25;
     white-space: nowrap;
@@ -255,7 +255,7 @@
     border-radius: var(--control-radius);
     background: var(--surface-warn-medium);
     border: 1px solid var(--border-warn);
-    font-size: 9px;
+    font-size: var(--type-caption);
     color: var(--warn);
     line-height: 1.3;
   }
@@ -269,6 +269,6 @@
     border: 1px solid var(--border-frost-strong);
     background: transparent;
     color: var(--edge);
-    font-size: 9px;
+    font-size: var(--type-caption);
   }
 </style>

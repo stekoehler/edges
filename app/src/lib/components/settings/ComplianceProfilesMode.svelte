@@ -452,7 +452,7 @@
   }
 
   .filter-label {
-    font-size: 9px;
+    font-size: var(--type-caption);
     font-weight: 500;
     letter-spacing: 0.4px;
     text-transform: uppercase;
@@ -489,7 +489,7 @@
     border-radius: var(--control-radius);
     background: transparent;
     font: inherit;
-    font-size: 10px;
+    font-size: var(--type-sm);
     color: var(--ink);
     cursor: pointer;
     text-align: left;
@@ -513,7 +513,7 @@
 
   .review-badge {
     flex-shrink: 0;
-    font-size: 8px;
+    font-size: var(--type-micro);
     text-transform: uppercase;
     letter-spacing: 0.4px;
     color: var(--warn);
@@ -550,7 +550,7 @@
 
   .back-btn {
     align-self: flex-start;
-    font-size: 10px;
+    font-size: var(--type-sm);
     padding: 2px 0;
     border: none;
     background: none;
@@ -559,13 +559,13 @@
   }
 
   .profile-id {
-    font-size: 9px;
+    font-size: var(--type-caption);
     word-break: break-all;
   }
 
   .meta {
     display: block;
-    font-size: 9px;
+    font-size: var(--type-caption);
     color: var(--edge);
   }
 
@@ -580,7 +580,7 @@
     flex: 0 1 auto;
     padding: 4px 8px;
     font: inherit;
-    font-size: 9px;
+    font-size: var(--type-caption);
     font-weight: 500;
     letter-spacing: 0.35px;
     text-transform: uppercase;
@@ -621,7 +621,7 @@
     border: 1px solid var(--border-frost-subtle);
     border-radius: var(--control-radius);
     background: var(--surface-pane-faint);
-    font-size: 10px;
+    font-size: var(--type-sm);
     line-height: 1.4;
     min-height: 5rem;
     flex-shrink: 0;
@@ -636,7 +636,7 @@
 
   .field-dl dt {
     color: var(--edge);
-    font-size: 9px;
+    font-size: var(--type-caption);
     text-transform: uppercase;
     letter-spacing: 0.3px;
   }
@@ -646,13 +646,13 @@
   }
 
   .field-dl .source {
-    font-size: 9px;
+    font-size: var(--type-caption);
     line-height: 1.35;
   }
 
   .subhead {
     margin: 8px 0 4px;
-    font-size: 9px;
+    font-size: var(--type-caption);
     font-weight: 600;
     text-transform: uppercase;
     letter-spacing: 0.5px;
@@ -672,7 +672,7 @@
   }
 
   .match-legend {
-    font-size: 9px;
+    font-size: var(--type-caption);
     color: var(--edge);
   }
 
@@ -682,7 +682,7 @@
 
   .match-hint {
     color: var(--edge);
-    font-size: 9px;
+    font-size: var(--type-caption);
   }
 
   .fixture-summary.pass {
@@ -722,14 +722,14 @@
 
   .run-verdict {
     margin-left: 6px;
-    font-size: 9px;
+    font-size: var(--type-caption);
     color: var(--edge);
   }
 
   .finding-list {
     margin: 4px 0 0;
     padding-left: 1rem;
-    font-size: 9px;
+    font-size: var(--type-caption);
   }
 
   .fail-finding {
@@ -750,7 +750,7 @@
     border: 1px solid var(--border-frost);
     border-radius: var(--control-radius);
     font: inherit;
-    font-size: 10px;
+    font-size: var(--type-sm);
     resize: vertical;
     box-sizing: border-box;
   }

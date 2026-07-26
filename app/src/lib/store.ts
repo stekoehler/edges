@@ -169,6 +169,7 @@ export {
   withCapturedDesignInputs,
 } from './studio/designInputs'
 export { setPaneLayoutMode, setStudioConfig, studioConfig, type StudioConfig } from './studio/studioConfig'
+export { setUiScale } from './studio/uiScalePrefs'
 export {
   initStudioTheme,
   resetStudioThemePrefs,

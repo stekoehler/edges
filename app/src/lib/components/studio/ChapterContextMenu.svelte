@@ -192,7 +192,7 @@
     z-index: 200;
     width: 228px;
     padding: 6px 8px 4px;
-    --control-height-input: 22px;
+    --control-height-input: var(--control-height-compact);
   }
   .head {
     display: flex;
@@ -202,12 +202,12 @@
     padding: 2px 2px 6px;
   }
   .head-label {
-    font-size: 11px;
+    font-size: var(--type-md);
     font-weight: 600;
     color: var(--ink);
   }
   .head-kind {
-    font-size: 8px;
+    font-size: var(--type-micro);
     letter-spacing: 0.8px;
     text-transform: uppercase;
     color: var(--edge);
@@ -220,7 +220,7 @@
   }
   .field-label {
     display: block;
-    font-size: 8px;
+    font-size: var(--type-micro);
     font-weight: 600;
     letter-spacing: 0.05em;
     text-transform: uppercase;
@@ -234,7 +234,7 @@
     background: var(--surface-input-muted);
     padding: 3px 6px;
     font: inherit;
-    font-size: 10px;
+    font-size: var(--type-sm);
     color: var(--ink);
     border-radius: var(--control-radius);
     height: var(--control-height-input);
@@ -252,16 +252,16 @@
   }
   .menu :global(.decimal-stepper .step) {
     width: 12px;
-    font-size: 10px;
+    font-size: var(--type-sm);
   }
   .menu :global(.decimal-stepper .value),
   .menu :global(.decimal-stepper .value-input) {
-    font-size: 8px;
+    font-size: var(--type-micro);
     font-variant-numeric: tabular-nums;
   }
   .hint {
     margin: 6px 2px 0;
-    font-size: 8px;
+    font-size: var(--type-micro);
     color: var(--edge);
     opacity: 0.85;
   }
@@ -275,7 +275,7 @@
     width: 100%;
     text-align: left;
     padding: 6px 8px;
-    font-size: 10px;
+    font-size: var(--type-sm);
     font-weight: 400;
     color: var(--ink);
     background: transparent;

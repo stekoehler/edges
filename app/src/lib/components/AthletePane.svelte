@@ -271,7 +271,7 @@
     padding: 8px 10px;
     border: none;
     background: transparent;
-    font-size: 10px;
+    font-size: var(--type-sm);
     font-weight: 500;
     letter-spacing: 0.3px;
     color: var(--edge);
@@ -290,7 +290,7 @@
     grid-column: 1 / -1;
     margin: 0 0 4px;
     padding: 8px 10px;
-    font-size: 9px;
+    font-size: var(--type-caption);
     line-height: 1.4;
     color: var(--warn);
     background: var(--surface-warn);
@@ -300,7 +300,7 @@
   .design-speed-notice {
     margin: 0 12px 8px;
     padding: 8px 10px;
-    font-size: 9px;
+    font-size: var(--type-caption);
     line-height: 1.45;
     color: var(--warn);
     background: var(--surface-warn);
@@ -315,7 +315,7 @@
     color: var(--ink);
   }
   .design-speed-recapture {
-    font-size: 10px;
+    font-size: var(--type-sm);
     padding: 4px 8px;
   }
   .athlete-scroll {
@@ -333,13 +333,13 @@
   }
   .hint {
     margin: 6px 0 0;
-    font-size: 9px;
+    font-size: var(--type-caption);
     line-height: 1.4;
     color: var(--edge);
   }
   .empty {
     padding: 16px 12px;
-    font-size: 10px;
+    font-size: var(--type-sm);
     color: var(--edge);
     line-height: 1.45;
   }

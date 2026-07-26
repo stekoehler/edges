@@ -1,6 +1,7 @@
 <script lang="ts">
   import { beatRulerTicks } from '../../music/beatMap'
   import { computeWaveformPeaks, peakAtSec, type WaveformPeaks } from '../../music/waveform'
+  import { readUiScaleMultiplierFromDocument } from '../../studio/uiScale'
   import { studioTheme } from '../../store'
   import type { BeatMapEntry } from '../../types'
 
@@ -111,12 +112,12 @@
     if (!peaks?.peaks.length) {
       if (!hasAudio) {
         ctx.fillStyle = themeColor('--fill-slate-medium')
-        ctx.font = '10px system-ui, sans-serif'
+        ctx.font = `${Math.round(10 * readUiScaleMultiplierFromDocument())}px system-ui, sans-serif`
         ctx.textAlign = 'center'
         ctx.fillText('Attach music to show waveform', width / 2, mid + 4)
       } else if (decoding) {
         ctx.fillStyle = themeColor('--fill-slate-strong')
-        ctx.font = '10px system-ui, sans-serif'
+        ctx.font = `${Math.round(10 * readUiScaleMultiplierFromDocument())}px system-ui, sans-serif`
         ctx.textAlign = 'center'
         ctx.fillText('Decoding waveform…', width / 2, mid + 4)
       }
@@ -216,7 +217,7 @@
     position: absolute;
     top: 2px;
     left: 3px;
-    font-size: 8px;
+    font-size: var(--type-micro);
     color: rgba(var(--ink-rgb), 0.85);
     font-weight: 600;
     white-space: nowrap;

@@ -641,7 +641,7 @@
   .step-chips .chip {
     flex: 0 0 auto;
     padding: 3px 7px;
-    font-size: 9px;
+    font-size: var(--type-caption);
     border: 1px solid var(--border-frost);
     border-radius: var(--control-radius);
     background: var(--surface-input);
@@ -678,7 +678,7 @@
   .builder.horizontal .preview {
     flex: 1;
     min-width: 80px;
-    font-size: 18px;
+    font-size: calc(18px * var(--ui-scale));
     min-height: auto;
   }
   .builder.horizontal .actions {
@@ -702,7 +702,7 @@
   }
   .mode-tabs button {
     padding: 4px 10px;
-    font-size: 9px;
+    font-size: var(--type-caption);
     font-weight: 500;
     letter-spacing: 0.5px;
     text-transform: uppercase;
@@ -717,14 +717,14 @@
     background: var(--surface-accent-soft);
   }
   .preview {
-    font-size: 20px;
+    font-size: calc(20px * var(--ui-scale));
     font-weight: 500;
     line-height: 1.1;
     color: var(--ink);
   }
   .preview.empty {
     color: var(--edge);
-    font-size: 16px;
+    font-size: var(--type-xl);
   }
   .jump-inline,
   .spin-inline,
@@ -776,7 +776,7 @@
     width: 100%;
   }
   .join {
-    font-size: 14px;
+    font-size: var(--type-lg);
     font-weight: 500;
     color: var(--edge);
     padding: 0 2px;
@@ -786,7 +786,7 @@
     min-width: var(--control-height-chip);
     height: var(--control-height-chip);
     padding: 0 6px;
-    font-size: 11px;
+    font-size: var(--type-md);
     font-weight: 500;
     line-height: 1;
     border: 1px solid var(--border-frost);
@@ -819,7 +819,7 @@
     height: var(--control-height-chip);
     min-width: var(--control-height-chip);
     padding: 0 var(--space-2);
-    font-size: 10px;
+    font-size: var(--type-sm);
     font-weight: 500;
     border: 1px solid var(--border-frost);
     background: var(--surface-input);
@@ -843,7 +843,7 @@
   }
   .feat-code {
     font-weight: 500;
-    font-size: 10px;
+    font-size: var(--type-sm);
   }
   .actions {
     display: flex;
@@ -852,7 +852,7 @@
   }
   .actions button {
     padding: 5px 10px;
-    font-size: 10px;
+    font-size: var(--type-sm);
     font-weight: 500;
     border-radius: var(--control-radius);
     cursor: pointer;
@@ -860,14 +860,14 @@
   .clear {
     min-height: var(--control-height-button);
     padding: 0 10px;
-    font-size: 10px;
+    font-size: var(--type-sm);
     border-radius: var(--control-radius);
     cursor: pointer;
   }
   .add {
     min-height: var(--control-height-button);
     padding: 0 10px;
-    font-size: 10px;
+    font-size: var(--type-sm);
     border-radius: var(--control-radius);
     cursor: pointer;
   }
@@ -879,7 +879,7 @@
     border: 1px solid var(--border-frost-strong);
     background: transparent;
     color: var(--edge);
-    font-size: 9px;
+    font-size: var(--type-caption);
   }
   .replace.armed,
   .inline-btn.replace.armed {
@@ -891,7 +891,7 @@
     flex: 1;
     min-width: 0;
     padding: 5px 8px;
-    font-size: 11px;
+    font-size: var(--type-md);
     font-weight: 600;
     border-radius: var(--control-radius);
     border: 1px solid var(--border-accent);

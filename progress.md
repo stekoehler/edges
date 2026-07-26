@@ -1,6 +1,6 @@
 # EDGES — Project Status Tracker
 
-*Last updated: 2026-07-26 — Keystone verification package.*
+*Last updated: 2026-07-26 — UI scale presets (Default / Large).*
 
 ## North Star
 
@@ -64,7 +64,7 @@ No Vitest/Playwright — regression safety is scripted assertion tests in `app/s
 - **ThemeAppearanceSection layout dedup** — settings vs pane duplicate rows
 - **Coach export projection** — **high priority** — visual handoff artifact (rink + timeline + cues); `.edges` data exchange works
 - **shadowStrength knob** — optional light-mode shadow intensity (deferred after bug scan)
-- **UI font scale** — global density control (timeline, protocol, design bar); today fixed ~9–13px
+- **Full accessibility pass** — WCAG 2.2 AA by default; see `docs/ACCESSIBILITY.md`
 - Docked pane defaults (incremental on floating panes — no grid rewrite)
 - **Pane fit-to-content** — explicit Fit action; see `layout.ts` snap helpers as foundation
 - PWA service worker (offline rinkside)
@@ -83,6 +83,24 @@ No Vitest/Playwright — regression safety is scripted assertion tests in `app/s
 - **Floating rail icons → Material Symbols SVG** — **shipped** (`materialSymbols.ts`, `MaterialSymbol.svelte`); see `STUDIO_CHROME.md` § Floating rail icons.
 
 *Journal entries before 2026-07-22: `docs/progress_archive/progress-pre-2026-07-22.md`*
+
+## 2026-07-26 — UI scale presets (Default / Large)
+
+**Why** — Studio typography was fixed at ~9–13px; coaches needed a readable density bump without a continuous zoom slider.
+
+**What shipped**
+- Global `--ui-scale` multiplier + `--type-*` token ladder (`uiScale.css`, `uiScale.ts`)
+- Full density bundle: spacing, control heights, timeline lanes, material radii
+- Settings → **Accessibility** tab — Default | Large segment; `UI_SCALE_LARGE = 1.35` (tunable)
+- Rink glyph coupling: preset switch sets recommended `glyphScale` (default 1.25 ↔ large 1.0)
+- Migrated all `font-size` px literals → tokens; CI `font-size-literals-guard.ts`
+- Docs: `UI_SCALE.md`, `ACCESSIBILITY.md` (future a11y program), `DESIGN_CONTROLS.md` §7
+
+**Guarantee** — Default preset matches pre-change layout at scale 1; `ci_gate.py` green.
+
+**Next** — Visual QA on short viewports; lock `UI_SCALE_LARGE` after coach eyeball; A11y-A per `ACCESSIBILITY.md`.
+
+---
 
 ## 2026-07-26 — Keystone verification package
 

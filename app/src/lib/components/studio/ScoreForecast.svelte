@@ -67,14 +67,14 @@
     margin-bottom: 8px;
   }
   .tss-label {
-    font-size: 9px;
+    font-size: var(--type-caption);
     letter-spacing: 1.2px;
     text-transform: uppercase;
     color: var(--edge);
     font-weight: 600;
   }
   .tss-value {
-    font-size: 28px;
+    font-size: calc(28px * var(--ui-scale));
     font-weight: 600;
     color: var(--ink);
     line-height: 1;
@@ -85,7 +85,7 @@
     flex-wrap: wrap;
     align-items: baseline;
     gap: 6px 10px;
-    font-size: 13px;
+    font-size: var(--type-base);
     font-weight: 500;
     color: var(--ink);
     margin-bottom: 6px;
@@ -96,34 +96,34 @@
     gap: 4px;
   }
   .part-label {
-    font-size: 8px;
+    font-size: var(--type-micro);
     letter-spacing: 0.8px;
     text-transform: uppercase;
     color: var(--edge);
     font-weight: 500;
   }
   .part-value {
-    font-size: 14px;
+    font-size: var(--type-lg);
     font-weight: 600;
   }
   .part.total .part-value {
     color: var(--accent-teal);
   }
   .op {
-    font-size: 12px;
+    font-size: var(--type-md-plus);
     color: var(--edge);
     font-weight: 400;
   }
   .pcs-meta {
     margin: 0 0 4px;
-    font-size: 9px;
+    font-size: var(--type-caption);
     color: var(--edge);
     line-height: 1.35;
     overflow-wrap: anywhere;
   }
   .hint {
     margin: 0;
-    font-size: 8px;
+    font-size: var(--type-micro);
     color: var(--edge);
     opacity: 0.85;
     line-height: 1.3;

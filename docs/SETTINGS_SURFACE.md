@@ -50,7 +50,7 @@ Before adding a control, answer in order:
    YES → coachPrefs.v1 (durations, element duration overrides) → Settings Timeline.
 
 4. Is it display-only (rink chrome, heatmap, markers, theme, glyphs)?
-   YES → coachPrefs.v1 and/or studioConfig / theme prefs → Settings Personalization / Appearance / Glyphs.
+   YES → coachPrefs.v1 and/or studioConfig / theme prefs → Settings Personalization / Appearance / Glyphs / Accessibility.
 
 5. Is it shell layout (panes, dock splits)?
    YES → layout prefs → Settings Layout. Quick toggle stays on top bar (duplicate allowed).
@@ -74,6 +74,7 @@ Before adding a control, answer in order:
 | Duration **defaults** | No | `coachPrefs.durations` | Settings → Timeline |
 | Glide / success rate defaults | No* | `AthleteProfile` | Context → Athlete |
 | Studio display toggles | No | `coachPrefs.studio` | Settings → Personalization |
+| UI scale (density) | No | `coachPrefs.studio.uiScale` | Settings → Accessibility |
 | Theme / glyphs | No | theme prefs + `coachPrefs.glyphs` | Settings → Appearance / Glyphs |
 | Consent | No (provenance) | `AthleteProfile` | Context → Athlete |
 
@@ -93,9 +94,10 @@ approved — do not insert without updating this doc.
 | 3 | **Studio** | `narrow` | **Reset only** for studio prefs whose controls live under Personalization. No duplicate toggles. |
 | 4 | **Layout** | `narrow` | Pane mode prose, dock splits, float layout reset. Top bar Fixed \| Floating stays duplicate. |
 | 5 | **Appearance** | `wide` | Coach theme tier: Themes → Colors → Saved → Corners → Advanced (dev). Full pane width for chip/swatch wrap. |
-| 6 | **Glyphs** | `narrow` | Rink marker registry overrides. Timeline text labels unchanged in v1. |
-| 7 | **Data** | `medium` | Athlete data source, import profile, demo load. Not program content. |
-| 8 | **Compliance** | `wide` | Maintainer ISU catalogue + sign-off; coach **custom profile** library. Program tab: pick only. |
+| 6 | **Accessibility** | `narrow` | UI density (Default \| Large); future motion/contrast prefs. See `docs/ACCESSIBILITY.md`. |
+| 7 | **Glyphs** | `narrow` | Rink marker registry overrides. Timeline text labels unchanged in v1. |
+| 8 | **Data** | `medium` | Athlete data source, import profile, demo load. Not program content. |
+| 9 | **Compliance** | `wide` | Maintainer ISU catalogue + sign-off; coach **custom profile** library. Program tab: pick only. |
 
 ### Tabs that must not appear
 

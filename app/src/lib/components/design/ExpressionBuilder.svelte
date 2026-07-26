@@ -483,7 +483,7 @@
     width: 100%;
   }
   .dur-suffix {
-    font-size: 10px;
+    font-size: var(--type-sm);
     color: var(--edge);
     flex: 0 0 auto;
   }
@@ -495,7 +495,7 @@
   }
   .sections button {
     padding: 4px 9px;
-    font-size: 9px;
+    font-size: var(--type-caption);
     font-weight: 500;
     letter-spacing: 0.5px;
     text-transform: uppercase;
@@ -512,7 +512,7 @@
     background: var(--surface-input);
   }
   .count {
-    font-size: 9px;
+    font-size: var(--type-caption);
     color: var(--edge);
     margin-left: auto;
   }
@@ -526,7 +526,7 @@
   }
   .chip {
     padding: 4px 8px;
-    font-size: 10px;
+    font-size: var(--type-sm);
     border: 1px solid var(--border-frost-chip);
     background: var(--surface-input-soft);
     border-radius: var(--control-radius);
@@ -546,7 +546,7 @@
     gap: 8px;
   }
   .label-field {
-    font-size: 9px;
+    font-size: var(--type-caption);
     color: var(--edge);
   }
   .custom-input {
@@ -559,7 +559,7 @@
     border: 1px solid var(--border-frost);
     background: var(--surface-input);
     border-radius: var(--control-radius);
-    font-size: 11px;
+    font-size: var(--type-md);
     font-family: inherit;
   }
   .custom-row .custom-input {
@@ -579,7 +579,7 @@
     border-radius: var(--control-radius);
     border: 1px solid var(--border-teal-muted);
     background: var(--surface-teal-chip);
-    font-size: 11px;
+    font-size: var(--type-md);
     font-weight: 600;
     cursor: grab;
     flex: 0 1 auto;

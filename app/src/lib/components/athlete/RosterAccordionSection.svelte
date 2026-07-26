@@ -55,14 +55,14 @@
   .title {
     flex: 1;
     min-width: 0;
-    font-size: 8px;
+    font-size: var(--type-micro);
     letter-spacing: 1px;
     text-transform: uppercase;
     color: var(--edge);
     font-weight: 500;
   }
   .badge {
-    font-size: 8px;
+    font-size: var(--type-micro);
     color: var(--edge);
     opacity: 0.85;
   }

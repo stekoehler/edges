@@ -3,7 +3,7 @@
 import { writable } from 'svelte/store'
 
 import { loadCoachPrefsDocument, writeCoachPrefsStudio } from '../preferences/coachPrefs'
-
+import type { UiScale } from './uiScale'
 export type PaneLayoutMode = 'docked' | 'floating'
 
 export interface StudioConfig {
@@ -41,6 +41,8 @@ export interface StudioConfig {
   showTimelineNotes: boolean
   /** Collapse the music lane to standard lane height (waveform still visible). */
   minimizeMusicLane: boolean
+  /** UI density preset — typography + control geometry scale. */
+  uiScale: UiScale
 }
 
 /** @deprecated Legacy key — reads migrate into coachPrefs.v1 on first load. */
@@ -64,6 +66,7 @@ export const DEFAULT_STUDIO_CONFIG: StudioConfig = {
   showTimelineChapters: true,
   showTimelineNotes: true,
   minimizeMusicLane: false,
+  uiScale: 'default',
 }
 
 export function loadStudioConfig(): StudioConfig {

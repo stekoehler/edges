@@ -1,4 +1,5 @@
 <script lang="ts">
+  import SettingsAccessibilityPanel from '../settings/SettingsAccessibilityPanel.svelte'
   import SettingsAppearancePanel from '../settings/SettingsAppearancePanel.svelte'
   import SettingsCompliancePanel from '../settings/SettingsCompliancePanel.svelte'
   import SettingsDataPanel from '../settings/SettingsDataPanel.svelte'
@@ -105,6 +106,8 @@
               <SettingsLayoutPanel />
             {:else if activeTab === 'appearance'}
               <SettingsAppearancePanel />
+            {:else if activeTab === 'accessibility'}
+              <SettingsAccessibilityPanel />
             {:else if activeTab === 'glyphs'}
               <SettingsGlyphsPanel />
             {:else if activeTab === 'data'}
@@ -166,13 +169,13 @@
   }
   .shell-header h2 {
     margin: 0;
-    font-size: 14px;
+    font-size: var(--type-lg);
     font-weight: 600;
     letter-spacing: 0.01em;
   }
   .close-btn {
     padding: 5px 12px;
-    font-size: 11px;
+    font-size: var(--type-md);
     border-radius: var(--control-radius);
     border: 1px solid var(--border-frost);
     background: var(--surface-pane-muted);
@@ -204,7 +207,7 @@
     border-radius: var(--control-radius);
     background: transparent;
     color: var(--edge);
-    font-size: 11px;
+    font-size: var(--type-md);
     cursor: pointer;
   }
   .nav-item:hover {
@@ -227,7 +230,7 @@
   }
   .detail-lead {
     margin: 0 0 12px;
-    font-size: 11px;
+    font-size: var(--type-md);
     line-height: 1.45;
     color: var(--edge);
     max-width: 56ch;

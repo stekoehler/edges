@@ -46,6 +46,7 @@
   import { filterEventsByChapter, resolveEventChapterIndex } from '../../studio/chapters'
   import { ringColorForProgress } from '../../studio/colors'
   import { chapterMarkerRingMetrics, glyphLayoutMetrics } from '../../studio/glyphs'
+  import { uiScaleMultiplier } from '../../studio/uiScale'
   import { extrapolatedPlayheadSec } from '../../studio/smoothPlayhead'
   import {
     eventEndSec,
@@ -142,6 +143,7 @@
   let showPathDirectionMarkers = $state(false)
   let showElementNumbering = $state(false)
   let showChapterMarkerColors = $state(true)
+  let uiScaleFactor = $state(1)
   const playheadClock = { anchorSec: 0, anchorPerf: 0 }
 
   programDesignSpeedMps.subscribe((v) => {
@@ -151,6 +153,7 @@
     showPathDirectionMarkers = v.showPathDirectionMarkers
     showElementNumbering = v.showElementNumbering
     showChapterMarkerColors = v.showChapterMarkerColors
+    uiScaleFactor = uiScaleMultiplier(v.uiScale ?? 'default')
   })
 
   $effect(() => {
@@ -667,7 +670,7 @@
           y={sy - 20}
           text-anchor="middle"
           class="anchor-label"
-          font-size="9"
+          font-size={9 * uiScaleFactor}
           font-weight="600"
           font-family="Nunito Sans, system-ui, sans-serif"
         >Target</text>
@@ -683,7 +686,7 @@
           y={sy - 20}
           text-anchor="middle"
           class="anchor-label active"
-          font-size="9"
+          font-size={9 * uiScaleFactor}
           font-weight="600"
           font-family="Nunito Sans, system-ui, sans-serif"
         >Anchor</text>
@@ -713,15 +716,16 @@
       {@const { sx, sy } = toSvg(pos.x, pos.y, width, height)}
       {@const glyph = markerGlyphForEvent(ev)}
       {@const spec = resolveGlyphSpec(glyph, $glyphOverrides)}
-      {@const labelMetrics = glyphLayoutMetrics(false, $glyphScale)}
+      {@const labelMetrics = glyphLayoutMetrics(false, $glyphScale, uiScaleFactor)}
       {@const chapterRingColor = chapterRingColorByEventId.get(ev.id) ?? null}
-      {@const chapterRing = chapterRingColor ? chapterMarkerRingMetrics($glyphScale) : null}
+      {@const chapterRing = chapterRingColor ? chapterMarkerRingMetrics($glyphScale, false, uiScaleFactor) : null}
       <g class="rink-marker" opacity={markerRevealOpacity(ev)}>
         <RinkGlyphMarker
           {spec}
           x={sx}
           y={sy}
           scale={$glyphScale}
+          uiScale={uiScaleFactor}
           glow={$glyphGlow}
           outline={glyphOutlineEnabled($glyphOutlineSelection)}
           outlineColor={glyphOutlineColorFromSelection($glyphOutlineSelection)}
@@ -733,9 +737,9 @@
         {#if showElementNumbering && ev.kind === 'element'}
           {@const order = elementOrderById.get(ev.id)}
           {#if order}
-            {@const badgeX = sx - 9 * $glyphScale}
-            {@const badgeY = sy - 8 * $glyphScale}
-            {@const badgeR = (order >= 10 ? 6.5 : 5.5) * $glyphScale}
+            {@const badgeX = sx - 9 * $glyphScale * uiScaleFactor}
+            {@const badgeY = sy - 8 * $glyphScale * uiScaleFactor}
+            {@const badgeR = (order >= 10 ? 6.5 : 5.5) * $glyphScale * uiScaleFactor}
             <g class="element-order-badge" pointer-events="none">
               <circle cx={badgeX} cy={badgeY} r={badgeR} class="element-order-ring" />
               <text
@@ -744,7 +748,7 @@
                 text-anchor="middle"
                 dominant-baseline="central"
                 class="element-order"
-                font-size={(order >= 10 ? 6.5 : 7) * $glyphScale}
+                font-size={(order >= 10 ? 6.5 : 7) * $glyphScale * uiScaleFactor}
                 font-weight="700"
                 font-family="Nunito Sans, system-ui, sans-serif"
               >{order}</text>
@@ -752,7 +756,7 @@
           {/if}
         {/if}
         <text
-          x={sx + (chapterRing ? chapterRing.outerRadius + 3 * $glyphScale : labelMetrics.labelOffsetX)}
+          x={sx + (chapterRing ? chapterRing.outerRadius + 3 * $glyphScale * uiScaleFactor : labelMetrics.labelOffsetX)}
           y={sy + labelMetrics.labelOffsetY}
           font-size={labelMetrics.labelFont}
           font-weight="600"
@@ -779,7 +783,7 @@
       <text
         x={sx + 12}
         y={sy + 4}
-        font-size="9"
+        font-size={9 * uiScaleFactor}
         font-weight="600"
         fill="var(--path)"
         font-family="Nunito Sans, system-ui, sans-serif"
@@ -790,7 +794,7 @@
   {#if ghost && ghostInferred}
     {@const { sx, sy } = toSvg(ghost.pos.x, ghost.pos.y, width, height)}
     {@const ghostSpec = resolveGlyphSpec(ghostGlyph ?? 'element', $glyphOverrides)}
-    {@const ghostLabelMetrics = glyphLayoutMetrics(true, $glyphScale)}
+    {@const ghostLabelMetrics = glyphLayoutMetrics(true, $glyphScale, uiScaleFactor)}
     <g class="placement-ghost" pointer-events="none">
       <circle cx={sx} cy={sy} r={16 * $glyphScale} class="ghost-ring" />
       <RinkGlyphMarker
@@ -799,11 +803,12 @@
         y={sy}
         variant="ghost"
         scale={$glyphScale}
+        uiScale={uiScaleFactor}
         outline={glyphOutlineEnabled($glyphOutlineSelection)}
         outlineColor={glyphOutlineColorFromSelection($glyphOutlineSelection)}
       />
       <text
-        x={sx + ghostLabelMetrics.labelOffsetX + 3 * $glyphScale}
+        x={sx + ghostLabelMetrics.labelOffsetX + 3 * $glyphScale * uiScaleFactor}
         y={sy + ghostLabelMetrics.labelOffsetY}
         font-size={ghostLabelMetrics.labelFont + 1}
         font-weight="600"
@@ -824,6 +829,7 @@
           x={sx}
           y={sy}
           scale={$glyphScale}
+          uiScale={uiScaleFactor}
           glow={$glyphGlow}
           outline={glyphOutlineEnabled($glyphOutlineSelection)}
           outlineColor={glyphOutlineColorFromSelection($glyphOutlineSelection)}

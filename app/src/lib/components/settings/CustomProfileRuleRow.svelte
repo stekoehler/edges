@@ -166,7 +166,7 @@
     align-items: center;
     gap: 8px;
     margin-bottom: 8px;
-    font-size: 10px;
+    font-size: var(--type-sm);
   }
 
   .rule-summary {
@@ -175,7 +175,7 @@
   }
 
   .remove-btn {
-    font-size: 9px;
+    font-size: var(--type-caption);
     border: none;
     background: none;
     color: var(--edge);
@@ -210,7 +210,7 @@
   }
 
   .field-label {
-    font-size: 9px;
+    font-size: var(--type-caption);
     font-weight: 500;
     letter-spacing: 0.5px;
     text-transform: uppercase;
@@ -223,7 +223,7 @@
     border: 1px solid var(--border-frost);
     background: var(--surface-input);
     border-radius: var(--control-radius);
-    font-size: 11px;
+    font-size: var(--type-md);
     font-family: inherit;
     width: 100%;
     box-sizing: border-box;
@@ -246,7 +246,7 @@
     display: flex;
     align-items: center;
     gap: 4px;
-    font-size: 10px;
+    font-size: var(--type-sm);
     color: var(--ink);
   }
 </style>

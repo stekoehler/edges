@@ -90,13 +90,13 @@
 
   h2 {
     margin: 0 0 8px;
-    font-size: 13px;
+    font-size: var(--type-base);
     font-weight: 600;
   }
 
   .lead {
     margin: 0 0 12px;
-    font-size: 11px;
+    font-size: var(--type-md);
     line-height: 1.45;
     color: var(--edge);
   }
@@ -130,14 +130,14 @@
 
   .title {
     display: block;
-    font-size: 12px;
+    font-size: var(--type-md-plus);
     font-weight: 600;
   }
 
   .meta {
     display: block;
     margin-top: 2px;
-    font-size: 10px;
+    font-size: var(--type-sm);
     color: var(--edge);
   }
 

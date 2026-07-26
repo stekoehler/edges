@@ -51,7 +51,7 @@
     flex: 1;
   }
   .timecode {
-    font-size: 10px;
+    font-size: var(--type-sm);
     opacity: 0.9;
     white-space: nowrap;
     flex-shrink: 0;
@@ -66,7 +66,7 @@
   }
   .track-scroll {
     display: inline-block;
-    font-size: 10px;
+    font-size: var(--type-sm);
     color: var(--ink);
     white-space: nowrap;
     opacity: 0.88;

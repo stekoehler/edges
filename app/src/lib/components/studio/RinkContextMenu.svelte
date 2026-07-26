@@ -487,18 +487,18 @@
     padding: 6px 10px 4px;
   }
   .head-label {
-    font-size: 13px;
+    font-size: var(--type-base);
     font-weight: 600;
     color: var(--ink);
   }
   .head-kind {
-    font-size: 8px;
+    font-size: var(--type-micro);
     letter-spacing: 0.8px;
     text-transform: uppercase;
     color: var(--edge);
   }
   .menu-hint {
-    font-size: 8px;
+    font-size: var(--type-micro);
     color: var(--edge);
     font-weight: 400;
   }
@@ -509,7 +509,7 @@
   }
   .path-metrics {
     padding: 4px 10px 6px;
-    font-size: 9px;
+    font-size: var(--type-caption);
     color: var(--edge);
     line-height: 1.35;
   }
@@ -518,7 +518,7 @@
     width: 100%;
     text-align: left;
     padding: 8px 10px;
-    font-size: 11px;
+    font-size: var(--type-md);
     font-weight: 400;
     color: var(--ink);
     background: transparent;
@@ -545,7 +545,7 @@
   .empty {
     display: block;
     padding: 8px 10px;
-    font-size: 10px;
+    font-size: var(--type-sm);
     line-height: 1.35;
     color: var(--edge);
   }

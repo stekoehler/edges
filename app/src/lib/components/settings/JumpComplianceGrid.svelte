@@ -153,7 +153,7 @@
     border-radius: var(--control-radius);
     background: var(--surface-input-light);
     color: var(--edge);
-    font-size: 8px;
+    font-size: var(--type-micro);
     font-weight: 500;
     cursor: pointer;
   }
@@ -179,7 +179,7 @@
     justify-content: center;
     width: 100%;
     min-height: var(--control-height-chip);
-    font-size: 8px;
+    font-size: var(--type-micro);
     font-weight: 500;
     color: var(--edge);
   }
@@ -197,7 +197,7 @@
     border-radius: var(--control-radius);
     background: var(--surface-input-light);
     color: var(--edge);
-    font-size: 8px;
+    font-size: var(--type-micro);
     line-height: 1.1;
     cursor: pointer;
   }

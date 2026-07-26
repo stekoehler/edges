@@ -143,19 +143,19 @@
   }
   h2 {
     margin: 0;
-    font-size: 13px;
+    font-size: var(--type-base);
     font-weight: 600;
     color: var(--ink);
   }
   .sub {
     margin: 4px 0 0;
-    font-size: 10px;
+    font-size: var(--type-sm);
     color: var(--edge);
   }
   .close {
     border: none;
     background: transparent;
-    font-size: 20px;
+    font-size: calc(20px * var(--ui-scale));
     line-height: 1;
     color: var(--edge);
     cursor: pointer;
@@ -184,16 +184,16 @@
     min-width: 0;
   }
   .label {
-    font-size: 11px;
+    font-size: var(--type-md);
     font-weight: 600;
     color: var(--ink);
   }
   .when {
-    font-size: 9px;
+    font-size: var(--type-caption);
     color: var(--edge);
   }
   .title {
-    font-size: 9px;
+    font-size: var(--type-caption);
     color: var(--edge);
     overflow: hidden;
     text-overflow: ellipsis;
@@ -202,7 +202,7 @@
   .restore {
     flex: 0 0 auto;
     padding: 4px 10px;
-    font-size: 10px;
+    font-size: var(--type-sm);
     border: 1px solid var(--border-frost);
     border-radius: var(--control-radius);
     background: var(--surface-input-muted);
@@ -213,7 +213,7 @@
   }
   .empty {
     padding: 20px 14px;
-    font-size: 11px;
+    font-size: var(--type-md);
     color: var(--edge);
     margin: 0;
   }
@@ -223,7 +223,7 @@
   .foot {
     margin: 0;
     padding: 10px 14px 12px;
-    font-size: 9px;
+    font-size: var(--type-caption);
     color: var(--edge);
     line-height: 1.4;
     border-top: 1px solid var(--border-frost-subtle);

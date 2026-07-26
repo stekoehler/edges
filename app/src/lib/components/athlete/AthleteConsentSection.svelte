@@ -79,7 +79,7 @@
 <style>
   .consent-status {
     margin: 0;
-    font-size: 10px;
+    font-size: var(--type-sm);
     color: var(--edge);
     line-height: 1.4;
   }
@@ -89,7 +89,7 @@
   }
   .consent-log {
     margin: 4px 0 0;
-    font-size: 9px;
+    font-size: var(--type-caption);
     color: var(--ink);
     line-height: 1.35;
   }
@@ -98,14 +98,14 @@
     align-self: flex-start;
     min-height: var(--control-height-button);
     padding: var(--control-padding-y) 10px;
-    font-size: 10px;
+    font-size: var(--type-sm);
     cursor: pointer;
   }
   .consent-grant {
     margin-top: 10px;
     align-self: flex-start;
     padding: 5px 10px;
-    font-size: 10px;
+    font-size: var(--type-sm);
     border-radius: var(--control-radius);
     cursor: pointer;
   }
@@ -122,7 +122,7 @@
     cursor: pointer;
   }
   .consent-toggle-label {
-    font-size: 10px;
+    font-size: var(--type-sm);
     color: var(--ink);
     line-height: 1.35;
     flex: 1;

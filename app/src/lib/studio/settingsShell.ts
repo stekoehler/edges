@@ -11,6 +11,7 @@ export type SettingsTabId =
   | 'studio'
   | 'layout'
   | 'appearance'
+  | 'accessibility'
   | 'glyphs'
   | 'data'
   | 'compliance'
@@ -64,6 +65,13 @@ export const SETTINGS_TABS: readonly SettingsTabDef[] = [
     description: 'Themes, swatches, corners, and saved looks.',
     contentWidth: 'wide',
     showDescription: false,
+  },
+  {
+    id: 'accessibility',
+    label: 'Accessibility',
+    description: 'Interface size and future motion/contrast preferences.',
+    contentWidth: 'narrow',
+    showDescription: true,
   },
   {
     id: 'glyphs',

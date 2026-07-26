@@ -206,3 +206,25 @@ row controls pixel-align and no clipping.
 
 See also: `docs/SWEEP_IMPLEMENTATION_PROMPTS.md` (aggressive; use with caution).
 `docs/DESIGN_SYSTEM_ARCHITECTURE.md` — portable design-system pattern for other repos.
+
+---
+
+## 7 — UI scale (density presets)
+
+Coach **Default | Large** presets via `--ui-scale` on `:root` (`data-ui-scale` attribute). See `docs/UI_SCALE.md`.
+
+| Layer | Tokens | Scales? |
+|-------|--------|---------|
+| Typography | `--type-2xs` … `--type-display` | yes |
+| Spacing | `--space-1` … `--space-4` | yes |
+| Control geometry | `--control-height-*`, switch dims | yes |
+| Design chrome | `--design-bar-height`, `--design-labeled-row` | yes |
+| Timeline lanes | `--timeline-lane-compact/standard/tall` | yes |
+| Pane chrome | `--pane-header-min-height`, `--pane-collapse-btn-size` | yes |
+| Radii | `--control-radius` = `calc(material × ui-scale)` | yes |
+
+**Rule:** no bare `font-size: Npx` outside `app/src/lib/theme/uiScale.css` — CI `font-size-literals-guard.ts`.
+
+**Settings:** Accessibility tab. Rink `glyphScale` gets a recommended value on preset switch (see `UI_SCALE.md`).
+
+**Pane tiers still apply** — Large scales each tier proportionally; do not flatten Chrome vs Design dense vs Timeline.

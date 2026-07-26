@@ -163,7 +163,7 @@
   .hint,
   .empty {
     margin: 0 0 10px;
-    font-size: 11px;
+    font-size: var(--type-md);
     line-height: 1.45;
     color: var(--edge);
   }
@@ -220,14 +220,14 @@
     gap: 1px;
   }
   .override-type {
-    font-size: 8px;
+    font-size: var(--type-micro);
     letter-spacing: 0.4px;
     text-transform: uppercase;
     color: var(--edge);
   }
   .override-label {
     min-width: 0;
-    font-size: 11px;
+    font-size: var(--type-md);
     color: var(--ink);
     overflow: hidden;
     text-overflow: ellipsis;
@@ -248,7 +248,7 @@
     border-radius: var(--control-radius-inner);
     background: transparent;
     color: var(--edge);
-    font-size: 16px;
+    font-size: var(--type-xl);
     line-height: 1;
     cursor: pointer;
   }

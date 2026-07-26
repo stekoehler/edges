@@ -17,6 +17,19 @@ const CHAR_WIDTH_PX: Record<TimelineClipLabelKind, number> = {
 
 const CLIP_HORIZONTAL_PAD_PX = 6
 
+/** Scale-aware char width for clip label fit tests. */
+export function clipLabelMetrics(uiScale = 1): {
+  charWidth: Record<TimelineClipLabelKind, number>
+  horizontalPad: number
+} {
+  return {
+    charWidth: Object.fromEntries(
+      Object.entries(CHAR_WIDTH_PX).map(([k, v]) => [k, v * uiScale]),
+    ) as Record<TimelineClipLabelKind, number>,
+    horizontalPad: CLIP_HORIZONTAL_PAD_PX * uiScale,
+  }
+}
+
 /** Movement-lane event clips: element code, turn code, or display name — never a bare number. */
 export function movementEventClipLabel(event: ProgramEvent): string {
   if (event.element?.code) return event.element.code
@@ -52,10 +65,12 @@ export function clipLabelFits(
   label: string,
   clipWidthPx: number,
   kind: TimelineClipLabelKind,
+  uiScale = 1,
 ): boolean {
   const text = label.trim()
   if (!text || clipWidthPx <= 0) return false
-  return clipWidthPx >= text.length * CHAR_WIDTH_PX[kind] + CLIP_HORIZONTAL_PAD_PX
+  const { charWidth, horizontalPad } = clipLabelMetrics(uiScale)
+  return clipWidthPx >= text.length * charWidth[kind] + horizontalPad
 }
 
 /** Full label or empty string — never a partial fragment. */
@@ -63,6 +78,7 @@ export function visibleClipLabel(
   label: string,
   clipWidthPx: number,
   kind: TimelineClipLabelKind,
+  uiScale = 1,
 ): string {
-  return clipLabelFits(label, clipWidthPx, kind) ? label.trim() : ''
+  return clipLabelFits(label, clipWidthPx, kind, uiScale) ? label.trim() : ''
 }

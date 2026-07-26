@@ -52,6 +52,7 @@ assert(
 const doc = loadCoachPrefsDocument(DEFAULT_STUDIO_CONFIG)
 assert(doc.version === 1, 'coach prefs version')
 assert(typeof doc.studio.blockPathTimeOverlap === 'boolean', 'studio fields present')
+assert(doc.studio.uiScale === 'default' || doc.studio.uiScale === 'large', 'uiScale preset')
 assert(doc.durations.element === CANONICAL_DURATION_DEFAULTS.element, 'duration defaults present')
 
 const mutated = {

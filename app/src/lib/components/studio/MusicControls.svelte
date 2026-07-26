@@ -110,13 +110,13 @@
   }
   .music-controls.transport .music-meta {
     max-width: 120px;
-    font-size: 9px;
+    font-size: var(--type-caption);
   }
   .music-controls button {
     border: 1px solid var(--border-frost-strong);
     background: var(--surface-input-overlay);
     padding: 6px 10px;
-    font-size: 11px;
+    font-size: var(--type-md);
     color: var(--ink);
     border-radius: var(--control-radius);
     font-family: inherit;
@@ -126,7 +126,7 @@
     cursor: not-allowed;
   }
   .music-meta {
-    font-size: 10px;
+    font-size: var(--type-sm);
     opacity: 0.85;
     white-space: nowrap;
     overflow: hidden;
@@ -134,12 +134,12 @@
     max-width: 180px;
   }
   .music-warn {
-    font-size: 10px;
+    font-size: var(--type-sm);
     color: var(--warn);
     white-space: nowrap;
   }
   .subtle {
     padding: 4px 8px !important;
-    font-size: 10px !important;
+    font-size: var(--type-sm) !important;
   }
 </style>
