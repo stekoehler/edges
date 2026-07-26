@@ -12,6 +12,13 @@
   import SettingsSection from './SettingsSection.svelte'
   import SettingsToggleRow from './SettingsToggleRow.svelte'
   import { formatKeyCode } from '../../studio/keyboardShortcuts'
+  import {
+    formatRinkMarkerZoomCoupling,
+    RINK_MARKER_ZOOM_COUPLING_DEFAULT,
+    RINK_MARKER_ZOOM_COUPLING_MAX,
+    RINK_MARKER_ZOOM_COUPLING_MIN,
+    RINK_MARKER_ZOOM_COUPLING_STEP,
+  } from '../../studio/rinkMarkerZoom'
   import { studioShortcuts } from '../../preferences/shortcutPrefs'
   import './settingsForm.css'
 
@@ -22,6 +29,7 @@
     blockPathTimeOverlap: false,
     showIceCoverageHeatmap: false,
     showPathDirectionMarkers: false,
+    rinkMarkerZoomCoupling: RINK_MARKER_ZOOM_COUPLING_DEFAULT,
     showElementNumbering: false,
     showChapterMarkerColors: true,
     autoPathOnPlacement: true,
@@ -42,6 +50,7 @@
       blockPathTimeOverlap: v.blockPathTimeOverlap,
       showIceCoverageHeatmap: v.showIceCoverageHeatmap,
       showPathDirectionMarkers: v.showPathDirectionMarkers,
+      rinkMarkerZoomCoupling: v.rinkMarkerZoomCoupling,
       showElementNumbering: v.showElementNumbering,
       showChapterMarkerColors: v.showChapterMarkerColors,
       autoPathOnPlacement: v.autoPathOnPlacement,
@@ -143,9 +152,27 @@
           onchange={(checked) => setStudioConfig({ showChapterMarkerColors: checked })}
         />
       </div>
+      <div class="settings-control-grid zoom-coupling-grid">
+        <div class="settings-control-cell">
+          <span class="settings-control-label">Marker zoom coupling</span>
+          <DecimalStepper
+            value={studioPrefs.rinkMarkerZoomCoupling}
+            min={RINK_MARKER_ZOOM_COUPLING_MIN}
+            max={RINK_MARKER_ZOOM_COUPLING_MAX}
+            step={RINK_MARKER_ZOOM_COUPLING_STEP}
+            format={formatRinkMarkerZoomCoupling}
+            editable
+            ariaLabel="Marker zoom coupling"
+            onChange={(value) => setStudioConfig({ rinkMarkerZoomCoupling: value })}
+            onManualChange={(value) => setStudioConfig({ rinkMarkerZoomCoupling: value })}
+          />
+        </div>
+      </div>
       <p class="settings-footnote">
         Path markers place direction chevrons every 3 m along blade paths. Element numbering shows
-        program order beside each rink marker. Chapter rings tint element markers only — paths stay neutral.
+        program order beside each rink marker. Chapter rings tint element markers only — paths stay neutral.<br /><br />
+        <strong>Marker zoom coupling</strong> — 0 keeps today’s fixed screen size; 1 scales glyphs and labels with
+        rink zoom; 0.5 is a middle ground. Default 0.3.
       </p>
     </SettingsSection>
 
@@ -214,5 +241,10 @@
 <style>
   .heatmap-grid {
     margin-top: 8px;
+  }
+
+  .zoom-coupling-grid {
+    margin-top: 8px;
+    max-width: 220px;
   }
 </style>

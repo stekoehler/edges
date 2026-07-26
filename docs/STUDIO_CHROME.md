@@ -168,6 +168,10 @@ optional outline stroke from theme swatches; marker glow on/off (path-anchor tea
 Colors resolve through **Appearance swatch ids** (`elements`, `path`, `ice`, …) so markers track theme
 changes. Progress-based fill washout removed — markers always render at chosen swatch colors.
 
+**Zoom coupling (Personalization → Rink settings):** **Marker zoom coupling** stepper **0–1** in **0.1**
+steps (`zoom^coupling`) — 0 keeps fixed screen-pixel size; 1 scales glyphs and labels with rink zoom;
+0.5 is half coupling. Default **0.3**.
+
 Unicode constants: `app/src/lib/studio/glyphs.ts` · event→kind: `markerGlyphForEvent()` in
 `placement.ts` · legacy badge helper: `RinkGlyphBadge.svelte` (superseded on rink by
 `RinkGlyphMarker.svelte`).

@@ -1,6 +1,6 @@
 # EDGES — Project Status Tracker
 
-*Last updated: 2026-07-26 — Library UI redesign: dedicated chrome, athlete rail, preview pane.*
+*Last updated: 2026-07-26 — Rink marker zoom coupling stepper (default 0.3).*
 
 ## North Star
 
@@ -84,6 +84,22 @@ No Vitest/Playwright — regression safety is scripted assertion tests in `app/s
 - **Floating rail icons → Material Symbols SVG** — **shipped** (`materialSymbols.ts`, `MaterialSymbol.svelte`); see `STUDIO_CHROME.md` § Floating rail icons.
 
 *Journal entries before 2026-07-22: `docs/progress_archive/progress-pre-2026-07-22.md`*
+
+## 2026-07-26 — Rink marker zoom coupling
+
+**Why** — Rink zoom grows the sheet but glyphs/labels stayed fixed screen-pixel size, so markers looked smaller on the ice when zoomed in.
+
+**What shipped**
+- **`rinkMarkerZoomCoupling`** (0–1, 0.1 steps) replaces boolean toggle — multiplier `zoom^coupling` on glyph scale + label font-size in `ProgramMap`
+- **Settings → Personalization → Rink settings** — `DecimalStepper` for marker zoom coupling
+- **Default 0.3** — light coupling out of the box; 0 = fixed size; 1 = full rink-relative scaling
+- Legacy `scaleMarkersWithRinkZoom: true` migrates to **0.5** on load
+- Test: `app/scripts/rink-marker-zoom-test.ts` in `ci_gate.py`
+- Docs: `docs/STUDIO_CHROME.md` § Rink markers
+
+**Guarantee** — `npm run check` + rink-marker-zoom-test pass; coupling snaps to 0.1 grid.
+
+**Next** — Rinkside RS-0 + RS-1.
 
 ## 2026-07-26 — Library UI redesign
 

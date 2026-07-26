@@ -35,6 +35,7 @@ export function studioSectionAtDefaults(current = get(studioConfig)): boolean {
     current.blockPathTimeOverlap === d.blockPathTimeOverlap &&
     current.showIceCoverageHeatmap === d.showIceCoverageHeatmap &&
     current.showPathDirectionMarkers === d.showPathDirectionMarkers &&
+    current.rinkMarkerZoomCoupling === d.rinkMarkerZoomCoupling &&
     current.showElementNumbering === d.showElementNumbering &&
     current.showChapterMarkerColors === d.showChapterMarkerColors &&
     current.autoPathOnPlacement === d.autoPathOnPlacement &&
@@ -129,6 +130,7 @@ export function resetPreferencesSection(section: PreferenceSection): void {
       nextStudio.blockPathTimeOverlap = DEFAULT_STUDIO_CONFIG.blockPathTimeOverlap
       nextStudio.showIceCoverageHeatmap = DEFAULT_STUDIO_CONFIG.showIceCoverageHeatmap
       nextStudio.showPathDirectionMarkers = DEFAULT_STUDIO_CONFIG.showPathDirectionMarkers
+      nextStudio.rinkMarkerZoomCoupling = DEFAULT_STUDIO_CONFIG.rinkMarkerZoomCoupling
       nextStudio.showElementNumbering = DEFAULT_STUDIO_CONFIG.showElementNumbering
       nextStudio.showChapterMarkerColors = DEFAULT_STUDIO_CONFIG.showChapterMarkerColors
       nextStudio.uiScale = DEFAULT_STUDIO_CONFIG.uiScale

@@ -1,6 +1,7 @@
 /** Versioned coach preferences bucket (WP-B). Studio fields migrate from legacy prefs.v2. */
 
 import type { StudioConfig } from '../studio/studioConfig'
+import { normalizeStudioConfig } from '../studio/studioConfig'
 import type { ComplianceOverlay } from '../types'
 import {
   CANONICAL_DURATION_DEFAULTS,
@@ -69,7 +70,7 @@ export function loadCoachPrefsDocument(defaultStudio: StudioConfig): CoachPrefsD
       if (parsed.version === COACH_PREFS_VERSION && parsed.studio) {
         return {
           version: COACH_PREFS_VERSION,
-          studio: { ...defaultStudio, ...parsed.studio },
+          studio: normalizeStudioConfig({ ...defaultStudio, ...parsed.studio }),
           durations: { ...CANONICAL_DURATION_DEFAULTS, ...parsed.durations },
           elementDurations: { ...parsed.elementDurations },
           glyphs: { ...parsed.glyphs },
@@ -89,7 +90,7 @@ export function loadCoachPrefsDocument(defaultStudio: StudioConfig): CoachPrefsD
   const legacy = readLegacyStudioPrefs()
   const doc = defaultCoachPrefsDocument(defaultStudio)
   if (legacy) {
-    doc.studio = { ...defaultStudio, ...legacy }
+    doc.studio = normalizeStudioConfig({ ...defaultStudio, ...legacy })
   }
   saveCoachPrefsDocument(doc)
   return doc

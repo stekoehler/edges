@@ -4,6 +4,10 @@ import { writable } from 'svelte/store'
 
 import { loadCoachPrefsDocument, writeCoachPrefsStudio } from '../preferences/coachPrefs'
 import type { UiScale } from './uiScale'
+import {
+  RINK_MARKER_ZOOM_COUPLING_DEFAULT,
+  snapRinkMarkerZoomCoupling,
+} from './rinkMarkerZoom'
 export type PaneLayoutMode = 'docked' | 'floating'
 
 export interface StudioConfig {
@@ -13,6 +17,8 @@ export interface StudioConfig {
   showIceCoverageHeatmap: boolean
   /** Chevron markers along paths showing skate direction. */
   showPathDirectionMarkers: boolean
+  /** How much rink glyphs + labels grow with canvas zoom (0 = off, 1 = full rink coupling). */
+  rinkMarkerZoomCoupling: number
   /** Sequence numbers beside rink element markers. */
   showElementNumbering: boolean
   /** Progressive chapter rings on element markers (when program has 2+ chapters). */
@@ -52,6 +58,7 @@ export const DEFAULT_STUDIO_CONFIG: StudioConfig = {
   blockPathTimeOverlap: false,
   showIceCoverageHeatmap: false,
   showPathDirectionMarkers: false,
+  rinkMarkerZoomCoupling: RINK_MARKER_ZOOM_COUPLING_DEFAULT,
   showElementNumbering: false,
   showChapterMarkerColors: true,
   snapToBeat: false,
@@ -69,8 +76,21 @@ export const DEFAULT_STUDIO_CONFIG: StudioConfig = {
   uiScale: 'default',
 }
 
+export function normalizeStudioConfig(config: StudioConfig): StudioConfig {
+  const legacy = config as StudioConfig & { scaleMarkersWithRinkZoom?: boolean }
+  let coupling = config.rinkMarkerZoomCoupling
+  if (coupling == null) {
+    coupling = legacy.scaleMarkersWithRinkZoom ? 0.5 : RINK_MARKER_ZOOM_COUPLING_DEFAULT
+  }
+  const { scaleMarkersWithRinkZoom: _legacy, ...rest } = legacy
+  return {
+    ...rest,
+    rinkMarkerZoomCoupling: snapRinkMarkerZoomCoupling(coupling ?? RINK_MARKER_ZOOM_COUPLING_DEFAULT),
+  }
+}
+
 export function loadStudioConfig(): StudioConfig {
-  return loadCoachPrefsDocument(DEFAULT_STUDIO_CONFIG).studio
+  return normalizeStudioConfig(loadCoachPrefsDocument(DEFAULT_STUDIO_CONFIG).studio)
 }
 
 function saveStudioConfig(config: StudioConfig) {
@@ -86,7 +106,7 @@ export const studioConfig = writable<StudioConfig>(loadStudioConfig())
 
 export function setStudioConfig(patch: Partial<StudioConfig>) {
   studioConfig.update((current) => {
-    const next = { ...current, ...patch }
+    const next = normalizeStudioConfig({ ...current, ...patch })
     saveStudioConfig(next)
     return next
   })
