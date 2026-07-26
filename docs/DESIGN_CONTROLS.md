@@ -109,7 +109,7 @@ Tag: **I** intentional · **A** accidental (same-row mismatch) · **M** maintena
 | `UndoRedoButtons` | `var(--control-height-button)` | **I** | Chrome tier |
 | `StudioTopBar` | Flex + padding | **I** | No fixed control row |
 | `FloatingPane` header | `min-height: 34px` | **I** | Chrome tier |
-| `pane-collapse-btn` | `28×28px` hit target | **I** | Rightmost in pane headers (docked + floating); axis chevrons |
+| `pane-collapse-btn` | `28×28px` hit target | **I** | Rightmost in pane headers (docked + floating); `_` minimize · `+` expand |
 | `PaneLayoutSegmentControl` | `design-segment-control` | **I** | Top bar **Fixed \| Floating**; mirrors Short \| Free |
 
 ### Design pane

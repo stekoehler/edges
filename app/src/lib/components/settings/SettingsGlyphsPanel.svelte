@@ -2,8 +2,6 @@
   import RinkGlyphMarker from '../studio/RinkGlyphMarker.svelte'
   import {
     GLYPH_KIND_LABELS,
-    GLYPH_SHAPE_OPTIONS,
-    CANONICAL_GLYPH_SPECS,
     glyphPrefDiff,
     resolveGlyphSpec,
     type GlyphContainerShape,
@@ -29,6 +27,8 @@
   import DecimalStepper from '../design/DecimalStepper.svelte'
   import SettingsSection from './SettingsSection.svelte'
   import GlyphSwatchSelect from './GlyphSwatchSelect.svelte'
+  import GlyphSymbolSelect from './GlyphSymbolSelect.svelte'
+  import GlyphShapeSelect from './GlyphShapeSelect.svelte'
   import {
     formatGlyphScale,
     GLYPH_SIZE_DEFAULT,
@@ -176,17 +176,12 @@
               </svg>
             </div>
           </div>
-          <select
-            class="ui-select glyph-control glyph-col-shape"
+          <GlyphShapeSelect
+            class="glyph-control glyph-col-shape"
             value={spec.shape}
-            aria-label={`Shape for ${GLYPH_KIND_LABELS[kind]}`}
-            onchange={(e) =>
-              onShapeChange(kind, (e.currentTarget as HTMLSelectElement).value as GlyphContainerShape)}
-          >
-            {#each GLYPH_SHAPE_OPTIONS as option (option.id)}
-              <option value={option.id}>{option.label}</option>
-            {/each}
-          </select>
+            ariaLabel={`Shape for ${GLYPH_KIND_LABELS[kind]}`}
+            onchange={(shape) => onShapeChange(kind, shape)}
+          />
           <GlyphSwatchSelect
             class="glyph-control glyph-col-shape-color"
             value={spec.shapeColor}
@@ -194,14 +189,11 @@
             onchange={(shapeColor) => onShapeColorChange(kind, shapeColor as GlyphSwatchId)}
           />
           <div class="glyph-row-divider glyph-col-divider" aria-hidden="true"></div>
-          <input
-            class="glyph-char-input glyph-control glyph-col-symbol"
-            type="text"
-            maxlength={2}
+          <GlyphSymbolSelect
+            class="glyph-control glyph-col-symbol"
             value={spec.symbol ?? ''}
-            placeholder={CANONICAL_GLYPH_SPECS[kind].symbol ? 'optional' : '—'}
-            aria-label={`Unicode symbol for ${GLYPH_KIND_LABELS[kind]}`}
-            oninput={(e) => onSymbolChange(kind, (e.currentTarget as HTMLInputElement).value)}
+            ariaLabel={`Unicode symbol for ${GLYPH_KIND_LABELS[kind]}`}
+            onchange={(symbol) => onSymbolChange(kind, symbol ?? '')}
           />
           <GlyphSwatchSelect
             class="glyph-control glyph-col-symbol-color"
@@ -283,7 +275,7 @@
       minmax(4.75rem, 1fr)
       minmax(4.75rem, 1fr)
       1px
-      minmax(2.75rem, 0.7fr)
+      minmax(5.5rem, 1.1fr)
       minmax(4.75rem, 1fr);
     column-gap: 8px;
     align-items: center;
@@ -385,16 +377,4 @@
     width: 100%;
   }
 
-  .glyph-char-input {
-    box-sizing: border-box;
-    height: var(--control-height-input);
-    padding: 0 8px;
-    border: 1px solid var(--border-frost);
-    background: var(--surface-pane-muted);
-    border-radius: var(--control-radius);
-    font-size: var(--type-lg);
-    font-family: inherit;
-    color: var(--ink);
-    text-align: center;
-  }
 </style>

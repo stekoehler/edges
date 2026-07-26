@@ -8,14 +8,8 @@
     scaledSymbolNudge,
     scaledSymbolSize,
   } from '../../studio/glyphs'
-  import {
-    diamondPoints,
-    invertedTrianglePoints,
-    regularPolygonPoints,
-    starPoints,
-    trianglePoints,
-  } from '../../studio/glyphShapeGeometry'
   import { glyphSwatchCssVar, GLYPH_OUTLINE_COLOR_DEFAULT, type GlyphSpec, type GlyphSwatchId } from '../../studio/glyphRegistry'
+  import GlyphContainerShapeGraphic from './GlyphContainerShapeGraphic.svelte'
 
   interface Props {
     spec: GlyphSpec
@@ -68,6 +62,15 @@
   const chapterRing = $derived(
     chapterRingColor && !ghost ? chapterMarkerRingMetrics(scale, ghost, uiScale) : null,
   )
+  const shapeFill = $derived(
+    ghost
+      ? spec.shape === 'circle'
+        ? 'var(--surface-popover)'
+        : spec.shape === 'square'
+          ? 'var(--fill-forest-deep)'
+          : 'var(--fill-accent-medium)'
+      : shapeCss,
+  )
 </script>
 
 {#if spec.shape === 'none' && spec.symbol}
@@ -119,67 +122,14 @@
         pointer-events="none"
       />
     {/if}
-    {#if spec.shape === 'circle'}
-      <circle
+    {#if spec.shape !== 'none'}
+      <GlyphContainerShapeGraphic
+        shape={spec.shape}
         cx={x}
         cy={y}
-        r={layout.radius}
-        fill={ghost ? 'var(--surface-popover)' : shapeCss}
-        stroke={shapeStroke.stroke}
-        stroke-width={shapeStroke.width}
-      />
-    {:else if spec.shape === 'square'}
-      <rect
-        x={x - layout.squareHalf}
-        y={y - layout.squareHalf}
-        width={layout.squareHalf * 2}
-        height={layout.squareHalf * 2}
-        rx={(ghost ? 1.5 : 1) * scale}
-        fill={ghost ? 'var(--fill-forest-deep)' : shapeCss}
-        stroke={shapeStroke.stroke}
-        stroke-width={shapeStroke.width}
-      />
-    {:else if spec.shape === 'triangle'}
-      <polygon
-        points={trianglePoints(x, y, layout.radius)}
-        fill={ghost ? 'var(--fill-accent-medium)' : shapeCss}
-        stroke={shapeStroke.stroke}
-        stroke-width={shapeStroke.width}
-      />
-    {:else if spec.shape === 'triangle-down'}
-      <polygon
-        points={invertedTrianglePoints(x, y, layout.radius)}
-        fill={ghost ? 'var(--fill-accent-medium)' : shapeCss}
-        stroke={shapeStroke.stroke}
-        stroke-width={shapeStroke.width}
-      />
-    {:else if spec.shape === 'diamond'}
-      <polygon
-        points={diamondPoints(x, y, layout.radius)}
-        fill={ghost ? 'var(--fill-accent-medium)' : shapeCss}
-        stroke={shapeStroke.stroke}
-        stroke-width={shapeStroke.width}
-      />
-    {:else if spec.shape === 'star'}
-      <polygon
-        points={starPoints(x, y, layout.radius)}
-        fill={ghost ? 'var(--fill-accent-medium)' : shapeCss}
-        stroke={shapeStroke.stroke}
-        stroke-width={shapeStroke.width}
-      />
-    {:else if spec.shape === 'pentagon'}
-      <polygon
-        points={regularPolygonPoints(x, y, layout.radius, 5)}
-        fill={ghost ? 'var(--fill-accent-medium)' : shapeCss}
-        stroke={shapeStroke.stroke}
-        stroke-width={shapeStroke.width}
-      />
-    {:else if spec.shape === 'hexagon'}
-      <polygon
-        points={regularPolygonPoints(x, y, layout.radius, 6)}
-        fill={ghost ? 'var(--fill-accent-medium)' : shapeCss}
-        stroke={shapeStroke.stroke}
-        stroke-width={shapeStroke.width}
+        layout={{ radius: layout.radius, squareHalf: layout.squareHalf }}
+        fill={shapeFill}
+        {shapeStroke}
       />
     {/if}
     {#if spec.symbol}

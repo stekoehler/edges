@@ -9,20 +9,18 @@ import {
   SPIN_MARK,
   STEP_MARK,
 } from './glyphs'
+import {
+  GLYPH_SHAPE_OPTIONS,
+  VALID_GLYPH_SHAPES,
+  glyphShapePickerOptions,
+  type GlyphContainerShape,
+  type GlyphShapeOption,
+} from './glyphShapeCatalog'
+
+export type { GlyphContainerShape, GlyphShapeOption }
+export { GLYPH_SHAPE_OPTIONS, VALID_GLYPH_SHAPES, glyphShapePickerOptions }
 
 export type RinkGlyphKind = MarkerGlyph | 'annotation'
-
-/** Container geometry behind an optional symbol. */
-export type GlyphContainerShape =
-  | 'none'
-  | 'circle'
-  | 'square'
-  | 'triangle'
-  | 'triangle-down'
-  | 'diamond'
-  | 'star'
-  | 'pentagon'
-  | 'hexagon'
 
 /**
  * Theme-linked swatch ids (anchor / chrome names — not semantic jump/spin labels).
@@ -52,20 +50,6 @@ export const GLYPH_SWATCHES: { id: GlyphSwatchId; label: string; cssVar: string 
   { id: 'chrome', label: 'UI accent', cssVar: 'var(--accent)' },
   { id: 'tint', label: 'UI tint', cssVar: 'var(--palette-300)' },
 ]
-
-export const GLYPH_SHAPE_OPTIONS: { id: GlyphContainerShape; label: string }[] = [
-  { id: 'none', label: 'Symbol only' },
-  { id: 'circle', label: 'Circle' },
-  { id: 'square', label: 'Square' },
-  { id: 'triangle', label: 'Triangle' },
-  { id: 'triangle-down', label: 'Triangle (down)' },
-  { id: 'diamond', label: 'Diamond' },
-  { id: 'star', label: 'Star' },
-  { id: 'pentagon', label: 'Pentagon' },
-  { id: 'hexagon', label: 'Hexagon' },
-]
-
-const VALID_GLYPH_SHAPES = new Set<GlyphContainerShape>(GLYPH_SHAPE_OPTIONS.map((o) => o.id))
 
 export interface GlyphSpec {
   shape: GlyphContainerShape

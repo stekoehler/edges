@@ -1,0 +1,290 @@
+/** SVG geometry for rink glyph container shapes (headless — testable). */
+
+import type { GlyphContainerShape } from './glyphShapeCatalog'
+import {
+  diamondPoints,
+  invertedTrianglePoints,
+  regularPolygonPoints,
+  starPoints,
+  trianglePoints,
+} from './glyphShapeGeometry'
+
+export interface GlyphShapeStroke {
+  stroke: string
+  width: number
+}
+
+export interface GlyphShapeLayout {
+  radius: number
+  squareHalf: number
+}
+
+export type GlyphShapePrimitive =
+  | { kind: 'circle'; cx: number; cy: number; r: number }
+  | { kind: 'rect'; x: number; y: number; width: number; height: number; rx: number }
+  | { kind: 'polygon'; points: string }
+  | { kind: 'path'; d: string; fillRule?: 'evenodd' | 'nonzero' }
+
+export interface GlyphShapeLayer {
+  primitive: GlyphShapePrimitive
+  /** When false, only stroke is drawn (outline ring). */
+  filled?: boolean
+}
+
+export interface GlyphShapeRenderPlan {
+  layers: GlyphShapeLayer[]
+}
+
+export interface GlyphUnitPathSpec {
+  d: string
+  /** Path coordinate space — icon is centered and scaled to fit layout diameter. */
+  viewBox: { minX: number; minY: number; width: number; height: number }
+}
+
+/** Unit-space paths scaled to rink layout at render time (cx, cy). */
+const UNIT_PATH_SPECS: Partial<Record<GlyphContainerShape, GlyphUnitPathSpec>> = {
+  'ice-skate': {
+    d: 'M -2.2 5.2 L 1.2 -5.8 L 5.4 -5.2 L 6.8 0.2 L 3.4 6.2 L -3.6 6.4 Z M -4.8 6.4 L -3.2 8.6 L 0.8 8.4 L 2.4 6.2',
+    viewBox: { minX: -8, minY: -9, width: 16, height: 18 },
+  },
+  'cham-spiral': {
+    d: 'M480-400q-33 0-56.5-23.5T400-480q0-33 23.5-56.5T480-560q33 0 56.5 23.5T560-480q0 33-23.5 56.5T480-400Zm0 280q-139 0-241-91.5T122-440h82q14 104 92.5 172T480-200q117 0 198.5-81.5T760-480q0-117-81.5-198.5T480-760q-69 0-129 32t-101 88h110v80H120v-240h80v94q51-64 124.5-99T480-840q75 0 140.5 28.5t114 77q48.5 48.5 77 114T840-480q0 75-28.5 140.5t-77 114q-48.5 48.5-114 77T480-120Z',
+    viewBox: { minX: 0, minY: -960, width: 960, height: 960 },
+  },
+}
+
+function semicirclePath(cx: number, cy: number, r: number, side: 'left' | 'right' | 'upper' | 'lower'): string {
+  switch (side) {
+    case 'left':
+      return `M ${cx},${cy - r} A ${r},${r} 0 0,0 ${cx},${cy + r} Z`
+    case 'right':
+      return `M ${cx},${cy - r} A ${r},${r} 0 0,1 ${cx},${cy + r} Z`
+    case 'upper':
+      return `M ${cx - r},${cy} A ${r},${r} 0 0,1 ${cx + r},${cy} Z`
+    case 'lower':
+      return `M ${cx - r},${cy} A ${r},${r} 0 0,0 ${cx + r},${cy} Z`
+  }
+}
+
+function squareHalfPath(
+  cx: number,
+  cy: number,
+  half: number,
+  variant: 'left' | 'right' | 'upper-left-diag' | 'lower-right-diag',
+): string {
+  const x0 = cx - half
+  const x1 = cx + half
+  const y0 = cy - half
+  const y1 = cy + half
+  switch (variant) {
+    case 'left':
+      return `M ${x0},${y0} L ${cx},${y0} L ${cx},${y1} L ${x0},${y1} Z`
+    case 'right':
+      return `M ${cx},${y0} L ${x1},${y0} L ${x1},${y1} L ${cx},${y1} Z`
+    case 'upper-left-diag':
+      return `M ${x0},${y0} L ${x1},${y0} L ${x0},${y1} Z`
+    case 'lower-right-diag':
+      return `M ${x1},${y1} L ${x0},${y1} L ${x1},${y0} Z`
+  }
+}
+
+function starLayer(cx: number, cy: number, r: number, points: number, innerRatio: number): GlyphShapeLayer {
+  return {
+    primitive: {
+      kind: 'polygon',
+      points: starPoints(cx, cy, r, r * innerRatio, points),
+    },
+  }
+}
+
+/** Build render layers for a container shape at rink-marker coordinates. */
+export function glyphShapeRenderPlan(
+  shape: GlyphContainerShape,
+  cx: number,
+  cy: number,
+  layout: GlyphShapeLayout,
+): GlyphShapeRenderPlan | null {
+  if (shape === 'none') return null
+
+  const { radius: r, squareHalf: half } = layout
+
+  switch (shape) {
+    case 'circle':
+      return { layers: [{ primitive: { kind: 'circle', cx, cy, r } }] }
+    case 'square':
+      return {
+        layers: [
+          {
+            primitive: {
+              kind: 'rect',
+              x: cx - half,
+              y: cy - half,
+              width: half * 2,
+              height: half * 2,
+              rx: 1,
+            },
+          },
+        ],
+      }
+    case 'triangle':
+      return { layers: [{ primitive: { kind: 'polygon', points: trianglePoints(cx, cy, r) } }] }
+    case 'triangle-down':
+      return { layers: [{ primitive: { kind: 'polygon', points: invertedTrianglePoints(cx, cy, r) } }] }
+    case 'diamond':
+      return { layers: [{ primitive: { kind: 'polygon', points: diamondPoints(cx, cy, r) } }] }
+    case 'star':
+      return { layers: [starLayer(cx, cy, r, 5, 0.42)] }
+    case 'pentagon':
+      return { layers: [{ primitive: { kind: 'polygon', points: regularPolygonPoints(cx, cy, r, 5) } }] }
+    case 'hexagon':
+      return { layers: [{ primitive: { kind: 'polygon', points: regularPolygonPoints(cx, cy, r, 6) } }] }
+    case 'star-4':
+      return { layers: [starLayer(cx, cy, r, 4, 0.28)] }
+    case 'star-6':
+      return { layers: [starLayer(cx, cy, r, 6, 0.38)] }
+    case 'star-8':
+      return { layers: [starLayer(cx, cy, r, 8, 0.42)] }
+    case 'star-12':
+      return { layers: [starLayer(cx, cy, r, 12, 0.48)] }
+    case 'star-16':
+      return { layers: [starLayer(cx, cy, r, 16, 0.52)] }
+    case 'bullseye':
+      return {
+        layers: [
+          { primitive: { kind: 'circle', cx, cy, r }, filled: false },
+          { primitive: { kind: 'circle', cx, cy, r: r * 0.38 } },
+        ],
+      }
+    case 'circle-left-half':
+      return {
+        layers: [
+          { primitive: { kind: 'circle', cx, cy, r }, filled: false },
+          { primitive: { kind: 'path', d: semicirclePath(cx, cy, r, 'left') } },
+        ],
+      }
+    case 'circle-right-half':
+      return {
+        layers: [
+          { primitive: { kind: 'circle', cx, cy, r }, filled: false },
+          { primitive: { kind: 'path', d: semicirclePath(cx, cy, r, 'right') } },
+        ],
+      }
+    case 'circle-upper-half':
+      return {
+        layers: [
+          { primitive: { kind: 'circle', cx, cy, r }, filled: false },
+          { primitive: { kind: 'path', d: semicirclePath(cx, cy, r, 'upper') } },
+        ],
+      }
+    case 'circle-lower-half':
+      return {
+        layers: [
+          { primitive: { kind: 'circle', cx, cy, r }, filled: false },
+          { primitive: { kind: 'path', d: semicirclePath(cx, cy, r, 'lower') } },
+        ],
+      }
+    case 'square-left-half':
+      return {
+        layers: [
+          {
+            primitive: {
+              kind: 'rect',
+              x: cx - half,
+              y: cy - half,
+              width: half * 2,
+              height: half * 2,
+              rx: 1,
+            },
+            filled: false,
+          },
+          { primitive: { kind: 'path', d: squareHalfPath(cx, cy, half, 'left') } },
+        ],
+      }
+    case 'square-right-half':
+      return {
+        layers: [
+          {
+            primitive: {
+              kind: 'rect',
+              x: cx - half,
+              y: cy - half,
+              width: half * 2,
+              height: half * 2,
+              rx: 1,
+            },
+            filled: false,
+          },
+          { primitive: { kind: 'path', d: squareHalfPath(cx, cy, half, 'right') } },
+        ],
+      }
+    case 'square-upper-left-diag':
+      return {
+        layers: [
+          {
+            primitive: {
+              kind: 'rect',
+              x: cx - half,
+              y: cy - half,
+              width: half * 2,
+              height: half * 2,
+              rx: 1,
+            },
+            filled: false,
+          },
+          { primitive: { kind: 'path', d: squareHalfPath(cx, cy, half, 'upper-left-diag') } },
+        ],
+      }
+    case 'square-lower-right-diag':
+      return {
+        layers: [
+          {
+            primitive: {
+              kind: 'rect',
+              x: cx - half,
+              y: cy - half,
+              width: half * 2,
+              height: half * 2,
+              rx: 1,
+            },
+            filled: false,
+          },
+          { primitive: { kind: 'path', d: squareHalfPath(cx, cy, half, 'lower-right-diag') } },
+        ],
+      }
+    case 'ice-skate':
+    case 'cham-spiral':
+      return null
+    default:
+      return null
+  }
+}
+
+export function glyphShapeUnitPath(shape: GlyphContainerShape): GlyphUnitPathSpec | undefined {
+  return UNIT_PATH_SPECS[shape]
+}
+
+/** SVG transform placing a viewBox-scaled unit path at rink coordinates. */
+export function glyphShapeUnitPathTransform(
+  shape: GlyphContainerShape,
+  cx: number,
+  cy: number,
+  layout: GlyphShapeLayout,
+): { d: string; transform: string } | null {
+  const spec = UNIT_PATH_SPECS[shape]
+  if (!spec) return null
+
+  const { minX, minY, width, height } = spec.viewBox
+  const centerX = minX + width / 2
+  const centerY = minY + height / 2
+  const target = layout.radius * 2 * 0.92
+  const scale = target / Math.max(width, height)
+
+  return {
+    d: spec.d,
+    transform: `translate(${cx},${cy}) scale(${scale}) translate(${-centerX},${-centerY})`,
+  }
+}
+
+export function glyphShapeUnitScale(radius: number): number {
+  return radius / 7
+}

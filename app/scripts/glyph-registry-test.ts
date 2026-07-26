@@ -2,7 +2,6 @@
 
 import {
   CANONICAL_GLYPH_SPECS,
-  GLYPH_SHAPE_OPTIONS,
   GLYPH_SWATCHES,
   glyphPrefDiff,
   glyphSwatchCssVar,
@@ -14,7 +13,9 @@ import {
 import { buildTheme } from '../src/lib/theme/buildTheme'
 import { defaultDeriveForPreset } from '../src/lib/theme/types'
 import defaultInput from '../src/lib/theme/anchors.default.json'
-import { JUMP_MARK, SPIN_MARK, GLYPH_SIZE_DEFAULT, clampGlyphScale, formatGlyphScale, glyphLayoutMetrics, glyphShapeStroke, glyphSymbolStroke, scaledSymbolSize } from '../src/lib/studio/glyphs'
+import { JUMP_MARK, SPIN_MARK, GLYPH_SYMBOL_FOUR_POINTED_STAR, GLYPH_SYMBOL_ICE_SKATE, GLYPH_SYMBOL_OPTIONS, GLYPH_SIZE_DEFAULT, clampGlyphScale, formatGlyphScale, glyphLayoutMetrics, glyphShapeStroke, glyphSymbolStroke, glyphSymbolPickerOptions, isGlyphSymbolOption, scaledSymbolSize } from '../src/lib/studio/glyphs'
+import { GLYPH_SHAPE_OPTIONS, glyphShapePickerOptions } from '../src/lib/studio/glyphShapeCatalog'
+import { glyphShapeRenderPlan, glyphShapeUnitPath } from '../src/lib/studio/glyphShapeRender'
 import { uiScaleMultiplier, UI_SCALE_LARGE } from '../src/lib/studio/uiScale'
 
 function assert(cond: boolean, msg: string) {
@@ -40,6 +41,13 @@ for (const swatch of GLYPH_SWATCHES) {
 assert(GLYPH_SHAPE_OPTIONS.some((o) => o.id === 'diamond'), 'diamond shape available')
 assert(GLYPH_SHAPE_OPTIONS.some((o) => o.id === 'star'), 'star shape available')
 assert(GLYPH_SHAPE_OPTIONS.some((o) => o.id === 'triangle-down'), 'inverted triangle shape available')
+assert(GLYPH_SHAPE_OPTIONS.some((o) => o.id === 'star-4'), 'four-point star shape available')
+assert(GLYPH_SHAPE_OPTIONS.some((o) => o.id === 'ice-skate'), 'ice skate shape available')
+assert(GLYPH_SHAPE_OPTIONS.length === 25, 'shape catalog size')
+assert(Boolean(glyphShapeRenderPlan('bullseye', 20, 20, { radius: 7, squareHalf: 5 })?.layers.length === 2), 'bullseye has ring layers')
+assert(Boolean(glyphShapeUnitPath('ice-skate')), 'ice skate unit path')
+assert(Boolean(glyphShapeUnitPath('cham-spiral')?.d.includes('480-400')), 'cham spiral material path')
+assert(Boolean(glyphShapeRenderPlan('circle-left-half', 20, 20, { radius: 7, squareHalf: 5 })?.layers.length === 2), 'half circle has fill + ring')
 assert(clampGlyphScale(99) === 2, 'glyph scale clamps high')
 assert(clampGlyphScale(0.1) === 0.75, 'glyph scale clamps low')
 assert(clampGlyphScale(1.13) === 1.15, 'glyph scale snaps to step')
@@ -85,5 +93,12 @@ assert(uiScaleMultiplier('large') === UI_SCALE_LARGE, 'large ui scale multiplier
 const baseLabel = glyphLayoutMetrics(false, GLYPH_SIZE_DEFAULT, 1).labelFont
 const largeLabel = glyphLayoutMetrics(false, GLYPH_SIZE_DEFAULT, UI_SCALE_LARGE).labelFont
 assert(largeLabel > baseLabel, 'ui scale enlarges rink label font')
+
+assert(GLYPH_SYMBOL_OPTIONS.length === 22, 'symbol picker catalog size')
+assert(isGlyphSymbolOption(GLYPH_SYMBOL_FOUR_POINTED_STAR), 'four-pointed star in catalog')
+assert(isGlyphSymbolOption(GLYPH_SYMBOL_ICE_SKATE), 'ice skate in catalog')
+assert(glyphSymbolPickerOptions('?').some((o) => o.label === 'Custom'), 'legacy custom symbol preserved in picker')
+assert(!glyphSymbolPickerOptions(JUMP_MARK).some((o) => o.label === 'Custom'), 'catalog symbol has no custom row')
+assert(!glyphShapePickerOptions('star-8').some((o) => o.label === 'Custom'), 'catalog shape has no custom row')
 
 console.log('[SUCCESS]: glyph-registry-test passed')

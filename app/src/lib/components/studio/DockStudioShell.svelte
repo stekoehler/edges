@@ -75,7 +75,6 @@
     gridArea="athlete"
     minimized={dockState.minimized.athlete}
     dockCorners={['tl']}
-    collapseAxis="left"
     stripEdge="left"
     onToggleMinimize={() => toggleMinimize('athlete')}
   >
@@ -87,7 +86,6 @@
     layoutMode="docked"
     gridArea="builder"
     minimized={dockState.minimized.builder}
-    collapseAxis="up"
     onToggleMinimize={() => toggleMinimize('builder')}
   >
     {@render builder()}
@@ -105,7 +103,6 @@
     gridArea="protocol"
     minimized={dockState.minimized.protocol}
     dockCorners={['tr']}
-    collapseAxis="right"
     stripEdge="right"
     onToggleMinimize={() => toggleMinimize('protocol')}
   >
@@ -118,7 +115,6 @@
     gridArea="timeline"
     minimized={dockState.minimized.timeline}
     dockCorners={['bl', 'br']}
-    collapseAxis="down"
     onToggleMinimize={() => toggleMinimize('timeline')}
     headerStart={timelineHeaderStart}
     headerEnd={timelineHeaderEnd}

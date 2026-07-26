@@ -4,7 +4,6 @@
   import { studioTheme } from '../../studio/studioTheme'
 
   type DockCorner = 'tl' | 'tr' | 'bl' | 'br'
-  type CollapseAxis = 'left' | 'right' | 'up' | 'down'
 
   interface Props {
     title: string
@@ -18,8 +17,6 @@
     minimized?: boolean
     gridArea?: string
     dockCorners?: DockCorner[]
-    /** Chevron points along collapse direction (dock side panes use left/right). */
-    collapseAxis?: CollapseAxis
     /** Rotated vertical header when docked side pane is minimized. */
     stripEdge?: 'left' | 'right' | null
     headerStart?: Snippet
@@ -45,7 +42,6 @@
     minimized = false,
     gridArea = '',
     dockCorners = [],
-    collapseAxis = 'down',
     stripEdge = null,
     headerStart,
     headerEnd,
@@ -186,20 +182,6 @@
     if (!isPaneDragTarget(e.target)) return
     focusPane()
   }
-
-  /** Chevron points in collapse direction when expanded; opposite when minimized. */
-  function chevronPath(axis: CollapseAxis, expanded: boolean): string {
-    if (axis === 'left') {
-      return expanded ? 'M6 2 L3 5 L6 8' : 'M4 2 L7 5 L4 8'
-    }
-    if (axis === 'right') {
-      return expanded ? 'M4 2 L7 5 L4 8' : 'M6 2 L3 5 L6 8'
-    }
-    if (axis === 'up') {
-      return expanded ? 'M2 6 L5 3 L8 6' : 'M2 4 L5 7 L8 4'
-    }
-    return expanded ? 'M2 4 L5 7 L8 4' : 'M2 6 L5 3 L8 6'
-  }
 </script>
 
 <svelte:window onmousemove={onWindowMove} onmouseup={onWindowUp} />
@@ -257,21 +239,16 @@
           type="button"
           class="pane-collapse-btn"
           aria-expanded={!minimized}
-          aria-label={minimized ? `Expand ${title} pane` : `Collapse ${title} pane`}
+          aria-label={minimized ? `Expand ${title} pane` : `Minimize ${title} pane`}
           onpointerdown={onCollapsePointerDown}
           onmousedown={onCollapseMouseDown}
           onclick={onCollapseClick}
         >
-          <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true">
-            <path
-              d={chevronPath(collapseAxis, !minimized)}
-              fill="none"
-              stroke="currentColor"
-              stroke-width="1.5"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-            />
-          </svg>
+          <span
+            class="pane-minimize-glyph"
+            class:is-expand={minimized}
+            aria-hidden="true"
+          >{minimized ? '+' : '_'}</span>
         </button>
       {/if}
     </div>

@@ -192,7 +192,7 @@ input[type='color'].color-swatch::-moz-color-swatch {
   box-shadow: var(--shadow-menu-subtle);
 }
 
-/* Docked pane header — collapse control (rightmost in header-actions) */
+/* Docked pane header — minimize / expand control (rightmost in header-actions) */
 .pane-collapse-btn {
   flex: 0 0 auto;
   display: inline-flex;
@@ -216,8 +216,20 @@ input[type='color'].color-swatch::-moz-color-swatch {
   outline: 2px solid var(--border-accent);
   outline-offset: 1px;
 }
-.pane-collapse-btn svg {
-  transition: transform 200ms ease;
+.pane-minimize-glyph {
+  display: block;
+  font-size: var(--type-lg);
+  font-weight: 600;
+  line-height: 1;
+  font-family: inherit;
+  letter-spacing: 0;
+  user-select: none;
+  transform: translateY(1px);
+}
+.pane-minimize-glyph.is-expand {
+  transform: translateY(0);
+  font-size: var(--type-xl);
+  font-weight: 500;
 }
 
 /* Studio workspace field — void tint + dot grid behind glass panes (fixed + floating) */

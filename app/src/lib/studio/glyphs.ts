@@ -7,6 +7,67 @@ export const EXPRESSIVE_MARK = '\u25A0' // ■ BLACK SQUARE
 export const POSE_MARK = '\u25BD' // ▽ WHITE DOWN-POINTING TRIANGLE
 export const ANNOTATION_MARK = '*' // asterisk
 
+/** Curated unicode marks for Settings → Glyphs symbol picker. */
+export const GLYPH_SYMBOL_FOUR_POINTED_STAR = '\u2726' // ✦
+export const GLYPH_SYMBOL_EIGHT_POINTED_STAR = '\u2734' // ✴
+export const GLYPH_SYMBOL_SIX_POINTED_STAR = '\u2736' // ✶
+export const GLYPH_SYMBOL_TWELVE_POINTED_STAR = '\u2739' // ✹
+export const GLYPH_SYMBOL_SIXTEEN_POINTED_ASTERISK = '\u273A' // ✺
+export const GLYPH_SYMBOL_ICE_SKATE = '\u26F8' // ⛸
+export const GLYPH_SYMBOL_BULLSEYE = '\u25CE' // ◎
+export const GLYPH_SYMBOL_CHAM_SPIRAL = '\uAA5C' // ꩜
+export const GLYPH_SYMBOL_CIRCLE_LEFT_HALF = '\u25D0' // ◐
+export const GLYPH_SYMBOL_CIRCLE_RIGHT_HALF = '\u25D1' // ◑
+export const GLYPH_SYMBOL_CIRCLE_LOWER_HALF = '\u25D2' // ◒
+export const GLYPH_SYMBOL_CIRCLE_UPPER_HALF = '\u25D3' // ◓
+export const GLYPH_SYMBOL_SQUARE_LEFT_HALF = '\u25E7' // ◧
+export const GLYPH_SYMBOL_SQUARE_RIGHT_HALF = '\u25E8' // ◨
+export const GLYPH_SYMBOL_SQUARE_UPPER_LEFT_DIAG = '\u25E9' // ◩
+export const GLYPH_SYMBOL_SQUARE_LOWER_RIGHT_DIAG = '\u25EA' // ◪
+
+export interface GlyphSymbolOption {
+  symbol: string
+  label: string
+}
+
+/** Settings symbol picker — canonical defaults plus coach-requested marks. */
+export const GLYPH_SYMBOL_OPTIONS: GlyphSymbolOption[] = [
+  { symbol: JUMP_MARK, label: 'Triangle up' },
+  { symbol: SPIN_MARK, label: 'Spin arrow' },
+  { symbol: STEP_MARK, label: 'Filled circle' },
+  { symbol: EXPRESSIVE_MARK, label: 'Filled square' },
+  { symbol: POSE_MARK, label: 'Triangle down' },
+  { symbol: ANNOTATION_MARK, label: 'Asterisk' },
+  { symbol: GLYPH_SYMBOL_FOUR_POINTED_STAR, label: 'Four-pointed star' },
+  { symbol: GLYPH_SYMBOL_EIGHT_POINTED_STAR, label: 'Eight-pointed star' },
+  { symbol: GLYPH_SYMBOL_SIX_POINTED_STAR, label: 'Six-pointed star' },
+  { symbol: GLYPH_SYMBOL_TWELVE_POINTED_STAR, label: 'Twelve-pointed star' },
+  { symbol: GLYPH_SYMBOL_SIXTEEN_POINTED_ASTERISK, label: 'Sixteen-pointed asterisk' },
+  { symbol: GLYPH_SYMBOL_ICE_SKATE, label: 'Ice skate' },
+  { symbol: GLYPH_SYMBOL_BULLSEYE, label: 'Bullseye' },
+  { symbol: GLYPH_SYMBOL_CHAM_SPIRAL, label: 'Cham spiral' },
+  { symbol: GLYPH_SYMBOL_CIRCLE_LEFT_HALF, label: 'Circle, left half' },
+  { symbol: GLYPH_SYMBOL_CIRCLE_RIGHT_HALF, label: 'Circle, right half' },
+  { symbol: GLYPH_SYMBOL_CIRCLE_LOWER_HALF, label: 'Circle, lower half' },
+  { symbol: GLYPH_SYMBOL_CIRCLE_UPPER_HALF, label: 'Circle, upper half' },
+  { symbol: GLYPH_SYMBOL_SQUARE_LEFT_HALF, label: 'Square, left half' },
+  { symbol: GLYPH_SYMBOL_SQUARE_RIGHT_HALF, label: 'Square, right half' },
+  { symbol: GLYPH_SYMBOL_SQUARE_UPPER_LEFT_DIAG, label: 'Square, upper-left diag' },
+  { symbol: GLYPH_SYMBOL_SQUARE_LOWER_RIGHT_DIAG, label: 'Square, lower-right diag' },
+]
+
+const GLYPH_SYMBOL_OPTION_SET = new Set(GLYPH_SYMBOL_OPTIONS.map((option) => option.symbol))
+
+export function isGlyphSymbolOption(symbol: string | undefined): boolean {
+  return Boolean(symbol && GLYPH_SYMBOL_OPTION_SET.has(symbol))
+}
+
+/** Picker options plus a legacy custom symbol when prefs predate the catalog. */
+export function glyphSymbolPickerOptions(current?: string): GlyphSymbolOption[] {
+  if (!current || isGlyphSymbolOption(current)) return GLYPH_SYMBOL_OPTIONS
+  return [...GLYPH_SYMBOL_OPTIONS, { symbol: current, label: 'Custom' }]
+}
+
 import { snapDecimal } from './decimalStep'
 
 /** Default rink glyph scale (1 = legacy size). */
@@ -40,6 +101,22 @@ export const GLYPH_NUDGE: Partial<Record<string, { dx: number; dy: number; size?
   [EXPRESSIVE_MARK]: { dx: 0, dy: 0.4, size: 9 },
   [POSE_MARK]: { dx: 0, dy: 0.6, size: 11 },
   [ANNOTATION_MARK]: { dx: 0, dy: 1.2, size: 12 },
+  [GLYPH_SYMBOL_FOUR_POINTED_STAR]: { dx: 0, dy: 0.5, size: 10 },
+  [GLYPH_SYMBOL_EIGHT_POINTED_STAR]: { dx: 0, dy: 0.4, size: 10 },
+  [GLYPH_SYMBOL_SIX_POINTED_STAR]: { dx: 0, dy: 0.4, size: 10 },
+  [GLYPH_SYMBOL_TWELVE_POINTED_STAR]: { dx: 0, dy: 0.3, size: 9 },
+  [GLYPH_SYMBOL_SIXTEEN_POINTED_ASTERISK]: { dx: 0, dy: 0.2, size: 9 },
+  [GLYPH_SYMBOL_ICE_SKATE]: { dx: 0, dy: 0.2, size: 11 },
+  [GLYPH_SYMBOL_BULLSEYE]: { dx: 0, dy: 0.4, size: 9 },
+  [GLYPH_SYMBOL_CHAM_SPIRAL]: { dx: 0, dy: 0.3, size: 10 },
+  [GLYPH_SYMBOL_CIRCLE_LEFT_HALF]: { dx: 0, dy: 0.4, size: 9 },
+  [GLYPH_SYMBOL_CIRCLE_RIGHT_HALF]: { dx: 0, dy: 0.4, size: 9 },
+  [GLYPH_SYMBOL_CIRCLE_LOWER_HALF]: { dx: 0, dy: 0.4, size: 9 },
+  [GLYPH_SYMBOL_CIRCLE_UPPER_HALF]: { dx: 0, dy: 0.4, size: 9 },
+  [GLYPH_SYMBOL_SQUARE_LEFT_HALF]: { dx: 0, dy: 0.4, size: 9 },
+  [GLYPH_SYMBOL_SQUARE_RIGHT_HALF]: { dx: 0, dy: 0.4, size: 9 },
+  [GLYPH_SYMBOL_SQUARE_UPPER_LEFT_DIAG]: { dx: 0, dy: 0.4, size: 9 },
+  [GLYPH_SYMBOL_SQUARE_LOWER_RIGHT_DIAG]: { dx: 0, dy: 0.4, size: 9 },
 }
 
 const LAYOUT_BASE = {
