@@ -21,10 +21,10 @@ export const FLOAT_RAIL_PANE_ORDER: readonly PaneId[] = [
 ] as const
 
 export const FLOAT_PANE_RAIL_ICONS: Record<PaneId, string> = {
-  athlete: 'C',
-  builder: 'D',
-  timeline: 'T',
-  protocol: 'P',
+  athlete: '\u26F8', // ⛸ ice skate
+  builder: '\u270E', // ✎ lower right pencil
+  timeline: '\u23F2', // ⏲ timer clock
+  protocol: '\u2726', // ✦ four pointed star
 }
 
 export const FLOAT_PANE_RAIL_LABELS: Record<PaneId, string> = {
@@ -57,29 +57,52 @@ export function contextMenuMinLeftPx(layout: StudioLayoutSnapshot | null): numbe
 export const FLOAT_RAIL_EXPANDED_MIN_X =
   FLOAT_RAIL_X + FLOAT_RAIL_ICON_SIZE + FLOAT_RAIL_GUTTER_GAP
 
-/** Expanded floating pane position — nudge right of the icon rail when active. */
+/** Vertical span of the active icon rail (studio-local px). */
+export function floatRailVerticalSpan(state: DockLayoutState): { top: number; bottom: number } | null {
+  const order = minimizedPaneRailOrder(state)
+  if (order.length === 0) return null
+  const first = floatRailRect(0)
+  const last = floatRailRect(order.length - 1)
+  return { top: first.y, bottom: last.y + last.h }
+}
+
+/** True when a pane's vertical extent intersects the rail column (e.g. timeline at bottom does not). */
+export function paneOverlapsRailColumn(rect: PaneRect, state: DockLayoutState): boolean {
+  const span = floatRailVerticalSpan(state)
+  if (!span) return false
+  return rect.y < span.bottom && rect.y + rect.h > span.top
+}
+
+function shouldApplyRailGutter(
+  rect: PaneRect,
+  id: PaneId,
+  state: DockLayoutState,
+  layoutMode: 'floating' | 'docked',
+): boolean {
+  if (layoutMode !== 'floating' || state.minimized[id] || !hasFloatingRail(state)) return false
+  return paneOverlapsRailColumn(rect, state)
+}
+
+/** Expanded floating pane position — nudge right of the icon rail when vertically overlapping. */
 export function floatingExpandedPaneRect(
   rect: PaneRect,
   id: PaneId,
   state: DockLayoutState,
   layoutMode: 'floating' | 'docked',
 ): PaneRect {
-  if (layoutMode !== 'floating' || state.minimized[id] || !hasFloatingRail(state)) {
-    return rect
-  }
+  if (!shouldApplyRailGutter(rect, id, state, layoutMode)) return rect
   if (rect.x >= FLOAT_RAIL_EXPANDED_MIN_X) return rect
   return { ...rect, x: FLOAT_RAIL_EXPANDED_MIN_X }
 }
 
 export function clampExpandedPaneX(
   x: number,
+  rect: PaneRect,
   id: PaneId,
   state: DockLayoutState,
   layoutMode: 'floating' | 'docked',
 ): number {
-  if (layoutMode !== 'floating' || state.minimized[id] || !hasFloatingRail(state)) {
-    return x
-  }
+  if (!shouldApplyRailGutter(rect, id, state, layoutMode)) return x
   return Math.max(x, FLOAT_RAIL_EXPANDED_MIN_X)
 }
 

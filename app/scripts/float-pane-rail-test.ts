@@ -12,8 +12,10 @@ import {
   FLOAT_RAIL_EXPANDED_MIN_X,
   FLOAT_RAIL_PANE_ORDER,
   FLOAT_RAIL_X,
+  FLOAT_PANE_RAIL_ICONS,
   floatingExpandedPaneRect,
   minimizedPaneRailOrder,
+  paneOverlapsRailColumn,
 } from '../src/lib/studio/floatPaneRail'
 
 function assert(cond: boolean, msg: string) {
@@ -52,20 +54,28 @@ assert(legacy.panes.athlete.w === FLOAT_RAIL_ICON_SIZE, 'legacy minimized snaps 
 
 assert(FLOAT_RAIL_PANE_ORDER.length === 4, 'all panes have rail slots')
 
-const contextAt16 = { x: 16, y: 72, w: 280, h: 460 }
-const bumped = floatingExpandedPaneRect(
-  contextAt16,
-  'athlete',
-  {
-    ...defaultDockLayout(),
-    minimized: { athlete: false, builder: true, timeline: false, protocol: false },
-  },
-  'floating',
-)
-assert(bumped.x === FLOAT_RAIL_EXPANDED_MIN_X, 'expanded pane bumps right of rail')
+assert(FLOAT_PANE_RAIL_ICONS.athlete === '\u26F8', 'context icon')
+assert(FLOAT_PANE_RAIL_ICONS.builder === '\u270E', 'design icon')
+assert(FLOAT_PANE_RAIL_ICONS.timeline === '\u23F2', 'timeline icon')
+assert(FLOAT_PANE_RAIL_ICONS.protocol === '\u2726', 'protocol icon')
+
+const contextNearRail = { x: 16, y: 40, w: 280, h: 460 }
+const railActive = {
+  ...defaultDockLayout(),
+  minimized: { athlete: false, builder: true, timeline: true, protocol: false },
+}
+const bumped = floatingExpandedPaneRect(contextNearRail, 'athlete', railActive, 'floating')
+assert(bumped.x === FLOAT_RAIL_EXPANDED_MIN_X, 'upper pane overlapping rail bumps right')
 assert(
-  floatingExpandedPaneRect(contextAt16, 'athlete', defaultDockLayout(), 'floating').x === 16,
+  floatingExpandedPaneRect(contextNearRail, 'athlete', defaultDockLayout(), 'floating').x === 16,
   'no bump when rail inactive',
 )
+
+assert(
+  floatingExpandedPaneRect(basePanes.timeline, 'timeline', railActive, 'floating').x ===
+    basePanes.timeline.x,
+  'timeline (lower band) ignores rail gutter',
+)
+assert(paneOverlapsRailColumn(basePanes.timeline, railActive) === false, 'timeline misses rail column')
 
 console.log('float-pane-rail-test: ok')

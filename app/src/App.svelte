@@ -524,10 +524,10 @@
 
   function dragPane(id: PaneId, x: number, y: number) {
     if (studioSize.w < 1) return
+    const base = { ...panes[id], y }
     const rect = {
-      ...panes[id],
-      x: clampExpandedPaneX(x, id, dockState, paneLayoutMode),
-      y,
+      ...base,
+      x: clampExpandedPaneX(x, base, id, dockState, paneLayoutMode),
     }
     panes = { ...panes, [id]: rect }
     snapGuides = snapGuidesForPane(rect, panes, id, studioSize.w, studioSize.h)
@@ -535,18 +535,18 @@
 
   function releasePane(id: PaneId, x: number, y: number) {
     snapGuides = []
+    const base = { ...panes[id], y }
     const snapped = snapPaneRect(
       {
-        ...panes[id],
-        x: clampExpandedPaneX(x, id, dockState, paneLayoutMode),
-        y,
+        ...base,
+        x: clampExpandedPaneX(x, base, id, dockState, paneLayoutMode),
       },
       panes,
       id,
       studioSize.w,
       studioSize.h,
     )
-    snapped.x = clampExpandedPaneX(snapped.x, id, dockState, paneLayoutMode)
+    snapped.x = clampExpandedPaneX(snapped.x, snapped, id, dockState, paneLayoutMode)
     panes = { ...panes, [id]: snapped }
     if (shouldPersistFloatingLayout(paneLayoutMode)) savePaneLayout(panes)
   }

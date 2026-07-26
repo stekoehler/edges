@@ -77,10 +77,8 @@
     transform: translateY(0);
   }
   .glyph {
-    font-size: 11px;
-    font-weight: 600;
-    letter-spacing: 0.6px;
+    font-size: 15px;
+    font-weight: 400;
     line-height: 1;
-    text-transform: uppercase;
   }
 </style>

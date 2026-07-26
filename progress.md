@@ -1,6 +1,6 @@
 # EDGES — Project Status Tracker
 
-*Last updated: 2026-07-26 — floating pane icon rail + studio keyboard shortcuts.*
+*Last updated: 2026-07-26 — floating rail icons + vertical gutter rule.*
 
 ## North Star
 
@@ -83,6 +83,12 @@ No Vitest/Playwright — regression safety is scripted assertion tests in `app/s
 - **Copy audit** — in progress: `docs/copy/COPY_CATALOG.tsv` (regenerate via `export-copy-catalog.ts`)
 
 *Journal entries before 2026-07-22: `docs/progress_archive/progress-pre-2026-07-22.md`*
+
+## 2026-07-26 — Floating rail icons + vertical gutter rule
+
+- **Why:** Letter chips were opaque; timeline lost full width when the rail gutter applied to every pane.
+- **What shipped:** Rail glyphs ⛸ ✎ ⏲ ✦; gutter bump only when an expanded pane **vertically overlaps** the icon column (timeline / lower bands stay full width).
+- **Guarantee:** `float-pane-rail-test.ts` green.
 
 ## 2026-07-26 — Floating pane icon rail + studio keyboard shortcuts
 
