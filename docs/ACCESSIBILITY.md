@@ -8,6 +8,8 @@
 
 **Related:** `docs/UI_SCALE.md`, `docs/STUDIO_SHORTCUTS.md`, `docs/DESIGN_CONTROLS.md`.
 
+**Audit (2026-07-26):** Gap analysis and findings register — [`ACCESSIBILITY_AUDIT.md`](ACCESSIBILITY_AUDIT.md). Remediation not started; review findings before implementation.
+
 ---
 
 ## Policy
@@ -83,6 +85,8 @@ Phased rollout: **warn-only → fail** per rule (same pattern as color-literals 
 | **A11y-C — Settings + forms** | Overlay trap, toggle labels, compliance grids | axe smoke clean on all Settings tabs |
 | **A11y-D — Canvas parallel paths** | Rink selection via list/protocol; path draw HUD announcements | AT can review program without pointing device |
 | **A11y-E — CI hard gate** | axe + contrast in `ci_gate.py` | New UI PRs fail on critical violations |
+
+**v1 posture:** Audit complete — remediation **deferred post–v1**. See [`ACCESSIBILITY_AUDIT.md`](ACCESSIBILITY_AUDIT.md) §13–14 for shipping stance, stage sizing, and implications.
 
 ---
 

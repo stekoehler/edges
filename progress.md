@@ -1,6 +1,6 @@
 # EDGES — Project Status Tracker
 
-*Last updated: 2026-07-26 — UI scale presets (Default / Large).*
+*Last updated: 2026-07-26 — Accessibility audit (report only).*
 
 ## North Star
 
@@ -64,7 +64,7 @@ No Vitest/Playwright — regression safety is scripted assertion tests in `app/s
 - **ThemeAppearanceSection layout dedup** — settings vs pane duplicate rows
 - **Coach export projection** — **high priority** — visual handoff artifact (rink + timeline + cues); `.edges` data exchange works
 - **shadowStrength knob** — optional light-mode shadow intensity (deferred after bug scan)
-- **Full accessibility pass** — WCAG 2.2 AA by default; see `docs/ACCESSIBILITY.md`
+- **Full accessibility pass** — audit complete [`ACCESSIBILITY_AUDIT.md`](docs/ACCESSIBILITY_AUDIT.md); remediation **deferred post–v1** (A11y-A–E)
 - Docked pane defaults (incremental on floating panes — no grid rewrite)
 - **Pane fit-to-content** — explicit Fit action; see `layout.ts` snap helpers as foundation
 - PWA service worker (offline rinkside)
@@ -83,6 +83,20 @@ No Vitest/Playwright — regression safety is scripted assertion tests in `app/s
 - **Floating rail icons → Material Symbols SVG** — **shipped** (`materialSymbols.ts`, `MaterialSymbol.svelte`); see `STUDIO_CHROME.md` § Floating rail icons.
 
 *Journal entries before 2026-07-22: `docs/progress_archive/progress-pre-2026-07-22.md`*
+
+## 2026-07-26 — Accessibility audit (report only)
+
+**Why** — UI scale shipped; need a WCAG 2.2 AA gap analysis before remediation spend.
+
+**What shipped**
+- [`docs/ACCESSIBILITY_AUDIT.md`](docs/ACCESSIBILITY_AUDIT.md) — 30 findings (3 Critical, 11 High), WCAG matrix, workflow scorecard, theme contrast appendix, phased backlog A–E
+- Link from [`docs/ACCESSIBILITY.md`](docs/ACCESSIBILITY.md)
+
+**Guarantee** — Read-only audit; **no code changes**. Theme contrast CI (`theme-derivation-test`) passes; keyboard-only coach workflow **not met** (rink + timeline blockers).
+
+**Next** — Remediation **deferred post–Studio v1** (see audit §13). v1 ships with audit on record + UI scale preset; no WCAG AA claim.
+
+---
 
 ## 2026-07-26 — UI scale presets (Default / Large)
 
