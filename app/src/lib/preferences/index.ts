@@ -1,4 +1,10 @@
 export type { PreferenceDef, PreferenceScope, PreferenceSection } from './types'
+export {
+  COACH_SETTINGS_FORMAT,
+  COACH_SETTINGS_SCHEMA_VERSION,
+  type CoachSettingsBundle,
+  type CoachSettingsPayload,
+} from './coachSettingsTypes'
 export { PREFERENCE_REGISTRY, preferenceIds, preferencesInSection } from './registry'
 export {
   COACH_PREFS_STORAGE_KEY,

@@ -85,6 +85,20 @@ No Vitest/Playwright — regression safety is scripted assertion tests in `app/s
 
 *Journal entries before 2026-07-22: `docs/progress_archive/progress-pre-2026-07-22.md`*
 
+## 2026-07-26 — Coach settings export slice 1 (types + registry)
+
+**Why** — Portable coach-settings backup needs a frozen bundle shape and a complete exportable-prefs catalog before serialization adapters land.
+
+**What shipped**
+- **`coachSettingsTypes.ts`** — `edges-coach-settings` format, schema v1, `CoachSettingsPayload` / `CoachSettingsBundle`
+- **`registry.ts`** — `compliance.overlayTemplates`, `appearance.userThemes`, `athlete.profile` (coach-local)
+- **`version.json`** — `coachSettingsSchemaVersion: 1`
+- **`preferences-coach-prefs-test.ts`** — asserts new registry ids + unique ids
+
+**Guarantee** — `uv run python scripts/ci_gate.py` passes; no runtime export behaviour yet.
+
+**Next** — Slice 2: section adapters (coachPrefs, theme, userThemes).
+
 ## 2026-07-26 — Settings Data file import UI
 
 **Why** — Settings → Data showed the browser’s native **Choose File** control beside **Import profile…** because `sr-only` was scoped to `AthletePane` only and did not hide the input in settings.

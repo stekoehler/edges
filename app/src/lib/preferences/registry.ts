@@ -118,10 +118,28 @@ export const PREFERENCE_REGISTRY: readonly PreferenceDef[] = [
     label: 'Theme anchors and material',
   },
   {
+    id: 'appearance.userThemes',
+    scope: 'coach-local',
+    section: 'appearance',
+    label: 'Saved appearance bundles',
+  },
+  {
+    id: 'compliance.overlayTemplates',
+    scope: 'coach-local',
+    section: 'studio',
+    label: 'Custom compliance profile templates',
+  },
+  {
     id: 'athlete.planning',
     scope: 'coach-local',
     section: 'athlete',
     label: 'Athlete planning defaults',
+  },
+  {
+    id: 'athlete.profile',
+    scope: 'coach-local',
+    section: 'athlete',
+    label: 'Athlete profile and roster (localStorage)',
   },
   {
     id: 'studio.durationDefaults',

@@ -49,6 +49,18 @@ assert(
   'dock layout registered under layout section',
 )
 
+const coachSettingsRegistryIds = [
+  'compliance.overlayTemplates',
+  'appearance.userThemes',
+  'athlete.profile',
+] as const
+for (const id of coachSettingsRegistryIds) {
+  const entry = PREFERENCE_REGISTRY.find((p) => p.id === id)
+  assert(entry?.scope === 'coach-local', `${id} registered as coach-local`)
+}
+const registryIds = new Set(preferenceIds())
+assert(registryIds.size === preferenceIds().length, 'preference registry ids are unique')
+
 const doc = loadCoachPrefsDocument(DEFAULT_STUDIO_CONFIG)
 assert(doc.version === 1, 'coach prefs version')
 assert(typeof doc.studio.blockPathTimeOverlap === 'boolean', 'studio fields present')
