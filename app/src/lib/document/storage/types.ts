@@ -100,4 +100,8 @@ export interface DocumentStorage {
     packPolicy?: PackPolicy,
   ): Promise<FileBindingRecord>
   clearFileBinding(documentId: string): Promise<void>
+  writeProgramToBoundFile(
+    program: ProgramDocument,
+    options?: { audioBytes?: Uint8Array; audioMime?: string },
+  ): Promise<{ savedAt: number }>
 }

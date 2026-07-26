@@ -117,7 +117,9 @@ All paths route through [`documentStorage`](storage/browser.ts) and [`lifecycle.
 
 | Operation | Location | Routed via storage? |
 |-----------|----------|---------------------|
-| Boot workspace restore | `lifecycle.bootFromWorkspace` ← `App.svelte` | Yes |
+| Boot recovery prompt | `lifecycle.listRecoverablePrograms` / `restoreFromRecovery` ← `App.svelte` | Yes |
+| FSAA open / new program bind | `lifecycle.openEdgesViaNativePicker` / `createNewProgramWithOptionalBinding` | Yes |
+| Write-through autosave | `orchestratedAutosave` → `writeThrough` (Chromium + binding) | Yes |
 | `initDocumentAutosave` | `documentStorage.initAutosave` ← `App.svelte` | Yes |
 | Open `.edges` file | `lifecycle.openEdgesFile` ← `App.svelte` | Yes |
 | Open sample | `lifecycle.openSampleProgram` ← `App.svelte` | Yes |

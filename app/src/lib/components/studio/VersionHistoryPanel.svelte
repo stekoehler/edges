@@ -1,11 +1,13 @@
 <script lang="ts">
   import { documentStorage } from '../../document/storage/browser'
   import {
-    autosaveAt,
-    autosaveStatus,
+    durabilityAt,
+    durabilityHint,
+    durabilityStatus,
     formatVersionWhen,
   } from '../../studio/documentAutosave'
   import { program, restoreProgramVersion } from '../../store'
+  import type { DurabilityState } from '../../document/storage/durability'
   import type { ProgramVersionEntry } from '../../document/storage/types'
 
   interface Props {
@@ -18,16 +20,16 @@
   let versions = $state<ProgramVersionEntry[]>([])
   let loading = $state(false)
   let savedAt = $state<number | null>(null)
-  let status = $state<'idle' | 'saving' | 'saved' | 'error'>('idle')
+  let durabilityState = $state<DurabilityState>('idle')
   let restoreError = $state<string | null>(null)
   let fetchGen = 0
 
   $effect(() => {
-    const unsubAt = autosaveAt.subscribe((v: number | null) => {
+    const unsubAt = durabilityAt.subscribe((v: number | null) => {
       savedAt = v
     })
-    const unsubSt = autosaveStatus.subscribe((v: 'idle' | 'saving' | 'saved' | 'error') => {
-      status = v
+    const unsubSt = durabilityStatus.subscribe((v: DurabilityState) => {
+      durabilityState = v
     })
     return () => {
       unsubAt()
@@ -52,7 +54,7 @@
   })
 
   $effect(() => {
-    if (!open || status !== 'saved') return
+    if (!open || durabilityState !== 'file_saved') return
     void refreshVersions()
   })
 
@@ -78,12 +80,11 @@
       <div>
         <h2>Version history</h2>
         <p class="sub">
-          {#if status === 'saving'}
+          {#if durabilityState === 'file_saving' || durabilityState === 'cache_saving'}
             Saving…
-          {:else if savedAt}
-            All changes saved · {formatVersionWhen(savedAt)}
           {:else}
-            Edits save automatically on this device
+            {@const hint = durabilityHint(durabilityState, savedAt, formatVersionWhen)}
+            {hint ?? 'Versions are stored on this device for recovery'}
           {/if}
         </p>
       </div>
@@ -111,7 +112,7 @@
         {/each}
       {/if}
     </div>
-    <p class="foot">Like Pages or Google Docs — no Save button. Share .edges when you want a copy to send.</p>
+    <p class="foot">Browser recovery and version history are not your file on disk. Share .edges when you want a copy to send.</p>
   </div>
 {/if}
 

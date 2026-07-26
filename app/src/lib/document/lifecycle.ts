@@ -3,13 +3,25 @@
  * Athlete profile and UI status callbacks stay in the shell.
  */
 
+import { get } from 'svelte/store'
 import { documentStorage } from './storage/browser'
+import { DEFAULT_PACK_POLICY, packPolicyFromLoadedPackage } from './storage/packPolicy'
 import { setPackage } from './core'
+import { program } from './core'
+import { createBlankProgram, blankProgramOptionsFromAthlete } from '../package/programFactory'
+import { withCapturedDesignInputs } from '../studio/designInputs'
+import { athleteProfile } from './domains/athleteStore'
 import type { LoadedPackage, ProgramDocument } from '../types'
+import type { RecoveryProgramSummary } from './storage/types'
 
-/** Restore last workspace snapshot when present. Returns true when a program was loaded. */
-export async function bootFromWorkspace(): Promise<boolean> {
-  const ws = await documentStorage.loadWorkspaceSnapshot()
+/** Recovery candidates for boot prompt — newest first. */
+export async function listRecoverablePrograms(): Promise<RecoveryProgramSummary[]> {
+  return documentStorage.listRecoveryPrograms()
+}
+
+/** Restore a specific recovery-cache program by id. */
+export async function restoreFromRecovery(documentId: string): Promise<boolean> {
+  const ws = await documentStorage.loadWorkspaceSnapshot(documentId)
   if (!ws?.program) return false
   setPackage(await documentStorage.workspaceLoadedPackage(ws.program, ws.audio), {
     checkpointLabel: false,
@@ -17,17 +29,44 @@ export async function bootFromWorkspace(): Promise<boolean> {
   return true
 }
 
+/** @deprecated Use boot recovery prompt instead of silent restore. */
+export async function bootFromWorkspace(): Promise<boolean> {
+  const programs = await listRecoverablePrograms()
+  if (!programs.length) return false
+  return restoreFromRecovery(programs[0].documentId)
+}
+
 /** Open a `.edges` file; optional checkpoint of the current document first. */
 export async function openEdgesFile(
   file: File,
-  options?: { checkpointBefore?: ProgramDocument | null },
+  options?: { checkpointBefore?: ProgramDocument | null; handle?: FileSystemFileHandle | null },
 ): Promise<LoadedPackage> {
   if (options?.checkpointBefore) {
     await documentStorage.checkpointVersion(options.checkpointBefore, 'Before open')
   }
   const pkg = await documentStorage.loadPackageFile(file)
   setPackage(pkg, { checkpointLabel: `Opened ${file.name}` })
+  if (options?.handle && pkg.program.documentId) {
+    await documentStorage.bindFile(
+      pkg.program.documentId,
+      options.handle,
+      packPolicyFromLoadedPackage({
+        hasBundledAudio: Boolean(pkg.audioBlob),
+        hasBundledAthlete: Boolean(pkg.athleteProfile),
+      }),
+    )
+  }
   return pkg
+}
+
+/** Chromium FSAA open picker; falls back to null when cancelled or unavailable. */
+export async function openEdgesViaNativePicker(options?: {
+  checkpointBefore?: ProgramDocument | null
+}): Promise<LoadedPackage | null> {
+  const handle = await documentStorage.pickOpenFileHandle()
+  if (!handle) return null
+  const file = await handle.getFile()
+  return openEdgesFile(file, { ...options, handle })
 }
 
 /** Load bundled demo/sample program; optional checkpoint first. */
@@ -48,4 +87,61 @@ export async function checkpointCurrentProgram(
   label: string,
 ): Promise<void> {
   if (program) await documentStorage.checkpointVersion(program, label)
+}
+
+/**
+ * Create a blank program. On Chromium, requires a save location before proceeding.
+ * Returns false when the user cancels the save picker (program not created).
+ */
+export async function createNewProgramWithOptionalBinding(options?: {
+  checkpointLabel?: string
+}): Promise<boolean> {
+  await checkpointCurrentProgram(get(program), options?.checkpointLabel ?? 'Before new program')
+
+  const profile = get(athleteProfile)
+  const blank = withCapturedDesignInputs(
+    createBlankProgram(blankProgramOptionsFromAthlete(profile)),
+    profile,
+  )
+  const suggestedName = documentStorage.exportFilename(blank.meta?.title)
+
+  if (documentStorage.fsaaAvailable()) {
+    for (;;) {
+      const handle = await documentStorage.pickSaveFileHandle(suggestedName)
+      if (!handle) return false
+      const pkg = await documentStorage.workspaceLoadedPackage(blank)
+      const documentId = pkg.program.documentId
+      if (!documentId) throw new Error('New program is missing a document id.')
+      setPackage(pkg, { checkpointLabel: 'New program' })
+      await documentStorage.bindFile(documentId, handle, DEFAULT_PACK_POLICY)
+      try {
+        await documentStorage.writeProgramToBoundFile(pkg.program, {})
+        return true
+      } catch {
+        /* binding remains; user can retry save via autosave */
+        return true
+      }
+    }
+  }
+
+  setPackage(await documentStorage.workspaceLoadedPackage(blank), {
+    checkpointLabel: 'New program',
+  })
+  return true
+}
+
+/** Write current program to its bound file after destructive edits (e.g. clear program). */
+export async function saveBoundFileNow(
+  doc: ProgramDocument,
+  getAudioBytes: () => Promise<Uint8Array | undefined>,
+  getAudioMime: () => string | undefined,
+): Promise<void> {
+  if (!doc.documentId) return
+  const binding = await documentStorage.getFileBinding(doc.documentId)
+  if (!binding) return
+  const audioBytes = binding.packPolicy.embedAudio ? await getAudioBytes() : undefined
+  await documentStorage.writeProgramToBoundFile(doc, {
+    audioBytes,
+    audioMime: getAudioMime(),
+  })
 }

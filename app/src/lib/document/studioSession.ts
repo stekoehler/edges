@@ -7,16 +7,12 @@ import { get } from 'svelte/store'
 
 import { canvasZoom } from '../studio/canvasView'
 import { canRedo, canUndo } from '../studio/programHistory'
-import { withCapturedDesignInputs } from '../studio/designInputs'
-import { createBlankProgram, blankProgramOptionsFromAthlete } from '../package/programFactory'
 import {
   applyDocumentRedo,
   applyDocumentUndo,
-  program,
   registerPackageLoadEffect,
-  setPackage,
 } from './core'
-import { athleteProfile, ensureAthleteProfile } from './domains/athleteStore'
+import { ensureAthleteProfile } from './domains/athleteStore'
 import { closeContextMenus } from './domains/contextMenuStore'
 import {
   cancelPathDrawSession,
@@ -29,8 +25,7 @@ import {
   selectedAnnotationId,
   selectedId,
 } from './domains/selectionStore'
-import { checkpointCurrentProgram } from './lifecycle'
-import { documentStorage } from './storage/browser'
+import { createNewProgramWithOptionalBinding } from './lifecycle'
 
 registerPackageLoadEffect(() => {
   canvasZoom.set(1)
@@ -72,18 +67,8 @@ export function deselectAll() {
 }
 
 export async function createNewProgram(options?: { checkpointLabel?: string }) {
-  await checkpointCurrentProgram(
-    get(program),
-    options?.checkpointLabel ?? 'Before new program',
-  )
-  const profile = get(athleteProfile)
-  const blank = withCapturedDesignInputs(
-    createBlankProgram(blankProgramOptionsFromAthlete(profile)),
-    profile,
-  )
-  setPackage(await documentStorage.workspaceLoadedPackage(blank), {
-    checkpointLabel: 'New program',
-  })
+  const created = await createNewProgramWithOptionalBinding(options)
+  if (!created) return
   await ensureAthleteProfile()
 }
 

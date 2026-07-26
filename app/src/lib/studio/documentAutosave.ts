@@ -27,3 +27,9 @@ export {
 } from '../document/storage/recoveryCache'
 
 export { autosaveAt, autosaveStatus, type AutosaveStatus } from '../document/storage/durability'
+export {
+  durabilityAt,
+  durabilityStatus,
+  type DurabilityState,
+} from '../document/storage/durability'
+export { durabilityHint } from '../document/storage/durabilityCopy'

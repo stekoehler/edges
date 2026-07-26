@@ -21,6 +21,7 @@
   import PaneLayoutSegmentControl from './lib/components/studio/PaneLayoutSegmentControl.svelte'
   import TimelineTransportBar from './lib/components/studio/TimelineTransportBar.svelte'
   import TimelineRippleToggle from './lib/components/studio/TimelineRippleToggle.svelte'
+  import RecoveryPrompt from './lib/components/studio/RecoveryPrompt.svelte'
   import WelcomeScreen from './lib/components/studio/WelcomeScreen.svelte'
   import MusicBeatPanel from './lib/components/studio/MusicBeatPanel.svelte'
   import SettingsShell from './lib/components/studio/SettingsShell.svelte'
@@ -28,14 +29,23 @@
   import ConfirmDialog from './lib/components/studio/ConfirmDialog.svelte'
   import { documentStorage } from './lib/document/storage/browser'
   import {
-    bootFromWorkspace,
+    listRecoverablePrograms,
     openEdgesFile,
+    openEdgesViaNativePicker,
     openSampleProgram,
+    restoreFromRecovery,
+    saveBoundFileNow,
   } from './lib/document/lifecycle'
+  import { initTabLock } from './lib/document/storage/tabLock'
+  import type { RecoveryProgramSummary } from './lib/document/storage/types'
+  import type { DurabilityState } from './lib/document/storage/durability'
   import {
     autosaveAt,
     autosaveStatus,
     discardProgramRecovery,
+    durabilityAt,
+    durabilityHint,
+    durabilityStatus,
     formatVersionWhen,
   } from './lib/studio/documentAutosave'
   import {
@@ -151,6 +161,11 @@
   let versionsOpen = $state(false)
   let saveStatus = $state<'idle' | 'saving' | 'saved' | 'error'>('idle')
   let saveAt = $state<number | null>(null)
+  let durabilityState = $state<DurabilityState>('idle')
+  let durabilityAtMs = $state<number | null>(null)
+  let recoveryPrograms = $state<RecoveryProgramSummary[]>([])
+  let recoveryPromptOpen = $state(false)
+  let tabBlocked = $state(false)
   let shareMessage = $state<string | null>(null)
   let shareError = $state<string | null>(null)
   let placementMsg = $state<string | null>(null)
@@ -164,6 +179,7 @@
   let bootComplete = $state(false)
   let clearProgramOpen = $state(false)
   let clearProgramDiscardRecovery = $state(false)
+  let clearProgramSaveToFile = $state(true)
   let clearProgramElementCount = $state(0)
   /** Blocks late workspace snapshot from clobbering an explicit New/Open during boot. */
   let bootUserAction = $state(false)
@@ -196,6 +212,12 @@
   })
   autosaveAt.subscribe((v) => {
     saveAt = v
+  })
+  durabilityStatus.subscribe((v) => {
+    durabilityState = v
+  })
+  durabilityAt.subscribe((v) => {
+    durabilityAtMs = v
   })
 
   program.subscribe((v) => {
@@ -339,6 +361,7 @@
     }
     clearProgramElementCount = n
     clearProgramDiscardRecovery = false
+    clearProgramSaveToFile = documentStorage.fsaaAvailable()
     clearProgramOpen = true
   }
 
@@ -350,10 +373,30 @@
   async function confirmClearProgram() {
     clearProgramOpen = false
     const discard = clearProgramDiscardRecovery
+    const saveToFile = clearProgramSaveToFile
     clearProgramDiscardRecovery = false
+    clearProgramSaveToFile = documentStorage.fsaaAvailable()
+    const before = get(program)
     clearProgram()
+    if (saveToFile && before) {
+      try {
+        const current = get(program)
+        if (current) {
+          await saveBoundFileNow(
+            current,
+            async () => {
+              const blob = get(loaded)?.audioBlob
+              return blob ? documentStorage.audioBytesFromBlob(blob) : undefined
+            },
+            () => getLoadedAudioMime(),
+          )
+        }
+      } catch (err) {
+        onExportStatus(err instanceof Error ? err.message : 'Could not save to file', 'error')
+      }
+    }
     if (discard) {
-      await discardProgramRecovery(doc?.documentId)
+      await discardProgramRecovery(before?.documentId)
     }
   }
 
@@ -572,9 +615,19 @@
       () => getLoadedAudioMime(),
     )
 
+    const tabLock = initTabLock((blocked) => {
+      tabBlocked = blocked
+    })
+
     void (async () => {
       try {
-        if (!bootUserAction) await bootFromWorkspace()
+        if (!bootUserAction) {
+          const programs = await listRecoverablePrograms()
+          if (programs.length) {
+            recoveryPrograms = programs
+            recoveryPromptOpen = true
+          }
+        }
       } catch {
         /* cold start — welcome screen */
       }
@@ -587,10 +640,26 @@
 
     return () => {
       stopAutosave()
+      tabLock?.close()
       stopRippleHold()
       window.removeEventListener(LAYOUT_GEOMETRY_RESET_EVENT, onLayoutGeometryReset)
     }
   })
+
+  async function onRecoveryRestore(documentId: string) {
+    recoveryPromptOpen = false
+    bootUserAction = true
+    try {
+      await restoreFromRecovery(documentId)
+      await ensureAthleteProfile()
+    } catch (err) {
+      onExportStatus(err instanceof Error ? err.message : 'Could not restore program', 'error')
+    }
+  }
+
+  function onRecoveryDismiss() {
+    recoveryPromptOpen = false
+  }
 
   function onLayoutGeometryReset() {
     dockState = loadDockLayout()
@@ -605,20 +674,35 @@
 
   function onOpen() {
     bootUserAction = true
-    const input = document.createElement('input')
-    input.type = 'file'
-    input.accept = '.edges,application/zip'
-    input.onchange = async () => {
-      const file = input.files?.[0]
-      if (!file) return
-      try {
-        await openEdgesFile(file, { checkpointBefore: get(program) })
-        await ensureAthleteProfile()
-      } catch (err) {
-        onExportStatus(err instanceof Error ? err.message : 'Could not open file', 'error')
+    void (async () => {
+      if (documentStorage.fsaaAvailable()) {
+        try {
+          const pkg = await openEdgesViaNativePicker({ checkpointBefore: get(program) })
+          if (pkg) {
+            await ensureAthleteProfile()
+            return
+          }
+          return
+        } catch (err) {
+          onExportStatus(err instanceof Error ? err.message : 'Could not open file', 'error')
+          return
+        }
       }
-    }
-    input.click()
+      const input = document.createElement('input')
+      input.type = 'file'
+      input.accept = '.edges,application/zip'
+      input.onchange = async () => {
+        const file = input.files?.[0]
+        if (!file) return
+        try {
+          await openEdgesFile(file, { checkpointBefore: get(program) })
+          await ensureAthleteProfile()
+        } catch (err) {
+          onExportStatus(err instanceof Error ? err.message : 'Could not open file', 'error')
+        }
+      }
+      input.click()
+    })()
   }
 
   async function onNewProgram() {
@@ -823,12 +907,23 @@
         </button>
         <ProgramSegmentControl disabled={placing || pathDrawing} />
         <PaneLayoutSegmentControl disabled={placing || pathDrawing} />
-        {#if saveStatus === 'saving'}
-          <span class="save-hint"> · Saving…</span>
-        {:else if saveStatus === 'saved' && saveAt}
-          <span class="save-hint"> · Saved {formatVersionWhen(saveAt)}</span>
-        {:else if saveStatus === 'error'}
-          <span class="save-hint warn"> · Save failed</span>
+        {#if tabBlocked}
+          <span class="save-hint warn"> · Another EDGES tab is open — editing is disabled here</span>
+        {:else}
+          {@const hint = durabilityHint(durabilityState, durabilityAtMs, formatVersionWhen)}
+          {#if hint}
+            <span
+              class="save-hint {durabilityState === 'file_error' || durabilityState === 'cache_error' ? 'warn' : ''}"
+            >
+              · {hint}
+            </span>
+          {:else if saveStatus === 'saving'}
+            <span class="save-hint"> · Saving…</span>
+          {:else if saveStatus === 'saved' && saveAt}
+            <span class="save-hint"> · Saved {formatVersionWhen(saveAt)}</span>
+          {:else if saveStatus === 'error'}
+            <span class="save-hint warn"> · Save failed</span>
+          {/if}
         {/if}
         {#if packageWarn}
           <span class="save-hint warn"> · {packageWarn}</span>
@@ -867,12 +962,18 @@
           Recovery will be permanently removed from this device.
         </p>
       {/if}
+      {#if documentStorage.fsaaAvailable()}
+        <label class="clear-program-discard">
+          <input type="checkbox" bind:checked={clearProgramSaveToFile} />
+          <span>Also save to file</span>
+        </label>
+      {/if}
     {/snippet}
   </ConfirmDialog>
 
   {#if doc}
     {@const programDoc = doc}
-    <div class="studio-root studio-field" bind:this={studioEl}>
+    <div class="studio-root studio-field" class:tab-blocked={tabBlocked} bind:this={studioEl}>
       {#if paneLayoutMode === 'docked'}
         <DockStudioShell
           {dockState}
@@ -1076,12 +1177,20 @@
       ></audio>
     {/if}
   {:else if bootComplete}
-    <WelcomeScreen
-      onNewProgram={onNewProgram}
-      onOpen={onOpen}
-      onOpenSample={onOpenSample}
-      {sampleBusy}
-    />
+    {#if recoveryPromptOpen}
+      <RecoveryPrompt
+        programs={recoveryPrograms}
+        onRestore={onRecoveryRestore}
+        onDismiss={onRecoveryDismiss}
+      />
+    {:else}
+      <WelcomeScreen
+        onNewProgram={onNewProgram}
+        onOpen={onOpen}
+        onOpenSample={onOpenSample}
+        {sampleBusy}
+      />
+    {/if}
   {/if}
 </div>
 
@@ -1151,6 +1260,10 @@
     overflow: hidden;
     display: flex;
     flex-direction: column;
+  }
+  .studio-root.tab-blocked {
+    pointer-events: none;
+    opacity: 0.72;
   }
   .studio.floating {
     position: relative;

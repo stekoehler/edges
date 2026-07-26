@@ -1,6 +1,6 @@
 # EDGES — Project Status Tracker
 
-*Last updated: 2026-07-26 — File menu export download stale guard.*
+*Last updated: 2026-07-26 — Storage keystone Stages 3–6 (write-through, UI, tests).*
 
 ## North Star
 
@@ -83,6 +83,14 @@ No Vitest/Playwright — regression safety is scripted assertion tests in `app/s
 - **Floating rail icons → Material Symbols SVG** — **shipped** (`materialSymbols.ts`, `MaterialSymbol.svelte`); see `STUDIO_CHROME.md` § Floating rail icons.
 
 *Journal entries before 2026-07-22: `docs/progress_archive/progress-pre-2026-07-22.md`*
+
+## 2026-07-26 — Storage keystone Stages 3–6: write-through, honest UI, lifecycle
+
+- **Why:** Complete the file-primary invariant — autosave must write through to bound files on Chromium; UI must never call cache-only state "Saved"; boot must prompt before restoring IDB recovery.
+- **What shipped:** `writeThrough.ts` (atomic bytes to handle + LKG), `orchestratedAutosave.ts` (recovery cache + 600ms file debounce), `durabilityCopy.ts`, `tabLock.ts` (BroadcastChannel), `RecoveryPrompt.svelte`; lifecycle FSAA open/new/bind flows; App save-state + boot recovery + multi-tab block + clear-program file save; VersionHistoryPanel durability copy; share/tab-lock CI tests; `ARCHITECTURE.md` persistence table updated.
+- **Guarantee:** `uv run python scripts/ci_gate.py` green including TES parity; Share export still uses `prepareProgramExport` only (no write-through).
+- **Saved now means:** `file_saved` on the bound `.edges` handle only. Cache states show "Recovery copy in browser only" / "Not saved to your file yet".
+- **Next:** Manual Chromium smoke (open → edit → reload → file updated); Safari/Firefox fallback wording review; file-moved/permission-revoked re-pick UX (errors surface via `file_error` but no dedicated relocate dialog yet).
 
 ## 2026-07-26 — Storage keystone Stage 2: FSAA bindings + nativeFile
 

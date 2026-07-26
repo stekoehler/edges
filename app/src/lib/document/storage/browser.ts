@@ -8,13 +8,13 @@ import {
   VERSION_DEBOUNCE_MS,
   cacheAudioBlob,
   checkpointVersion,
-  initDocumentAutosave,
   listProgramVersions,
   listRecoveryPrograms,
   loadCachedAudio,
   loadProgramVersion,
   loadWorkspaceSnapshot,
 } from './recoveryCache'
+import { createOrchestratedAutosave } from './orchestratedAutosave'
 import {
   downloadPackage,
   exportFilename,
@@ -26,6 +26,7 @@ import {
   mimeFromLoadedAudio,
 } from '../../package/edges'
 import type { DocumentStorage } from './types'
+import type { ProgramDocument } from '../../types'
 import {
   bindHandleForDocument,
   fsaaAvailable,
@@ -33,12 +34,43 @@ import {
   pickSaveFileHandle,
 } from './nativeFile'
 import { clearFileBinding, loadFileBinding } from './fileBindings'
+import { writeProgramToBoundFile as writeBoundFile } from './writeThrough'
+
+async function packAndWriteProgramToBoundFile(
+  program: ProgramDocument,
+  options?: { audioBytes?: Uint8Array; audioMime?: string },
+): Promise<{ savedAt: number }> {
+  const documentId = program.documentId
+  if (!documentId) {
+    throw new Error('Program has no document id.')
+  }
+  const binding = await loadFileBinding(documentId)
+  if (!binding) {
+    throw new Error('No file is associated with this program.')
+  }
+  const policy = binding.packPolicy
+  const bytes = await prepareProgramExport(program, {
+    embedAudio: policy.embedAudio,
+    embedAthlete: false,
+    audioBytes: policy.embedAudio ? options?.audioBytes : undefined,
+    audioMime: options?.audioMime,
+  })
+  return writeBoundFile(program, bytes)
+}
 
 export const documentStorage: DocumentStorage = {
   workingDebounceMs: WORKING_DEBOUNCE_MS,
   versionDebounceMs: VERSION_DEBOUNCE_MS,
 
-  initAutosave: initDocumentAutosave,
+  initAutosave: (program, getAudio, getSourceLabel, getAudioMime) =>
+    createOrchestratedAutosave(
+      program,
+      getAudio,
+      getSourceLabel,
+      getAudioMime,
+      audioBytesFromBlob,
+      packAndWriteProgramToBoundFile,
+    ),
   loadWorkspaceSnapshot,
   listRecoveryPrograms,
   listProgramVersions,
@@ -61,4 +93,5 @@ export const documentStorage: DocumentStorage = {
   pickSaveFileHandle,
   bindFile: bindHandleForDocument,
   clearFileBinding,
+  writeProgramToBoundFile: packAndWriteProgramToBoundFile,
 }

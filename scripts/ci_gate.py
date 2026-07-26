@@ -240,6 +240,21 @@ def main() -> int:
         cwd=ROOT / "app",
     )
     code |= run_cmd(
+        "storage write-through ts",
+        ["npx", "vite-node", "scripts/storage-write-through-test.ts"],
+        cwd=ROOT / "app",
+    )
+    code |= run_cmd(
+        "storage share isolation ts",
+        ["npx", "vite-node", "scripts/storage-share-isolation-test.ts"],
+        cwd=ROOT / "app",
+    )
+    code |= run_cmd(
+        "storage tab lock ts",
+        ["npx", "vite-node", "scripts/storage-tab-lock-test.ts"],
+        cwd=ROOT / "app",
+    )
+    code |= run_cmd(
         "reset registry ts",
         ["npx", "vite-node", "scripts/reset-registry-test.ts"],
         cwd=ROOT / "app",

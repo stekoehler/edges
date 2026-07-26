@@ -1,0 +1,91 @@
+/**
+ * Autosave orchestration — recovery cache + optional file write-through.
+ */
+
+import type { ProgramDocument } from '../../types'
+import {
+  WORKING_DEBOUNCE_MS,
+  initDocumentAutosave,
+  markWorkspaceFileSynced,
+} from './recoveryCache'
+import { loadFileBinding } from './fileBindings'
+import { syncLegacyAutosaveStores } from './durability'
+
+export const FILE_WRITE_DEBOUNCE_MS = 600
+
+export type WriteProgramToFile = (
+  program: ProgramDocument,
+  options?: { audioBytes?: Uint8Array; audioMime?: string },
+) => Promise<{ savedAt: number }>
+
+export function createOrchestratedAutosave(
+  program: { subscribe: (fn: (v: ProgramDocument | null) => void) => () => void },
+  getAudio: () => Blob | null,
+  getSourceLabel: () => string | undefined,
+  getAudioMime: () => string | undefined,
+  audioBytesFromBlob: (blob: Blob) => Promise<Uint8Array>,
+  writeProgramToFile: WriteProgramToFile,
+): () => void {
+  const stopRecovery = initDocumentAutosave(program, getAudio, getSourceLabel, getAudioMime)
+
+  let fileTimer: ReturnType<typeof setTimeout> | null = null
+  let fileWriteGen = 0
+
+  const stopFile = program.subscribe((doc) => {
+    if (!doc?.documentId) return
+    const gen = ++fileWriteGen
+    if (fileTimer) clearTimeout(fileTimer)
+    fileTimer = setTimeout(() => {
+      fileTimer = null
+      void flushFileWrite(
+        doc,
+        gen,
+        fileWriteGen,
+        getAudio,
+        getAudioMime,
+        audioBytesFromBlob,
+        writeProgramToFile,
+      )
+    }, FILE_WRITE_DEBOUNCE_MS)
+  })
+
+  return () => {
+    stopRecovery()
+    stopFile()
+    if (fileTimer) clearTimeout(fileTimer)
+  }
+}
+
+async function flushFileWrite(
+  program: ProgramDocument,
+  gen: number,
+  currentGen: number,
+  getAudio: () => Blob | null,
+  getAudioMime: () => string | undefined,
+  audioBytesFromBlob: (blob: Blob) => Promise<Uint8Array>,
+  writeProgramToFile: WriteProgramToFile,
+): Promise<void> {
+  const documentId = program.documentId
+  if (!documentId) return
+
+  const binding = await loadFileBinding(documentId)
+  if (!binding) {
+    syncLegacyAutosaveStores('file_unsaved', null)
+    return
+  }
+
+  try {
+    const audioBlob = getAudio()
+    const audioBytes = binding.packPolicy.embedAudio && audioBlob ? await audioBytesFromBlob(audioBlob) : undefined
+    const { savedAt } = await writeProgramToFile(program, {
+      audioBytes,
+      audioMime: getAudioMime(),
+    })
+    if (gen !== currentGen) return
+    await markWorkspaceFileSynced(documentId, savedAt)
+  } catch {
+    /* writeProgramToBoundFile sets file_error */
+  }
+}
+
+export { WORKING_DEBOUNCE_MS }

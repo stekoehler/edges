@@ -347,6 +347,20 @@ export async function checkpointVersion(program: ProgramDocument, label: string)
   }
 }
 
+async function writeWorkspaceRow(documentId: string, patch: Partial<WorkspaceSnapshot>): Promise<void> {
+  const existing = await loadWorkspaceSnapshot(documentId)
+  if (!existing) return
+  await writeWorkspace({ ...existing, ...patch })
+}
+
+/** Called after durable file write succeeds. */
+export async function markWorkspaceFileSynced(
+  documentId: string,
+  lastFileSaveAt: number,
+): Promise<void> {
+  await writeWorkspaceRow(documentId, { dirty: false, lastFileSaveAt })
+}
+
 export async function loadWorkspaceSnapshot(documentId?: string): Promise<WorkspaceSnapshot | null> {
   try {
     const id = documentId ?? activeDocumentId
