@@ -36,6 +36,7 @@
     requestPlaceElementAt,
     rinkMenu,
     movementSelect,
+    studioConfig,
   } from '../../store'
   import {
     childChoreoMovesForSequence,
@@ -70,6 +71,7 @@
   let clipboard = $state<ProgramEvent | null>(null)
   let playhead = $state(0)
   let speedMps = $state(5.5)
+  let autoPathOnPlacement = $state(true)
 
   rinkMenu.subscribe((v) => {
     menu = v
@@ -91,6 +93,9 @@
   })
   programDesignSpeedMps.subscribe((v) => {
     speedMps = v
+  })
+  studioConfig.subscribe((cfg) => {
+    autoPathOnPlacement = cfg.autoPathOnPlacement
   })
 
   const target = $derived(
@@ -186,6 +191,15 @@
   const canEditPath = $derived(
     Boolean(target?.pathCurve?.segments?.length || pathOwnerId),
   )
+  const hasClearablePath = $derived(
+    Boolean(target?.path?.length || target?.pathCurve?.segments?.length || pathOwnerId),
+  )
+  const canClearPath = $derived(hasClearablePath && !autoPathOnPlacement)
+  const clearPathTitle = $derived(
+    autoPathOnPlacement
+      ? 'Turn off auto-connect paths in Personalization to clear paths manually'
+      : 'Remove blade path',
+  )
 
   let menuEl = $state<HTMLDivElement | undefined>()
   let menuPos = $state({ left: 0, top: 0 })
@@ -250,7 +264,7 @@
   }
 
   function doClearPath() {
-    if (!target) return
+    if (!target || !canClearPath) return
     const doc = get(program)
     const ownerId = doc ? (findPathOwnerEventId(target.id, doc.events) ?? target.id) : target.id
     clearEventPath(ownerId)
@@ -352,8 +366,17 @@
       {:else}
         <button type="button" role="menuitem" onclick={doDrawPath}>Draw path…</button>
       {/if}
-      {#if target.path?.length || target.pathCurve?.segments?.length || pathOwnerId}
-        <button type="button" role="menuitem" class="danger" onclick={doClearPath}>Clear path</button>
+      {#if hasClearablePath}
+        <button
+          type="button"
+          role="menuitem"
+          class="danger"
+          disabled={!canClearPath}
+          title={clearPathTitle}
+          onclick={doClearPath}
+        >
+          Clear path
+        </button>
       {/if}
       {#if pathStat}
         <div class="path-metrics data" title={formatPathMetricsHint(speedMps)}>

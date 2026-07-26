@@ -16,8 +16,8 @@
     "elements": { "anchor": "laneElements", "label": "Elements", "clipAlpha": 0.78 },
     "steps": { "anchor": "steps", "label": "Movement", "clipAlpha": 0.82 },
     "music": { "anchor": "musicGray", "label": "Music", "clipAlpha": 0.58 },
-    "expression": { "anchor": "laneNotes", "label": "Notes", "clipAlpha": 0.75 },
-    "theatrical": { "anchor": "theatrical", "label": "Expression", "clipAlpha": 0.68 },
+    "notes": { "anchor": "laneNotes", "label": "Notes", "clipAlpha": 0.75 },
+    "expression": { "anchor": "theatrical", "label": "Expression", "clipAlpha": 0.68 },
     "chapters": { "anchor": "chapters", "label": "Chapters", "clipAlpha": 0.58 }
   },
   "status": {

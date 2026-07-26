@@ -27,7 +27,7 @@ const rows: [string, string, string][] = [
   ['ruler lane', OLD.lanes.ruler, out.trackLanes.ruler?.color ?? ''],
   ['music lane', OLD.lanes.music, out.trackLanes.music?.color ?? ''],
   ['elements lane', OLD.lanes.elements, out.trackLanes.elements?.color ?? ''],
-  ['notes lane', OLD.lanes.notes, out.trackLanes.expression?.color ?? ''],
+  ['notes lane', OLD.lanes.notes, out.trackLanes.notes?.color ?? ''],
 ]
 
 console.log('KEY'.padEnd(26), 'OLD'.padEnd(10), 'NOW')

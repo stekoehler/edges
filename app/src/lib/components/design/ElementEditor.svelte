@@ -28,6 +28,7 @@
     deleteEvent,
     drawMode,
     pathDrawSession,
+    studioConfig,
     updateElement,
     updateEvent,
   } from '../../store'
@@ -55,7 +56,18 @@
 
   const pathOwnerId = $derived(findPathOwnerEventId(event.id, doc.events))
   const canEditPath = $derived(Boolean(event.pathCurve?.segments?.length || pathOwnerId))
-  const canDeletePath = $derived(canEditPath)
+  let autoPathOnPlacement = $state(true)
+  studioConfig.subscribe((cfg) => {
+    autoPathOnPlacement = cfg.autoPathOnPlacement
+  })
+  const canDeletePath = $derived(canEditPath && !autoPathOnPlacement)
+  const deletePathTitle = $derived(
+    !canEditPath
+      ? 'No path to remove'
+      : autoPathOnPlacement
+        ? 'Turn off auto-connect paths in Personalization to delete paths manually'
+        : 'Remove blade path',
+  )
 
   let drawing = $state(false)
   let drawSession = $state<{ eventId: string; edit?: boolean } | null>(null)
@@ -305,7 +317,7 @@
           type="button"
           class="path-btn inline-btn btn-error-outline"
           disabled={!canDeletePath}
-          title={canDeletePath ? 'Remove blade path' : 'No path to remove'}
+          title={deletePathTitle}
           onclick={deletePath}
         >
           Delete path

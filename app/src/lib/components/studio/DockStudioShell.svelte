@@ -24,6 +24,7 @@
     builder: Snippet
     protocol: Snippet
     timeline: Snippet
+    timelineHeaderStart?: Snippet
     timelineHeaderEnd?: Snippet
     canvas: Snippet
   }
@@ -37,6 +38,7 @@
     builder,
     protocol,
     timeline,
+    timelineHeaderStart,
     timelineHeaderEnd,
     canvas,
   }: Props = $props()
@@ -118,6 +120,7 @@
     dockCorners={['bl', 'br']}
     collapseAxis="down"
     onToggleMinimize={() => toggleMinimize('timeline')}
+    headerStart={timelineHeaderStart}
     headerEnd={timelineHeaderEnd}
   >
     {@render timeline()}

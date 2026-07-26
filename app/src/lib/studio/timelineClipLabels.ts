@@ -42,8 +42,8 @@ export function clipLabelKind(
   if (clip.kind === 'path') return 'path'
   if (clip.kind === 'annotation') return 'annotation'
   if (trackId === 'elements') return 'element'
-  if (trackId === 'theatrical') return 'theatrical'
-  if (trackId === 'expression' && clip.kind !== 'annotation') return 'theatrical'
+  if (trackId === 'expression') return 'theatrical'
+  if (trackId === 'notes' && clip.kind === 'annotation') return 'annotation'
   return 'movement'
 }
 

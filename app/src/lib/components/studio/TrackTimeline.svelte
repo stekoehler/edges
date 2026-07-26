@@ -59,7 +59,7 @@
   import type { ProgramChapter, ProgramDocument } from '../../types'
 
   /** Timeline lanes that support shift-click multi-select (tooltip on draggable clips). */
-  const MULTI_SELECT_TRACKS = new Set<string>(['elements', 'steps', 'theatrical', 'expression'])
+  const MULTI_SELECT_TRACKS = new Set<string>(['elements', 'steps', 'expression', 'notes'])
 
   interface Props {
     doc: ProgramDocument
@@ -325,27 +325,18 @@
 
     const movementClips = [...pathClips, ...steps].sort((a, b) => a.start - b.start || (a.kind === 'path' ? -1 : 1))
 
-    const expressionEvents = doc.events
-      .filter((e) => e.kind === 'choreo' || e.kind === 'pose')
+    const expr = buildAnnotationMarkers(doc.annotations ?? [], doc.events, doc.music.phrases).sort(
+      (a, b) => a.start - b.start || a.id.localeCompare(b.id),
+    )
+
+    const theat = doc.events
+      .filter((e) => e.kind === 'theatrical' || e.kind === 'choreo' || e.kind === 'pose')
       .map((e) => ({
         id: e.id,
         start: e.time.startSec,
         dur: eventDurationSec(e),
         label: theatricalClipLabel(e),
         kind: 'event' as const,
-      }))
-
-    const expr = [...buildAnnotationMarkers(doc.annotations ?? [], doc.events, doc.music.phrases), ...expressionEvents].sort(
-      (a, b) => a.start - b.start || a.id.localeCompare(b.id),
-    )
-
-    const theat = doc.events
-      .filter((e) => e.kind === 'theatrical')
-      .map((e) => ({
-        id: e.id,
-        start: e.time.startSec,
-        dur: eventDurationSec(e),
-        label: theatricalClipLabel(e),
       }))
 
     const lane = (
@@ -367,10 +358,10 @@
       lane('ruler', []),
       lane('music', []),
       lane('chapters', []),
-      lane('expression', expr, true, true),
+      lane('notes', expr, true, true),
       lane('elements', el, true, true),
       lane('steps', movementClips, true, true),
-      lane('theatrical', theat, true, true),
+      lane('expression', theat, true, true),
     ]
   })
 
@@ -729,7 +720,7 @@
               </div>
             {/if}
           </div>
-        {:else if track.id === 'expression'}
+        {:else if track.id === 'notes'}
           <div class="row-label material-shell-chrome row-label-with-tools">
             <span class="row-label-text">{track.label}</span>
             <div class="row-label-actions">
@@ -767,7 +758,7 @@
           class:music-lane={track.id === 'music'}
           class:scrub-lane={track.id === 'ruler'}
           onpointerdown={(e) => onLanePointerDown(e, e.currentTarget)}
-          ondblclick={(e) => track.id === 'expression' && onNotesLaneDoubleClick(e, e.currentTarget)}
+          ondblclick={(e) => track.id === 'notes' && onNotesLaneDoubleClick(e, e.currentTarget)}
         >
           <div
             class="lane-content"
@@ -1286,8 +1277,8 @@
   .clip.annotation-clip.empty {
     top: 2px;
     bottom: 2px;
-    background: color-mix(in oklab, var(--track-expression-clip) 30%, transparent);
-    border: 1px dashed color-mix(in oklab, var(--track-expression) 50%, transparent);
+    background: color-mix(in oklab, var(--track-notes-clip) 30%, transparent);
+    border: 1px dashed color-mix(in oklab, var(--track-notes) 50%, transparent);
     color: var(--ink);
     font-size: 7px;
     font-weight: 600;
@@ -1295,8 +1286,8 @@
     z-index: 0;
   }
   .clip.annotation-clip.empty.sel {
-    background: color-mix(in oklab, var(--track-expression-clip) 45%, transparent);
-    border-color: var(--track-expression);
+    background: color-mix(in oklab, var(--track-notes-clip) 45%, transparent);
+    border-color: var(--track-notes);
   }
   .clip.label-hidden {
     color: transparent;

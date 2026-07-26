@@ -43,9 +43,9 @@ const rows: [string, string, string][] = [
   ['depth / forest', SHIPPED.depth, blade.depth],
   ['movement / sage', SHIPPED.movement, blade.movement],
   ['steps lane', SHIPPED.stepsLane, output.trackLanes.steps?.color ?? ''],
-  ['notes lane', SHIPPED.notesLane, output.trackLanes.expression?.color ?? ''],
+  ['notes lane', SHIPPED.notesLane, output.trackLanes.notes?.color ?? ''],
   ['chapters lane', SHIPPED.chapters, output.trackLanes.chapters?.color ?? ''],
-  ['theatrical lane', '#028a7d', output.trackLanes.theatrical?.color ?? ''],
+  ['expression lane', '#028a7d', output.trackLanes.expression?.color ?? ''],
 ]
 
 console.log('\n=== Option D wired — parity vs shipped ===\n')

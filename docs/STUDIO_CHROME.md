@@ -30,11 +30,11 @@ Top-bar icon button (Unicode **GEAR** U+2699) opens the Settings overlay. **⌘,
 chapter marker rings; coverage heatmap toggle; stretch floor steppers (consent-gated). Glide speed and
 default success rate live on **Context → Athlete** (`AthletePathRosterPanel`), not Settings.
 
-**Timeline** label on the left; transport controls right-aligned in the same header row:
+**Timeline** label on the left; **Ripple** chip immediately after the title; transport controls right-aligned in the same header row:
 
-`timecode` · scrolling track title · ▶/⏸ · **Music ▾**
+`Ripple` · `timecode` · scrolling track title · ▶/⏸ · **Music ▾**
 
-The pane title hides only when the header is narrower than ~340px (container query), so music controls keep space on a squeezed pane.
+Ripple toggles `rippleTimelineMoves` (same pref as Personalization). The pane title hides only when the header is narrower than ~340px (container query), so music controls keep space on a squeezed pane.
 
 **Music ▾:** Attach… · Remove · Beats…
 
@@ -149,6 +149,7 @@ Unicode constants: `app/src/lib/studio/glyphs.ts` · event→kind: `markerGlyphF
 | `ProgramMenu.svelte` | File I/O + share export |
 | `EditMenu.svelte` | Spatial + history actions |
 | `TimelineTransportBar.svelte` | Transport strip |
+| `TimelineRippleToggle.svelte` | Ripple edit chip in Timeline pane header |
 | `MusicManageMenu.svelte` | Attach / remove / beats |
 | `shareExport.ts` | Headless Share .edges |
 | `programFactory.ts` | Blank program defaults |

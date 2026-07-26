@@ -22,6 +22,7 @@
     collapseAxis?: CollapseAxis
     /** Rotated vertical header when docked side pane is minimized. */
     stripEdge?: 'left' | 'right' | null
+    headerStart?: Snippet
     headerEnd?: Snippet
     onMove?: (x: number, y: number) => void
     onMoveEnd?: (x: number, y: number) => void
@@ -46,6 +47,7 @@
     dockCorners = [],
     collapseAxis = 'down',
     stripEdge = null,
+    headerStart,
     headerEnd,
     onMove,
     onMoveEnd,
@@ -239,6 +241,11 @@
     aria-expanded={showCollapse ? !minimized : undefined}
   >
     <span class="title">{title}</span>
+    {#if headerStart && !minimized}
+      <div class="header-start">
+        {@render headerStart()}
+      </div>
+    {/if}
     <div class="header-actions">
       {#if headerEnd && !minimized}
         <div class="header-end">
@@ -425,7 +432,8 @@
   .header.minimized {
     cursor: pointer;
   }
-  .header:has(.header-end) {
+  .header:has(.header-end),
+  .header:has(.header-start) {
     container-type: inline-size;
     container-name: pane-header;
   }
@@ -441,7 +449,8 @@
     gap: 8px;
   }
   @container pane-header (max-width: 340px) {
-    .header:has(.header-end) .title {
+    .header:has(.header-end) .title,
+    .header:has(.header-start) .title {
       position: absolute;
       width: 1px;
       height: 1px;
@@ -452,6 +461,14 @@
       white-space: nowrap;
       border: 0;
     }
+  }
+  .header-start {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    text-transform: none;
+    letter-spacing: normal;
+    font-weight: 400;
   }
   .header-end {
     flex: 0 1 auto;

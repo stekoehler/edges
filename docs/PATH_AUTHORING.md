@@ -44,7 +44,7 @@ Key files: `app/src/lib/studio/pathDraw.ts`, `pathTimeline.ts`, `pathMetrics.ts`
 
 ### Delete / clear
 
-- ElementEditor **Delete path** or rink menu **Clear path** → `clearEventPath` + leg repair
+- ElementEditor **Delete path** or rink menu **Clear path** → `clearEventPath` + leg repair (**disabled while auto-connect is on** — paths are managed by placement)
 
 ### Element drag (outside path session)
 
@@ -74,6 +74,7 @@ Key files: `app/src/lib/studio/pathDraw.ts`, `pathTimeline.ts`, `pathMetrics.ts`
 | Timeline Movement lane | Path clips; right-click opens rink menu with leg label |
 | Top bar | Session hint + Esc |
 | Config (Personalization) | Path authoring: auto-connect, auto-save, glide refit, ripple timeline moves; block path-time overlap |
+| Timeline pane header | **Ripple** chip (same pref as Personalization) |
 
 ---
 
@@ -130,7 +131,7 @@ Key files: `app/src/lib/studio/pathDraw.ts`, `pathTimeline.ts`, `pathMetrics.ts`
 
 | Pref | Default | Behavior |
 |------|---------|----------|
-| `autoPathOnPlacement` | on | Straight leg pred→new on rink staging; **Clear path** re-connects neighbors when on |
+| `autoPathOnPlacement` | on | Straight leg pred→new on rink staging; **Clear path** disabled while on |
 | `autoSavePaths` | on | Disarm (tab switch, bar Cancel draw) commits; Esc still cancels |
 | `autoRefitPathGlide` | on | Pushes **movement-lane tail** later when glide exceeds gap — after placement, path save, tail rink drag |
 | `rippleTimelineMoves` | on | Shifts all events at/after moved start by same delta (DAW ripple) |

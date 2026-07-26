@@ -19,6 +19,7 @@
   import ProgramSegmentControl from './lib/components/studio/ProgramSegmentControl.svelte'
   import PaneLayoutSegmentControl from './lib/components/studio/PaneLayoutSegmentControl.svelte'
   import TimelineTransportBar from './lib/components/studio/TimelineTransportBar.svelte'
+  import TimelineRippleToggle from './lib/components/studio/TimelineRippleToggle.svelte'
   import WelcomeScreen from './lib/components/studio/WelcomeScreen.svelte'
   import MusicBeatPanel from './lib/components/studio/MusicBeatPanel.svelte'
   import SettingsShell from './lib/components/studio/SettingsShell.svelte'
@@ -827,6 +828,9 @@
               onResizeEvent={resizeEventTimeLive}
             />
           {/snippet}
+          {#snippet timelineHeaderStart()}
+            <TimelineRippleToggle />
+          {/snippet}
           {#snippet timelineHeaderEnd()}
             <TimelineTransportBar
               doc={programDoc}
@@ -891,6 +895,9 @@
             onResize={(w, h) => dragResizePane('timeline', w, h)}
             onResizeEnd={(w, h) => releaseResizePane('timeline', w, h)}
           >
+            {#snippet headerStart()}
+              <TimelineRippleToggle />
+            {/snippet}
             {#snippet headerEnd()}
               <TimelineTransportBar
                 doc={programDoc}

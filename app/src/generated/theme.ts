@@ -35,12 +35,12 @@ export const TRACK_LANES = {
     'color': '#424245',
     'clip': 'rgba(66, 66, 69, 0.58)'
   },
-  'expression': {
+  'notes': {
     'label': 'Notes',
     'color': '#ff4438',
     'clip': 'rgba(255, 68, 56, 0.75)'
   },
-  'theatrical': {
+  'expression': {
     'label': 'Expression',
     'color': '#00b4ac',
     'clip': 'rgba(0, 199, 190, 0.68)'

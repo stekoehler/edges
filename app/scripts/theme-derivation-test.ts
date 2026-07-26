@@ -134,8 +134,8 @@ for (const [id, lane] of Object.entries(output.trackLanes)) {
 }
 
 assert(
-  output.trackLanes.theatrical?.clip.includes('0, 199, 190') ||
-    output.trackLanes.theatrical?.clip.includes('0,199,190'),
+  output.trackLanes.expression?.clip.includes('0, 199, 190') ||
+    output.trackLanes.expression?.clip.includes('0,199,190'),
   'theatrical clip uses path anchor RGB',
 )
 
@@ -275,4 +275,4 @@ assert(
 console.log('[SUCCESS]: theme-derivation-test passed')
 console.log(`  palette: ${derived.palette['100']} → ${derived.palette['400']}`)
 console.log(`  lane elements: ${output.trackLanes.elements?.color}`)
-console.log(`  lane notes: ${output.trackLanes.expression?.color}`)
+console.log(`  lane notes: ${output.trackLanes.notes?.color}`)

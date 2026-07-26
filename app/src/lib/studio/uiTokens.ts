@@ -10,8 +10,8 @@ export const TRACK_LANE_CSS_VARS = {
   elements: '--track-elements',
   steps: '--track-steps',
   music: '--track-music',
+  notes: '--track-notes',
   expression: '--track-expression',
-  theatrical: '--track-theatrical',
   chapters: '--track-chapters',
 } as const
 

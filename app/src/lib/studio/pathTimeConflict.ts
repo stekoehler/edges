@@ -9,13 +9,13 @@ import type { ProgramEvent } from '../types'
 export const MIN_ELEMENT_GAP_SEC = 0.2
 const OVERLAP_EPS = 0.02
 
-export type TimelineTrackId = 'elements' | 'steps' | 'theatrical'
+export type TimelineTrackId = 'elements' | 'steps' | 'expression'
 
 /** Timeline row an event clip occupies — null when not on a timed event track. */
 export function eventTimelineTrack(event: ProgramEvent): TimelineTrackId | null {
   if (event.kind === 'element' && event.element) return 'elements'
-  if (['transition', 'step', 'choreo', 'pose'].includes(event.kind)) return 'steps'
-  if (event.kind === 'theatrical') return 'theatrical'
+  if (['transition', 'step'].includes(event.kind)) return 'steps'
+  if (['choreo', 'pose', 'theatrical'].includes(event.kind)) return 'expression'
   return null
 }
 

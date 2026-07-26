@@ -98,17 +98,19 @@
           onchange={(checked) => setStudioConfig({ autoRefitPathGlide: checked })}
         />
         <SettingsToggleRow
-          label="Shift later elements when moving an earlier one"
+          label="Ripple - Shift later elements when moving an earlier one"
           checked={studioPrefs.rippleTimelineMoves}
           onchange={(checked) => setStudioConfig({ rippleTimelineMoves: checked })}
         />
       </div>
       <p class="settings-footnote">
         Auto-connect draws a straight blade path from the previous element when you stage on ice.
-        Auto-save commits path edits when you leave draw mode — Esc still cancels. Glide refit nudges
-        the path target later on the timeline when the gap is too short (warns or blocks if that
-        would overlap the next event). Ripple edit shifts everything at or after the moved element
-        by the same amount so gaps stay even.
+        While auto-connect is on, Clear path is disabled — paths are managed by placement.<br /><br />
+        Auto-save commits path edits when you leave draw mode — Esc still cancels.<br /><br />
+        Glide refit nudges the path target later on the timeline when the gap is too short (warns or
+        blocks if that would overlap the next event).<br /><br />
+        Ripple edit shifts everything at or after the moved element by the same amount so gaps stay
+        even.
       </p>
     </SettingsSection>
 

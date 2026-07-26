@@ -37,7 +37,7 @@ export const PREFERENCE_REGISTRY: readonly PreferenceDef[] = [
     id: 'studio.rippleTimelineMoves',
     scope: 'coach-local',
     section: 'studio',
-    label: 'Shift later elements when moving an earlier one',
+    label: 'Ripple - Shift later elements when moving an earlier one',
   },
   {
     id: 'studio.snapToBeat',

@@ -119,10 +119,10 @@ Legacy alias: `--success` → `--status-info` (blue).
 | ruler | `#4a6278` | `rgba(74,98,120,0.3)` |
 | music | `#5c6b7a` | `rgba(92,107,122,0.58)` |
 | chapters | `#8d3d33` | `rgba(141,61,51,0.58)` — burgundy gradation of annotations |
-| expression (Notes) | `#e76252` | `rgba(231,98,82,0.75)` |
+| notes | `#e76252` | `rgba(231,98,82,0.75)` |
 | elements | `#3d7dd6` | `rgba(61,125,214,0.78)` |
 | steps (Movement) | `#00a590` | `rgba(0,165,144,0.82)` |
-| theatrical (Expression) | `#00ac9b` | `rgba(4,191,173,0.68)` — clip uses path |
+| expression | `#00ac9b` | `rgba(4,191,173,0.68)` — clip uses path |
 
 Clips computed by `clipRgba(clipColor ?? color, clipAlpha)` in `buildTheme.ts`.
 
@@ -135,7 +135,7 @@ Clips computed by `clipRgba(clipColor ?? color, clipAlpha)` in `buildTheme.ts`.
 | Scrub handle (waveform) | `--surface-scrub-handle` | `buildTheme.ts` ← accent RGB |
 | Scrub time label | `--surface-scrub-label` | `buildTheme.ts` ← accent RGB |
 
-Do **not** use `--track-expression` / annotations red for playhead or scrub — that family is for the Notes **lane** only.
+Do **not** use `--track-notes` / annotations red for playhead or scrub — that family is for the Notes **lane** only.
 
 ---
 

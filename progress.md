@@ -1,6 +1,6 @@
 # EDGES — Project Status Tracker
 
-*Last updated: 2026-07-25 — path/timeline follow-up fixes.*
+*Last updated: 2026-07-25 — timeline ripple header, lane ids, clear-path gate.*
 
 ## North Star
 
@@ -83,6 +83,18 @@ No Vitest/Playwright — regression safety is scripted assertion tests in `app/s
 - **Copy audit** — in progress: `docs/copy/COPY_CATALOG.tsv` (regenerate via `export-copy-catalog.ts`)
 
 *Journal entries before 2026-07-22: `docs/progress_archive/progress-pre-2026-07-22.md`*
+
+## 2026-07-25 — Timeline ripple header, lane ids, clear-path gate
+
+- **Why:** Ripple belonged in pane chrome (not the ruler row); timeline lane ids didn't match labels; expression clips landed on the wrong lane; clear path fights auto-connect.
+- **What shipped:**
+  - **Ripple** — `TimelineRippleToggle` in Timeline pane header (`headerStart` on `FloatingPane`); same pref as Personalization; ruler row zoom only.
+  - **Lane ids** — `notes` = Notes (annotations), `expression` = Expression (choreo/pose/theatrical); theme + `TRACK_LANES` rebuilt (`--track-notes`, `--track-expression`).
+  - **Clear path** — disabled in rink menu + Design **Delete path** when auto-connect is on; Personalization footnote explains (paragraph breaks).
+  - **Prefs label** — **Ripple - Shift later elements when moving an earlier one**.
+- **Docs:** `STUDIO_CHROME.md`, `COLOR_TOKENS.md`, `PATH_AUTHORING.md`, `theme-baseline.json`.
+- **Guarantee:** `ci_gate.py` green.
+- **Open:** manual clear path when auto-connect off still best-effort.
 
 ## 2026-07-25 — Path/timeline follow-up fixes
 
