@@ -9,6 +9,7 @@ import {
   markWorkspaceFileSynced,
 } from './recoveryCache'
 import { loadFileBinding } from './fileBindings'
+import { queryFilePermission } from './nativeFile'
 import { syncLegacyAutosaveStores } from './durability'
 
 export const FILE_WRITE_DEBOUNCE_MS = 600
@@ -71,6 +72,12 @@ async function flushFileWrite(
   const binding = await loadFileBinding(documentId)
   if (!binding) {
     syncLegacyAutosaveStores('file_unsaved', null)
+    return
+  }
+
+  const permission = await queryFilePermission(binding.handle, 'readwrite')
+  if (permission !== 'granted') {
+    syncLegacyAutosaveStores('file_permission_needed', null)
     return
   }
 

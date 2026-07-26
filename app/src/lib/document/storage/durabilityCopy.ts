@@ -14,6 +14,8 @@ export function durabilityHint(
       return savedAt ? `Saved to your file · ${formatWhen(savedAt)}` : 'Saved to your file'
     case 'file_unsaved':
       return 'Not saved to your file yet'
+    case 'file_permission_needed':
+      return 'Allow saving to your file'
     case 'file_error':
       return 'Could not save to your file'
     case 'cache_saving':

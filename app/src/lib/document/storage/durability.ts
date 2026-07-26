@@ -10,6 +10,7 @@ export type DurabilityState =
   | 'file_saving'
   | 'file_saved'
   | 'file_unsaved'
+  | 'file_permission_needed'
   | 'file_error'
 
 /** @deprecated Stage 4 — use durabilityStatus; shim until UI migration */

@@ -6,6 +6,10 @@
 import { get } from 'svelte/store'
 import { documentStorage } from './storage/browser'
 import { DEFAULT_PACK_POLICY, packPolicyFromLoadedPackage } from './storage/packPolicy'
+import {
+  consentForOpenedHandle,
+  type FileWriteConsent,
+} from './fileAccessConsent'
 import { setPackage } from './core'
 import { program } from './core'
 import { createBlankProgram, blankProgramOptionsFromAthlete } from '../package/programFactory'
@@ -13,6 +17,19 @@ import { withCapturedDesignInputs } from '../studio/designInputs'
 import { athleteProfile } from './domains/athleteStore'
 import type { LoadedPackage, ProgramDocument } from '../types'
 import type { RecoveryProgramSummary } from './storage/types'
+
+export type { FileWriteConsent } from './fileAccessConsent'
+export {
+  consentForOpenedHandle,
+  fileWriteConsentIfNeeded,
+  grantFileWriteConsent,
+  skipFileWriteConsent,
+} from './fileAccessConsent'
+
+export interface OpenEdgesResult {
+  pkg: LoadedPackage
+  consent?: FileWriteConsent
+}
 
 /** Recovery candidates for boot prompt — newest first. */
 export async function listRecoverablePrograms(): Promise<RecoveryProgramSummary[]> {
@@ -40,29 +57,32 @@ export async function bootFromWorkspace(): Promise<boolean> {
 export async function openEdgesFile(
   file: File,
   options?: { checkpointBefore?: ProgramDocument | null; handle?: FileSystemFileHandle | null },
-): Promise<LoadedPackage> {
+): Promise<OpenEdgesResult> {
   if (options?.checkpointBefore) {
     await documentStorage.checkpointVersion(options.checkpointBefore, 'Before open')
   }
   const pkg = await documentStorage.loadPackageFile(file)
   setPackage(pkg, { checkpointLabel: `Opened ${file.name}` })
   if (options?.handle && pkg.program.documentId) {
-    await documentStorage.bindFile(
-      pkg.program.documentId,
-      options.handle,
-      packPolicyFromLoadedPackage({
-        hasBundledAudio: Boolean(pkg.audioBlob),
-        hasBundledAthlete: Boolean(pkg.athleteProfile),
-      }),
-    )
+    return {
+      pkg,
+      consent: consentForOpenedHandle(
+        pkg.program.documentId,
+        options.handle,
+        packPolicyFromLoadedPackage({
+          hasBundledAudio: Boolean(pkg.audioBlob),
+          hasBundledAthlete: Boolean(pkg.athleteProfile),
+        }),
+      ),
+    }
   }
-  return pkg
+  return { pkg }
 }
 
 /** Chromium FSAA open picker; falls back to null when cancelled or unavailable. */
 export async function openEdgesViaNativePicker(options?: {
   checkpointBefore?: ProgramDocument | null
-}): Promise<LoadedPackage | null> {
+}): Promise<OpenEdgesResult | null> {
   const handle = await documentStorage.pickOpenFileHandle()
   if (!handle) return null
   const file = await handle.getFile()

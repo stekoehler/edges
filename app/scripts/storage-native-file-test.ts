@@ -3,7 +3,7 @@
  * Run: npx vite-node scripts/storage-native-file-test.ts
  */
 
-import { FileStorageError, fsaaAvailable, resolveFileError } from '../src/lib/document/storage/nativeFile'
+import { FileStorageError, fsaaAvailable, queryFilePermission, requestFilePermission, resolveFileError } from '../src/lib/document/storage/nativeFile'
 import { documentStorage } from '../src/lib/document/storage/browser'
 
 let failed = 0
@@ -33,6 +33,9 @@ function main() {
   check('documentStorage.pickSaveFileHandle', typeof documentStorage.pickSaveFileHandle === 'function')
   check('documentStorage.bindFile', typeof documentStorage.bindFile === 'function')
   check('documentStorage.clearFileBinding', typeof documentStorage.clearFileBinding === 'function')
+
+  check('queryFilePermission exported', typeof queryFilePermission === 'function')
+  check('requestFilePermission exported', typeof requestFilePermission === 'function')
 
   if (failed) {
     console.error(`[ERROR]: ${failed} assertion(s) failed`)

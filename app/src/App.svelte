@@ -21,6 +21,7 @@
   import PaneLayoutSegmentControl from './lib/components/studio/PaneLayoutSegmentControl.svelte'
   import TimelineTransportBar from './lib/components/studio/TimelineTransportBar.svelte'
   import TimelineRippleToggle from './lib/components/studio/TimelineRippleToggle.svelte'
+  import FileSaveConsentDialog from './lib/components/studio/FileSaveConsentDialog.svelte'
   import RecoveryPrompt from './lib/components/studio/RecoveryPrompt.svelte'
   import WelcomeScreen from './lib/components/studio/WelcomeScreen.svelte'
   import MusicBeatPanel from './lib/components/studio/MusicBeatPanel.svelte'
@@ -29,12 +30,16 @@
   import ConfirmDialog from './lib/components/studio/ConfirmDialog.svelte'
   import { documentStorage } from './lib/document/storage/browser'
   import {
+    fileWriteConsentIfNeeded,
+    grantFileWriteConsent,
     listRecoverablePrograms,
     openEdgesFile,
     openEdgesViaNativePicker,
     openSampleProgram,
     restoreFromRecovery,
     saveBoundFileNow,
+    skipFileWriteConsent,
+    type FileWriteConsent,
   } from './lib/document/lifecycle'
   import { initTabLock } from './lib/document/storage/tabLock'
   import type { RecoveryProgramSummary } from './lib/document/storage/types'
@@ -166,6 +171,10 @@
   let recoveryPrograms = $state<RecoveryProgramSummary[]>([])
   let recoveryPromptOpen = $state(false)
   let tabBlocked = $state(false)
+  let fileSaveConsent = $state<FileWriteConsent | null>(null)
+  let fileConsentAuthorizing = $state(false)
+  let consentCheckGen = 0
+  const dismissedFileConsentIds = new Set<string>()
   let shareMessage = $state<string | null>(null)
   let shareError = $state<string | null>(null)
   let placementMsg = $state<string | null>(null)
@@ -222,6 +231,19 @@
 
   program.subscribe((v) => {
     doc = v
+    const documentId = v?.documentId
+    const gen = ++consentCheckGen
+    if (!documentId || !documentStorage.fsaaAvailable()) return
+    if (fileSaveConsent || fileConsentAuthorizing) return
+    if (dismissedFileConsentIds.has(documentId)) return
+    void fileWriteConsentIfNeeded(documentId).then((consent) => {
+      if (gen !== consentCheckGen) return
+      if (fileSaveConsent || fileConsentAuthorizing) return
+      if (dismissedFileConsentIds.has(documentId)) return
+      if (consent && get(program)?.documentId === documentId) {
+        fileSaveConsent = consent
+      }
+    })
   })
   currentTime.subscribe((v) => {
     time = v
@@ -677,11 +699,10 @@
     void (async () => {
       if (documentStorage.fsaaAvailable()) {
         try {
-          const pkg = await openEdgesViaNativePicker({ checkpointBefore: get(program) })
-          if (pkg) {
-            await ensureAthleteProfile()
-            return
-          }
+          const result = await openEdgesViaNativePicker({ checkpointBefore: get(program) })
+          if (!result) return
+          if (result.consent) fileSaveConsent = result.consent
+          await ensureAthleteProfile()
           return
         } catch (err) {
           onExportStatus(err instanceof Error ? err.message : 'Could not open file', 'error')
@@ -703,6 +724,42 @@
       }
       input.click()
     })()
+  }
+
+  async function onAllowFileSaveConsent() {
+    const consent = fileSaveConsent
+    if (!consent) return
+    // Close our dialog before Chrome's permission sheet — stacked modals block dismissal.
+    fileSaveConsent = null
+    fileConsentAuthorizing = true
+    dismissedFileConsentIds.delete(consent.documentId)
+    try {
+      const ok = await grantFileWriteConsent(consent)
+      if (!ok) {
+        dismissedFileConsentIds.add(consent.documentId)
+        onExportStatus('File saving was not authorized. Use the status bar to try again.', 'error')
+      }
+    } catch (err) {
+      dismissedFileConsentIds.add(consent.documentId)
+      onExportStatus(err instanceof Error ? err.message : 'Could not authorize file saving', 'error')
+    } finally {
+      fileConsentAuthorizing = false
+    }
+  }
+
+  function onSkipFileSaveConsent() {
+    const consent = fileSaveConsent
+    if (consent) dismissedFileConsentIds.add(consent.documentId)
+    skipFileWriteConsent(consent?.mode)
+    fileSaveConsent = null
+  }
+
+  async function reopenFileSaveConsent() {
+    const id = doc?.documentId
+    if (!id || fileConsentAuthorizing) return
+    dismissedFileConsentIds.delete(id)
+    const consent = await fileWriteConsentIfNeeded(id)
+    if (consent) fileSaveConsent = consent
   }
 
   async function onNewProgram() {
@@ -909,20 +966,28 @@
         <PaneLayoutSegmentControl disabled={placing || pathDrawing} />
         {#if tabBlocked}
           <span class="save-hint warn"> · Another EDGES tab is open — editing is disabled here</span>
+        {:else if fileConsentAuthorizing}
+          <span class="save-hint"> · Authorizing file access…</span>
         {:else}
-          {@const hint = durabilityHint(durabilityState, durabilityAtMs, formatVersionWhen)}
-          {#if hint}
-            <span
-              class="save-hint {durabilityState === 'file_error' || durabilityState === 'cache_error' ? 'warn' : ''}"
-            >
-              · {hint}
-            </span>
-          {:else if saveStatus === 'saving'}
-            <span class="save-hint"> · Saving…</span>
-          {:else if saveStatus === 'saved' && saveAt}
-            <span class="save-hint"> · Saved {formatVersionWhen(saveAt)}</span>
-          {:else if saveStatus === 'error'}
-            <span class="save-hint warn"> · Save failed</span>
+          {#if durabilityState === 'file_permission_needed'}
+            <button type="button" class="save-hint save-hint-btn warn" onclick={reopenFileSaveConsent}>
+              · Allow saving to your file
+            </button>
+          {:else}
+            {@const hint = durabilityHint(durabilityState, durabilityAtMs, formatVersionWhen)}
+            {#if hint}
+              <span
+                class="save-hint {durabilityState === 'file_error' || durabilityState === 'cache_error' ? 'warn' : ''}"
+              >
+                · {hint}
+              </span>
+            {:else if saveStatus === 'saving'}
+              <span class="save-hint"> · Saving…</span>
+            {:else if saveStatus === 'saved' && saveAt}
+              <span class="save-hint"> · Saved {formatVersionWhen(saveAt)}</span>
+            {:else if saveStatus === 'error'}
+              <span class="save-hint warn"> · Save failed</span>
+            {/if}
           {/if}
         {/if}
         {#if packageWarn}
@@ -938,6 +1003,13 @@
   </StudioTopBar>
 
   <VersionHistoryPanel open={versionsOpen} onClose={() => (versionsOpen = false)} />
+  {#if fileSaveConsent}
+    <FileSaveConsentDialog
+      consent={fileSaveConsent}
+      onAllow={onAllowFileSaveConsent}
+      onSkip={onSkipFileSaveConsent}
+    />
+  {/if}
   <MusicBeatPanel open={musicBeatOpen} onClose={() => (musicBeatOpen = false)} />
   <SettingsShell />
   <ChapterCreateDialog />
@@ -1252,6 +1324,16 @@
   }
   :global(.save-hint.warn) {
     color: var(--warn);
+  }
+  :global(.save-hint-btn) {
+    border: none;
+    background: none;
+    padding: 0;
+    margin: 0;
+    font: inherit;
+    cursor: pointer;
+    text-decoration: underline;
+    text-underline-offset: 2px;
   }
   .studio-root {
     position: relative;

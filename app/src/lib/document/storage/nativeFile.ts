@@ -23,17 +23,36 @@ export function fsaaAvailable(): boolean {
   )
 }
 
+export type FilePermissionState = 'granted' | 'denied' | 'prompt'
+
+export async function queryFilePermission(
+  handle: FileSystemFileHandle,
+  mode: FileSystemPermissionMode = 'readwrite',
+): Promise<FilePermissionState> {
+  if (!handle.queryPermission) return 'granted'
+  const state = await handle.queryPermission({ mode })
+  return state === 'granted' || state === 'denied' || state === 'prompt' ? state : 'prompt'
+}
+
+/** User-gesture only — never call from autosave timers. */
+export async function requestFilePermission(
+  handle: FileSystemFileHandle,
+  mode: FileSystemPermissionMode = 'readwrite',
+): Promise<boolean> {
+  const current = await queryFilePermission(handle, mode)
+  if (current === 'granted') return true
+  if (current === 'denied') return false
+  if (!handle.requestPermission) return false
+  const requested = await handle.requestPermission({ mode })
+  return requested === 'granted'
+}
+
+/** @deprecated Use queryFilePermission / requestFilePermission */
 export async function verifyFilePermission(
   handle: FileSystemFileHandle,
   mode: FileSystemPermissionMode = 'readwrite',
 ): Promise<boolean> {
-  if (!handle.queryPermission) return true
-  const state = await handle.queryPermission({ mode })
-  if (state === 'granted') return true
-  if (state === 'denied') return false
-  if (!handle.requestPermission) return false
-  const requested = await handle.requestPermission({ mode })
-  return requested === 'granted'
+  return (await queryFilePermission(handle, mode)) === 'granted'
 }
 
 export function resolveFileError(err: unknown): { message: string; code: FileStorageError['code'] } {
@@ -99,9 +118,12 @@ export async function writePackageAtomically(
   if (!fsaaAvailable()) {
     throw new FileStorageError('unsupported', 'Automatic file saving is not available in this browser.')
   }
-  const ok = await verifyFilePermission(handle, 'readwrite')
-  if (!ok) {
-    throw new FileStorageError('permission_denied', 'Permission to save this file was denied.')
+  const ok = await queryFilePermission(handle, 'readwrite')
+  if (ok !== 'granted') {
+    throw new FileStorageError(
+      'permission_denied',
+      'Permission to save this file was not granted. Use Save to file in EDGES to re-authorize.',
+    )
   }
   try {
     const writable = await handle.createWritable()
@@ -114,8 +136,8 @@ export async function writePackageAtomically(
 }
 
 export async function readHandleBytes(handle: FileSystemFileHandle): Promise<Uint8Array> {
-  const ok = await verifyFilePermission(handle, 'read')
-  if (!ok) {
+  const ok = await queryFilePermission(handle, 'read')
+  if (ok !== 'granted') {
     throw new FileStorageError('permission_denied', 'Permission to read this file was denied.')
   }
   try {

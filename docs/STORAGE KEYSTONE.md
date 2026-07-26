@@ -96,6 +96,20 @@ library/vault-browsing UI (that's the next package) — but it must make that UI
   (fallback). Switching away from an unsaved program must not silently destroy it — warn, or ensure the
   recovery cache retains it keyed by `documentId`.
 
+### 5a. File save consent (Chromium FSAA — shipped 2026-07-26)
+
+Write permission must never be requested from autosave timers — only from an explicit coach action.
+
+| Step | Behaviour |
+|------|-----------|
+| Open `.edges` (FSAA) | Program loads; `FileSaveConsentDialog` asks whether to link automatic saving to this file. |
+| **Save to this file** | EDGES dialog closes first (avoids stacked modals), then `requestPermission({ readwrite })` runs. Chromium shows its own sheet — **cannot be replaced**; required for disk write. On grant: bind handle + initial write-through. |
+| **Open without file saving** / **Not now** | No file binding; durability shows recovery-only / not saved to file. Session dismisses re-prompt for that `documentId`. |
+| Reload with bound file, permission expired | `file_permission_needed` in status bar; coach can re-open consent via **Allow saving to your file**. |
+| Autosave | `queryFilePermission` only — if not `granted`, set `file_permission_needed`; never call `requestPermission`. |
+
+Implementation: `fileAccessConsent.ts`, `FileSaveConsentDialog.svelte`, `lifecycle.openEdgesFile` returns optional `consent`; `nativeFile.queryFilePermission` / `requestFilePermission`.
+
 ---
 
 ## Explicitly OUT of scope (next packages, not this one)

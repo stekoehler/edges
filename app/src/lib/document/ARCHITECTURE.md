@@ -119,6 +119,7 @@ All paths route through [`documentStorage`](storage/browser.ts) and [`lifecycle.
 |-----------|----------|---------------------|
 | Boot recovery prompt | `lifecycle.listRecoverablePrograms` / `restoreFromRecovery` ← `App.svelte` | Yes |
 | FSAA open / new program bind | `lifecycle.openEdgesViaNativePicker` / `createNewProgramWithOptionalBinding` | Yes |
+| File save consent (FSAA write) | `fileAccessConsent.ts` + `FileSaveConsentDialog.svelte` ← `App.svelte` | Yes |
 | Write-through autosave | `orchestratedAutosave` → `writeThrough` (Chromium + binding) | Yes |
 | `initDocumentAutosave` | `documentStorage.initAutosave` ← `App.svelte` | Yes |
 | Open `.edges` file | `lifecycle.openEdgesFile` ← `App.svelte` | Yes |
