@@ -13,6 +13,17 @@ Coach-facing program list shown at launch and via **File → Library…**. Repla
 
 Safari/Firefox: recents-only (no vault folder picker).
 
+## Layout & chrome
+
+| Zone | Contents |
+|------|----------|
+| **Top bar (library mode)** | `EDGES` · **LIBRARY** \| vault path · Choose folder / Rescan · **New program** · **Open .edges…** · File ▾ · Settings |
+| **Left rail** | Skater filter (All + per-skater counts); session profile card → Settings → Data |
+| **Center** | Program list grouped by skater (or flat when a skater filter is active) |
+| **Right** | Preview pane — forecast, compliance summary, sticky **Open** (hidden &lt;960px width) |
+
+Studio chrome (Undo, Edit, program title) is hidden in library mode. Primary actions stay in the header.
+
 ## Row badges
 
 | Badge | Meaning |
@@ -51,7 +62,9 @@ Written on pack/save/export. Fields: `tss`, `tes`, `pcs`, `rulesetLabel`, `compl
 
 | Area | Path |
 |------|------|
-| UI | `app/src/lib/components/studio/LibraryScreen.svelte` |
+| Screen | `app/src/lib/components/studio/LibraryScreen.svelte` |
+| Athlete rail | `app/src/lib/components/studio/LibraryAthleteRail.svelte` |
+| Library top bar | `app/src/lib/components/studio/StudioTopBar.svelte` (`libraryMode`) |
 | List merge | `app/src/lib/document/library/libraryList.ts` |
 | Vault | `app/src/lib/document/library/vault.ts` |
 | Recents IDB | `app/src/lib/document/library/recentsIndex.ts` |

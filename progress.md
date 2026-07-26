@@ -1,6 +1,6 @@
 # EDGES — Project Status Tracker
 
-*Last updated: 2026-07-26 — Glyph shape catalog: circle X, square frame, lightning, teardrop.*
+*Last updated: 2026-07-26 — Library UI redesign: dedicated chrome, athlete rail, preview pane.*
 
 ## North Star
 
@@ -38,7 +38,7 @@
 | **Store refactor WP-01** | Phase 3 shipped | `store.ts` ~184-line facade; 14 domain modules — P2 in `docs/WP01_KNOWN_ISSUES.md` |
 | **Format foundation WP-02** | Shipped | See `docs/WP02_REPORT.md` |
 | **Rinkside** | Not started | Plan: `docs/RINKSIDE_BUILD_PLAN.md`; handoff: `docs/AGENT_HANDOFF.md` |
-| **Library UI** | Shipped | Launch screen + File → Library…; vault + recents; friendly ruleset labels — `docs/EDGES_LIBRARY.md` |
+| **Library UI** | Shipped | Launch screen + File → Library…; vault + recents; athlete rail + preview pane — `docs/EDGES_LIBRARY.md` |
 
 ## Verification
 
@@ -84,6 +84,23 @@ No Vitest/Playwright — regression safety is scripted assertion tests in `app/s
 - **Floating rail icons → Material Symbols SVG** — **shipped** (`materialSymbols.ts`, `MaterialSymbol.svelte`); see `STUDIO_CHROME.md` § Floating rail icons.
 
 *Journal entries before 2026-07-22: `docs/progress_archive/progress-pre-2026-07-22.md`*
+
+## 2026-07-26 — Library UI redesign
+
+**Why** — Library launch screen carried studio chrome (Edit, Undo) and duplicated vault controls; horizontal space was unused and the preview pane needed clearer hierarchy.
+
+**What shipped**
+- **Library-mode top bar** — `StudioTopBar` switches when no program is open: hides Edit + Undo/Redo; keeps **New program**, **Open .edges…**, File menu, Settings; vault **Choose folder** / **Rescan** in header
+- **Header title** — `LIBRARY | {vault path}` on one row; **Library** uses pane-header typography (`--type-sm`, uppercase, `--edge`)
+- **Athlete rail** (`LibraryAthleteRail.svelte`) — skater filter list (All + per-skater counts); session profile card with link to Settings → Data
+- **Three-column layout** — athlete rail | program list (grouped by skater) | material preview pane with sticky **Open**
+- **Responsive** — preview pane hides &lt;960px; athlete rail collapses &lt;720px
+- **Open affordances** — double-click row, preview **Open**, or Program actions menu (no per-row Open button)
+- Docs: [`docs/EDGES_LIBRARY.md`](docs/EDGES_LIBRARY.md) — layout + chrome sections
+
+**Guarantee** — `npm run check` passes; library vault state bound between `LibraryScreen` and top bar.
+
+**Next** — Rinkside RS-0 + RS-1 per build plan.
 
 ## 2026-07-26 — Glyph shape catalog expansion
 

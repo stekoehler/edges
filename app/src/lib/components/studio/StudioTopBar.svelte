@@ -1,5 +1,6 @@
 <script lang="ts">
   import type { Snippet } from 'svelte'
+  import { documentStorage } from '../../document/storage/browser'
   import { headerGlint } from '../../studio/headerGlintAction'
   import EditMenu from './EditMenu.svelte'
   import MaterialSymbol from './MaterialSymbol.svelte'
@@ -12,6 +13,11 @@
     redoOk: boolean
     hasDoc: boolean
     hasSelection: boolean
+    libraryMode?: boolean
+    vaultName?: string | null
+    scanSkipped?: number
+    libraryScanning?: boolean
+    libraryLoading?: boolean
     onUndo: () => void
     onRedo: () => void
     onNewProgram: () => void
@@ -22,6 +28,8 @@
     onClearProgram: () => void
     onClearIce: () => void
     onDeselect: () => void
+    onChooseVault?: () => void
+    onRescanVault?: () => void
     onStatus?: (text: string | null, kind?: 'info' | 'error') => void
   }
 
@@ -31,6 +39,11 @@
     redoOk,
     hasDoc,
     hasSelection,
+    libraryMode = false,
+    vaultName = null,
+    scanSkipped = 0,
+    libraryScanning = false,
+    libraryLoading = false,
     onUndo,
     onRedo,
     onNewProgram,
@@ -41,46 +54,115 @@
     onClearProgram,
     onClearIce,
     onDeselect,
+    onChooseVault,
+    onRescanVault,
     onStatus,
   }: Props = $props()
+
+  const fsaa = documentStorage.fsaaAvailable()
+  const vaultPathLabel = $derived(
+    vaultName
+      ? `${vaultName}${scanSkipped ? ` · ${scanSkipped} skipped` : ''}`
+      : fsaa
+        ? 'No folder chosen — recents only'
+        : 'Recents only — use Chrome or Edge for folder browse',
+  )
 </script>
 
-<header class="topbar material-shell-chrome" data-surface="chrome" use:headerGlint>
-  <div class="brand">EDGES</div>
-  <div class="file data">
-    {@render context()}
-  </div>
-  <div class="chrome-actions">
-    <UndoRedoButtons {undoOk} {redoOk} {onUndo} {onRedo} />
-    <ProgramMenu
-      {hasDoc}
-      {onNewProgram}
-      {onOpen}
-      {onGoToLibrary}
-      {onVersions}
-      {onClearProgram}
-      {onStatus}
-    />
-    <EditMenu
-      {undoOk}
-      {redoOk}
-      {hasDoc}
-      {hasSelection}
-      {onUndo}
-      {onRedo}
-      {onClearIce}
-      {onDeselect}
-    />
-    <button
-      type="button"
-      class="icon-btn settings-btn"
-      onclick={onOpenSettings}
-      title="Settings (⌘,)"
-      aria-label="Settings"
-    >
-      <MaterialSymbol name="settings" size={16} />
-    </button>
-  </div>
+<header
+  class="topbar material-shell-chrome"
+  class:library-mode={libraryMode}
+  data-surface="chrome"
+  use:headerGlint
+>
+  {#if libraryMode}
+    <div class="library-leading">
+      <div class="brand">EDGES</div>
+      <div class="library-context data">
+        <span class="library-title">Library</span>
+        <span class="library-sep" aria-hidden="true">|</span>
+        <span class="library-path" title={vaultPathLabel}>{vaultPathLabel}</span>
+      </div>
+    </div>
+    <div class="chrome-actions">
+      {#if fsaa}
+        <button
+          type="button"
+          class="chrome-btn"
+          disabled={libraryScanning}
+          onclick={() => onChooseVault?.()}
+        >
+          {vaultName ? 'Change folder' : 'Choose folder…'}
+        </button>
+        {#if vaultName}
+          <button
+            type="button"
+            class="chrome-btn"
+            disabled={libraryScanning || libraryLoading}
+            onclick={() => onRescanVault?.()}
+          >
+            Rescan
+          </button>
+        {/if}
+      {/if}
+      <button type="button" class="chrome-btn chrome-btn-primary" onclick={onNewProgram}>New program</button>
+      <button type="button" class="chrome-btn" onclick={onOpen}>Open .edges…</button>
+      <ProgramMenu
+        hasDoc={false}
+        {onNewProgram}
+        {onOpen}
+        {onGoToLibrary}
+        {onVersions}
+        {onClearProgram}
+        {onStatus}
+      />
+      <button
+        type="button"
+        class="icon-btn settings-btn"
+        onclick={onOpenSettings}
+        title="Settings (⌘,)"
+        aria-label="Settings"
+      >
+        <MaterialSymbol name="settings" size={16} />
+      </button>
+    </div>
+  {:else}
+    <div class="brand">EDGES</div>
+    <div class="file data">
+      {@render context()}
+    </div>
+    <div class="chrome-actions">
+      <UndoRedoButtons {undoOk} {redoOk} {onUndo} {onRedo} />
+      <ProgramMenu
+        {hasDoc}
+        {onNewProgram}
+        {onOpen}
+        {onGoToLibrary}
+        {onVersions}
+        {onClearProgram}
+        {onStatus}
+      />
+      <EditMenu
+        {undoOk}
+        {redoOk}
+        {hasDoc}
+        {hasSelection}
+        {onUndo}
+        {onRedo}
+        {onClearIce}
+        {onDeselect}
+      />
+      <button
+        type="button"
+        class="icon-btn settings-btn"
+        onclick={onOpenSettings}
+        title="Settings (⌘,)"
+        aria-label="Settings"
+      >
+        <MaterialSymbol name="settings" size={16} />
+      </button>
+    </div>
+  {/if}
 </header>
 
 <style>
@@ -96,11 +178,24 @@
     box-shadow: 0 1px 0 var(--inset-glass-highlight) inset;
     z-index: 100;
     position: relative;
+    flex-shrink: 0;
+  }
+  .topbar.library-mode {
+    padding: 10px 18px;
+    gap: 12px;
+  }
+  .library-leading {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    min-width: 0;
+    flex-shrink: 1;
   }
   .brand {
     font-weight: 500;
     letter-spacing: 2.5px;
     font-size: var(--type-lg);
+    flex-shrink: 0;
   }
   .file {
     color: var(--edge);
@@ -114,11 +209,72 @@
     gap: 0;
     min-width: 0;
   }
+  .library-context {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+    line-height: 1.25;
+    text-align: left;
+    overflow: hidden;
+  }
+  .library-title {
+    flex-shrink: 0;
+    font-size: var(--type-sm);
+    font-weight: 500;
+    letter-spacing: 1.4px;
+    text-transform: uppercase;
+    color: var(--edge);
+  }
+  .library-sep {
+    flex-shrink: 0;
+    font-size: var(--type-md);
+    color: var(--edge);
+    opacity: 0.55;
+    user-select: none;
+  }
+  .library-path {
+    flex: 1;
+    min-width: 0;
+    font-size: var(--type-md);
+    color: var(--edge);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
   .chrome-actions {
     display: flex;
     align-items: center;
     gap: 8px;
     flex-shrink: 0;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    margin-left: auto;
+  }
+  .chrome-btn {
+    border: 1px solid var(--border-frost-strong);
+    padding: 6px 12px;
+    font-size: var(--type-md);
+    font-family: inherit;
+    cursor: pointer;
+    border-radius: var(--control-radius);
+    background: var(--surface-input-overlay);
+    color: var(--ink);
+    white-space: nowrap;
+  }
+  .chrome-btn:hover:not(:disabled) {
+    background: var(--hover-accent-row);
+    border-color: var(--border-accent);
+  }
+  .chrome-btn:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
+  .chrome-btn-primary {
+    background: var(--surface-accent-emphasis);
+    border-color: var(--active-accent-border);
+    font-weight: 600;
   }
   .icon-btn {
     width: var(--control-height-button);

@@ -177,6 +177,10 @@
   let durabilityAtMs = $state<number | null>(null)
   let recoveryPrograms = $state<RecoveryProgramSummary[]>([])
   let libraryScreen = $state<LibraryScreen | null>(null)
+  let libraryVaultName = $state<string | null>(null)
+  let libraryScanSkipped = $state(0)
+  let libraryScanning = $state(false)
+  let libraryLoading = $state(true)
   let recoveryPromptOpen = $state(false)
   let tabBlocked = $state(false)
   let fileSaveConsent = $state<FileWriteConsent | null>(null)
@@ -195,6 +199,7 @@
   let titleInput = $state<HTMLInputElement | undefined>()
   let musicBeatOpen = $state(false)
   let bootComplete = $state(false)
+  const libraryActive = $derived(bootComplete && !doc && !recoveryPromptOpen)
   let clearProgramOpen = $state(false)
   let clearProgramDiscardRecovery = $state(false)
   let clearProgramSaveToFile = $state(true)
@@ -1016,6 +1021,11 @@
 
 <div class="app">
   <StudioTopBar
+    libraryMode={libraryActive}
+    vaultName={libraryVaultName}
+    scanSkipped={libraryScanSkipped}
+    libraryScanning={libraryScanning}
+    libraryLoading={libraryLoading}
     undoOk={undoOk}
     redoOk={redoOk}
     hasDoc={Boolean(doc)}
@@ -1025,6 +1035,8 @@
     onNewProgram={onNewProgram}
     onOpen={onOpen}
     onGoToLibrary={onGoToLibrary}
+    onChooseVault={() => void libraryScreen?.chooseVault()}
+    onRescanVault={() => void libraryScreen?.rescanVault()}
     onVersions={() => (versionsOpen = true)}
     onOpenSettings={() => openSettings()}
     onClearProgram={onClearProgram}
@@ -1105,7 +1117,7 @@
         {#if musicWarn}
           <span class="save-hint warn"> · {musicWarn}</span>
         {/if}
-      {:else}
+      {:else if !libraryActive}
         No program open
       {/if}
     {/snippet}
@@ -1367,8 +1379,10 @@
     {:else}
       <LibraryScreen
         bind:this={libraryScreen}
-        onNewProgram={onNewProgram}
-        onOpen={onOpen}
+        bind:vaultName={libraryVaultName}
+        bind:scanSkipped={libraryScanSkipped}
+        bind:scanning={libraryScanning}
+        bind:loading={libraryLoading}
         onOpenSample={onOpenSample}
         onOpenProgram={onLibraryOpenProgram}
         onRelocate={onLibraryRelocate}

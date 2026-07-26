@@ -12,37 +12,40 @@
   import { formatSeasonShort } from '../../studio/rulesetResolver'
   import { formatDecimal } from '../../studio/formatNumber'
   import { dismissVaultPrompt, wasVaultPromptDismissed } from '../../document/library/libraryPrefs'
+  import LibraryAthleteRail from './LibraryAthleteRail.svelte'
   import MenuButton from './MenuButton.svelte'
 
   interface Props {
-    onNewProgram: () => void
-    onOpen: () => void
     onOpenSample: () => void
     onOpenProgram: (row: LibraryProgramRef) => void
     onRelocate: (row: LibraryProgramRef) => void
     onRemoveRecent: (documentId: string) => void
     sampleBusy?: boolean
+    vaultName?: string | null
+    scanSkipped?: number
+    scanning?: boolean
+    loading?: boolean
   }
 
   let {
-    onNewProgram,
-    onOpen,
     onOpenSample,
     onOpenProgram,
     onRelocate,
     onRemoveRecent,
     sampleBusy = false,
+    vaultName = $bindable(null),
+    scanSkipped = $bindable(0),
+    scanning = $bindable(false),
+    loading = $bindable(true),
   }: Props = $props()
 
-  let loading = $state(true)
   let programs = $state<LibraryProgramRef[]>([])
-  let vaultName = $state<string | null>(null)
-  let scanSkipped = $state(0)
   let recoveryIds = $state<Set<string>>(new Set())
   let selectedId = $state<string | null>(null)
   let durabilityById = $state<Record<string, LibraryDurabilityView>>({})
   let vaultPromptOpen = $state(false)
-  let scanning = $state(false)
+  /** `undefined` = all skaters; string = skater key (empty = unassigned). */
+  let skaterFilter = $state<string | undefined>(undefined)
 
   const selected = $derived(programs.find((p) => p.documentId === selectedId) ?? null)
   const groups = $derived(groupBySkater(programs))
@@ -52,6 +55,12 @@
       if (!b) return -1
       return a.localeCompare(b)
     }),
+  )
+  const filteredGroupKeys = $derived(
+    skaterFilter === undefined ? sortedGroupKeys : sortedGroupKeys.filter((k) => k === skaterFilter),
+  )
+  const filteredRows = $derived(
+    skaterFilter === undefined ? [] : (groups.get(skaterFilter) ?? []),
   )
 
   export async function refreshLibrary() {
@@ -67,9 +76,36 @@
         dur[row.documentId] = await libraryDurabilityForRow(row, recoveryIds)
       }
       durabilityById = dur
-      if (!selectedId && programs.length) selectedId = programs[0].documentId
+      if (selectedId && !programs.some((p) => p.documentId === selectedId)) {
+        selectedId = programs[0]?.documentId ?? null
+      } else if (!selectedId && programs.length) {
+        selectedId = programs[0].documentId
+      }
     } finally {
       loading = false
+    }
+  }
+
+  export async function chooseVault() {
+    const handle = await documentStorage.pickVaultDirectory()
+    if (!handle) return
+    scanning = true
+    try {
+      await documentStorage.bindVaultDirectory(handle)
+      vaultPromptOpen = false
+      dismissVaultPrompt()
+      await refreshLibrary()
+    } finally {
+      scanning = false
+    }
+  }
+
+  export async function rescanVault() {
+    scanning = true
+    try {
+      await refreshLibrary()
+    } finally {
+      scanning = false
     }
   }
 
@@ -100,29 +136,6 @@
     return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })
   }
 
-  async function onChooseVault() {
-    const handle = await documentStorage.pickVaultDirectory()
-    if (!handle) return
-    scanning = true
-    try {
-      await documentStorage.bindVaultDirectory(handle)
-      vaultPromptOpen = false
-      dismissVaultPrompt()
-      await refreshLibrary()
-    } finally {
-      scanning = false
-    }
-  }
-
-  async function onRescan() {
-    scanning = true
-    try {
-      await refreshLibrary()
-    } finally {
-      scanning = false
-    }
-  }
-
   function dismissVaultNudge() {
     vaultPromptOpen = false
     dismissVaultPrompt()
@@ -135,34 +148,28 @@
   function onRowDblClick(row: LibraryProgramRef) {
     if (!row.stale) onOpenProgram(row)
   }
+
+  function onSkaterFilter(key: string | undefined) {
+    skaterFilter = key
+    const visible =
+      key === undefined
+        ? programs
+        : (groups.get(key) ?? [])
+    if (visible.length && !visible.some((p) => p.documentId === selectedId)) {
+      selectedId = visible[0].documentId
+    }
+  }
 </script>
 
 <div class="library">
-  <header class="library-header">
-    <h1 class="logo">EDGES</h1>
-    <div class="header-actions">
-      {#if documentStorage.fsaaAvailable()}
-        <button type="button" class="btn-secondary" disabled={scanning} onclick={onChooseVault}>
-          {vaultName ? 'Change folder' : 'Choose folder…'}
-        </button>
-        {#if vaultName}
-          <button type="button" class="btn-secondary" disabled={scanning || loading} onclick={onRescan}>
-            Rescan
-          </button>
-        {/if}
-      {/if}
-      <button type="button" class="btn-primary" onclick={onNewProgram}>New program</button>
-      <button type="button" class="btn-secondary" onclick={onOpen}>Open .edges…</button>
-    </div>
-  </header>
-
-  {#if !documentStorage.fsaaAvailable()}
-    <p class="browser-note">Open programs to build your recents list — automatic folder browsing needs Chrome or Edge.</p>
-  {:else if vaultName}
-    <p class="vault-note">Folder: <span class="data">{vaultName}</span>{#if scanSkipped} · {scanSkipped} file(s) skipped{/if}</p>
-  {/if}
-
   <div class="library-body" class:has-detail={Boolean(selected)}>
+    <LibraryAthleteRail
+      groupKeys={sortedGroupKeys}
+      {groups}
+      filterKey={skaterFilter}
+      onFilter={onSkaterFilter}
+    />
+
     <section class="master" aria-label="Programs">
       {#if loading}
         <p class="muted">Loading programs…</p>
@@ -171,14 +178,60 @@
           <p class="empty-title">Your programs will appear here</p>
           <p class="empty-lead">
             {#if documentStorage.fsaaAvailable()}
-              Create a new program, open a received `.edges` file, or choose your vault folder.
+              Create a new program, open a received `.edges` file, or choose your vault folder from the header.
             {:else}
               Create a new program or open a received `.edges` file.
             {/if}
           </p>
         </div>
+      {:else if skaterFilter !== undefined}
+        <ul class="program-list">
+          {#each filteredRows as row (row.documentId)}
+            {@const dur = durabilityById[row.documentId]}
+            <li>
+              <div
+                class="row"
+                class:selected={selectedId === row.documentId}
+                class:stale={row.stale}
+                role="button"
+                tabindex="0"
+                onclick={() => selectRow(row)}
+                ondblclick={() => onRowDblClick(row)}
+                onkeydown={(e) => e.key === 'Enter' && selectRow(row)}
+              >
+                <div class="row-main">
+                  <span class="row-title">{row.title ?? row.displayName.replace(/\.edges$/i, '')}</span>
+                  <span class="row-sub data">{subtitle(row)}</span>
+                  <div class="badges">
+                    <span class="chip ruleset">{rulesetChipLabel(row)}</span>
+                    {#if row.library?.tss != null}
+                      <span class="chip tss data">TSS {formatDecimal(row.library.tss)}</span>
+                    {:else}
+                      <span class="chip muted-chip">TSS —</span>
+                    {/if}
+                    <span class="chip compliance" data-status={row.library?.complianceStatus ?? 'unknown'}>
+                      {complianceBadgeLabel(row.library?.complianceStatus)}
+                    </span>
+                    {#if dur}
+                      <span class="chip durability" data-kind={dur.kind}>{dur.label}</span>
+                    {/if}
+                  </div>
+                </div>
+                {#snippet rowMenu()}
+                  <button type="button" class="menu-item" disabled={row.stale} onclick={() => onOpenProgram(row)}>Open</button>
+                  {#if row.stale}
+                    <button type="button" class="menu-item" onclick={() => onRelocate(row)}>Choose file…</button>
+                  {/if}
+                  <button type="button" class="menu-item" onclick={() => navigator.clipboard?.writeText(row.displayName)}>Show filename</button>
+                  <button type="button" class="menu-item" onclick={() => onRemoveRecent(row.documentId)}>Remove from recents</button>
+                {/snippet}
+                <MenuButton label="Program actions" menu={rowMenu} />
+              </div>
+            </li>
+          {/each}
+        </ul>
       {:else}
-        {#each sortedGroupKeys as skaterKey}
+        {#each filteredGroupKeys as skaterKey}
           <h2 class="group-heading">{groupHeading(skaterKey)}</h2>
           <ul class="program-list">
             {#each groups.get(skaterKey) ?? [] as row (row.documentId)}
@@ -230,39 +283,50 @@
     </section>
 
     {#if selected}
-      <aside class="detail" aria-label="Program details">
-        <h2 class="detail-title">{selected.title ?? selected.displayName}</h2>
-        <p class="detail-sub data">{subtitle(selected)}</p>
-        <p class="detail-file data">{selected.displayName}</p>
-        <div class="detail-forecast">
-          {#if selected.library?.tss != null}
-            <p class="tss-line"><span class="tss-label">TSS</span> <span class="tss-value data">{formatDecimal(selected.library.tss)}</span></p>
-            <p class="equation data">
-              TES {formatDecimal(selected.library.tes ?? 0)} + PCS {formatDecimal(selected.library.pcs ?? 0)} = TSS {formatDecimal(selected.library.tss)}
-            </p>
-          {:else}
-            <p class="muted">Open this program to refresh the score forecast.</p>
-          {/if}
+      <aside class="detail-pane" aria-label="Program preview">
+        <div class="detail-shell material-shell-pane-body" data-surface="paneBody">
+          <header class="detail-header material-shell-pane-header" data-surface="paneHeader">
+            <h2 class="detail-header-title">{selected.title ?? selected.displayName.replace(/\.edges$/i, '')}</h2>
+          </header>
+          <div class="detail-scroll">
+            <p class="detail-sub data">{subtitle(selected)}</p>
+            <p class="detail-file data">{selected.displayName}</p>
+
+            <section class="detail-card">
+              <p class="section-label">Forecast</p>
+              {#if selected.library?.tss != null}
+                <p class="tss-line"><span class="tss-label">TSS</span> <span class="tss-value data">{formatDecimal(selected.library.tss)}</span></p>
+                <p class="equation data">
+                  TES {formatDecimal(selected.library.tes ?? 0)} + PCS {formatDecimal(selected.library.pcs ?? 0)} = TSS {formatDecimal(selected.library.tss)}
+                </p>
+              {:else}
+                <p class="muted">Open this program to refresh the score forecast.</p>
+              {/if}
+            </section>
+
+            <section class="detail-card">
+              <p class="section-label">Compliance</p>
+              <p>{rulesetChipLabel(selected)}{#if selected.library?.overlayLabel} · {selected.library.overlayLabel}{/if}</p>
+              <p class="compliance-status" data-status={selected.library?.complianceStatus ?? 'unknown'}>
+                {complianceBadgeLabel(selected.library?.complianceStatus)}
+                {#if selected.library?.complianceFailCount}
+                  · {selected.library.complianceFailCount} issue(s)
+                {/if}
+              </p>
+              {#if selected.library?.topFindings?.length}
+                <ul class="findings">
+                  {#each selected.library.topFindings as msg}
+                    <li>{msg}</li>
+                  {/each}
+                </ul>
+              {/if}
+              <p class="hint">Full checks in Protocol after you open the program.</p>
+            </section>
+          </div>
+          <footer class="detail-footer">
+            <button type="button" class="btn-primary open-btn" disabled={selected.stale} onclick={() => onOpenProgram(selected)}>Open</button>
+          </footer>
         </div>
-        <div class="detail-compliance">
-          <p class="section-label">Compliance</p>
-          <p>{rulesetChipLabel(selected)}{#if selected.library?.overlayLabel} · {selected.library.overlayLabel}{/if}</p>
-          <p class="compliance-status" data-status={selected.library?.complianceStatus ?? 'unknown'}>
-            {complianceBadgeLabel(selected.library?.complianceStatus)}
-            {#if selected.library?.complianceFailCount}
-              · {selected.library.complianceFailCount} issue(s)
-            {/if}
-          </p>
-          {#if selected.library?.topFindings?.length}
-            <ul class="findings">
-              {#each selected.library.topFindings as msg}
-                <li>{msg}</li>
-              {/each}
-            </ul>
-          {/if}
-          <p class="hint">Full checks in Protocol after you open the program.</p>
-        </div>
-        <button type="button" class="btn-primary open-btn" disabled={selected.stale} onclick={() => onOpenProgram(selected)}>Open</button>
       </aside>
     {/if}
   </div>
@@ -281,7 +345,7 @@
       <p>Point EDGES at the folder where you keep `.edges` files. You can skip and use recents until you are ready.</p>
       <footer class="vault-prompt-actions">
         <button type="button" class="btn-secondary" onclick={dismissVaultNudge}>Not now</button>
-        <button type="button" class="btn-primary" onclick={onChooseVault}>Choose folder…</button>
+        <button type="button" class="btn-primary" onclick={chooseVault}>Choose folder…</button>
       </footer>
     </div>
   </div>
@@ -295,64 +359,20 @@
     min-height: 0;
     background: var(--ice, var(--surface-base));
   }
-  .library-header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 16px;
-    padding: 16px 20px;
-    border-bottom: 1px solid var(--border-frost);
-    flex-wrap: wrap;
-  }
-  .logo {
-    margin: 0;
-    font-weight: 500;
-    letter-spacing: 3px;
-    font-size: var(--type-display);
-  }
-  .header-actions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-    align-items: center;
-  }
-  .btn-primary,
-  .btn-secondary {
-    border: 1px solid var(--border-frost-strong);
-    padding: 8px 14px;
-    font-size: var(--type-md);
-    font-family: inherit;
-    cursor: pointer;
-    border-radius: var(--control-radius);
-  }
-  .btn-primary {
-    background: var(--surface-accent-emphasis);
-    border-color: var(--active-accent-border);
-    font-weight: 600;
-  }
-  .btn-secondary {
-    background: var(--surface-input-overlay);
-  }
-  .browser-note,
-  .vault-note {
-    margin: 0;
-    padding: 8px 20px;
-    font-size: var(--type-md);
-    color: var(--edge);
-  }
   .library-body {
     flex: 1;
     display: grid;
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(180px, 220px) minmax(0, 1fr);
     min-height: 0;
     overflow: hidden;
   }
   .library-body.has-detail {
-    grid-template-columns: minmax(280px, 1fr) minmax(260px, 360px);
+    grid-template-columns: minmax(180px, 220px) minmax(280px, 1fr) minmax(260px, 360px);
   }
   .master {
     overflow: auto;
-    padding: 12px 20px 24px;
+    padding: 12px 16px 24px 8px;
+    min-width: 0;
   }
   .group-heading {
     margin: 16px 0 8px;
@@ -420,15 +440,40 @@
   .chip.compliance[data-status='pass'] { border-color: var(--semantic-success-border, #06c167); }
   .chip.compliance[data-status='fail'] { border-color: var(--semantic-error-border, #f83446); }
   .chip.compliance[data-status='deferred'] { border-color: var(--border-frost-strong); font-style: italic; }
-  .detail {
-    border-left: 1px solid var(--border-frost);
-    padding: 20px;
-    overflow: auto;
-    background: var(--surface-pane, var(--surface-input-overlay));
+  .detail-pane {
+    min-height: 0;
+    padding: 12px 12px 12px 0;
+    display: flex;
+    flex-direction: column;
   }
-  .detail-title {
-    margin: 0 0 4px;
-    font-size: var(--type-lg);
+  .detail-shell {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    border-radius: var(--material-pane-radius, 20px);
+    border: 1px solid var(--border-frost-chip);
+    overflow: hidden;
+    box-shadow: 0 1px 0 var(--inset-glass-highlight) inset;
+  }
+  .detail-header {
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--border-frost-chip);
+    flex-shrink: 0;
+  }
+  .detail-header-title {
+    margin: 0;
+    font-size: var(--type-md-plus);
+    font-weight: 600;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .detail-scroll {
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+    padding: 14px;
   }
   .detail-sub,
   .detail-file {
@@ -436,12 +481,20 @@
     font-size: var(--type-md);
     color: var(--edge);
   }
+  .detail-card {
+    margin-top: 12px;
+    padding: 12px;
+    border-radius: var(--control-radius);
+    border: 1px solid var(--border-frost);
+    background: var(--surface-input-overlay);
+  }
   .section-label {
     font-size: var(--type-caption);
     text-transform: uppercase;
     letter-spacing: 1px;
     color: var(--edge);
-    margin: 16px 0 6px;
+    margin: 0 0 8px;
+    font-weight: 600;
   }
   .tss-line {
     margin: 0 0 4px;
@@ -453,6 +506,7 @@
   .equation {
     font-size: var(--type-md);
     color: var(--edge);
+    margin: 0;
   }
   .findings {
     margin: 8px 0;
@@ -463,9 +517,31 @@
   .muted {
     font-size: var(--type-md);
     color: var(--edge);
+    margin: 8px 0 0;
+  }
+  .detail-footer {
+    flex-shrink: 0;
+    padding: 12px 14px 14px;
+    border-top: 1px solid var(--border-frost-chip);
+  }
+  .btn-primary,
+  .btn-secondary {
+    border: 1px solid var(--border-frost-strong);
+    padding: 8px 14px;
+    font-size: var(--type-md);
+    font-family: inherit;
+    cursor: pointer;
+    border-radius: var(--control-radius);
+  }
+  .btn-primary {
+    background: var(--surface-accent-emphasis);
+    border-color: var(--active-accent-border);
+    font-weight: 600;
+  }
+  .btn-secondary {
+    background: var(--surface-input-overlay);
   }
   .open-btn {
-    margin-top: 16px;
     width: 100%;
   }
   .empty {
@@ -484,6 +560,7 @@
   .library-footer {
     padding: 12px 20px 20px;
     text-align: center;
+    flex-shrink: 0;
   }
   .sample-link {
     border: none;
@@ -514,13 +591,23 @@
     gap: 8px;
     margin-top: 16px;
   }
-  @media (max-width: 800px) {
+  @media (max-width: 960px) {
+    .library-body,
+    .library-body.has-detail {
+      grid-template-columns: minmax(160px, 200px) minmax(0, 1fr);
+    }
+    .detail-pane {
+      display: none;
+    }
+  }
+  @media (max-width: 720px) {
+    .library-body,
     .library-body.has-detail {
       grid-template-columns: 1fr;
     }
-    .detail {
-      border-left: none;
-      border-top: 1px solid var(--border-frost);
+    :global(.athlete-rail) {
+      margin: 8px 8px 0 !important;
+      max-height: 160px;
     }
   }
 </style>
