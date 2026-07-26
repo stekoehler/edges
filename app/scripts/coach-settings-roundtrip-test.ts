@@ -139,6 +139,7 @@ assert(after.coachPrefs.overlayTemplates?.rt?.label === 'Roundtrip', 'restore ov
 assert(after.dockLayout.leftRatio === 0.28, 'restore dock')
 assert(after.paneLayout.builder.w === 500, 'restore pane layout')
 assert(after.athleteProfile?.athleteId === 'roundtrip-skater', 'restore athlete')
+assert(after.athleteProfile?.provenance?.consent?.status === 'granted', 'restore consent')
 assert(JSON.stringify(after.theme.anchors) === JSON.stringify(before.theme.anchors), 'restore theme')
 assert(getInstallId() === installBefore, 'install id unchanged')
 assert(localStorage.getItem(ATTESTOR_KEY) === attestorBefore, 'attestor unchanged')

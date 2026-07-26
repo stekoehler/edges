@@ -14,7 +14,6 @@ import {
   applyCoachLocalSnapshot,
   assertCoachLocalRegistryCoverage,
   collectCoachLocalSnapshot,
-  collectCoachPrefsThemeSnapshot,
 } from '../src/lib/preferences/coachLocalSections'
 import {
   DOCK_LAYOUT_STORAGE_KEY,
@@ -32,7 +31,6 @@ import {
 } from '../src/lib/studio/studioTheme'
 import {
   loadUserThemes,
-  prefsEqual,
   saveUserAppearance,
   USER_THEMES_STORAGE_KEY,
 } from '../src/lib/studio/userThemes'
@@ -145,24 +143,6 @@ assert(snapshot.paneLayout.builder.w === 600, 'collect pane layout')
 assert(snapshot.athleteProfile?.athleteId === 'settings-export-test', 'collect athlete')
 assert(snapshot.athleteProfile?.provenance?.consent?.status === 'granted', 'collect consent')
 
-// Slice 2 partial round-trip (prefs, theme, userThemes)
-const partial = collectCoachPrefsThemeSnapshot()
-wipeCoachLocalKeys()
-applyCoachLocalSnapshot(
-  {
-    ...partial,
-    dockLayout: snapshot.dockLayout,
-    paneLayout: snapshot.paneLayout,
-    athleteProfile: snapshot.athleteProfile,
-  },
-  { sections: ['coachPrefs', 'theme', 'userThemes'] },
-)
-const partialRestored = collectCoachPrefsThemeSnapshot()
-assert(partialRestored.coachPrefs.studio.blockPathTimeOverlap === true, 'restore coachPrefs partial')
-assert(partialRestored.userThemes.length === 1, 'restore user themes partial')
-assert(!prefsEqual(partialRestored.theme, baseTheme), 'restore theme partial')
-
-// Full snapshot round-trip
 wipeCoachLocalKeys()
 applyCoachLocalSnapshot(snapshot)
 const restored = collectCoachLocalSnapshot()

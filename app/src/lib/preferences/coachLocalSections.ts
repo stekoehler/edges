@@ -143,12 +143,11 @@ function applyAthleteProfileSection(profile: AthleteProfile | null): void {
     }
     return
   }
-  const normalized = normalizeImportedAthleteProfile(profile)
-  if (normalized.provenance?.consent?.status === 'granted') {
-    importAthleteProfile(normalized, { attestConsent: true })
+  if (profile.provenance?.consent?.status === 'granted') {
+    importAthleteProfile(profile, { attestConsent: true })
     return
   }
-  setAthleteProfile(normalized)
+  setAthleteProfile(normalizeImportedAthleteProfile(profile))
 }
 
 /** Sections included in coach-settings export. */
