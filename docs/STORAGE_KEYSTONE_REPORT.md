@@ -92,11 +92,11 @@ Legacy `autosaveStatus` shim maps only `file_saved` → `saved`. Cache states ne
 | Share does not write bound file | `storage-share-isolation-test.ts` | Pass |
 | Multi-tab edit block | `storage-tab-lock-test.ts` | Pass |
 | FSAA error → durability state | `storage-file-durability-test.ts` | Pass |
-| LKG before atomic write | `writeThrough.ts` + `lastKnownGood.ts` | Implemented; no crash-injection test |
+| LKG before atomic write | `writeThrough.ts` + `lastKnownGood.ts` | Pass — `storage-write-crash-injection-test.ts` |
 | Chromium open → consent → save → edit | Maintainer smoke 2026-07-26 | Pass |
-| File moved / re-pick | Relocate dialog + `relocateBoundFile` | Implemented; manual move test recommended |
-| Safari/Firefox fallback | No FSAA — honest unsaved states | Reasoned; manual spot-check pending |
-| Crash mid-write corrupts file | `createWritable` replace semantics + LKG | Spec-honored; no automated crash test |
+| File moved / re-pick | Relocate dialog + `relocateBoundFile` | Pass — `storage-file-relocate-test.ts`; manual move in `KEYSTONE_VERIFICATION_MANUAL.md` |
+| Safari/Firefox fallback | No FSAA — honest unsaved states | Pass — `storage-fsaa-fallback-test.ts`; manual checklist `KEYSTONE_VERIFICATION_MANUAL.md` |
+| Crash mid-write corrupts file | LKG + commit-on-close + restore | Pass — `storage-write-crash-injection-test.ts`; see `KEYSTONE_VERIFICATION_REPORT.md` for limits |
 
 ---
 
@@ -122,6 +122,8 @@ Legacy `autosaveStatus` shim maps only `file_saved` → `saved`. Cache states ne
 ## CI
 
 `uv run python scripts/ci_gate.py` — green including TES 30.80 parity and storage test scripts listed above.
+
+**Verification package (2026-07-26):** See [`KEYSTONE_VERIFICATION_REPORT.md`](KEYSTONE_VERIFICATION_REPORT.md) and [`KEYSTONE_VERIFICATION_MANUAL.md`](KEYSTONE_VERIFICATION_MANUAL.md).
 
 ---
 

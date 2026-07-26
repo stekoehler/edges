@@ -1,6 +1,6 @@
 # EDGES — Project Status Tracker
 
-*Last updated: 2026-07-26 — Storage keystone closed (relocate UX + report).*
+*Last updated: 2026-07-26 — Keystone verification package.*
 
 ## North Star
 
@@ -83,6 +83,22 @@ No Vitest/Playwright — regression safety is scripted assertion tests in `app/s
 - **Floating rail icons → Material Symbols SVG** — **shipped** (`materialSymbols.ts`, `MaterialSymbol.svelte`); see `STUDIO_CHROME.md` § Floating rail icons.
 
 *Journal entries before 2026-07-22: `docs/progress_archive/progress-pre-2026-07-22.md`*
+
+## 2026-07-26 — Keystone verification package
+
+**Why** — Storage keystone was complete but three data-safety cases (crash mid-write, file move, Safari fallback) were unverified; static deploy held until proven.
+
+**What shipped**
+- Test seam: mock in-memory FSAA handles + failure injection (`nativeFile.ts`)
+- **LKG restore wired** — `restoreLastKnownGoodToFile` on write failure (`writeThrough.ts`)
+- CI tests: `storage-write-crash-injection-test.ts`, `storage-file-relocate-test.ts`, `storage-fsaa-fallback-test.ts`
+- Docs: `KEYSTONE_VERIFICATION_REPORT.md`, `KEYSTONE_VERIFICATION_MANUAL.md`; closure report table updated
+
+**Guarantee** — `ci_gate.py` green. Crash injection proves commit-on-close ordering + LKG restore. Safari/Firefox need one manual pass per manual checklist.
+
+**Next** — Run manual checklist on Safari + Firefox; then static deploy unblocked for durability.
+
+---
 
 ## 2026-07-26 — Storage keystone closed
 
