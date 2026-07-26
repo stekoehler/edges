@@ -27,6 +27,7 @@
   import { hasSpinCapability } from '../../studio/spinRoster'
   import { isStepCodeKnown } from '../../studio/stepRoster'
   import { resolveTurnsCatalogue, turnStepOptions } from '../../data/registry'
+  import { detailOptionTooltip } from '../../studio/turnDisplay'
   import { suggestComboConnectorSegment } from '../../studio/placementPhysics'
   import { athleteProfile, applyBuilderToSelected, beginPlacementGhost, clearBuilderReplace, deselectAll, placeElementAt, program, builderReplaceTargetId } from '../../store'
   import { get } from 'svelte/store'
@@ -560,7 +561,7 @@
                 class="chip data"
                 class:current={step.turn === opt.code}
                 class:difficult={opt.difficult}
-                title={opt.difficult ? `${opt.name} — counts toward StSq level` : opt.name}
+                title={detailOptionTooltip(opt)}
                 onclick={() => pickDetailCode(opt)}
               >
                 {opt.code}

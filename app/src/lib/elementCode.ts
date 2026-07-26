@@ -31,6 +31,7 @@ export interface TurnOption {
   name: string
   family: 'turn' | 'step'
   difficult: boolean
+  notes?: string
 }
 
 export const STEP_SEQ_TYPES: { id: StepSeqType; label: string }[] = [

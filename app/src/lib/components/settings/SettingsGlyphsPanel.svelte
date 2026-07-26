@@ -3,7 +3,6 @@
   import {
     GLYPH_KIND_LABELS,
     GLYPH_SHAPE_OPTIONS,
-    GLYPH_SWATCHES,
     CANONICAL_GLYPH_SPECS,
     glyphPrefDiff,
     resolveGlyphSpec,
@@ -29,6 +28,7 @@
   import { glyphsSectionAtDefaults, resetPreferencesSection } from '../../preferences/reset'
   import DecimalStepper from '../design/DecimalStepper.svelte'
   import SettingsSection from './SettingsSection.svelte'
+  import GlyphSwatchSelect from './GlyphSwatchSelect.svelte'
   import {
     formatGlyphScale,
     GLYPH_SIZE_DEFAULT,
@@ -123,21 +123,14 @@
         />
       </div>
       <label class="glyph-bar-label" for="glyph-marker-outline">Marker outline</label>
-      <select
+      <GlyphSwatchSelect
         id="glyph-marker-outline"
-        class="ui-select glyph-bar-control"
+        class="glyph-bar-control"
         value={markerOutlineSelection}
-        aria-label="Rink marker outline"
-        onchange={(e) =>
-          setGlyphOutlineSelection(
-            (e.currentTarget as HTMLSelectElement).value as GlyphOutlineSelection,
-          )}
-      >
-        <option value="none">None</option>
-        {#each GLYPH_SWATCHES as swatch (swatch.id)}
-          <option value={swatch.id}>{swatch.label}</option>
-        {/each}
-      </select>
+        ariaLabel="Rink marker outline"
+        includeNone
+        onchange={(value) => setGlyphOutlineSelection(value as GlyphOutlineSelection)}
+      />
       <span class="glyph-bar-label">Marker glow</span>
       <label class="switch glyph-bar-toggle">
         <input
@@ -194,17 +187,12 @@
               <option value={option.id}>{option.label}</option>
             {/each}
           </select>
-          <select
-            class="ui-select glyph-control glyph-col-shape-color"
+          <GlyphSwatchSelect
+            class="glyph-control glyph-col-shape-color"
             value={spec.shapeColor}
-            aria-label={`Shape color for ${GLYPH_KIND_LABELS[kind]}`}
-            onchange={(e) =>
-              onShapeColorChange(kind, (e.currentTarget as HTMLSelectElement).value as GlyphSwatchId)}
-          >
-            {#each GLYPH_SWATCHES as swatch (swatch.id)}
-              <option value={swatch.id}>{swatch.label}</option>
-            {/each}
-          </select>
+            ariaLabel={`Shape color for ${GLYPH_KIND_LABELS[kind]}`}
+            onchange={(shapeColor) => onShapeColorChange(kind, shapeColor as GlyphSwatchId)}
+          />
           <div class="glyph-row-divider glyph-col-divider" aria-hidden="true"></div>
           <input
             class="glyph-char-input glyph-control glyph-col-symbol"
@@ -215,17 +203,12 @@
             aria-label={`Unicode symbol for ${GLYPH_KIND_LABELS[kind]}`}
             oninput={(e) => onSymbolChange(kind, (e.currentTarget as HTMLInputElement).value)}
           />
-          <select
-            class="ui-select glyph-control glyph-col-symbol-color"
+          <GlyphSwatchSelect
+            class="glyph-control glyph-col-symbol-color"
             value={spec.symbolColor}
-            aria-label={`Symbol color for ${GLYPH_KIND_LABELS[kind]}`}
-            onchange={(e) =>
-              onSymbolColorChange(kind, (e.currentTarget as HTMLSelectElement).value as GlyphSwatchId)}
-          >
-            {#each GLYPH_SWATCHES as swatch (swatch.id)}
-              <option value={swatch.id}>{swatch.label}</option>
-            {/each}
-          </select>
+            ariaLabel={`Symbol color for ${GLYPH_KIND_LABELS[kind]}`}
+            onchange={(symbolColor) => onSymbolColorChange(kind, symbolColor as GlyphSwatchId)}
+          />
         </div>
       {/each}
     </div>
@@ -268,6 +251,10 @@
 
   .glyph-bar-control {
     min-width: 0;
+    width: 100%;
+  }
+
+  .glyph-bar-control :global(.glyph-swatch-control) {
     width: 100%;
   }
 

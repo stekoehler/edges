@@ -310,6 +310,11 @@ def main() -> int:
         cwd=ROOT / "app",
     )
     code |= run_cmd(
+        "turn display ts",
+        ["npx", "vite-node", "scripts/turn-display-test.ts"],
+        cwd=ROOT / "app",
+    )
+    code |= run_cmd(
         "chapter create ts",
         ["npx", "vite-node", "scripts/chapter-create-test.ts"],
         cwd=ROOT / "app",

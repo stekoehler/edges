@@ -45,7 +45,7 @@ export type GlyphOutlineSelection = 'none' | GlyphSwatchId
 export const GLYPH_SWATCHES: { id: GlyphSwatchId; label: string; cssVar: string }[] = [
   { id: 'ice', label: 'Ice', cssVar: 'var(--ice-surface)' },
   { id: 'text', label: 'Text', cssVar: 'var(--ink)' },
-  { id: 'neutral', label: 'Neutral', cssVar: 'var(--edge)' },
+  { id: 'neutral', label: 'Neutral', cssVar: 'var(--accent-slate)' },
   { id: 'elements', label: 'Elements', cssVar: 'var(--jump)' },
   { id: 'path', label: 'Blade', cssVar: 'var(--path)' },
   { id: 'annotations', label: 'Notes', cssVar: 'var(--accent-coral)' },

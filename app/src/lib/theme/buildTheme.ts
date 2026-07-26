@@ -364,6 +364,7 @@ export function buildTheme(input: ThemeInput): ThemeOutput {
     '--teal-rgb': tealRgb(blade.path),
     '--accent-forest': blade.depth,
     '--accent-teal': blade.path,
+    '--path': blade.path,
     '--canvas-void': surfaces.canvasVoid,
     '--ice': surfaces.ice,
     '--ice-surface': surfaces.iceSurface,

@@ -3,6 +3,7 @@
 import {
   CANONICAL_GLYPH_SPECS,
   GLYPH_SHAPE_OPTIONS,
+  GLYPH_SWATCHES,
   glyphPrefDiff,
   glyphSwatchCssVar,
   migrateLegacyGlyphOverrides,
@@ -10,16 +11,31 @@ import {
   setRuntimeGlyphOverrides,
   glyphPrefsAtDefaults,
 } from '../src/lib/studio/glyphRegistry'
+import { buildTheme } from '../src/lib/theme/buildTheme'
+import { defaultDeriveForPreset } from '../src/lib/theme/types'
+import defaultInput from '../src/lib/theme/anchors.default.json'
 import { JUMP_MARK, SPIN_MARK, GLYPH_SIZE_DEFAULT, clampGlyphScale, formatGlyphScale, glyphLayoutMetrics, glyphShapeStroke, glyphSymbolStroke, scaledSymbolSize } from '../src/lib/studio/glyphs'
 
 function assert(cond: boolean, msg: string) {
   if (!cond) throw new Error(msg)
 }
 
+const themeVars = buildTheme({
+  ...defaultInput,
+  derive: defaultDeriveForPreset('ice', 'light'),
+}).cssVars
+
 assert(CANONICAL_GLYPH_SPECS.jump.shape === 'none', 'jump is symbol-only')
 assert(CANONICAL_GLYPH_SPECS.jump.symbol === JUMP_MARK, 'jump unicode default')
 assert(CANONICAL_GLYPH_SPECS.spin.symbol === SPIN_MARK, 'spin unicode default')
 assert(glyphSwatchCssVar('elements') === 'var(--jump)', 'elements swatch maps to theme var')
+assert(glyphSwatchCssVar('neutral') === 'var(--accent-slate)', 'neutral swatch maps to slate anchor')
+assert(glyphSwatchCssVar('path') === 'var(--path)', 'blade swatch maps to path token')
+for (const swatch of GLYPH_SWATCHES) {
+  const match = swatch.cssVar.match(/var\((--[^)]+)\)/)
+  const token = match?.[1]
+  assert(Boolean(token && themeVars[token]), `${swatch.id} swatch resolves to theme token ${swatch.cssVar}`)
+}
 assert(GLYPH_SHAPE_OPTIONS.some((o) => o.id === 'diamond'), 'diamond shape available')
 assert(GLYPH_SHAPE_OPTIONS.some((o) => o.id === 'star'), 'star shape available')
 assert(GLYPH_SHAPE_OPTIONS.some((o) => o.id === 'triangle-down'), 'inverted triangle shape available')

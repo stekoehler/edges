@@ -1,6 +1,6 @@
 # EDGES — Project Status Tracker
 
-*Last updated: 2026-07-25 — timeline lane prefs + clip label density.*
+*Last updated: 2026-07-25 — glyph swatch wiring + turn detail tooltips.*
 
 ## North Star
 
@@ -83,6 +83,15 @@ No Vitest/Playwright — regression safety is scripted assertion tests in `app/s
 - **Copy audit** — in progress: `docs/copy/COPY_CATALOG.tsv` (regenerate via `export-copy-catalog.ts`)
 
 *Journal entries before 2026-07-22: `docs/progress_archive/progress-pre-2026-07-22.md`*
+
+## 2026-07-25 — Glyph swatch wiring + turn detail tooltips
+
+- **Why:** Settings → Glyphs color dropdowns showed black for Text, Neutral, and Blade; Design → Steps → Detail turn chips lacked the handbook tooltip text the Steps sub-tab already had.
+- **What shipped:**
+  - **Glyph swatches** — Neutral → `--accent-slate` (Appearance Neutral picker); Blade → `--path` (new theme alias for blade path anchor); `GlyphSwatchSelect` color chip on glyph color dropdowns via `glyphSwatchCssVar()`.
+  - **Turn tooltips** — `detailOptionTooltip()` on Detail chips (`name — notes — counts toward StSq level` when applicable); `turn-display-test.ts` in CI.
+- **Guarantee:** `ci_gate.py` green.
+- **Note:** Text swatch is intentionally near-black — it tracks the ink anchor (`#1c1c1e`), same as Appearance → Text.
 
 ## 2026-07-25 — Timeline lane visibility + clip label density
 

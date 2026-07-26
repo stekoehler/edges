@@ -185,6 +185,7 @@ export function turnStepOptions(cat: TurnsCatalogue): import('../elementCode').T
     name: e.name,
     family: e.family,
     difficult: e.difficult,
+    notes: e.notes,
   })
   return [...cat.turns.map(mapEntry), ...cat.steps.map(mapEntry)]
 }
