@@ -1,6 +1,6 @@
 # EDGES — Project Status Tracker
 
-*Last updated: 2026-07-26 — floating rail icons + vertical gutter rule.*
+*Last updated: 2026-07-26 — Material Symbols chrome icons + `--text` token.*
 
 ## North Star
 
@@ -80,9 +80,19 @@ No Vitest/Playwright — regression safety is scripted assertion tests in `app/s
 - **Pairs / ice dance Studio enablement** — *deferred* (profiles exist; UI "coming soon")
 - **Bug sprint (open)** — custom profile library edits vs attached program; Share `includeAthlete` default; ghost `meta.athleteId`
 - **`app/README.md` overhaul** — *deferred until Studio surface stabilises*
-- **Copy audit** — in progress: `docs/copy/COPY_CATALOG.tsv` (regenerate via `export-copy-catalog.ts`)
+- **Floating rail icons → Material Symbols SVG** — **shipped** (`materialSymbols.ts`, `MaterialSymbol.svelte`); see `STUDIO_CHROME.md` § Floating rail icons.
 
 *Journal entries before 2026-07-22: `docs/progress_archive/progress-pre-2026-07-22.md`*
+
+## 2026-07-26 — Material Symbols chrome icons (`--text`, light weight)
+
+- **Why:** Unicode rail glyphs were font-dependent; chrome icons should track Appearance **Text** and stay light/airy.
+- **What shipped:**
+  - **`materialSymbols.ts`** + **`MaterialSymbol.svelte`** (Apache 2.0 inline SVG) — rail: `person` / `draw` / `timer` / `assignment_turned_in`; top bar `settings`; transport `play_circle` / `pause_circle`.
+  - **`--text`** theme token (Appearance Text swatch); glyph Text swatch points at `--text`; icons use `currentColor` + **`--accent` on hover**.
+  - Soft default weight (~74% opacity, compact sizes); full weight on button hover.
+- **Docs:** `STUDIO_CHROME.md` § Floating rail icons, `COLOR_TOKENS.md`.
+- **Guarantee:** `ci_gate.py` green.
 
 ## 2026-07-26 — Floating rail icons + vertical gutter rule
 

@@ -95,7 +95,7 @@ Opacity knobs (0–1); white fill + frost-tinted edge computed at build time.
 |--------|------------|--------|
 | Palette | `--palette-100`…`400` | OKLCH: `surface` → `slate` frost → light `accent` kiss at 300 |
 | Surfaces | `--ice`, `--ice-surface`, `--canvas-void`, `--frost`, … | Derived from palette (`deriveSurfaces`) |
-| Ink | `--ink`, `--blade`, `--edge` | ink.* |
+| Ink | `--text`, `--ink`, `--blade`, `--edge` | ink.* (`--text` = Appearance Text swatch; `--ink` legacy alias) |
 | RGB companions | `--frost-rgb`, `--accent-rgb`, `--ink-rgb`, `--slate-rgb` | Derived from palette/ink |
 | Chrome borders | `--border-frost`, `--border-frost-subtle`, `--border-accent`, … | frost/accent RGB + opacity |
 | Chrome surfaces | `--surface-input`, `--surface-popover`, `--surface-frost`, … | white/frost alpha stacks |

@@ -372,6 +372,7 @@ export function buildTheme(input: ThemeInput): ThemeOutput {
     '--ice-shadow': surfaces.iceShadow,
     '--frost': surfaces.frost,
     '--accent': anchors.chrome,
+    '--text': ink.primary,
     '--ink': ink.primary,
     '--blade': ink.blade,
     '--edge': ink.edge,

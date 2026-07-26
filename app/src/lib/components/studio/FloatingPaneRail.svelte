@@ -1,12 +1,13 @@
 <script lang="ts">
   import type { PaneId } from '../../studio/layout'
   import type { DockLayoutState } from '../../studio/dockLayout'
-  import {
-    floatRailRect,
-    FLOAT_PANE_RAIL_ICONS,
-    FLOAT_PANE_RAIL_LABELS,
-    minimizedPaneRailOrder,
-  } from '../../studio/floatPaneRail'
+import {
+  floatRailRect,
+  FLOAT_PANE_RAIL_LABELS,
+  minimizedPaneRailOrder,
+} from '../../studio/floatPaneRail'
+import { PANE_RAIL_SYMBOLS } from '../../studio/materialSymbols'
+import MaterialSymbol from './MaterialSymbol.svelte'
 
   interface Props {
     dockState: DockLayoutState
@@ -30,7 +31,7 @@
       aria-label="Expand {FLOAT_PANE_RAIL_LABELS[id]} pane"
       onclick={() => onExpand(id)}
     >
-      <span class="glyph" aria-hidden="true">{FLOAT_PANE_RAIL_ICONS[id]}</span>
+      <MaterialSymbol name={PANE_RAIL_SYMBOLS[id]} size={17} />
     </button>
   {/each}
 </div>
@@ -63,7 +64,7 @@
       blur(var(--material-pane-blur)) saturate(var(--material-pane-saturation))
     );
     box-shadow: var(--shadow-ink-pane);
-    color: var(--edge);
+    color: var(--text);
     cursor: pointer;
     transition:
       box-shadow 0.15s ease,
@@ -72,13 +73,9 @@
   .rail-icon:hover {
     transform: translateY(-1px);
     box-shadow: var(--shadow-ink-pane-lift);
+    color: var(--accent);
   }
   .rail-icon:active {
     transform: translateY(0);
-  }
-  .glyph {
-    font-size: 15px;
-    font-weight: 400;
-    line-height: 1;
   }
 </style>

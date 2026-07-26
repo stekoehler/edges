@@ -2,6 +2,7 @@
   import type { Snippet } from 'svelte'
   import { headerGlint } from '../../studio/headerGlintAction'
   import EditMenu from './EditMenu.svelte'
+  import MaterialSymbol from './MaterialSymbol.svelte'
   import ProgramMenu from './ProgramMenu.svelte'
   import UndoRedoButtons from './UndoRedoButtons.svelte'
 
@@ -74,7 +75,7 @@
       title="Settings (⌘,)"
       aria-label="Settings"
     >
-      <span class="settings-glyph" aria-hidden="true">⚙</span>
+      <MaterialSymbol name="settings" size={16} />
     </button>
   </div>
 </header>
@@ -116,11 +117,6 @@
     gap: 8px;
     flex-shrink: 0;
   }
-  .settings-glyph {
-    display: block;
-    font-size: 15px;
-    line-height: 1;
-  }
   .icon-btn {
     width: var(--control-height-button);
     height: var(--control-height-button);
@@ -129,7 +125,7 @@
     justify-content: center;
     border: 1px solid var(--border-frost);
     background: var(--surface-control-bg);
-    color: var(--ink);
+    color: var(--text);
     border-radius: var(--control-radius);
     font-family: inherit;
     cursor: pointer;

@@ -7,7 +7,7 @@ Reference for the Studio shell layout shipped 2026-07-18. Complements `docs/DESI
 | Zone | Contents |
 |------|----------|
 | Left | `EDGES` · program title · **Short \| Free** · **Fixed \| Floating** · autosave · mode hints |
-| Right | Undo · Redo · **File ▾** · **Edit ▾** · **⚙** Settings |
+| Right | Undo · Redo · **File ▾** · **Edit ▾** · Settings |
 
 ### File ▾
 
@@ -21,9 +21,9 @@ Reference for the Studio shell layout shipped 2026-07-18. Complements `docs/DESI
 
 Undo · Redo · Clear ice · Deselect
 
-### Settings (⚙)
+### Settings
 
-Top-bar icon button (Unicode **GEAR** U+2699) opens the Settings overlay. **⌘,** toggles it;
+Top-bar **settings** Material Symbol opens the Settings overlay. **⌘,** toggles it;
 **Escape** or **Done** closes. Panes stay mounted underneath.
 
 **Personalization tab** — timeline glide-overlap blocking; rink path markers, element numbering, and
@@ -54,7 +54,32 @@ Flush **4-pane grid** below the top bar: Context | Design + rink | Protocol over
 
 **Splitters:** four draggable gutters (6px hit target); ratios persist in `edges.studio.dock.v1`. Hidden when the adjacent pane is minimized.
 
-**Minimize:** every pane header has a **right-aligned** collapse control in **docked and floating** modes. Docked side panes (Context/Protocol) collapse to a **34px vertical strip** with rotated title; chevrons point in the collapse direction (◀ Context, ▶ Protocol). **Floating** mode collapses panes to a **36px icon** on the **left edge** (fixed column: Context → Design → Timeline → Protocol top-to-bottom; glyphs ⛸ ✎ ⏲ ✦). The rail is **hidden when all panes are expanded**; click an icon to restore the pane’s previous position and size (`floatRects` in `dock.v1`). When the rail is active, **upper panes** that vertically overlap the icon column bump right (~60px from studio left); **timeline and other lower bands** keep full width. **Context menus** use the same left gutter when the rail is active.
+**Minimize:** every pane header has a **right-aligned** collapse control in **docked and floating** modes. Docked side panes (Context/Protocol) collapse to a **34px vertical strip** with rotated title; chevrons point in the collapse direction (◀ Context, ▶ Protocol). **Floating** mode collapses panes to a **36px icon** on the **left edge** (fixed column: Context → Design → Timeline → Protocol top-to-bottom). The rail is **hidden when all panes are expanded**; click an icon to restore the pane’s previous position and size (`floatRects` in `dock.v1`). When the rail is active, **upper panes** that vertically overlap the icon column bump right (~60px from studio left); **timeline and other lower bands** keep full width. **Context menus** use the same left gutter when the rail is active.
+
+#### Floating rail icons (interim → Material Symbols)
+
+**Shipped:** Google **Material Symbols** inline SVGs (`materialSymbols.ts` + `MaterialSymbol.svelte`) — Apache 2.0. `fill="currentColor"` inherits **`--text`** (Appearance → Text swatch); **`--accent`** on hover/highlight. Default render is softened (~74% icon opacity, slightly smaller than 24px nominal) so chrome stays light; hover restores full weight.
+
+| Pane | Material symbol | Status |
+|------|-----------------|--------|
+| Context | `person` | shipped |
+| Design | `draw` | shipped |
+| Timeline | `timer` | shipped |
+| Protocol | `assignment_turned_in` | shipped |
+
+Also shipped on the same path data: top-bar **Settings** (`settings`), timeline transport **Play/Pause** (`play_circle` / `pause_circle`).
+
+**Licensing (Material Symbols / Material Icons):** Apache License 2.0. Free for commercial and open-source use; modification allowed; **attribution appreciated but not required** per [Google’s Material Symbols guide](https://developers.google.com/fonts/docs/material_symbols). Compatible with EDGES AGPL core and the commercial layer (icons are embedded assets, not a separate licensed product). Do **not** imply Google endorses EDGES. If we accumulate many third-party assets, add a one-line credit in `NOTICE` (not required for a handful of inlined paths).
+
+**Implementation:**
+
+1. Paths live in `app/src/lib/studio/materialSymbols.ts` (comment: Apache 2.0 + [Material Symbols](https://fonts.google.com/icons)).
+2. Render via `MaterialSymbol.svelte` (`viewBox="0 -960 960 960"`, `currentColor`).
+3. Pane map: `PANE_RAIL_SYMBOLS` in `materialSymbols.ts`; rail uses `FloatingPaneRail.svelte`.
+
+**Avoid:** Google Fonts CDN / variable icon font for the rail — conflicts with local-first delivery.
+
+**Code:** `materialSymbols.ts`, `MaterialSymbol.svelte`, `floatPaneRail.ts`, `FloatingPaneRail.svelte`, `menuPosition.ts` (context-menu gutter).
 
 **Float panes:** Top bar **Fixed \| Floating** segment control (same grammar as Short \| Free) or Settings → Layout → **Float panes**. Both call `setPaneLayoutMode()` and stay in sync. **Fixed** sets `dockPanesManual` (blocks auto-float on narrow viewports); **Floating** sets `floatPanesManual` (blocks auto-dock on wide). Below **960px** studio width, layout auto-floats only when neither manual flag is set.
 

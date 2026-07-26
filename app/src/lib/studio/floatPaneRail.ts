@@ -3,7 +3,11 @@
 import type { PaneId, PaneLayout, PaneRect } from './layout'
 import { PANE_EDGE_MARGIN_PX } from './layout'
 import type { DockLayoutState } from './dockLayout'
+import { PANE_RAIL_SYMBOLS, type MaterialSymbolName } from './materialSymbols'
 import type { StudioLayoutSnapshot } from './studioLayoutContext'
+
+export { PANE_RAIL_SYMBOLS }
+export type { MaterialSymbolName }
 
 export const FLOAT_RAIL_ICON_SIZE = 36
 export const FLOAT_RAIL_GAP = 6
@@ -19,13 +23,6 @@ export const FLOAT_RAIL_PANE_ORDER: readonly PaneId[] = [
   'timeline',
   'protocol',
 ] as const
-
-export const FLOAT_PANE_RAIL_ICONS: Record<PaneId, string> = {
-  athlete: '\u26F8', // ⛸ ice skate
-  builder: '\u270E', // ✎ lower right pencil
-  timeline: '\u23F2', // ⏲ timer clock
-  protocol: '\u2726', // ✦ four pointed star
-}
 
 export const FLOAT_PANE_RAIL_LABELS: Record<PaneId, string> = {
   athlete: 'Context',

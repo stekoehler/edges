@@ -12,11 +12,12 @@ import {
   FLOAT_RAIL_EXPANDED_MIN_X,
   FLOAT_RAIL_PANE_ORDER,
   FLOAT_RAIL_X,
-  FLOAT_PANE_RAIL_ICONS,
   floatingExpandedPaneRect,
   minimizedPaneRailOrder,
   paneOverlapsRailColumn,
+  PANE_RAIL_SYMBOLS,
 } from '../src/lib/studio/floatPaneRail'
+import { MATERIAL_SYMBOL_PATHS } from '../src/lib/studio/materialSymbols'
 
 function assert(cond: boolean, msg: string) {
   if (!cond) throw new Error(msg)
@@ -54,10 +55,11 @@ assert(legacy.panes.athlete.w === FLOAT_RAIL_ICON_SIZE, 'legacy minimized snaps 
 
 assert(FLOAT_RAIL_PANE_ORDER.length === 4, 'all panes have rail slots')
 
-assert(FLOAT_PANE_RAIL_ICONS.athlete === '\u26F8', 'context icon')
-assert(FLOAT_PANE_RAIL_ICONS.builder === '\u270E', 'design icon')
-assert(FLOAT_PANE_RAIL_ICONS.timeline === '\u23F2', 'timeline icon')
-assert(FLOAT_PANE_RAIL_ICONS.protocol === '\u2726', 'protocol icon')
+assert(PANE_RAIL_SYMBOLS.athlete === 'person', 'context symbol')
+assert(PANE_RAIL_SYMBOLS.builder === 'draw', 'design symbol')
+assert(PANE_RAIL_SYMBOLS.timeline === 'timer', 'timeline symbol')
+assert(PANE_RAIL_SYMBOLS.protocol === 'assignment_turned_in', 'protocol symbol')
+assert(MATERIAL_SYMBOL_PATHS.draw.length > 20, 'material path data present')
 
 const contextNearRail = { x: 16, y: 40, w: 280, h: 460 }
 const railActive = {

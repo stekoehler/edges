@@ -1,4 +1,6 @@
 <script lang="ts">
+  import MaterialSymbol from './MaterialSymbol.svelte'
+
   interface Props {
     playing: boolean
     disabled?: boolean
@@ -18,16 +20,7 @@
   title={disabled ? 'Attach music to play' : playing ? 'Pause' : 'Play'}
   onclick={onToggle}
 >
-  {#if playing}
-    <svg width="11" height="11" viewBox="0 0 14 14" aria-hidden="true">
-      <rect x="2" y="1" width="3.5" height="12" fill="currentColor" />
-      <rect x="8.5" y="1" width="3.5" height="12" fill="currentColor" />
-    </svg>
-  {:else}
-    <svg width="11" height="11" viewBox="0 0 14 14" aria-hidden="true">
-      <polygon points="3,1 13,7 3,13" fill="currentColor" />
-    </svg>
-  {/if}
+  <MaterialSymbol name={playing ? 'pause_circle' : 'play_circle'} size={14} />
 </button>
 
 <style>
@@ -37,17 +30,14 @@
     justify-content: center;
     border: none;
     background: none;
-    color: var(--ink);
+    color: var(--text);
     border-radius: var(--control-radius);
     cursor: pointer;
-    padding: 3px 4px;
+    padding: 2px;
     flex-shrink: 0;
     line-height: 1;
   }
   .transport-play:hover:not(:disabled) {
-    color: var(--accent);
-  }
-  .transport-play.playing {
     color: var(--accent);
   }
   .transport-play:disabled {

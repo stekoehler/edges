@@ -44,7 +44,7 @@ export type GlyphOutlineSelection = 'none' | GlyphSwatchId
 
 export const GLYPH_SWATCHES: { id: GlyphSwatchId; label: string; cssVar: string }[] = [
   { id: 'ice', label: 'Ice', cssVar: 'var(--ice-surface)' },
-  { id: 'text', label: 'Text', cssVar: 'var(--ink)' },
+  { id: 'text', label: 'Text', cssVar: 'var(--text)' },
   { id: 'neutral', label: 'Neutral', cssVar: 'var(--accent-slate)' },
   { id: 'elements', label: 'Elements', cssVar: 'var(--jump)' },
   { id: 'path', label: 'Blade', cssVar: 'var(--path)' },
@@ -155,7 +155,7 @@ const LEGACY_CSS_TO_SWATCH: Record<string, GlyphSwatchId> = {
 let runtimeGlyphOverrides: GlyphPrefOverrides = {}
 
 export function glyphSwatchCssVar(id: GlyphSwatchId): string {
-  return GLYPH_SWATCHES.find((s) => s.id === id)?.cssVar ?? 'var(--ink)'
+  return GLYPH_SWATCHES.find((s) => s.id === id)?.cssVar ?? 'var(--text)'
 }
 
 export function setRuntimeGlyphOverrides(next: GlyphPrefOverrides): void {
