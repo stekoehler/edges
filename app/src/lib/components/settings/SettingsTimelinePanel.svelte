@@ -38,6 +38,27 @@
 </script>
 
 <div class="settings-form">
+  <SettingsSection title="Timeline Lanes">
+    <div class="settings-toggle-stack">
+      <SettingsToggleRow
+        label="Show Chapters"
+        checked={prefs.showTimelineChapters}
+        onchange={(checked) => setStudioConfig({ showTimelineChapters: checked })}
+      />
+      <SettingsToggleRow
+        label="Show Notes"
+        checked={prefs.showTimelineNotes}
+        onchange={(checked) => setStudioConfig({ showTimelineNotes: checked })}
+      />
+      <SettingsToggleRow
+        label="Minimize music lane"
+        checked={prefs.minimizeMusicLane}
+        footnote="Collapse the music row to standard lane height — waveform stays visible."
+        onchange={(checked) => setStudioConfig({ minimizeMusicLane: checked })}
+      />
+    </div>
+  </SettingsSection>
+
   <SettingsSection
     title="Default clip durations"
     description="Applied when you place new events. Existing clips keep their stored duration — changing defaults does not rewrite the program."

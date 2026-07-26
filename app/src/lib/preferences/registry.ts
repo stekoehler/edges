@@ -52,6 +52,24 @@ export const PREFERENCE_REGISTRY: readonly PreferenceDef[] = [
     label: 'Show beat grid on timeline',
   },
   {
+    id: 'studio.showTimelineChapters',
+    scope: 'coach-local',
+    section: 'timeline',
+    label: 'Show Chapters lane',
+  },
+  {
+    id: 'studio.showTimelineNotes',
+    scope: 'coach-local',
+    section: 'timeline',
+    label: 'Show Notes lane',
+  },
+  {
+    id: 'studio.minimizeMusicLane',
+    scope: 'coach-local',
+    section: 'timeline',
+    label: 'Minimize music lane',
+  },
+  {
     id: 'studio.paneLayoutMode',
     scope: 'coach-local',
     section: 'layout',

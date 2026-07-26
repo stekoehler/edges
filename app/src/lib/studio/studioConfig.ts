@@ -35,6 +35,12 @@ export interface StudioConfig {
   autoRefitPathGlide: boolean
   /** Shift later timeline events when an earlier one moves (preserve gaps). */
   rippleTimelineMoves: boolean
+  /** Show the Chapters lane on the timeline. */
+  showTimelineChapters: boolean
+  /** Show the Notes lane on the timeline. */
+  showTimelineNotes: boolean
+  /** Collapse the music lane to standard lane height (waveform still visible). */
+  minimizeMusicLane: boolean
 }
 
 /** @deprecated Legacy key — reads migrate into coachPrefs.v1 on first load. */
@@ -55,6 +61,9 @@ export const DEFAULT_STUDIO_CONFIG: StudioConfig = {
   autoSavePaths: true,
   autoRefitPathGlide: true,
   rippleTimelineMoves: true,
+  showTimelineChapters: true,
+  showTimelineNotes: true,
+  minimizeMusicLane: false,
 }
 
 export function loadStudioConfig(): StudioConfig {

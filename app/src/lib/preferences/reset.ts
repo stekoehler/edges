@@ -37,7 +37,10 @@ export function studioSectionAtDefaults(current = get(studioConfig)): boolean {
     current.autoPathOnPlacement === d.autoPathOnPlacement &&
     current.autoSavePaths === d.autoSavePaths &&
     current.autoRefitPathGlide === d.autoRefitPathGlide &&
-    current.rippleTimelineMoves === d.rippleTimelineMoves
+    current.rippleTimelineMoves === d.rippleTimelineMoves &&
+    current.showTimelineChapters === d.showTimelineChapters &&
+    current.showTimelineNotes === d.showTimelineNotes &&
+    current.minimizeMusicLane === d.minimizeMusicLane
   )
 }
 
@@ -46,6 +49,9 @@ export function timelineSectionAtDefaults(current = get(studioConfig)): boolean 
   return (
     current.snapToBeat === d.snapToBeat &&
     current.showBeatGrid === d.showBeatGrid &&
+    current.showTimelineChapters === d.showTimelineChapters &&
+    current.showTimelineNotes === d.showTimelineNotes &&
+    current.minimizeMusicLane === d.minimizeMusicLane &&
     durationDefaultsAtDefaults(getDurationDefaults()) &&
     elementDurationOverridesAtDefaults(getElementDurationOverrides())
   )
@@ -124,6 +130,9 @@ export function resetPreferencesSection(section: PreferenceSection): void {
     } else if (section === 'timeline') {
       nextStudio.snapToBeat = DEFAULT_STUDIO_CONFIG.snapToBeat
       nextStudio.showBeatGrid = DEFAULT_STUDIO_CONFIG.showBeatGrid
+      nextStudio.showTimelineChapters = DEFAULT_STUDIO_CONFIG.showTimelineChapters
+      nextStudio.showTimelineNotes = DEFAULT_STUDIO_CONFIG.showTimelineNotes
+      nextStudio.minimizeMusicLane = DEFAULT_STUDIO_CONFIG.minimizeMusicLane
       writeCoachPrefsStudio(nextStudio)
       setStudioConfig(nextStudio)
       resetDurationDefaults()

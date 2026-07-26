@@ -1,6 +1,6 @@
 # EDGES — Project Status Tracker
 
-*Last updated: 2026-07-25 — timeline ripple header, lane ids, clear-path gate.*
+*Last updated: 2026-07-25 — timeline lane prefs + clip label density.*
 
 ## North Star
 
@@ -83,6 +83,15 @@ No Vitest/Playwright — regression safety is scripted assertion tests in `app/s
 - **Copy audit** — in progress: `docs/copy/COPY_CATALOG.tsv` (regenerate via `export-copy-catalog.ts`)
 
 *Journal entries before 2026-07-22: `docs/progress_archive/progress-pre-2026-07-22.md`*
+
+## 2026-07-25 — Timeline lane visibility + clip label density
+
+- **Why:** More vertical space for authoring lanes; expression clips wasted horizontal space on short labels.
+- **What shipped:**
+  - Config → Timeline → **Timeline Lanes** — Show Chapters, Show Notes (default on), Minimize music lane.
+  - Clip labels — left-aligned in draggable clips, tighter padding (`0 2px` / `6px` handle gutters), resize edges `6px`, fit threshold `6px`.
+- **Docs:** `STUDIO_CHROME.md`, `progress.md`.
+- **Guarantee:** `ci_gate.py` green.
 
 ## 2026-07-25 — Timeline ripple header, lane ids, clear-path gate
 

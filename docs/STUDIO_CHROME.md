@@ -66,6 +66,10 @@ Flush **4-pane grid** below the top bar: Context | Design + rink | Protocol over
 
 Timeline zoom: **0.25×–32×** (`−` / editable `×` readout / `+` stepper in ruler row + ⌘/Ctrl+scroll). `1×` = full program in view; double-click readout resets to `1×`. Type any value in range for fine control; ± uses multiplicative steps.
 
+**Config → Timeline → Timeline Lanes:** hide Chapters or Notes lanes during authoring; minimize music row to standard lane height.
+
+**Clip labels:** full text or hidden (no truncated fragments). Draggable clips left-align the label; narrow clips show color only. Logic: `timelineClipLabels.ts`.
+
 ### Timeline clip labels
 
 | Lane | Label | Narrow clip |

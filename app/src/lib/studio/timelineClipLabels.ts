@@ -15,7 +15,7 @@ const CHAR_WIDTH_PX: Record<TimelineClipLabelKind, number> = {
   annotation: 4.8,
 }
 
-const CLIP_HORIZONTAL_PAD_PX = 10
+const CLIP_HORIZONTAL_PAD_PX = 6
 
 /** Movement-lane event clips: element code, turn code, or display name — never a bare number. */
 export function movementEventClipLabel(event: ProgramEvent): string {

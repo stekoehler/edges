@@ -125,6 +125,9 @@
   let selectedAnnotation = $state<string | null>(null)
   let audioBlob = $state<Blob | null>(null)
   let showBeatGrid = $state(false)
+  let showTimelineChapters = $state(true)
+  let showTimelineNotes = $state(true)
+  let minimizeMusicLane = $state(false)
   let zoom = $state(1)
   let viewStart = $state(0)
   let tracksEl: HTMLDivElement | undefined = $state()
@@ -135,6 +138,9 @@
   })
   studioConfig.subscribe((cfg) => {
     showBeatGrid = cfg.showBeatGrid
+    showTimelineChapters = cfg.showTimelineChapters
+    showTimelineNotes = cfg.showTimelineNotes
+    minimizeMusicLane = cfg.minimizeMusicLane
   })
   timelineZoom.subscribe((z) => {
     zoom = z
@@ -364,6 +370,14 @@
       lane('expression', theat, true, true),
     ]
   })
+
+  const visibleTracks = $derived(
+    tracks.filter((track) => {
+      if (track.id === 'chapters' && !showTimelineChapters) return false
+      if (track.id === 'notes' && !showTimelineNotes) return false
+      return true
+    }),
+  )
 
   function laneViewportEl(el: HTMLElement): HTMLElement {
     return el.classList.contains('lane-viewport')
@@ -673,11 +687,12 @@
   onwheel={onTracksWheel}
 >
   <div class="stack">
-    {#each tracks as track (track.id)}
+    {#each visibleTracks as track (track.id)}
       <div
         class="row"
         class:ruler-row={track.id === 'ruler'}
-        class:music-row={track.id === 'music'}
+        class:music-row={track.id === 'music' && !minimizeMusicLane}
+        class:music-row-compact={track.id === 'music' && minimizeMusicLane}
         style="--lane:{track.laneColor}"
       >
         {#if track.id === 'chapters'}
@@ -1049,6 +1064,10 @@
     flex: 1.6 1 0;
     min-height: 44px;
   }
+  .music-row-compact {
+    flex: 1 1 0;
+    min-height: 22px;
+  }
   .lane.music-lane {
     cursor: ew-resize;
   }
@@ -1210,7 +1229,7 @@
     color: var(--ink);
     font-size: inherit;
     font-weight: 500;
-    padding: 0 4px;
+    padding: 0 2px;
     overflow: hidden;
     white-space: nowrap;
     text-overflow: ellipsis;
@@ -1223,6 +1242,8 @@
   }
   .clip.draggable {
     cursor: grab;
+    justify-content: flex-start;
+    padding: 0 6px;
   }
   .clip.draggable.grabbing {
     cursor: grabbing;
@@ -1402,18 +1423,18 @@
     overflow: hidden;
   }
   .clip-label {
-    flex: 1;
+    flex: 0 1 auto;
+    min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
     pointer-events: none;
-    padding: 0 6px;
   }
   .clip-edge {
     position: absolute;
     top: 0;
     bottom: 0;
-    width: 8px;
+    width: 6px;
     cursor: ew-resize;
     z-index: 2;
     flex-shrink: 0;
