@@ -1,6 +1,6 @@
 # EDGES — Project Status Tracker
 
-*Last updated: 2026-07-26 — Storage keystone Stage 1 (multi-program recovery cache).*
+*Last updated: 2026-07-26 — File menu export download stale guard.*
 
 ## North Star
 
@@ -91,6 +91,7 @@ No Vitest/Playwright — regression safety is scripted assertion tests in `app/s
 - **Guarantee:** `storage-recovery-cache-test.ts` + full `ci_gate.py` green (TES 30.80 parity unchanged).
 - **Next:** Stage 2 — FSAA file bindings + write-through.
 
+## 2026-07-26 — File menu: disable stale Download after export toggles change
 
 - **Why:** Toggling Include music/athlete after Share left Download pointing at the old package.
 - **What shipped:** `ProgramMenu.svelte` tracks export options; Download disables until **Share .edges** runs again with current toggles.

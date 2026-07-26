@@ -13,7 +13,7 @@ Reference for the Studio shell layout shipped 2026-07-18. Complements `docs/DESI
 
 1. New program… (⌘N)
 2. Open .edges…
-3. Export block: **Include music** toggle switch · **Share .edges** · Download (when ready)
+3. Export block: **Include music** / **Include athlete** toggles · **Share .edges** · **Download** (enabled only when export matches current toggles)
 4. Versions…
 5. Clear program…
 
@@ -199,6 +199,7 @@ Targeted TS checks: `program-factory-test.ts`, `timeline-zoom-test.ts`, `placeme
 ## Known limits (v1)
 
 - File menu export blob is revoked on document change / unmount; re-Share after Open/New.
+- **Download** disables when Include music/athlete toggles change after Share — click **Share .edges** again to refresh the package.
 - Share in flight is discarded if the document changes before export completes.
 - Boot: explicit New/Open/Sample during snapshot load wins over late autosave restore.
 - Pan wheel on timeline only when zoom > 0.25×.

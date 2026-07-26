@@ -21,9 +21,18 @@
   let downloadName = $state('program.edges')
   let includeMusic = $state(false)
   let includeAthlete = $state(false)
+  /** Options used for the current ready export — download stale when toggles diverge. */
+  let exportedIncludeMusic = $state(false)
+  let exportedIncludeAthlete = $state(false)
 
   const hasAudio = $derived(Boolean($loaded?.audioBlob && $program?.music?.audioRef))
   const hasAthlete = $derived(Boolean($athleteProfile))
+  const downloadStale = $derived(
+    phase === 'ready' &&
+      downloadUrl !== null &&
+      (includeMusic !== exportedIncludeMusic || includeAthlete !== exportedIncludeAthlete),
+  )
+  const downloadEnabled = $derived(phase === 'ready' && downloadUrl !== null && !downloadStale)
 
   function setStatus(text: string | null, kind: 'info' | 'error' = 'info') {
     onStatus?.(text, kind)
@@ -38,6 +47,8 @@
     revokeShareDownloadUrl(downloadUrl)
     downloadUrl = null
     phase = 'idle'
+    exportedIncludeMusic = false
+    exportedIncludeAthlete = false
   }
 
   let docKey = $state<string | null>(null)
@@ -72,6 +83,8 @@
       }
       downloadName = result.downloadName
       downloadUrl = result.downloadUrl
+      exportedIncludeMusic = includeMusic
+      exportedIncludeAthlete = includeAthlete
       phase = 'ready'
       setStatus(`Export ready (${result.kb} KB, ${result.mode}) — click Download`, 'info')
     } catch (err) {
@@ -130,9 +143,23 @@
         {phase === 'preparing' ? 'Preparing…' : 'Share .edges'}
       </button>
       {#if phase === 'ready' && downloadUrl}
-        <a class="download-link" href={downloadUrl} download={downloadName} onclick={onDownloadClick}>
-          Download
-        </a>
+        {#if downloadEnabled}
+          <a
+            class="download-link"
+            href={downloadUrl}
+            download={downloadName}
+            onclick={onDownloadClick}
+          >
+            Download
+          </a>
+        {:else}
+          <span
+            class="download-link disabled"
+            title="Share .edges again to refresh the download with current options"
+          >
+            Download
+          </span>
+        {/if}
       {/if}
     </div>
     <div class="menu-sep" role="separator"></div>
@@ -187,6 +214,15 @@
     border-color: var(--active-accent-border);
     font-weight: 600;
     animation: export-pulse 1.2s ease-in-out infinite;
+  }
+  .download-link.disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+    animation: none;
+    box-shadow: none;
+    background: var(--surface-input-overlay);
+    border-color: var(--border-frost-strong);
+    font-weight: 500;
   }
   @keyframes export-pulse {
     0%,
