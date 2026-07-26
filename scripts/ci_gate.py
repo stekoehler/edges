@@ -325,6 +325,16 @@ def main() -> int:
         cwd=ROOT / "app",
     )
     code |= run_cmd(
+        "coach settings parse ts",
+        ["npx", "vite-node", "scripts/coach-settings-parse-test.ts"],
+        cwd=ROOT / "app",
+    )
+    code |= run_cmd(
+        "coach settings roundtrip ts",
+        ["npx", "vite-node", "scripts/coach-settings-roundtrip-test.ts"],
+        cwd=ROOT / "app",
+    )
+    code |= run_cmd(
         "duration defaults ts",
         ["npx", "vite-node", "scripts/duration-defaults-test.ts"],
         cwd=ROOT / "app",
