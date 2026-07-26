@@ -24,11 +24,13 @@ import { DEFAULT_STUDIO_CONFIG, setStudioConfig, studioConfig } from '../studio/
 import type { AthleteProfile } from '../types-athlete'
 import { DEFAULT_ATHLETE_PLANNING } from './athletePrefs'
 import { loadCoachPrefsDocument, writeCoachPrefsStudio } from './coachPrefs'
+import { resetStudioShortcuts, shortcutsAtDefaults } from './shortcutPrefs'
 import type { PreferenceSection } from './types'
 
 export function studioSectionAtDefaults(current = get(studioConfig)): boolean {
   const d = DEFAULT_STUDIO_CONFIG
   return (
+    shortcutsAtDefaults() &&
     current.blockPathTimeOverlap === d.blockPathTimeOverlap &&
     current.showIceCoverageHeatmap === d.showIceCoverageHeatmap &&
     current.showPathDirectionMarkers === d.showPathDirectionMarkers &&
@@ -127,6 +129,10 @@ export function resetPreferencesSection(section: PreferenceSection): void {
       nextStudio.showPathDirectionMarkers = DEFAULT_STUDIO_CONFIG.showPathDirectionMarkers
       nextStudio.showElementNumbering = DEFAULT_STUDIO_CONFIG.showElementNumbering
       nextStudio.showChapterMarkerColors = DEFAULT_STUDIO_CONFIG.showChapterMarkerColors
+      writeCoachPrefsStudio(nextStudio)
+      setStudioConfig(nextStudio)
+      resetStudioShortcuts()
+      return
     } else if (section === 'timeline') {
       nextStudio.snapToBeat = DEFAULT_STUDIO_CONFIG.snapToBeat
       nextStudio.showBeatGrid = DEFAULT_STUDIO_CONFIG.showBeatGrid

@@ -10,6 +10,9 @@ export interface StudioLayoutSnapshot {
   paneLayoutMode: PaneLayoutMode
   studioW: number
   studioH: number
+  /** Studio container origin in viewport pixels (for menu gutter). */
+  studioLeft: number
+  studioTop: number
   dockState: DockLayoutState
   panes: PaneLayout
 }

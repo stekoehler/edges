@@ -11,7 +11,11 @@
   import { athletePlanningAtDefaults, resetPreferencesSection } from '../../preferences/reset'
   import SettingsSection from './SettingsSection.svelte'
   import SettingsToggleRow from './SettingsToggleRow.svelte'
+  import { formatKeyCode } from '../../studio/keyboardShortcuts'
+  import { studioShortcuts } from '../../preferences/shortcutPrefs'
   import './settingsForm.css'
+
+  let rippleHoldCode = $state('KeyR')
 
   let profile = $state<AthleteProfile | null>(null)
   let studioPrefs = $state({
@@ -23,7 +27,11 @@
     autoPathOnPlacement: true,
     autoSavePaths: true,
     autoRefitPathGlide: true,
-    rippleTimelineMoves: true,
+    rippleTimelineMoves: false,
+  })
+
+  studioShortcuts.subscribe((s) => {
+    rippleHoldCode = s.rippleHoldCode
   })
 
   athleteProfile.subscribe((v) => {
@@ -45,6 +53,7 @@
 
   const stretchFloorsActive = $derived(personalizationAllowed('STRETCH_FLOORS', profile))
   const planningAtDefaults = $derived(athletePlanningAtDefaults(profile))
+  const rippleHoldLabel = $derived(formatKeyCode(rippleHoldCode))
 
   function onMinStretchChange(value: number) {
     if (!profile || !stretchFloorsActive) return
@@ -98,7 +107,7 @@
           onchange={(checked) => setStudioConfig({ autoRefitPathGlide: checked })}
         />
         <SettingsToggleRow
-          label="Ripple - Shift later elements when moving an earlier one"
+          label="Always ripple timeline moves"
           checked={studioPrefs.rippleTimelineMoves}
           onchange={(checked) => setStudioConfig({ rippleTimelineMoves: checked })}
         />
@@ -109,8 +118,9 @@
         Auto-save commits path edits when you leave draw mode — Esc still cancels.<br /><br />
         Glide refit nudges the path target later on the timeline when the gap is too short (warns or
         blocks if that would overlap the next event).<br /><br />
-        Ripple edit shifts everything at or after the moved element by the same amount so gaps stay
-        even.
+        Hold <strong>{rippleHoldLabel}</strong> while dragging a clip for quick ripple edits, or turn on
+        <strong>Always ripple</strong> above to keep ripple on. Ripple shifts everything at or after the
+        moved element by the same amount so gaps stay even.
       </p>
     </SettingsSection>
 

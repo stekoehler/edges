@@ -18,12 +18,13 @@
 <div class="settings-form">
   <SettingsSection
     title="Pane layout"
-    description="Use Fixed | Floating in the top bar for quick switching. This section resets saved geometry and manual overrides."
+    description="Use Fixed | Floating in the top bar or ⌘⇧F. This section resets saved geometry and manual overrides."
   >
     <p class="settings-footnote">Current mode: <strong>{modeLabel}</strong></p>
     <p class="settings-footnote">
-      Fixed uses the docked video-editor grid. Floating lets you drag and resize panes. Below 960px width,
-      panes auto-float unless you pinned a layout choice from the top bar.
+      Fixed uses the docked video-editor grid. Floating lets you drag and resize panes. Toggle with
+      <strong>⌘⇧F</strong> (Ctrl⇧F on Windows). Below 960px width, panes auto-float unless you pinned a
+      layout choice from the top bar.
     </p>
   </SettingsSection>
 

@@ -1,6 +1,6 @@
 /** Docked studio layout — ratio-based splits + minimize state (persisted). */
 
-import { PANE_MIN_H, PANE_MIN_W, type PaneId } from './layout'
+import { PANE_MIN_H, PANE_MIN_W, type PaneId, type PaneRect } from './layout'
 import {
   clearDockLayoutStorage,
   DOCK_LAYOUT_STORAGE_KEY,
@@ -39,7 +39,9 @@ export interface DockLayoutState {
   builderRatio: number
   timelineRatio: number
   minimized: Record<PaneId, boolean>
-  /** Expanded heights stashed when minimizing in floating mode. */
+  /** Expanded rects stashed when a floating pane collapses to the left rail. */
+  floatRects?: Partial<Record<PaneId, PaneRect>>
+  /** @deprecated expanded heights only — use floatRects for floating rail. */
   floatHeights?: Partial<Record<PaneId, number>>
 }
 
@@ -141,14 +143,14 @@ export function toggleMinimized(state: DockLayoutState, id: PaneId): DockLayoutS
   }
 }
 
-/** Toggle minimize for a floating pane; returns updated dock state + target height. */
+/** Toggle minimize for a floating pane (legacy — prefer floatPaneRail helpers in App). */
 export function toggleFloatingMinimize(
   state: DockLayoutState,
   id: PaneId,
   currentH: number,
 ): { state: DockLayoutState; height: number } {
   if (state.minimized[id]) {
-    const height = state.floatHeights?.[id] ?? PANE_MIN_H
+    const height = state.floatRects?.[id]?.h ?? state.floatHeights?.[id] ?? PANE_MIN_H
     return { state: toggleMinimized(state, id), height }
   }
   return {

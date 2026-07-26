@@ -200,6 +200,16 @@ def main() -> int:
         cwd=ROOT / "app",
     )
     code |= run_cmd(
+        "float pane rail ts",
+        ["npx", "vite-node", "scripts/float-pane-rail-test.ts"],
+        cwd=ROOT / "app",
+    )
+    code |= run_cmd(
+        "menu position ts",
+        ["npx", "vite-node", "scripts/menu-position-test.ts"],
+        cwd=ROOT / "app",
+    )
+    code |= run_cmd(
         "document spine ts",
         ["npx", "vite-node", "scripts/document-spine-test.ts"],
         cwd=ROOT / "app",
@@ -312,6 +322,11 @@ def main() -> int:
     code |= run_cmd(
         "turn display ts",
         ["npx", "vite-node", "scripts/turn-display-test.ts"],
+        cwd=ROOT / "app",
+    )
+    code |= run_cmd(
+        "keyboard shortcuts ts",
+        ["npx", "vite-node", "scripts/keyboard-shortcuts-test.ts"],
         cwd=ROOT / "app",
     )
     code |= run_cmd(

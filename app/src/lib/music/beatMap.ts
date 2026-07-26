@@ -129,6 +129,26 @@ export function snapSecToBeat(sec: number, map: BeatMapEntry[] | undefined): num
   return Math.max(0, secAtBeat(rounded, norm))
 }
 
+const FALLBACK_NUDGE_SEC = 0.5
+
+/** Move playhead by whole beats; without beatMap uses 0.5s per beat (120 BPM). */
+export function nudgeSecByBeats(
+  sec: number,
+  deltaBeats: number,
+  map: BeatMapEntry[] | undefined,
+  durationSec: number,
+): number {
+  const norm = normalizeBeatMap(map)
+  let next: number
+  if (!norm.length) {
+    next = sec + deltaBeats * FALLBACK_NUDGE_SEC
+  } else {
+    const beat = beatAtSec(sec, norm)
+    next = secAtBeat(beat + deltaBeats, norm)
+  }
+  return Math.max(0, Math.min(durationSec, Math.round(next * 10) / 10))
+}
+
 export type BeatRulerTick = { sec: number; kind: 'bar' | 'beat'; label?: string }
 
 /** Ruler ticks for timeline — bar boundaries + beats between them. */

@@ -2,7 +2,7 @@
  * CI — beatMap offset math + tempo segment fitting.
  * Usage (from app/): npx vite-node scripts/beat-map-tier1-test.ts
  */
-import { beatAtSec, secAtBeat, snapSecToBeat } from '../src/lib/music/beatMap'
+import { beatAtSec, nudgeSecByBeats, secAtBeat, snapSecToBeat } from '../src/lib/music/beatMap'
 import { fitTempoSegments } from '../src/lib/music/beatMapFit'
 import type { BeatMapEntry } from '../src/lib/music/types'
 
@@ -68,6 +68,16 @@ if (fitted[1].atSec !== 45 || fitted[1].bpm < 149 || fitted[1].bpm > 151) {
 const single = fitTempoSegments([], 128)
 if (single.length !== 1 || single[0].bpm !== 128) {
   fail('fitTempoSegments empty readings should use fallback bpm')
+}
+
+const map120: BeatMapEntry[] = [{ atSec: 0, bpm: 120, beatsPerBar: 4 }]
+const nudged = nudgeSecByBeats(1.0, 1, map120, 60)
+if (Math.abs(nudged - 1.5) > 0.02) {
+  fail(`nudgeSecByBeats +1 expected ~1.5s, got ${nudged}`)
+}
+const fallback = nudgeSecByBeats(1.0, 1, undefined, 60)
+if (Math.abs(fallback - 1.5) > 0.02) {
+  fail(`nudgeSecByBeats fallback expected 1.5s, got ${fallback}`)
 }
 
 process.stdout.write(JSON.stringify({ ok: true }) + '\n')

@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { fitMenuInViewport } from '../../studio/menuPosition'
+  import { fitContextMenuInViewport } from '../../studio/menuPosition'
+  import { studioLayoutContext, type StudioLayoutSnapshot } from '../../studio/studioLayoutContext'
   import {
     clampSuccessRateFraction,
     clampSuccessRatePercent,
@@ -19,6 +20,11 @@
   let menuEl = $state<HTMLDivElement | undefined>()
   let menuPos = $state({ left: 0, top: 0 })
   let inputEl = $state<HTMLInputElement | undefined>()
+  let layoutSnapshot = $state<StudioLayoutSnapshot | null>(null)
+
+  $effect(() => {
+    return studioLayoutContext.subscribe((v) => (layoutSnapshot = v))
+  })
 
   rosterSuccessMenu.subscribe((v) => {
     menu = v
@@ -27,7 +33,7 @@
 
   $effect(() => {
     if (menu && menuEl) {
-      menuPos = fitMenuInViewport(menu.clientX, menu.clientY, menuEl)
+      menuPos = fitContextMenuInViewport(menu.clientX, menu.clientY, menuEl, layoutSnapshot)
       queueMicrotask(() => inputEl?.focus())
     }
   })

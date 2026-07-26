@@ -1,7 +1,8 @@
 <script lang="ts">
   import DecimalStepper from '../design/DecimalStepper.svelte'
   import { CHAPTER_MIN_DURATION_SEC } from '../../studio/chapters'
-  import { fitMenuInViewport } from '../../studio/menuPosition'
+  import { fitContextMenuInViewport } from '../../studio/menuPosition'
+  import { studioLayoutContext, type StudioLayoutSnapshot } from '../../studio/studioLayoutContext'
   import { formatTimecodeSec, parseTimecodeSec } from '../../studio/transportTime'
   import {
     chapterMenu,
@@ -42,10 +43,15 @@
 
   let menuEl = $state<HTMLDivElement | undefined>()
   let menuPos = $state({ left: 0, top: 0 })
+  let layoutSnapshot = $state<StudioLayoutSnapshot | null>(null)
+
+  $effect(() => {
+    return studioLayoutContext.subscribe((v) => (layoutSnapshot = v))
+  })
 
   $effect(() => {
     if (menu && menuEl) {
-      menuPos = fitMenuInViewport(menu.clientX, menu.clientY, menuEl)
+      menuPos = fitContextMenuInViewport(menu.clientX, menu.clientY, menuEl, layoutSnapshot)
     }
   })
 

@@ -6,7 +6,12 @@ import {
   rinkCenterPanForCell,
   viewPxToRinkMeters,
 } from './canvasView'
-import { PANE_HEADER_H, resolveDockGrid, type DockLayoutState } from './dockLayout'
+import { resolveDockGrid, type DockLayoutState } from './dockLayout'
+import {
+  floatRailRect,
+  floatingExpandedPaneRect,
+  minimizedPaneRailOrder,
+} from './floatPaneRail'
 import { type PaneId, type PaneLayout, type PaneRect } from './layout'
 import type { PaneLayoutMode } from './studioConfig'
 import type { Point } from '../types'
@@ -31,10 +36,14 @@ function floatingPaneRect(
   panes: PaneLayout,
   dockState: DockLayoutState,
   id: PaneId,
+  layoutMode: PaneLayoutMode,
 ): PaneRect {
-  const base = panes[id]
-  const h = dockState.minimized[id] ? PANE_HEADER_H : base.h
-  return { x: base.x, y: base.y, w: base.w, h }
+  if (dockState.minimized[id]) {
+    const order = minimizedPaneRailOrder(dockState)
+    const slot = order.indexOf(id)
+    if (slot >= 0) return floatRailRect(slot)
+  }
+  return floatingExpandedPaneRect(panes[id], id, dockState, layoutMode)
 }
 
 function pointInsideRect(px: number, py: number, rect: PixelRect): boolean {
@@ -99,7 +108,7 @@ export function visibleRinkPixelCenter(ctx: RinkViewportContext): { x: number; y
 
   if (ctx.paneLayoutMode === 'floating' && ctx.studioW > 0 && ctx.studioH > 0) {
     const paneRects: PixelRect[] = (['builder', 'athlete', 'timeline', 'protocol'] as PaneId[]).map(
-      (id) => floatingPaneRect(ctx.panes, ctx.dockState, id),
+      (id) => floatingPaneRect(ctx.panes, ctx.dockState, id, ctx.paneLayoutMode),
     )
     const nudged = nudgeOutsidePanes(cx, cy, ctx.studioW, ctx.studioH, paneRects)
     cx = nudged.x

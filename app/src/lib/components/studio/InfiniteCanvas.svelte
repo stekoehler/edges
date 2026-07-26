@@ -2,6 +2,7 @@
   import type { Snippet } from 'svelte'
   import { setContext } from 'svelte'
   import type { CanvasNav } from '../../studio/canvasNav'
+  import { spacePanEngaged } from '../../studio/keyboardShortcuts'
   import { canvasZoom, canvasView, clampZoom, rinkCenterPan, rinkCenterPanForCell, RINK_PX_PER_M } from '../../studio/canvasView'
 
   interface Props {
@@ -43,6 +44,7 @@
     panning = true
     panOx = e.clientX - panX
     panOy = e.clientY - panY
+    if (spaceHeld) spacePanEngaged.set(true)
   }
 
   setContext<CanvasNav>('canvasNav', {

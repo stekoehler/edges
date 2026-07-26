@@ -1,6 +1,6 @@
 # EDGES — Project Status Tracker
 
-*Last updated: 2026-07-25 — glyph swatch wiring + turn detail tooltips.*
+*Last updated: 2026-07-26 — floating pane icon rail + studio keyboard shortcuts.*
 
 ## North Star
 
@@ -83,6 +83,18 @@ No Vitest/Playwright — regression safety is scripted assertion tests in `app/s
 - **Copy audit** — in progress: `docs/copy/COPY_CATALOG.tsv` (regenerate via `export-copy-catalog.ts`)
 
 *Journal entries before 2026-07-22: `docs/progress_archive/progress-pre-2026-07-22.md`*
+
+## 2026-07-26 — Floating pane icon rail + studio keyboard shortcuts
+
+- **Why:** Floating minimize left wide header strips that overlapped other panes; coaches needed faster transport/path/layout controls without hunting the top bar.
+- **What shipped:**
+  - **Icon rail (floating only)** — minimize collapses a pane to a fixed left-edge icon (C/D/T/P); click restores previous rect (`floatRects` in `dock.v1`). Rail hidden when all panes expanded.
+  - **Rail gutter** — when rail active, expanded panes and context menus bump right (~60px) so nothing sits under the icon column.
+  - **Keyboard shortcuts** — ⌘⇧F Fixed/Floating; Space play/pause (yield to Space+drag pan); P path draw; , / . playhead ±1 beat; R hold ripple; catalog in Settings → Studio. `docs/STUDIO_SHORTCUTS.md` backlog for snap/grid/focus/⌘K.
+- **Tests:** `float-pane-rail-test.ts`, `menu-position-test.ts`, `keyboard-shortcuts-test.ts`; `beat-map-tier1-test.ts` nudge helper.
+- **Docs:** `STUDIO_CHROME.md`, `STUDIO_SHORTCUTS.md`, `SETTINGS_SURFACE.md`.
+- **Guarantee:** `ci_gate.py` green.
+- **Next:** Icon glyphs vs symbols; rail keyboard expand.
 
 ## 2026-07-25 — Glyph swatch wiring + turn detail tooltips
 

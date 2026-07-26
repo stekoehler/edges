@@ -60,7 +60,7 @@ export const DEFAULT_STUDIO_CONFIG: StudioConfig = {
   autoPathOnPlacement: true,
   autoSavePaths: true,
   autoRefitPathGlide: true,
-  rippleTimelineMoves: true,
+  rippleTimelineMoves: false,
   showTimelineChapters: true,
   showTimelineNotes: true,
   minimizeMusicLane: false,

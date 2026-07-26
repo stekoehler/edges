@@ -47,14 +47,14 @@ export const SETTINGS_TABS: readonly SettingsTabDef[] = [
   {
     id: 'studio',
     label: 'Studio',
-    description: 'Reset studio display prefs (see Personalization for controls).',
+    description: 'Keyboard shortcuts and reset for studio prefs.',
     contentWidth: 'narrow',
     showDescription: false,
   },
   {
     id: 'layout',
     label: 'Layout',
-    description: 'Pane mode, dock splits, and floating layout reset. Fixed/Floating quick toggle stays in the top bar.',
+    description: 'Pane mode, dock splits, and floating layout reset. Fixed/Floating: top bar or ⌘⇧F.',
     contentWidth: 'narrow',
     showDescription: true,
   },

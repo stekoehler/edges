@@ -10,6 +10,10 @@ import {
 import type { GlyphPrefOverrides, GlyphSwatchId } from '../studio/glyphRegistry'
 import { GLYPH_OUTLINE_COLOR_DEFAULT } from '../studio/glyphRegistry'
 import { GLYPH_GLOW_DEFAULT, GLYPH_SIZE_DEFAULT, clampGlyphScale } from '../studio/glyphs'
+import {
+  DEFAULT_STUDIO_SHORTCUTS,
+  type StudioShortcuts,
+} from '../studio/keyboardShortcuts'
 
 export const COACH_PREFS_STORAGE_KEY = 'edges.studio.coachPrefs.v1'
 export const LEGACY_STUDIO_PREFS_KEY = 'edges.studio.prefs.v2'
@@ -26,6 +30,7 @@ export interface CoachPrefsDocument {
   glyphOutline?: boolean
   glyphOutlineColor?: GlyphSwatchId
   glyphGlow?: boolean
+  shortcuts?: StudioShortcuts
   /** Named overlay templates — copied onto program when applied (WP-G). */
   overlayTemplates?: Record<string, ComplianceOverlay>
 }
@@ -41,6 +46,7 @@ export function defaultCoachPrefsDocument(defaultStudio: StudioConfig): CoachPre
     glyphOutline: false,
     glyphOutlineColor: GLYPH_OUTLINE_COLOR_DEFAULT,
     glyphGlow: GLYPH_GLOW_DEFAULT,
+    shortcuts: { ...DEFAULT_STUDIO_SHORTCUTS },
     overlayTemplates: {},
   }
 }
@@ -71,6 +77,7 @@ export function loadCoachPrefsDocument(defaultStudio: StudioConfig): CoachPrefsD
           glyphOutline: parsed.glyphOutline ?? false,
           glyphOutlineColor: parsed.glyphOutlineColor ?? GLYPH_OUTLINE_COLOR_DEFAULT,
           glyphGlow: parsed.glyphGlow ?? GLYPH_GLOW_DEFAULT,
+          shortcuts: { ...DEFAULT_STUDIO_SHORTCUTS, ...parsed.shortcuts },
           overlayTemplates: { ...parsed.overlayTemplates },
         }
       }
@@ -104,6 +111,7 @@ export function writeCoachPrefsStudio(studio: StudioConfig): void {
   let glyphOutline = false
   let glyphOutlineColor: GlyphSwatchId = GLYPH_OUTLINE_COLOR_DEFAULT
   let glyphGlow = GLYPH_GLOW_DEFAULT
+  let shortcuts: StudioShortcuts = { ...DEFAULT_STUDIO_SHORTCUTS }
   let overlayTemplates: Record<string, ComplianceOverlay> = {}
   try {
     const raw = localStorage.getItem(COACH_PREFS_STORAGE_KEY)
@@ -130,6 +138,9 @@ export function writeCoachPrefsStudio(studio: StudioConfig): void {
       if (parsed.glyphGlow != null) {
         glyphGlow = parsed.glyphGlow
       }
+      if (parsed.shortcuts) {
+        shortcuts = { ...DEFAULT_STUDIO_SHORTCUTS, ...parsed.shortcuts }
+      }
       if (parsed.overlayTemplates) {
         overlayTemplates = { ...parsed.overlayTemplates }
       }
@@ -147,6 +158,7 @@ export function writeCoachPrefsStudio(studio: StudioConfig): void {
     glyphOutline,
     glyphOutlineColor,
     glyphGlow,
+    shortcuts,
     overlayTemplates,
   })
 }

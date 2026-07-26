@@ -15,6 +15,7 @@ import {
   partitionPlacementIssues,
 } from '../../studio/pathTimeConflict'
 import { inferEventFromPlacement, nextEventId } from '../../studio/placement'
+import { isRippleEditActive, rippleTimelineHeld } from '../../studio/keyboardShortcuts'
 import { studioConfig } from '../../studio/studioConfig'
 import { planRippleTimelineMove } from '../../studio/timelineRipple'
 import { syncProgramIceCoverage } from '../../studio/syncProgramIceCoverage'
@@ -113,7 +114,7 @@ export function moveEventStart(
   }
 
   const cfg = get(studioConfig)
-  const useRipple = cfg.rippleTimelineMoves && !options?.suppressRipple
+  const useRipple = isRippleEditActive(cfg, get(rippleTimelineHeld)) && !options?.suppressRipple
 
   updateProgram(
     (doc) => {

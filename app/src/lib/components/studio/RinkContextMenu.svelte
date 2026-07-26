@@ -2,7 +2,8 @@
   import { on } from 'svelte/events'
   import { get } from 'svelte/store'
   import { eventMenuTitle } from '../../studio/eventEditor'
-  import { fitMenuInViewport } from '../../studio/menuPosition'
+  import { fitContextMenuInViewport } from '../../studio/menuPosition'
+  import { studioLayoutContext, type StudioLayoutSnapshot } from '../../studio/studioLayoutContext'
   import { findPathOwnerEventId } from '../../studio/pathDraw'
   import {
     eventPathMetrics,
@@ -203,10 +204,15 @@
 
   let menuEl = $state<HTMLDivElement | undefined>()
   let menuPos = $state({ left: 0, top: 0 })
+  let layoutSnapshot = $state<StudioLayoutSnapshot | null>(null)
+
+  $effect(() => {
+    return studioLayoutContext.subscribe((v) => (layoutSnapshot = v))
+  })
 
   $effect(() => {
     if (menu && menuEl) {
-      menuPos = fitMenuInViewport(menu.clientX, menu.clientY, menuEl)
+      menuPos = fitContextMenuInViewport(menu.clientX, menu.clientY, menuEl, layoutSnapshot)
     }
   })
 

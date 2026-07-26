@@ -14,6 +14,7 @@
   import RosterSuccessRateMenu from './lib/components/athlete/RosterSuccessRateMenu.svelte'
   import TrackTimeline from './lib/components/studio/TrackTimeline.svelte'
   import FloatingPane from './lib/components/studio/FloatingPane.svelte'
+  import FloatingPaneRail from './lib/components/studio/FloatingPaneRail.svelte'
   import DockStudioShell from './lib/components/studio/DockStudioShell.svelte'
   import StudioTopBar from './lib/components/studio/StudioTopBar.svelte'
   import ProgramSegmentControl from './lib/components/studio/ProgramSegmentControl.svelte'
@@ -49,19 +50,28 @@
     snapPaneResize,
     type PaneId,
     type PaneLayout,
+    type PaneRect,
     type SnapGuide,
   } from './lib/studio/layout'
   import {
     DOCK_MIN_STUDIO_W,
     loadDockLayout,
-    PANE_HEADER_H,
     saveDockLayout,
     shouldPersistFloatingLayout,
-    toggleFloatingMinimize,
     toggleMinimized,
     type DockLayoutState,
   } from './lib/studio/dockLayout'
+  import {
+    collapseFloatingPaneToRail,
+    clampExpandedPaneX,
+    ensureFloatingRailState,
+    expandFloatingPaneFromRail,
+    floatingExpandedPaneRect,
+  } from './lib/studio/floatPaneRail'
   import { setStudioConfig, studioConfig } from './lib/studio/studioConfig'
+  import { installRippleHoldListeners, isTypingTarget, matchesNudgePlayheadBackKey, matchesNudgePlayheadForwardKey, matchesPathDrawKey, matchesPlayPauseKey, matchesTogglePaneLayoutChord, shortcutCaptureActive, spacePanEngaged, togglePaneLayoutFromShortcut } from './lib/studio/keyboardShortcuts'
+  import { nudgeSecByBeats } from './lib/music/beatMap'
+  import { studioShortcuts } from './lib/preferences/shortcutPrefs'
   import { studioLayoutContext } from './lib/studio/studioLayoutContext'
   import { closeSettings, openSettings, settingsOpen, toggleSettings } from './lib/studio/settingsShell'
   import { LAYOUT_GEOMETRY_RESET_EVENT } from './lib/studio/layoutReset'
@@ -159,6 +169,7 @@
   let bootUserAction = $state(false)
   let sampleBusy = $state(false)
   let scrubbing = $state(false)
+  let spaceArmedForPlay = $state(false)
   let musicWarn = $state<string | null>(null)
   let packageWarn = $state<string | null>(null)
 
@@ -275,14 +286,17 @@
   })
 
   $effect(() => {
-    if (studioSize.w < 1 || studioSize.h < 1) {
+    if (!studioEl || studioSize.w < 1 || studioSize.h < 1) {
       studioLayoutContext.set(null)
       return
     }
+    const rect = studioEl.getBoundingClientRect()
     studioLayoutContext.set({
       paneLayoutMode,
       studioW: studioSize.w,
       studioH: studioSize.h,
+      studioLeft: rect.left,
+      studioTop: rect.top,
       dockState,
       panes,
     })
@@ -298,25 +312,22 @@
       onDockChange(toggleMinimized(dockState, id))
       return
     }
-    const { state, height } = toggleFloatingMinimize(dockState, id, panes[id].h)
-    dockState = state
-    panes = { ...panes, [id]: { ...panes[id], h: height } }
-    saveDockLayout(state)
+    const result = dockState.minimized[id]
+      ? expandFloatingPaneFromRail(panes, dockState, id)
+      : collapseFloatingPaneToRail(panes, dockState, id)
+    dockState = result.state
+    panes = result.panes
+    saveDockLayout(result.state)
     if (shouldPersistFloatingLayout(paneLayoutMode)) savePaneLayout(panes)
   }
 
-  function floatingPaneH(id: PaneId): number {
-    return dockState.minimized[id] ? PANE_HEADER_H : panes[id].h
-  }
-
   function applyFloatingMinimized(layout: PaneLayout, dock: DockLayoutState): PaneLayout {
-    const out = { ...layout }
-    for (const id of Object.keys(dock.minimized) as PaneId[]) {
-      if (dock.minimized[id]) {
-        out[id] = { ...out[id], h: PANE_HEADER_H }
-      }
+    const result = ensureFloatingRailState(layout, dock)
+    if (result.state.floatRects !== dock.floatRects) {
+      dockState = result.state
+      saveDockLayout(result.state)
     }
-    return out
+    return result.panes
   }
 
   function onClearProgram() {
@@ -380,6 +391,34 @@
       void onNewProgram()
       return
     }
+    if (!get(shortcutCaptureActive) && matchesTogglePaneLayoutChord(e) && !typing) {
+      e.preventDefault()
+      togglePaneLayoutFromShortcut()
+      return
+    }
+
+    if (!get(shortcutCaptureActive) && !typing) {
+      if (matchesPlayPauseKey(e)) {
+        e.preventDefault()
+        if (!e.repeat) spaceArmedForPlay = true
+        return
+      }
+      if (doc && matchesPathDrawKey(e)) {
+        e.preventDefault()
+        togglePathDraw()
+        return
+      }
+      if (doc && matchesNudgePlayheadBackKey(e)) {
+        e.preventDefault()
+        seek(nudgeSecByBeats(time, -1, doc.music.beatMap, doc.music.durationSec))
+        return
+      }
+      if (doc && matchesNudgePlayheadForwardKey(e)) {
+        e.preventDefault()
+        seek(nudgeSecByBeats(time, 1, doc.music.beatMap, doc.music.durationSec))
+        return
+      }
+    }
 
     if (typing || !doc) return
 
@@ -418,6 +457,19 @@
       e.preventDefault()
       deleteEvent(sel)
     }
+  }
+
+  function onKeyup(e: KeyboardEvent) {
+    if (!matchesPlayPauseKey(e) || isTypingTarget(e.target) || get(shortcutCaptureActive)) {
+      return
+    }
+    const panEngaged = get(spacePanEngaged)
+    spacePanEngaged.set(false)
+    const armed = spaceArmedForPlay
+    spaceArmedForPlay = false
+    if (!armed || panEngaged || !doc) return
+    e.preventDefault()
+    togglePlay()
   }
 
   function togglePathDraw() {
@@ -466,16 +518,35 @@
     return paneZIndex(paneStack, id)
   }
 
+  function floatingPaneAt(id: PaneId): PaneRect {
+    return floatingExpandedPaneRect(panes[id], id, dockState, paneLayoutMode)
+  }
+
   function dragPane(id: PaneId, x: number, y: number) {
     if (studioSize.w < 1) return
-    const rect = { ...panes[id], x, y }
+    const rect = {
+      ...panes[id],
+      x: clampExpandedPaneX(x, id, dockState, paneLayoutMode),
+      y,
+    }
     panes = { ...panes, [id]: rect }
     snapGuides = snapGuidesForPane(rect, panes, id, studioSize.w, studioSize.h)
   }
 
   function releasePane(id: PaneId, x: number, y: number) {
     snapGuides = []
-    const snapped = snapPaneRect({ ...panes[id], x, y }, panes, id, studioSize.w, studioSize.h)
+    const snapped = snapPaneRect(
+      {
+        ...panes[id],
+        x: clampExpandedPaneX(x, id, dockState, paneLayoutMode),
+        y,
+      },
+      panes,
+      id,
+      studioSize.w,
+      studioSize.h,
+    )
+    snapped.x = clampExpandedPaneX(snapped.x, id, dockState, paneLayoutMode)
     panes = { ...panes, [id]: snapped }
     if (shouldPersistFloatingLayout(paneLayoutMode)) savePaneLayout(panes)
   }
@@ -512,9 +583,11 @@
     })()
 
     window.addEventListener(LAYOUT_GEOMETRY_RESET_EVENT, onLayoutGeometryReset)
+    const stopRippleHold = installRippleHoldListeners(() => get(studioShortcuts).rippleHoldCode)
 
     return () => {
       stopAutosave()
+      stopRippleHold()
       window.removeEventListener(LAYOUT_GEOMETRY_RESET_EVENT, onLayoutGeometryReset)
     }
   })
@@ -694,7 +767,7 @@
   }
 </script>
 
-<svelte:window onkeydown={onKeydown} />
+<svelte:window onkeydown={onKeydown} onkeyup={onKeyup} />
 
 <div class="app">
   <StudioTopBar
@@ -880,13 +953,16 @@
             </div>
           {/if}
 
+          <FloatingPaneRail dockState={dockState} onExpand={togglePaneMinimize} />
+
+          {#if !dockState.minimized.timeline}
           <FloatingPane
             title="Timeline"
-            x={panes.timeline.x}
+            x={floatingPaneAt('timeline').x}
             y={panes.timeline.y}
             w={panes.timeline.w}
-            h={floatingPaneH('timeline')}
-            minimized={dockState.minimized.timeline}
+            h={panes.timeline.h}
+            minimized={false}
             zIndex={paneZ('timeline')}
             onToggleMinimize={() => togglePaneMinimize('timeline')}
             onFocus={() => focusPane('timeline')}
@@ -920,14 +996,16 @@
               onResizeEvent={resizeEventTimeLive}
             />
           </FloatingPane>
+          {/if}
 
+          {#if !dockState.minimized.protocol}
           <FloatingPane
             title="Protocol"
-            x={panes.protocol.x}
+            x={floatingPaneAt('protocol').x}
             y={panes.protocol.y}
             w={panes.protocol.w}
-            h={floatingPaneH('protocol')}
-            minimized={dockState.minimized.protocol}
+            h={panes.protocol.h}
+            minimized={false}
             zIndex={paneZ('protocol')}
             onToggleMinimize={() => togglePaneMinimize('protocol')}
             onFocus={() => focusPane('protocol')}
@@ -938,14 +1016,16 @@
           >
             <ProtocolPanel doc={programDoc} selected={sel} onSelect={select} />
           </FloatingPane>
+          {/if}
 
+          {#if !dockState.minimized.athlete}
           <FloatingPane
             title="Context"
-            x={panes.athlete.x}
+            x={floatingPaneAt('athlete').x}
             y={panes.athlete.y}
             w={panes.athlete.w}
-            h={floatingPaneH('athlete')}
-            minimized={dockState.minimized.athlete}
+            h={panes.athlete.h}
+            minimized={false}
             zIndex={paneZ('athlete')}
             onToggleMinimize={() => togglePaneMinimize('athlete')}
             onFocus={() => focusPane('athlete')}
@@ -956,14 +1036,16 @@
           >
             <AthletePane selected={sel} />
           </FloatingPane>
+          {/if}
 
+          {#if !dockState.minimized.builder}
           <FloatingPane
             title="Design"
-            x={panes.builder.x}
+            x={floatingPaneAt('builder').x}
             y={panes.builder.y}
             w={panes.builder.w}
-            h={floatingPaneH('builder')}
-            minimized={dockState.minimized.builder}
+            h={panes.builder.h}
+            minimized={false}
             zIndex={paneZ('builder')}
             onToggleMinimize={() => togglePaneMinimize('builder')}
             onFocus={() => focusPane('builder')}
@@ -974,6 +1056,7 @@
           >
             <BuilderPane selected={sel} {pathDrawing} onTogglePathDraw={togglePathDraw} />
           </FloatingPane>
+          {/if}
         </div>
       {/if}
 

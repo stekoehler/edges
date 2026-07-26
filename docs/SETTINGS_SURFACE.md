@@ -4,9 +4,10 @@
 adding any new coach-facing preference, document field, or Settings tab.*
 
 **Related:** `docs/DESIGN_CONTROLS.md` (control tier grammar), `docs/EDGES_CONFIG_SURFACE_PLAN.md`
-(work-package history), `docs/STUDIO_CHROME.md` (shell entry points).
+(work-package history), `docs/STUDIO_CHROME.md` (shell entry points), `docs/STUDIO_SHORTCUTS.md`
+(keyboard catalog + backlog).
 
-*Last updated: 2026-07-24.*
+*Last updated: 2026-07-26.*
 
 ---
 
