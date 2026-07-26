@@ -85,7 +85,7 @@ Status key: **Met** · **Partial** · **Not met** · **N/A (exception)**
 | A11Y-013 | Medium | B | 2.1.1 | Context menus | Chapter/Annotation/Rink have `menuitem` but no arrow-key roving focus | Context menu components | Shared menu keyboard module |
 | A11Y-014 | Medium | B | 2.1.1 | Global | Shortcut catalog incomplete vs interactive surfaces | `STUDIO_SHORTCUTS.md` backlog | Audit handlers; document shipped vs gaps |
 | A11Y-015 | High | C | 3.3.2 | Settings | `SettingsRow` uses `<span>` label — not associated with control | `SettingsRow.svelte` — zero `<label for>` in codebase | `id` on control + `<label for>` or `aria-labelledby` |
-| A11Y-016 | High | C | 3.3.2 | Settings | Data source `<select>` lacks accessible name when using SettingsRow | `SettingsDataPanel.svelte` | `aria-label` or fix SettingsRow wiring |
+| A11Y-016 | High | C | 3.3.2 | Settings | ~~Data source `<select>` lacks accessible name~~ **Shipped 2026-07-26** — `aria-label` on select | `SettingsDataPanel.svelte` | SettingsRow `<label for>` still open (A11Y-015) |
 | A11Y-017 | High | C | 2.1.2 | Version history | Dialog without `aria-modal` or focus trap | `VersionHistoryPanel.svelte` — `role="dialog"` only | `use:focusTrap` + `aria-modal="true"` |
 | A11Y-018 | High | C | 2.1.2 | Music beat | Beat map overlay dialog without trap / `aria-modal` | `MusicBeatPanel.svelte` | Same as A11Y-017 |
 | A11Y-019 | Medium | C | 2.1.2 | Chapter / Note | Create dialogs: Escape only, no focus trap | `ChapterCreateDialog.svelte`, `NoteCreateDialog.svelte` | Trap + initial focus |
@@ -216,7 +216,7 @@ Status key: **Met** · **Partial** · **Not met** · **N/A (exception)**
 ### A11y-C — Settings + forms
 
 - [ ] A11Y-015 SettingsRow label association
-- [ ] A11Y-016 Settings Data panel select label
+- [x] A11Y-016 Settings Data panel select label (2026-07-26)
 - [ ] A11Y-017 Version history trap + `aria-modal`
 - [ ] A11Y-018 Music beat panel trap + `aria-modal`
 - [ ] A11Y-019 Chapter/Note dialog traps

@@ -45,11 +45,19 @@
 </script>
 
 <div class="settings-form">
+  <input
+    bind:this={fileInput}
+    type="file"
+    accept=".json,application/json"
+    hidden
+    onchange={onFilePick}
+  />
   <SettingsSection title="Athlete profile data">
     {#if profile}
       <SettingsRow label="Data source" wide>
         <select
           class="ui-select"
+          aria-label="Data source"
           value={profile.provenance?.primarySource ?? 'coach-manual'}
           onchange={(e) =>
             setAthleteProfile({
@@ -78,7 +86,6 @@
       <div class="settings-actions">
         <button type="button" class="settings-reset-btn" onclick={loadDemo}>Load demo</button>
         <button type="button" class="settings-reset-btn" onclick={triggerImport}>Import profile…</button>
-        <input bind:this={fileInput} type="file" accept=".json,application/json" class="sr-only" onchange={onFilePick} />
       </div>
 
       {#if statusMsg}
@@ -94,7 +101,6 @@
       <div class="settings-actions">
         <button type="button" class="settings-reset-btn" onclick={loadDemo}>Load demo roster</button>
         <button type="button" class="settings-reset-btn" onclick={triggerImport}>Import profile…</button>
-        <input bind:this={fileInput} type="file" accept=".json,application/json" class="sr-only" onchange={onFilePick} />
       </div>
     {/if}
   </SettingsSection>

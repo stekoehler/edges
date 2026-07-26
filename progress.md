@@ -1,6 +1,6 @@
 # EDGES — Project Status Tracker
 
-*Last updated: 2026-07-26 — Rink marker zoom coupling stepper (default 0.3).*
+*Last updated: 2026-07-26 — Settings Data: hide native file picker; global sr-only.*
 
 ## North Star
 
@@ -84,6 +84,20 @@ No Vitest/Playwright — regression safety is scripted assertion tests in `app/s
 - **Floating rail icons → Material Symbols SVG** — **shipped** (`materialSymbols.ts`, `MaterialSymbol.svelte`); see `STUDIO_CHROME.md` § Floating rail icons.
 
 *Journal entries before 2026-07-22: `docs/progress_archive/progress-pre-2026-07-22.md`*
+
+## 2026-07-26 — Settings Data file import UI
+
+**Why** — Settings → Data showed the browser’s native **Choose File** control beside **Import profile…** because `sr-only` was scoped to `AthletePane` only and did not hide the input in settings.
+
+**What shipped**
+- **`SettingsDataPanel`** — single `hidden` file input; **Import profile…** / **Load demo** remain the only visible actions (`settings-reset-btn` row)
+- **`app.css`** — global `.sr-only` utility for screen-reader-only content app-wide
+- **`AthletePane`** — dropped duplicate scoped `.sr-only` (uses global)
+- **`aria-label="Data source"`** on Data tab select (A11Y-016)
+
+**Guarantee** — `npm run check` passes; no native file button in Settings → Data.
+
+**Next** — Rinkside RS-0 + RS-1.
 
 ## 2026-07-26 — Rink marker zoom coupling
 
