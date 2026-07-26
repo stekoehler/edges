@@ -14,7 +14,15 @@ export class FileStorageError extends Error {
   }
 }
 
+let _testFsaaAvailable: boolean | null = null
+
+/** Test-only — override FSAA feature detection. */
+export function _setTestFsaaAvailable(available: boolean | null): void {
+  _testFsaaAvailable = available
+}
+
 export function fsaaAvailable(): boolean {
+  if (_testFsaaAvailable !== null) return _testFsaaAvailable
   return (
     typeof window !== 'undefined' &&
     'showOpenFilePicker' in window &&
@@ -111,10 +119,100 @@ export async function pickSaveFileHandle(suggestedName: string): Promise<FileSys
 }
 
 /** Write full package bytes — createWritable replaces file atomically on close. */
+export type WriteFailurePoint = 'after_createWritable' | 'mid_write' | 'before_close'
+
+const MOCK_HANDLE = Symbol('mockFileHandle')
+
+let _testWriteFailure: WriteFailurePoint | null = null
+
+/** Test-only — inject failure points into mock in-memory file writes. */
+export function _setTestWriteFailure(point: WriteFailurePoint | null): void {
+  _testWriteFailure = point
+}
+
+type MockFileStore = {
+  committed: Uint8Array
+}
+
+const mockStores = new WeakMap<FileSystemFileHandle, MockFileStore>()
+
+function isMockHandle(handle: FileSystemFileHandle): boolean {
+  return Boolean((handle as FileSystemFileHandle & { [MOCK_HANDLE]?: boolean })[MOCK_HANDLE])
+}
+
+/** Test-only — in-memory handle with commit-on-close semantics. */
+export function createInMemoryFileHandle(
+  name: string,
+  initialBytes: Uint8Array = new Uint8Array(),
+): FileSystemFileHandle {
+  const store: MockFileStore = { committed: new Uint8Array(initialBytes) }
+  const handle = {
+    name,
+    kind: 'file' as const,
+    queryPermission: async () => 'granted' as PermissionState,
+    requestPermission: async () => 'granted' as PermissionState,
+    getFile: async () => new File([store.committed], name),
+    createWritable: async () => {
+      const failure = _testWriteFailure
+      if (failure === 'after_createWritable') {
+        throw new Error('injected after_createWritable')
+      }
+      let staged: Uint8Array | null = null
+      return {
+        write: async (data: BufferSource) => {
+          if (failure === 'mid_write') {
+            throw new Error('injected mid_write')
+          }
+          const chunk =
+            data instanceof Uint8Array
+              ? data
+              : new Uint8Array(data instanceof ArrayBuffer ? data : (data as ArrayBufferView).buffer)
+          staged = new Uint8Array(chunk)
+        },
+        close: async () => {
+          if (failure === 'before_close') {
+            throw new Error('injected before_close')
+          }
+          if (staged) store.committed = staged
+        },
+        abort: async () => {
+          staged = null
+        },
+      }
+    },
+    [MOCK_HANDLE]: true,
+  } as FileSystemFileHandle & { [MOCK_HANDLE]: boolean }
+  mockStores.set(handle, store)
+  return handle
+}
+
+/** Test-only — read committed bytes from a mock handle. */
+export function readMockHandleBytes(handle: FileSystemFileHandle): Uint8Array {
+  const store = mockStores.get(handle)
+  if (!store) throw new Error('not a mock handle')
+  return new Uint8Array(store.committed)
+}
+
+async function writePackageAtomicallyMock(handle: FileSystemFileHandle, bytes: Uint8Array): Promise<void> {
+  const writable = await handle.createWritable!()
+  await writable.write(bytes)
+  await writable.close()
+}
+
 export async function writePackageAtomically(
   handle: FileSystemFileHandle,
   bytes: Uint8Array,
 ): Promise<void> {
+  if (isMockHandle(handle)) {
+    try {
+      await writePackageAtomicallyMock(handle, bytes)
+    } catch (err) {
+      const resolved = resolveFileError(err)
+      throw new FileStorageError(resolved.code, resolved.message)
+    }
+    return
+  }
+
   if (!fsaaAvailable()) {
     throw new FileStorageError('unsupported', 'Automatic file saving is not available in this browser.')
   }
@@ -136,6 +234,10 @@ export async function writePackageAtomically(
 }
 
 export async function readHandleBytes(handle: FileSystemFileHandle): Promise<Uint8Array> {
+  if (isMockHandle(handle)) {
+    return readMockHandleBytes(handle)
+  }
+
   const ok = await queryFilePermission(handle, 'read')
   if (ok !== 'granted') {
     throw new FileStorageError('permission_denied', 'Permission to read this file was denied.')

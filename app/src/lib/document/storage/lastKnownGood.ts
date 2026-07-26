@@ -3,6 +3,12 @@
 const LKG_STORE = 'lastKnownGood'
 
 let dbPromise: Promise<IDBDatabase> | null = null
+let _testLkgStore: Map<string, Uint8Array> | null = null
+
+/** Test-only — in-memory LKG instead of IndexedDB. */
+export function _setTestLastKnownGoodStore(store: Map<string, Uint8Array> | null): void {
+  _testLkgStore = store
+}
 
 function openDb(): Promise<IDBDatabase> {
   if (!dbPromise) {
@@ -22,6 +28,10 @@ export interface LastKnownGoodRecord {
 }
 
 export async function saveLastKnownGood(documentId: string, bytes: Uint8Array): Promise<void> {
+  if (_testLkgStore) {
+    _testLkgStore.set(documentId, new Uint8Array(bytes))
+    return
+  }
   const db = await openDb()
   const record: LastKnownGoodRecord = {
     documentId,
@@ -37,6 +47,10 @@ export async function saveLastKnownGood(documentId: string, bytes: Uint8Array): 
 }
 
 export async function loadLastKnownGood(documentId: string): Promise<Uint8Array | null> {
+  if (_testLkgStore) {
+    const bytes = _testLkgStore.get(documentId)
+    return bytes ? new Uint8Array(bytes) : null
+  }
   try {
     const db = await openDb()
     const row = await new Promise<LastKnownGoodRecord | undefined>((resolve, reject) => {
@@ -53,4 +67,17 @@ export async function loadLastKnownGood(documentId: string): Promise<Uint8Array 
 
 export function _resetLastKnownGoodDbForTests(): void {
   dbPromise = null
+  _testLkgStore = null
+}
+
+/** Restore last-known-good bytes to the bound file after a failed write. */
+export async function restoreLastKnownGoodToFile(
+  documentId: string,
+  handle: FileSystemFileHandle,
+): Promise<boolean> {
+  const lkg = await loadLastKnownGood(documentId)
+  if (!lkg?.length) return false
+  const { writePackageAtomically } = await import('./nativeFile')
+  await writePackageAtomically(handle, lkg)
+  return true
 }

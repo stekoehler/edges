@@ -9,7 +9,7 @@ import {
   markWorkspaceFileSynced,
 } from './recoveryCache'
 import { loadFileBinding } from './fileBindings'
-import { queryFilePermission } from './nativeFile'
+import { fsaaAvailable, queryFilePermission } from './nativeFile'
 import { syncLegacyAutosaveStores } from './durability'
 
 export const FILE_WRITE_DEBOUNCE_MS = 600
@@ -57,6 +57,17 @@ export function createOrchestratedAutosave(
   }
 }
 
+/** Test-only — invoke file flush without debounce. */
+export async function flushFileWriteForTest(
+  program: ProgramDocument,
+  getAudio: () => Blob | null,
+  getAudioMime: () => string | undefined,
+  audioBytesFromBlob: (blob: Blob) => Promise<Uint8Array>,
+  writeProgramToFile: WriteProgramToFile,
+): Promise<void> {
+  return flushFileWrite(program, 1, 1, getAudio, getAudioMime, audioBytesFromBlob, writeProgramToFile)
+}
+
 async function flushFileWrite(
   program: ProgramDocument,
   gen: number,
@@ -71,6 +82,11 @@ async function flushFileWrite(
 
   const binding = await loadFileBinding(documentId)
   if (!binding) {
+    syncLegacyAutosaveStores('file_unsaved', null)
+    return
+  }
+
+  if (!fsaaAvailable()) {
     syncLegacyAutosaveStores('file_unsaved', null)
     return
   }

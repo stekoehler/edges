@@ -260,6 +260,21 @@ def main() -> int:
         cwd=ROOT / "app",
     )
     code |= run_cmd(
+        "storage write crash injection ts",
+        ["npx", "vite-node", "scripts/storage-write-crash-injection-test.ts"],
+        cwd=ROOT / "app",
+    )
+    code |= run_cmd(
+        "storage file relocate ts",
+        ["npx", "vite-node", "scripts/storage-file-relocate-test.ts"],
+        cwd=ROOT / "app",
+    )
+    code |= run_cmd(
+        "storage fsaa fallback ts",
+        ["npx", "vite-node", "scripts/storage-fsaa-fallback-test.ts"],
+        cwd=ROOT / "app",
+    )
+    code |= run_cmd(
         "reset registry ts",
         ["npx", "vite-node", "scripts/reset-registry-test.ts"],
         cwd=ROOT / "app",
@@ -522,6 +537,11 @@ def main() -> int:
     code |= run_cmd(
         "color literals guard ts",
         ["npx", "vite-node", "scripts/color-literals-guard.ts"],
+        cwd=ROOT / "app",
+    )
+    code |= run_cmd(
+        "font size literals guard ts",
+        ["npx", "vite-node", "scripts/font-size-literals-guard.ts"],
         cwd=ROOT / "app",
     )
     code |= run_cmd(

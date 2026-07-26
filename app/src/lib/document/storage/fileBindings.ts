@@ -15,6 +15,17 @@ export interface FileBindingRecord {
 const BINDINGS_STORE = 'fileBindings'
 
 let dbPromise: Promise<IDBDatabase> | null = null
+let _testBindings: Map<string, FileBindingRecord> | null = null
+
+/** Test-only — in-memory bindings instead of IndexedDB. */
+export function _setTestFileBindings(store: Map<string, FileBindingRecord> | null): void {
+  _testBindings = store
+}
+
+export function _resetFileBindingsDbForTests(): void {
+  dbPromise = null
+  _testBindings = null
+}
 
 function openDb(): Promise<IDBDatabase> {
   if (!dbPromise) {
@@ -28,6 +39,10 @@ function openDb(): Promise<IDBDatabase> {
 }
 
 export async function saveFileBinding(record: FileBindingRecord): Promise<void> {
+  if (_testBindings) {
+    _testBindings.set(record.documentId, record)
+    return
+  }
   const db = await openDb()
   await new Promise<void>((resolve, reject) => {
     const tx = db.transaction(BINDINGS_STORE, 'readwrite')
@@ -38,6 +53,9 @@ export async function saveFileBinding(record: FileBindingRecord): Promise<void> 
 }
 
 export async function loadFileBinding(documentId: string): Promise<FileBindingRecord | null> {
+  if (_testBindings) {
+    return _testBindings.get(documentId) ?? null
+  }
   try {
     const db = await openDb()
     const row = await new Promise<FileBindingRecord | undefined>((resolve, reject) => {
@@ -80,9 +98,4 @@ export function createFileBinding(
     packPolicy,
     createdAt: Date.now(),
   }
-}
-
-/** Test-only */
-export function _resetFileBindingsDbForTests(): void {
-  dbPromise = null
 }
