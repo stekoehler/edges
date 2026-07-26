@@ -38,7 +38,6 @@ import { writeProgramToBoundFile as writeBoundFile } from './writeThrough'
 import { buildLibraryList } from '../library/libraryList'
 import { bindVaultDirectory, getVaultBinding, pickVaultDirectory } from '../library/vault'
 import { recordProgramOpened, removeRecent } from '../library/recentsIndex'
-import { get } from 'svelte/store'
 
 async function packAndWriteProgramToBoundFile(
   program: ProgramDocument,
@@ -53,13 +52,11 @@ async function packAndWriteProgramToBoundFile(
     throw new Error('No file is associated with this program.')
   }
   const policy = binding.packPolicy
-  const { athleteProfile } = await import('../domains/athleteStore')
   const bytes = await prepareProgramExport(program, {
     embedAudio: policy.embedAudio,
     embedAthlete: false,
     audioBytes: policy.embedAudio ? options?.audioBytes : undefined,
     audioMime: options?.audioMime,
-    athleteProfile: get(athleteProfile),
   })
   return writeBoundFile(program, bytes)
 }

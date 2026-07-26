@@ -26,6 +26,19 @@ Safari/Firefox: recents-only (no vault folder picker).
 
 Written on pack/save/export. Fields: `tss`, `tes`, `pcs`, `rulesetLabel`, `complianceStatus`, `topFindings`, `stampedAt`. Legacy packages without the block show dashes until the next save.
 
+## Athlete metadata in library rows
+
+- **Skater name** on a row comes from the `.edges` **manifest** (`manifest.program.skater`), not from the local Context → Athlete profile.
+- Autosave and ordinary file write-through **never** embed athlete data (`embedAthlete: false`).
+- Athlete data is written to a file only when the coach uses **File → Share .edges** with **Include athlete** checked (`athlete.json` + `meta.skater` / `meta.athleteId`).
+- Fixture/sample files may still show the `[skater]` placeholder until re-exported with Include athlete.
+
+## Recents index (IndexedDB)
+
+- Recents store **cloneable metadata only** — no file handles (bindings live in `fileBindings`).
+- Writes are **best-effort**; a failed recents put must not block opening a program or surface in the top bar.
+- Skater is recorded in recents only when the opened package had embedded athlete (`athlete.json`).
+
 ## Manual smoke checklist
 
 1. Cold start → library list (or recovery prompt first).

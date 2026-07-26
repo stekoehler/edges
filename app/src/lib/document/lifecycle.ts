@@ -18,6 +18,7 @@ import { athleteProfile } from './domains/athleteStore'
 import type { LoadedPackage, ProgramDocument } from '../types'
 import type { RecoveryProgramSummary } from './storage/types'
 import type { LibraryProgramRef } from './library/types'
+import { isPlaceholderSkater } from '../package/athletePack'
 
 export type { FileWriteConsent } from './fileAccessConsent'
 export {
@@ -181,21 +182,29 @@ export async function returnToLibrary(checkpointLabel = 'Before library'): Promi
 export async function recordLibraryRecent(
   pkg: import('../types').LoadedPackage,
   displayName: string,
-  handle?: FileSystemFileHandle | null,
 ): Promise<void> {
   const documentId = pkg.program.documentId
   if (!documentId) return
-  await documentStorage.recordRecentOpen({
-    documentId,
-    displayName,
-    title: pkg.manifest.program.title ?? pkg.program.meta?.title,
-    skater: pkg.manifest.program.skater ?? pkg.program.meta?.skater,
-    season: pkg.manifest.program.season,
-    lastOpenedAt: Date.now(),
-    lastModifiedAt: Date.now(),
-    source: 'opened',
-    handle: handle ?? undefined,
-  })
+  const athleteEmbedded = Boolean(pkg.athleteProfile) || Boolean(pkg.manifest.athlete?.filename)
+  let skater: string | undefined
+  if (athleteEmbedded) {
+    const raw = pkg.manifest.program.skater ?? pkg.program.meta?.skater
+    skater = isPlaceholderSkater(raw) ? undefined : raw
+  }
+  try {
+    await documentStorage.recordRecentOpen({
+      documentId,
+      displayName,
+      title: pkg.manifest.program.title ?? pkg.program.meta?.title,
+      skater,
+      season: pkg.manifest.program.season,
+      lastOpenedAt: Date.now(),
+      lastModifiedAt: Date.now(),
+      source: 'opened',
+    })
+  } catch {
+    /* recents are convenience cache — never block open */
+  }
 }
 
 /** Open a library row — uses binding, vault session handle, or picker. */

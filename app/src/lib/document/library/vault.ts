@@ -13,6 +13,7 @@ const PER_FILE_TIMEOUT_MS = 3000
 
 let _testVault: VaultBindingRecord | null | undefined = undefined
 let _testScanResults: LibraryProgramRef[] | null = null
+let _sessionVault: VaultBindingRecord | null = null
 
 export function _setTestVaultBinding(record: VaultBindingRecord | null): void {
   _testVault = record
@@ -24,6 +25,7 @@ export function _setTestVaultScanResults(rows: LibraryProgramRef[] | null): void
 
 export async function getVaultBinding(): Promise<VaultBindingRecord | null> {
   if (_testVault !== undefined) return _testVault
+  if (_sessionVault) return _sessionVault
   try {
     const db = await openEdgesStudioDb()
     const row = await new Promise<VaultBindingRecord | undefined>((resolve, reject) => {
@@ -48,13 +50,18 @@ export async function bindVaultDirectory(handle: FileSystemDirectoryHandle): Pro
     _testVault = record
     return record
   }
-  const db = await openEdgesStudioDb()
-  await new Promise<void>((resolve, reject) => {
-    const tx = db.transaction(STORE, 'readwrite')
-    tx.objectStore(STORE).put(record, VAULT_KEY)
-    tx.oncomplete = () => resolve()
-    tx.onerror = () => reject(tx.error ?? new Error('vault binding write failed'))
-  })
+  _sessionVault = record
+  try {
+    const db = await openEdgesStudioDb()
+    await new Promise<void>((resolve, reject) => {
+      const tx = db.transaction(STORE, 'readwrite')
+      tx.objectStore(STORE).put(record, VAULT_KEY)
+      tx.oncomplete = () => resolve()
+      tx.onerror = () => reject(tx.error ?? new Error('vault binding write failed'))
+    })
+  } catch (err) {
+    console.warn('[edges] vault binding not persisted to IndexedDB:', err)
+  }
   return record
 }
 

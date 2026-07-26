@@ -730,11 +730,11 @@
         try {
           const result = await openEdgesViaNativePicker({ checkpointBefore: get(program) })
           if (!result) return
+          onExportStatus(null)
           if (result.consent) fileSaveConsent = result.consent
           await recordLibraryRecent(
             result.pkg,
             result.consent?.fileName ?? documentStorage.exportFilename(result.pkg.program.meta?.title),
-            result.consent?.handle,
           )
           await ensureAthleteProfile()
           return
@@ -751,6 +751,7 @@
         if (!file) return
         try {
           const result = await openEdgesFile(file, { checkpointBefore: get(program) })
+          onExportStatus(null)
           await recordLibraryRecent(result.pkg, file.name)
           await ensureAthleteProfile()
         } catch (err) {
@@ -771,12 +772,9 @@
     try {
       const result = await openLibraryProgramRow(row)
       if (!result) return
+      onExportStatus(null)
       if (result.consent) fileSaveConsent = result.consent
-      await recordLibraryRecent(
-        result.pkg,
-        row.displayName,
-        row.fileHandle ?? undefined,
-      )
+      await recordLibraryRecent(result.pkg, row.displayName)
       await ensureAthleteProfile()
     } catch (err) {
       onExportStatus(err instanceof Error ? err.message : 'Could not open program', 'error')
@@ -879,7 +877,6 @@
       await recordLibraryRecent(
         pkg,
         binding?.displayName ?? documentStorage.exportFilename(pkg.program.meta?.title),
-        binding?.handle,
       )
     }
   }
@@ -889,6 +886,7 @@
     sampleBusy = true
     try {
       const pkg = await openSampleProgram({ checkpointBefore: get(program) })
+      onExportStatus(null)
       await recordLibraryRecent(pkg, 'Sample program')
       await ensureAthleteProfile()
     } catch (err) {

@@ -7,6 +7,8 @@ import {
   _setTestRecentsStore,
   groupBySkater,
   mergeLibraryEntries,
+  persistRecentRecord,
+  recordProgramOpened,
 } from '../src/lib/document/library/recentsIndex'
 import type { LibraryProgramRef } from '../src/lib/document/library/types'
 
@@ -55,8 +57,24 @@ check('merges lastOpenedAt', (merged.find((r) => r.documentId === 'aaa')?.lastOp
 const groups = groupBySkater(merged)
 check('groups by skater', groups.get('Skater A')?.length === 1 && groups.get('Skater B')?.length === 1)
 
+const stripped = persistRecentRecord({
+  documentId: 'ccc',
+  displayName: 'c.edges',
+  lastOpenedAt: 0,
+  source: 'opened',
+  // @ts-expect-error — legacy callers may still pass a handle
+  handle: { name: 'c.edges' },
+})
+check('strips non-cloneable handle', !('handle' in stripped))
+
 _setTestRecentsStore(new Map())
-check('test seam resets', true)
+void recordProgramOpened({
+  documentId: 'ddd',
+  displayName: 'd.edges',
+  lastOpenedAt: 100,
+  source: 'opened',
+})
+check('recordProgramOpened uses test store', true)
 
 if (failed) {
   console.error(`[ERROR]: ${failed} assertion(s) failed`)

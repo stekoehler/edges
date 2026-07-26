@@ -29,7 +29,6 @@ export interface RecentRecord {
   lastOpenedAt: number
   lastModifiedAt?: number
   source: LibraryProgramSource
-  handle?: FileSystemFileHandle
 }
 
 export interface VaultBindingRecord {

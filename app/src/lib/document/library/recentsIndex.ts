@@ -22,26 +22,48 @@ export async function loadRecentRecords(): Promise<RecentRecord[]> {
   const rows = await new Promise<RecentRecord[]>((resolve, reject) => {
     const tx = db.transaction(STORE, 'readonly')
     const req = tx.objectStore(STORE).getAll()
-    req.onsuccess = () => resolve((req.result as RecentRecord[]) ?? [])
+    req.onsuccess = () => {
+      const raw = (req.result as RecentRecord[]) ?? []
+      resolve(raw.map((r) => persistRecentRecord(r)).sort((a, b) => b.lastOpenedAt - a.lastOpenedAt))
+    }
     req.onerror = () => reject(req.error ?? new Error('library recents read failed'))
   })
-  return rows.sort((a, b) => b.lastOpenedAt - a.lastOpenedAt)
+  return rows
+}
+
+/** IndexedDB-safe row — only structured-cloneable metadata (handles live in fileBindings). */
+export function persistRecentRecord(record: RecentRecord): RecentRecord {
+  const row: RecentRecord = {
+    documentId: record.documentId,
+    displayName: record.displayName,
+    title: record.title,
+    skater: record.skater,
+    season: record.season,
+    lastOpenedAt: record.lastOpenedAt || Date.now(),
+    lastModifiedAt: record.lastModifiedAt,
+    source: record.source,
+  }
+  return JSON.parse(JSON.stringify(row)) as RecentRecord
 }
 
 export async function recordProgramOpened(record: RecentRecord): Promise<void> {
-  const row: RecentRecord = { ...record, lastOpenedAt: record.lastOpenedAt || Date.now() }
+  const row = persistRecentRecord(record)
   if (_testRecents) {
     _testRecents.set(row.documentId, row)
     return
   }
-  const db = await openEdgesStudioDb()
-  await new Promise<void>((resolve, reject) => {
-    const tx = db.transaction(STORE, 'readwrite')
-    tx.objectStore(STORE).put(row)
-    tx.oncomplete = () => resolve()
-    tx.onerror = () => reject(tx.error ?? new Error('library recents write failed'))
-  })
-  await trimRecents()
+  try {
+    const db = await openEdgesStudioDb()
+    await new Promise<void>((resolve, reject) => {
+      const tx = db.transaction(STORE, 'readwrite')
+      tx.objectStore(STORE).put(row)
+      tx.oncomplete = () => resolve()
+      tx.onerror = () => reject(tx.error ?? new Error('library recents write failed'))
+    })
+    await trimRecents()
+  } catch (err) {
+    console.warn('[edges] library recents write failed:', err)
+  }
 }
 
 export async function removeRecent(documentId: string): Promise<void> {
