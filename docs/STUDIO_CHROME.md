@@ -172,6 +172,19 @@ Unicode constants: `app/src/lib/studio/glyphs.ts` · event→kind: `markerGlyphF
 `placement.ts` · legacy badge helper: `RinkGlyphBadge.svelte` (superseded on rink by
 `RinkGlyphMarker.svelte`).
 
+**Shape catalog (Settings → Glyphs → Shape):** visual SVG grid picker (`GlyphShapeSelect.svelte`);
+catalog in `glyphShapeCatalog.ts` + `glyphShapeRender.ts` — **29** container shapes:
+
+| Group | Shapes |
+|-------|--------|
+| Basic | Symbol only, circle, square, triangles, diamond, pentagon, hexagon |
+| Stars | 5 / 4 / 6 / 8 / 12 / 16-point |
+| Half-fill | Circle halves, square halves + diagonals |
+| Icons | Ice skate, Cham spiral, circle X, square frame, lightning, teardrop |
+
+Complex icons use Material path data (960×960 viewBox), scaled at render. **Symbol** column is a
+separate curated Unicode picker (`GlyphSymbolSelect.svelte`) — optional mark inside the container.
+
 ## Key modules
 
 | Module | Role |

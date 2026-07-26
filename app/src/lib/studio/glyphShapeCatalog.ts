@@ -26,6 +26,10 @@ export type GlyphContainerShape =
   | 'square-lower-right-diag'
   | 'ice-skate'
   | 'cham-spiral'
+  | 'circle-x'
+  | 'square-frame'
+  | 'lightning'
+  | 'teardrop'
 
 export interface GlyphShapeOption {
   id: GlyphContainerShape
@@ -58,6 +62,10 @@ export const GLYPH_SHAPE_OPTIONS: GlyphShapeOption[] = [
   { id: 'square-lower-right-diag', label: 'Square, lower-right diag' },
   { id: 'ice-skate', label: 'Ice skate' },
   { id: 'cham-spiral', label: 'Cham spiral' },
+  { id: 'circle-x', label: 'Circle X' },
+  { id: 'square-frame', label: 'Square frame' },
+  { id: 'lightning', label: 'Lightning' },
+  { id: 'teardrop', label: 'Teardrop' },
 ]
 
 const GLYPH_SHAPE_OPTION_SET = new Set<GlyphContainerShape>(

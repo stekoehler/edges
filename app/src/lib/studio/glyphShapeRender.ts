@@ -41,6 +41,9 @@ export interface GlyphUnitPathSpec {
   viewBox: { minX: number; minY: number; width: number; height: number }
 }
 
+/** Material Symbols paths (960×960, origin y = -960). */
+const MATERIAL_ICON_VIEWBOX = { minX: 0, minY: -960, width: 960, height: 960 } as const
+
 /** Unit-space paths scaled to rink layout at render time (cx, cy). */
 const UNIT_PATH_SPECS: Partial<Record<GlyphContainerShape, GlyphUnitPathSpec>> = {
   'ice-skate': {
@@ -49,7 +52,25 @@ const UNIT_PATH_SPECS: Partial<Record<GlyphContainerShape, GlyphUnitPathSpec>> =
   },
   'cham-spiral': {
     d: 'M480-400q-33 0-56.5-23.5T400-480q0-33 23.5-56.5T480-560q33 0 56.5 23.5T560-480q0 33-23.5 56.5T480-400Zm0 280q-139 0-241-91.5T122-440h82q14 104 92.5 172T480-200q117 0 198.5-81.5T760-480q0-117-81.5-198.5T480-760q-69 0-129 32t-101 88h110v80H120v-240h80v94q51-64 124.5-99T480-840q75 0 140.5 28.5t114 77q48.5 48.5 77 114T840-480q0 75-28.5 140.5t-77 114q-48.5 48.5-114 77T480-120Z',
-    viewBox: { minX: 0, minY: -960, width: 960, height: 960 },
+    viewBox: MATERIAL_ICON_VIEWBOX,
+  },
+  'circle-x': {
+    d: 'M296-270h75l107-164 108 164h78L519-488l133-202h-75l-98 152-98-152h-77l135 203-143 217Zm28 158.5Q251-143 197-197t-85.5-127Q80-397 80-480t31.5-156Q143-709 197-763t127-85.5Q397-880 480-880t156 31.5Q709-817 763-763t85.5 127Q880-563 880-480t-31.5 156Q817-251 763-197t-127 85.5Q563-80 480-80t-156-31.5ZM480-160q133 0 226.5-93.5T800-480q0-133-93.5-226.5T480-800q-133 0-226.5 93.5T160-480q0 133 93.5 226.5T480-160Zm0-320Z',
+    viewBox: MATERIAL_ICON_VIEWBOX,
+  },
+  'square-frame': {
+    d: 'M300-300h360v-360H300v360Zm80-80v-200h200v200H380Zm-56 268.5Q251-143 197-197t-85.5-127Q80-397 80-480t31.5-156Q143-709 197-763t127-85.5Q397-880 480-880t156 31.5Q709-817 763-763t85.5 127Q880-563 880-480t-31.5 156Q817-251 763-197t-127 85.5Q563-80 480-80t-156-31.5ZM480-160q133 0 226.5-93.5T800-480q0-133-93.5-226.5T480-800q-133 0-226.5 93.5T160-480q0 133 93.5 226.5T480-160Zm0-320Z',
+    viewBox: MATERIAL_ICON_VIEWBOX,
+  },
+  lightning: {
+    // Main bolt subpath only — inner detail paths read as outline when filled.
+    d: 'm280-80 160-300-320-40 480-460h80L520-580l320 40L360-80h-80Z',
+    viewBox: MATERIAL_ICON_VIEWBOX,
+  },
+  teardrop: {
+    // Outer silhouette only — inner ring subpath reads as hollow heart.
+    d: 'M480-100q-133 0-226.5-92T160-416q0-63 24.5-120.5T254-638l226-222 226 222q45 44 69.5 101.5T800-416q0 132-93.5 224T480-100Z',
+    viewBox: MATERIAL_ICON_VIEWBOX,
   },
 }
 
@@ -253,6 +274,10 @@ export function glyphShapeRenderPlan(
       }
     case 'ice-skate':
     case 'cham-spiral':
+    case 'circle-x':
+    case 'square-frame':
+    case 'lightning':
+    case 'teardrop':
       return null
     default:
       return null

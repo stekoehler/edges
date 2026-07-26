@@ -1,6 +1,6 @@
 # EDGES — Project Status Tracker
 
-*Last updated: 2026-07-26 — Agent handoff brief + Rinkside build plan canonicalized.*
+*Last updated: 2026-07-26 — Glyph shape catalog: circle X, square frame, lightning, teardrop.*
 
 ## North Star
 
@@ -84,6 +84,37 @@ No Vitest/Playwright — regression safety is scripted assertion tests in `app/s
 - **Floating rail icons → Material Symbols SVG** — **shipped** (`materialSymbols.ts`, `MaterialSymbol.svelte`); see `STUDIO_CHROME.md` § Floating rail icons.
 
 *Journal entries before 2026-07-22: `docs/progress_archive/progress-pre-2026-07-22.md`*
+
+## 2026-07-26 — Glyph shape catalog expansion
+
+**Why** — Coaches need more rink marker vocabulary beyond basic polygons; Cham spiral proved Material SVG paths work better than Unicode for complex shapes.
+
+**What shipped**
+- Four new SVG container shapes: **circle X**, **square frame**, **lightning**, **teardrop** (`glyphShapeCatalog.ts` — catalog now **29** shapes)
+- **Teardrop** — correct label (was misnamed heart); **lightning** + **teardrop** use solid outer paths (inner Material subpaths removed so they fill, not ring)
+- Docs: [`docs/STUDIO_CHROME.md`](docs/STUDIO_CHROME.md) — shape picker + catalog note
+
+**Guarantee** — `glyph-registry-test.ts` passes (catalog size + unit paths).
+
+**Next** — Coach feedback on shape labels; more Material paths on request.
+
+## 2026-07-26 — Library IDB recents fix + athlete embed policy
+
+**Why** — Opening programs from the library surfaced `Failed to execute 'put' on 'IDBObjectStore': #<Object> could not be cloned` in the top bar; coach confusion over `[skater]` placeholders vs Context → Athlete name.
+
+**What shipped**
+- **Recents index** — strip non-cloneable fields before IndexedDB `put`; fail-safe writes (never block open); sanitize on read
+- **Removed `handle` from `RecentRecord`** — file associations stay in `fileBindings` only
+- **Vault binding** — session fallback when directory handle cannot persist to IDB
+- **Athlete embed gate** — autosave/write-through never passes `athleteProfile`; `meta.skater` / `athlete.json` only when **File → Share** has **Include athlete** on
+- **`isPlaceholderSkater('[skater]')`** — fixture sentinel ignored when embedding athlete on share
+- Top bar clears stale errors on successful open
+- Docs: [`docs/EDGES_LIBRARY.md`](docs/EDGES_LIBRARY.md) — athlete metadata + recents sections
+- Tests: `athlete-meta-sync-test.ts`, extended `library-recents-test.ts`
+
+**Guarantee** — Both scripted tests pass; library open no longer surfaces IDB clone errors.
+
+**Next** — Rinkside RS-0 + RS-1 per build plan.
 
 ## 2026-07-26 — Agent handoff brief + Rinkside build plan
 
