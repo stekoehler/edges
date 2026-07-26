@@ -85,6 +85,46 @@ No Vitest/Playwright — regression safety is scripted assertion tests in `app/s
 
 *Journal entries before 2026-07-22: `docs/progress_archive/progress-pre-2026-07-22.md`*
 
+## 2026-07-26 — Coach settings export slice 7 (Settings UI)
+
+**Why** — Coaches need a single Data-tab surface to export/import portable settings backup files.
+
+**What shipped**
+- **`SettingsDataPanel`** — Export/Import `.edges-settings` with replace-all `ConfirmDialog`
+- **`docs/SETTINGS_SURFACE.md`** — Data tab charter + manual Chromium checklist
+
+**Guarantee** — Wrong file types show clear footnotes; programs unaffected.
+
+**Next** — Manual Chromium checklist when convenient.
+
+## 2026-07-26 — Coach settings export slice 6 (round-trip test)
+
+**Why** — Disaster-recovery path must be proven: export survives explicit coach-local key wipe.
+
+**What shipped**
+- **`coach-settings-roundtrip-test.ts`** — full export → wipe → import; CI registered
+
+**Guarantee** — Install/attestor identity keys unchanged after import.
+
+## 2026-07-26 — Coach settings export slice 5 (bundle core)
+
+**Why** — Wire format with file-type guards before UI.
+
+**What shipped**
+- **`coachSettings.ts`** — `exportCoachSettingsBundle`, `parseCoachSettingsBundle`, `importCoachSettingsBundle`
+- **`coach-settings-parse-test.ts`** — rejects program/appearance JSON; CI registered
+
+**Guarantee** — Allow-list payload only; pre-flight `JSON.stringify` on export.
+
+## 2026-07-26 — Coach settings export slice 4 (registry drift guard)
+
+**Why** — New coach-local prefs must not silently drop from export.
+
+**What shipped**
+- **`COACH_LOCAL_REGISTRY_SECTION`** + `assertCoachLocalRegistryCoverage()` in CI test
+
+**Guarantee** — Every `scope: 'coach-local'` registry id maps to an export section.
+
 ## 2026-07-26 — Coach settings export slice 2 (section adapters)
 
 **Why** — Settings export needs read/validate/apply adapters that hydrate live stores, not just localStorage writes.

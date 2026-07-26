@@ -7,7 +7,7 @@ adding any new coach-facing preference, document field, or Settings tab.*
 (work-package history), `docs/STUDIO_CHROME.md` (shell entry points), `docs/STUDIO_SHORTCUTS.md`
 (keyboard catalog + backlog).
 
-*Last updated: 2026-07-26.*
+*Last updated: 2026-07-26 — Coach settings `.edges-settings` export/import on Data tab.*
 
 ---
 
@@ -96,7 +96,7 @@ approved — do not insert without updating this doc.
 | 5 | **Appearance** | `wide` | Coach theme tier: Themes → Colors → Saved → Corners → Advanced (dev). Full pane width for chip/swatch wrap. |
 | 6 | **Accessibility** | `narrow` | UI density (Default \| Large); future motion/contrast prefs. See `docs/ACCESSIBILITY.md`. |
 | 7 | **Glyphs** | `narrow` | Rink marker registry overrides. Timeline text labels unchanged in v1. |
-| 8 | **Data** | `medium` | Athlete data source, import profile, demo load. Not program content. |
+| 8 | **Data** | `medium` | **Coach settings backup** (`.edges-settings` export/import); athlete data source, profile import, demo load. Not program content. |
 | 9 | **Compliance** | `wide` | Maintainer ISU catalogue + sign-off; coach **custom profile** library. Program tab: pick only. |
 
 ### Tabs that must not appear
@@ -230,4 +230,23 @@ Do **not** use floating pane chrome styles inside Settings.
 | `components/settings/settingsForm.css` | Shared form layout |
 | `components/settings/fieldGrid.css` | Field grid rails |
 | `preferences/coachPrefs.ts` | Coach-local bucket |
+| `preferences/coachLocalSections.ts` | Settings export collect/apply adapters |
+| `preferences/coachSettings.ts` | `.edges-settings` bundle wire format |
 | `preferences/reset.ts` | Per-section reset registry |
+
+---
+
+## 10. Coach settings backup (Data tab)
+
+**Export** writes a versioned `.edges-settings` JSON file (theme, layout, coach prefs including overlay
+templates, saved appearances, athlete profile). **Import** is replace-all with confirm — programs and
+identity keys (`install.id`, attestor) are never touched.
+
+### Manual Chromium checklist
+
+1. Customize theme, layout, a shortcut, a compliance template, and athlete data.
+2. Settings → Data → **Export settings…** — save `.edges-settings`.
+3. DevTools → Application → clear coach-local keys or site data.
+4. Reload — defaults visible.
+5. Settings → Data → **Import settings…** → confirm **Replace settings**.
+6. Verify theme, layout, templates, and athlete restored; open a program — content unchanged.

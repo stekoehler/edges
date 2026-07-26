@@ -1,5 +1,11 @@
 <script lang="ts">
+  import ConfirmDialog from '../studio/ConfirmDialog.svelte'
   import { athleteProfile, ensureAthleteProfile, importAthleteProfile, setAthleteProfile } from '../../store'
+  import {
+    exportCoachSettingsBundle,
+    importCoachSettingsBundle,
+    CoachSettingsFileError,
+  } from '../../preferences/coachSettings'
   import type { AthleteProfile } from '../../types-athlete'
   import { DATA_SOURCE_OPTIONS } from './athleteProfileOptions'
   import SettingsRow from './SettingsRow.svelte'
@@ -8,9 +14,12 @@
   import './settingsForm.css'
 
   let profile = $state<AthleteProfile | null>(null)
-  let fileInput: HTMLInputElement | undefined = $state()
+  let profileFileInput: HTMLInputElement | undefined = $state()
+  let settingsFileInput: HTMLInputElement | undefined = $state()
   let statusMsg = $state('')
   let importAttestConsent = $state(false)
+  let confirmImportOpen = $state(false)
+  let pendingSettingsJson = $state<string | null>(null)
 
   athleteProfile.subscribe((v) => {
     profile = v
@@ -21,11 +30,69 @@
     statusMsg = 'Demo profile loaded'
   }
 
-  function triggerImport() {
-    fileInput?.click()
+  function triggerProfileImport() {
+    profileFileInput?.click()
   }
 
-  async function onFilePick(e: Event) {
+  function exportSettings() {
+    try {
+      const json = exportCoachSettingsBundle()
+      const date = new Date().toISOString().slice(0, 10)
+      const blob = new Blob([json], { type: 'application/json' })
+      const url = URL.createObjectURL(blob)
+      const a = document.createElement('a')
+      a.href = url
+      a.download = `edges-settings-${date}.edges-settings`
+      a.click()
+      URL.revokeObjectURL(url)
+      statusMsg = 'Settings exported'
+    } catch (err) {
+      statusMsg = err instanceof Error ? err.message : 'Export failed'
+    }
+  }
+
+  function triggerSettingsImport() {
+    settingsFileInput?.click()
+  }
+
+  async function onSettingsFilePick(e: Event) {
+    const input = e.target as HTMLInputElement
+    const file = input.files?.[0]
+    input.value = ''
+    if (!file) return
+    try {
+      pendingSettingsJson = await file.text()
+      confirmImportOpen = true
+    } catch {
+      statusMsg = 'Could not read settings file'
+      pendingSettingsJson = null
+    }
+  }
+
+  function cancelSettingsImport() {
+    confirmImportOpen = false
+    pendingSettingsJson = null
+  }
+
+  function confirmSettingsImport() {
+    confirmImportOpen = false
+    const json = pendingSettingsJson
+    pendingSettingsJson = null
+    if (!json) return
+    try {
+      importCoachSettingsBundle(json)
+      statusMsg = 'Settings imported — theme, layout, and athlete data replaced on this device'
+    } catch (err) {
+      statusMsg =
+        err instanceof CoachSettingsFileError
+          ? err.message
+          : err instanceof Error
+            ? err.message
+            : 'Import failed'
+    }
+  }
+
+  async function onProfileFilePick(e: Event) {
     const input = e.target as HTMLInputElement
     const file = input.files?.[0]
     if (!file) return
@@ -46,12 +113,33 @@
 
 <div class="settings-form">
   <input
-    bind:this={fileInput}
+    bind:this={profileFileInput}
     type="file"
     accept=".json,application/json"
     hidden
-    onchange={onFilePick}
+    onchange={onProfileFilePick}
   />
+  <input
+    bind:this={settingsFileInput}
+    type="file"
+    accept=".edges-settings,application/json"
+    hidden
+    onchange={onSettingsFilePick}
+  />
+
+  <SettingsSection title="Coach settings backup">
+    <p class="settings-footnote">
+      Portable backup of theme, layout, shortcuts, compliance templates, and athlete data on this device.
+      Does not include programs.
+    </p>
+    <div class="settings-actions">
+      <button type="button" class="settings-reset-btn" onclick={exportSettings}>Export settings…</button>
+      <button type="button" class="settings-reset-btn" onclick={triggerSettingsImport}>
+        Import settings…
+      </button>
+    </div>
+  </SettingsSection>
+
   <SettingsSection title="Athlete profile data">
     {#if profile}
       <SettingsRow label="Data source" wide>
@@ -85,7 +173,7 @@
 
       <div class="settings-actions">
         <button type="button" class="settings-reset-btn" onclick={loadDemo}>Load demo</button>
-        <button type="button" class="settings-reset-btn" onclick={triggerImport}>Import profile…</button>
+        <button type="button" class="settings-reset-btn" onclick={triggerProfileImport}>Import profile…</button>
       </div>
 
       {#if statusMsg}
@@ -100,8 +188,22 @@
       <p class="settings-placeholder">No athlete profile loaded.</p>
       <div class="settings-actions">
         <button type="button" class="settings-reset-btn" onclick={loadDemo}>Load demo roster</button>
-        <button type="button" class="settings-reset-btn" onclick={triggerImport}>Import profile…</button>
+        <button type="button" class="settings-reset-btn" onclick={triggerProfileImport}>Import profile…</button>
       </div>
+      {#if statusMsg}
+        <p class="settings-footnote">{statusMsg}</p>
+      {/if}
     {/if}
   </SettingsSection>
 </div>
+
+<ConfirmDialog
+  open={confirmImportOpen}
+  title="Replace all settings?"
+  message="This will replace your current theme, layout, shortcuts, compliance templates, and athlete profile on this device. Programs are not affected."
+  confirmLabel="Replace settings"
+  cancelLabel="Cancel"
+  danger={true}
+  onConfirm={confirmSettingsImport}
+  onCancel={cancelSettingsImport}
+/>
