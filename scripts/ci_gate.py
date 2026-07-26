@@ -230,6 +230,11 @@ def main() -> int:
         cwd=ROOT / "app",
     )
     code |= run_cmd(
+        "storage recovery cache ts",
+        ["npx", "vite-node", "scripts/storage-recovery-cache-test.ts"],
+        cwd=ROOT / "app",
+    )
+    code |= run_cmd(
         "reset registry ts",
         ["npx", "vite-node", "scripts/reset-registry-test.ts"],
         cwd=ROOT / "app",

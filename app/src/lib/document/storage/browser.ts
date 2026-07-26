@@ -10,10 +10,11 @@ import {
   checkpointVersion,
   initDocumentAutosave,
   listProgramVersions,
+  listRecoveryPrograms,
   loadCachedAudio,
   loadProgramVersion,
   loadWorkspaceSnapshot,
-} from '../../studio/documentAutosave'
+} from './recoveryCache'
 import {
   downloadPackage,
   exportFilename,
@@ -32,6 +33,7 @@ export const documentStorage: DocumentStorage = {
 
   initAutosave: initDocumentAutosave,
   loadWorkspaceSnapshot,
+  listRecoveryPrograms,
   listProgramVersions,
   loadProgramVersion,
   checkpointVersion,

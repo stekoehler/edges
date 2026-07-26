@@ -5,6 +5,10 @@
 
 import type { AthleteProfile } from '../../types-athlete'
 import type { ProgramDocument, LoadedPackage } from '../../types'
+import type { PackPolicy } from './packPolicy'
+
+export type { PackPolicy } from './packPolicy'
+export type { DurabilityState } from './durability'
 
 export interface WorkspaceSnapshot {
   program: ProgramDocument
@@ -12,10 +16,23 @@ export interface WorkspaceSnapshot {
   audioMime?: string
   savedAt: number
   sourceLabel?: string
+  documentId: string
+  dirty?: boolean
+  lastFileSaveAt?: number
+  packPolicy?: PackPolicy
+}
+
+export interface RecoveryProgramSummary {
+  documentId: string
+  title?: string
+  savedAt: number
+  dirty: boolean
+  sourceLabel?: string
 }
 
 export interface ProgramVersionEntry {
   id: number
+  documentId: string
   savedAt: number
   label: string
   title?: string
@@ -41,10 +58,11 @@ export interface DocumentStorage {
     getAudioMime: () => string | undefined,
   ): () => void
 
-  loadWorkspaceSnapshot(): Promise<WorkspaceSnapshot | null>
+  loadWorkspaceSnapshot(documentId?: string): Promise<WorkspaceSnapshot | null>
+  listRecoveryPrograms(): Promise<RecoveryProgramSummary[]>
 
-  listProgramVersions(): Promise<ProgramVersionEntry[]>
-  loadProgramVersion(id: number): Promise<ProgramDocument | null>
+  listProgramVersions(documentId?: string): Promise<ProgramVersionEntry[]>
+  loadProgramVersion(id: number, documentId?: string): Promise<ProgramDocument | null>
   checkpointVersion(program: ProgramDocument, label: string): Promise<void>
 
   loadPackageFile(file: File): Promise<LoadedPackage>

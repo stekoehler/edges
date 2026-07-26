@@ -26,6 +26,7 @@ function main() {
   check('version debounce is 2000ms', documentStorage.versionDebounceMs === 2000)
 
   check('loadWorkspaceSnapshot delegated', typeof documentStorage.loadWorkspaceSnapshot === 'function')
+  check('listRecoveryPrograms delegated', typeof documentStorage.listRecoveryPrograms === 'function')
   check('checkpointVersion delegated', typeof documentStorage.checkpointVersion === 'function')
   check('loadPackageFile delegated', typeof documentStorage.loadPackageFile === 'function')
   check('prepareProgramExport delegated', typeof documentStorage.prepareProgramExport === 'function')

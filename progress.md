@@ -1,6 +1,6 @@
 # EDGES — Project Status Tracker
 
-*Last updated: 2026-07-26 — Material Symbols chrome icons + `--text` token.*
+*Last updated: 2026-07-26 — Storage keystone Stage 1 (multi-program recovery cache).*
 
 ## North Star
 
@@ -83,6 +83,18 @@ No Vitest/Playwright — regression safety is scripted assertion tests in `app/s
 - **Floating rail icons → Material Symbols SVG** — **shipped** (`materialSymbols.ts`, `MaterialSymbol.svelte`); see `STUDIO_CHROME.md` § Floating rail icons.
 
 *Journal entries before 2026-07-22: `docs/progress_archive/progress-pre-2026-07-22.md`*
+
+## 2026-07-26 — Storage keystone Stage 1: multi-program recovery cache
+
+- **Why:** Single IDB workspace slot (`current`) silently overwrote programs on switch; version history was global.
+- **What shipped:** `recoveryCache.ts` (IDB v3) — workspace keyed by `documentId`, versions scoped per program, `listRecoveryPrograms()` for future boot prompt; `durability.ts` / `packPolicy.ts` types; `documentAutosave.ts` → thin re-export; VersionHistoryPanel scopes to active program.
+- **Guarantee:** `storage-recovery-cache-test.ts` + full `ci_gate.py` green (TES 30.80 parity unchanged).
+- **Next:** Stage 2 — FSAA file bindings + write-through.
+
+
+- **Why:** Toggling Include music/athlete after Share left Download pointing at the old package.
+- **What shipped:** `ProgramMenu.svelte` tracks export options; Download disables until **Share .edges** runs again with current toggles.
+- **Docs:** `STUDIO_CHROME.md` File ▾ + known limits.
 
 ## 2026-07-26 — Material Symbols chrome icons (`--text`, light weight)
 

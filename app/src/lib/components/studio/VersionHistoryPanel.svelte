@@ -5,7 +5,7 @@
     autosaveStatus,
     formatVersionWhen,
   } from '../../studio/documentAutosave'
-  import { restoreProgramVersion } from '../../store'
+  import { program, restoreProgramVersion } from '../../store'
   import type { ProgramVersionEntry } from '../../document/storage/types'
 
   interface Props {
@@ -38,7 +38,8 @@
   async function refreshVersions() {
     const gen = ++fetchGen
     loading = true
-    const rows = await documentStorage.listProgramVersions()
+    const documentId = $program?.documentId
+    const rows = await documentStorage.listProgramVersions(documentId)
     if (gen !== fetchGen) return
     versions = rows
     loading = false
@@ -57,7 +58,8 @@
 
   async function restore(id: number) {
     restoreError = null
-    const doc = await documentStorage.loadProgramVersion(id)
+    const documentId = $program?.documentId
+    const doc = await documentStorage.loadProgramVersion(id, documentId)
     if (!doc) {
       restoreError = 'Could not load that version.'
       return

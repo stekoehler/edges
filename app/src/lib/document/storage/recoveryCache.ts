@@ -1,0 +1,561 @@
+/**
+ * IndexedDB recovery cache — multi-program workspace + per-documentId version history.
+ * Not the source of truth; durable files are (storage keystone).
+ */
+
+import type { ProgramDocument } from '../../types'
+import { normalizeLoadedProgram } from '../../package/normalizeProgram'
+import { resetProgramHistory } from '../../studio/programHistory'
+import { DEFAULT_PACK_POLICY, type PackPolicy } from './packPolicy'
+import { syncLegacyAutosaveStores } from './durability'
+
+const DB_NAME = 'edges-studio'
+const DB_VERSION = 3
+const LEGACY_WORKSPACE_KEY = 'current'
+const AUDIO_STORE = 'audio'
+const MAX_VERSIONS_PER_DOC = 80
+
+export const WORKING_DEBOUNCE_MS = 400
+export const VERSION_DEBOUNCE_MS = 2000
+
+export interface WorkspaceSnapshot {
+  program: ProgramDocument
+  audio?: ArrayBuffer
+  audioMime?: string
+  savedAt: number
+  sourceLabel?: string
+  documentId: string
+  dirty?: boolean
+  lastFileSaveAt?: number
+  packPolicy?: PackPolicy
+}
+
+export interface RecoveryProgramSummary {
+  documentId: string
+  title?: string
+  savedAt: number
+  dirty: boolean
+  sourceLabel?: string
+}
+
+export interface ProgramVersionEntry {
+  id: number
+  documentId: string
+  savedAt: number
+  label: string
+  title?: string
+}
+
+interface VersionRecord {
+  id?: number
+  documentId: string
+  program: ProgramDocument
+  savedAt: number
+  label: string
+  title?: string
+}
+
+let dbPromise: Promise<IDBDatabase> | null = null
+let workingTimer: ReturnType<typeof setTimeout> | null = null
+let versionTimer: ReturnType<typeof setTimeout> | null = null
+let pendingWorkspace: (WorkspaceSnapshot & { gen: number }) | null = null
+let pendingVersion: { program: ProgramDocument; label: string } | null = null
+let pendingAudioByGen = new Map<number, Promise<ArrayBuffer | undefined>>()
+let workspaceGen = 0
+const lastVersionHashByDoc = new Map<string, string>()
+let activeDocumentId: string | null = null
+
+export function getActiveDocumentId(): string | null {
+  return activeDocumentId
+}
+
+export function setActiveDocumentId(documentId: string | null): void {
+  activeDocumentId = documentId
+}
+
+export function ensureProgramDocumentId(program: ProgramDocument): string {
+  return normalizeLoadedProgram(program).program.documentId!
+}
+
+/** Pure helper — tested without IDB */
+export function resolveDocumentIdForVersions(
+  record: Pick<VersionRecord, 'documentId'> | undefined,
+  fallbackDocumentId: string,
+): string {
+  const id = record?.documentId?.trim()
+  return id || fallbackDocumentId
+}
+
+function openDb(): Promise<IDBDatabase> {
+  if (!dbPromise) {
+    dbPromise = new Promise((resolve, reject) => {
+      const req = indexedDB.open(DB_NAME, DB_VERSION)
+      req.onupgradeneeded = (event) => {
+        const db = req.result
+        const tx = req.transaction!
+        if (!db.objectStoreNames.contains('workspace')) {
+          db.createObjectStore('workspace')
+        }
+        if (!db.objectStoreNames.contains('versions')) {
+          const store = db.createObjectStore('versions', { keyPath: 'id', autoIncrement: true })
+          store.createIndex('savedAt', 'savedAt')
+          store.createIndex('documentId', 'documentId')
+        } else if (event.oldVersion < 3) {
+          const store = tx.objectStore('versions')
+          if (!store.indexNames.contains('documentId')) {
+            store.createIndex('documentId', 'documentId')
+          }
+        }
+        if (!db.objectStoreNames.contains(AUDIO_STORE)) {
+          db.createObjectStore(AUDIO_STORE, { keyPath: 'audioRef' })
+        }
+        if (!db.objectStoreNames.contains('fileBindings')) {
+          db.createObjectStore('fileBindings')
+        }
+        if (!db.objectStoreNames.contains('lastKnownGood')) {
+          db.createObjectStore('lastKnownGood')
+        }
+
+        if (event.oldVersion > 0 && event.oldVersion < 3) {
+          migrateWorkspaceV2ToV3(tx)
+          migrateVersionsV2ToV3(tx)
+        }
+      }
+      req.onsuccess = () => resolve(req.result)
+      req.onerror = () => reject(req.error ?? new Error('IndexedDB open failed'))
+    })
+  }
+  return dbPromise
+}
+
+function migrateWorkspaceV2ToV3(tx: IDBTransaction): void {
+  const store = tx.objectStore('workspace')
+  const getReq = store.get(LEGACY_WORKSPACE_KEY)
+  getReq.onsuccess = () => {
+    const legacy = getReq.result as WorkspaceSnapshot | undefined
+    if (!legacy?.program) return
+    const program = normalizeLoadedProgram(legacy.program).program
+    const documentId = program.documentId!
+    const row: WorkspaceSnapshot = {
+      ...legacy,
+      program,
+      documentId,
+      dirty: true,
+      packPolicy: legacy.packPolicy ?? DEFAULT_PACK_POLICY,
+    }
+    store.put(row, documentId)
+    store.delete(LEGACY_WORKSPACE_KEY)
+  }
+}
+
+function migrateVersionsV2ToV3(tx: IDBTransaction): void {
+  const wsStore = tx.objectStore('workspace')
+  const verStore = tx.objectStore('versions')
+  const wsGet = wsStore.getAll()
+  wsGet.onsuccess = () => {
+    const workspaces = (wsGet.result as WorkspaceSnapshot[]) ?? []
+    const fallbackId =
+      workspaces.find((w) => w.documentId)?.documentId ??
+      workspaces[0]?.program?.documentId ??
+      'migrated-unknown'
+
+    const verGet = verStore.getAll()
+    verGet.onsuccess = () => {
+      const rows = (verGet.result as VersionRecord[]) ?? []
+      for (const row of rows) {
+        if (row.documentId?.trim()) continue
+        row.documentId = fallbackId
+        if (row.id != null) verStore.put(row)
+      }
+    }
+  }
+}
+
+function docHash(doc: ProgramDocument): string {
+  return JSON.stringify(doc)
+}
+
+function withStore<T>(_mode: IDBTransactionMode, fn: (db: IDBDatabase) => IDBRequest<T>): Promise<T> {
+  return openDb().then(
+    (db) =>
+      new Promise<T>((resolve, reject) => {
+        const req = fn(db)
+        req.onsuccess = () => resolve(req.result as T)
+        req.onerror = () => reject(req.error ?? new Error('IndexedDB request failed'))
+      }),
+  )
+}
+
+async function writeWorkspace(snapshot: WorkspaceSnapshot): Promise<void> {
+  await withStore('readwrite', (db) =>
+    db.transaction('workspace', 'readwrite').objectStore('workspace').put(snapshot, snapshot.documentId),
+  )
+}
+
+async function appendVersionRecord(program: ProgramDocument, label: string): Promise<void> {
+  const documentId = ensureProgramDocumentId(program)
+  const hash = docHash(program)
+  if (hash === lastVersionHashByDoc.get(documentId)) return
+
+  const db = await openDb()
+  await new Promise<void>((resolve, reject) => {
+    const tx = db.transaction('versions', 'readwrite')
+    const store = tx.objectStore('versions')
+    store.add({
+      documentId,
+      program: structuredClone(program),
+      savedAt: Date.now(),
+      label,
+      title: program.meta?.title,
+    })
+    tx.oncomplete = () => resolve()
+    tx.onerror = () => reject(tx.error ?? new Error('version write failed'))
+  })
+  lastVersionHashByDoc.set(documentId, hash)
+
+  const all = await listVersionRecords(documentId)
+  if (all.length > MAX_VERSIONS_PER_DOC) {
+    const drop = all.length - MAX_VERSIONS_PER_DOC
+    const db2 = await openDb()
+    await new Promise<void>((resolve, reject) => {
+      const tx = db2.transaction('versions', 'readwrite')
+      const store = tx.objectStore('versions')
+      for (let i = all.length - drop; i < all.length; i++) {
+        if (all[i].id != null) store.delete(all[i].id!)
+      }
+      tx.oncomplete = () => resolve()
+      tx.onerror = () => reject(tx.error ?? new Error('version prune failed'))
+    })
+  }
+}
+
+async function listVersionRecords(documentId: string): Promise<VersionRecord[]> {
+  const db = await openDb()
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction('versions', 'readonly')
+    const store = tx.objectStore('versions')
+    const index = store.indexNames.contains('documentId') ? store.index('documentId') : null
+    const req = index ? index.getAll(documentId) : store.getAll()
+    req.onsuccess = () => {
+      const rows = (req.result as VersionRecord[])
+        .filter((r) => !documentId || r.documentId === documentId)
+        .sort((a, b) => b.savedAt - a.savedAt)
+      resolve(rows)
+    }
+    req.onerror = () => reject(req.error ?? new Error('version list failed'))
+  })
+}
+
+async function flushWorking(): Promise<void> {
+  const pending = pendingWorkspace
+  if (!pending) return
+
+  const { gen, ...snap } = pending
+  syncLegacyAutosaveStores('cache_saving', null)
+
+  const audioPromise = pendingAudioByGen.get(gen)
+  if (audioPromise) {
+    try {
+      const buf = await audioPromise
+      if (buf) snap.audio = buf
+    } catch {
+      /* proceed without audio */
+    }
+    pendingAudioByGen.delete(gen)
+  }
+
+  try {
+    await writeWorkspace({ ...snap, dirty: true })
+    const audioRef = snap.program.music?.audioRef
+    if (audioRef && snap.audio) {
+      const mime = snap.audioMime ?? 'audio/wav'
+      await cacheAudioBlob(audioRef, new Blob([snap.audio], { type: mime }), mime, snap.sourceLabel)
+    }
+    if (pendingWorkspace?.gen === gen) pendingWorkspace = null
+    syncLegacyAutosaveStores('cache_saved', snap.savedAt)
+  } catch {
+    syncLegacyAutosaveStores('cache_error', null)
+  }
+}
+
+async function flushVersion(): Promise<void> {
+  const snap = pendingVersion
+  pendingVersion = null
+  if (!snap) return
+  try {
+    await appendVersionRecord(snap.program, snap.label)
+  } catch {
+    pendingVersion = snap
+  }
+}
+
+export function scheduleWorkingAutosave(
+  program: ProgramDocument,
+  options?: { audio?: Blob | null; sourceLabel?: string; audioMime?: string },
+) {
+  const documentId = ensureProgramDocumentId(program)
+  activeDocumentId = documentId
+  const gen = ++workspaceGen
+  pendingWorkspace = {
+    program: structuredClone(program),
+    savedAt: Date.now(),
+    sourceLabel: options?.sourceLabel ?? program.music?.sourceLabel ?? program.meta?.title,
+    audioMime: options?.audioMime,
+    documentId,
+    dirty: true,
+    packPolicy: DEFAULT_PACK_POLICY,
+    gen,
+  }
+
+  if (options?.audio) {
+    const audioPromise = options.audio
+      .arrayBuffer()
+      .then((buf) => buf as ArrayBuffer | undefined)
+      .catch(() => undefined)
+    pendingAudioByGen.set(gen, audioPromise)
+    void audioPromise.then((buf) => {
+      if (pendingWorkspace?.gen === gen && buf) pendingWorkspace.audio = buf
+    })
+  }
+
+  if (workingTimer) clearTimeout(workingTimer)
+  workingTimer = setTimeout(() => {
+    workingTimer = null
+    void flushWorking()
+  }, WORKING_DEBOUNCE_MS)
+}
+
+export function scheduleVersionAutosave(program: ProgramDocument, label = 'Auto-save') {
+  pendingVersion = { program: structuredClone(program), label }
+  if (versionTimer) clearTimeout(versionTimer)
+  versionTimer = setTimeout(() => {
+    versionTimer = null
+    void flushVersion()
+  }, VERSION_DEBOUNCE_MS)
+}
+
+export async function checkpointVersion(program: ProgramDocument, label: string) {
+  if (versionTimer) {
+    clearTimeout(versionTimer)
+    versionTimer = null
+  }
+  pendingVersion = null
+  try {
+    await appendVersionRecord(program, label)
+  } catch {
+    /* best-effort */
+  }
+}
+
+export async function loadWorkspaceSnapshot(documentId?: string): Promise<WorkspaceSnapshot | null> {
+  try {
+    const id = documentId ?? activeDocumentId
+    if (id) {
+      const row = await withStore<WorkspaceSnapshot | undefined>('readonly', (db) =>
+        db.transaction('workspace', 'readonly').objectStore('workspace').get(id),
+      )
+      return row ?? null
+    }
+    const all = await listRecoveryPrograms()
+    if (!all.length) return null
+    const newest = all[0]
+    return loadWorkspaceSnapshot(newest.documentId)
+  } catch {
+    return null
+  }
+}
+
+export async function listRecoveryPrograms(): Promise<RecoveryProgramSummary[]> {
+  try {
+    const rows = await withStore<WorkspaceSnapshot[]>('readonly', (db) =>
+      db.transaction('workspace', 'readonly').objectStore('workspace').getAll(),
+    )
+    return rows
+      .filter((r) => r?.program && r.documentId)
+      .map((r) => ({
+        documentId: r.documentId,
+        title: r.program.meta?.title,
+        savedAt: r.savedAt,
+        dirty: r.dirty ?? true,
+        sourceLabel: r.sourceLabel,
+      }))
+      .sort((a, b) => b.savedAt - a.savedAt)
+  } catch {
+    return []
+  }
+}
+
+export async function listProgramVersions(documentId?: string): Promise<ProgramVersionEntry[]> {
+  const docId = documentId ?? activeDocumentId
+  if (!docId) return []
+  try {
+    const rows = await listVersionRecords(docId)
+    return rows
+      .filter((r) => r.id != null)
+      .map((r) => ({
+        id: r.id!,
+        documentId: r.documentId,
+        savedAt: r.savedAt,
+        label: r.label,
+        title: r.title ?? r.program.meta?.title,
+      }))
+  } catch {
+    return []
+  }
+}
+
+export async function loadProgramVersion(
+  id: number,
+  documentId?: string,
+): Promise<ProgramDocument | null> {
+  const docId = documentId ?? activeDocumentId
+  try {
+    const row = await withStore<VersionRecord | undefined>('readonly', (db) =>
+      db.transaction('versions', 'readonly').objectStore('versions').get(id),
+    )
+    if (!row?.program) return null
+    if (docId && row.documentId !== docId) return null
+    return row.program
+  } catch {
+    return null
+  }
+}
+
+/** Drop version snapshots — scoped per documentId when provided. */
+export async function discardProgramRecovery(documentId?: string): Promise<void> {
+  if (versionTimer) {
+    clearTimeout(versionTimer)
+    versionTimer = null
+  }
+  pendingVersion = null
+  const docId = documentId ?? activeDocumentId
+  if (docId) lastVersionHashByDoc.delete(docId)
+  resetProgramHistory()
+  try {
+    const db = await openDb()
+    await new Promise<void>((resolve, reject) => {
+      const tx = db.transaction(['versions', 'workspace'], 'readwrite')
+      const verStore = tx.objectStore('versions')
+      if (docId) {
+        const index = verStore.indexNames.contains('documentId')
+          ? verStore.index('documentId')
+          : null
+        if (index) {
+          const req = index.getAll(docId)
+          req.onsuccess = () => {
+            for (const row of req.result as VersionRecord[]) {
+              if (row.id != null) verStore.delete(row.id)
+            }
+          }
+        }
+        tx.objectStore('workspace').delete(docId)
+      } else {
+        verStore.clear()
+        tx.objectStore('workspace').clear()
+      }
+      tx.oncomplete = () => resolve()
+      tx.onerror = () => reject(tx.error ?? new Error('version purge failed'))
+    })
+  } catch {
+    /* best-effort */
+  }
+}
+
+export function formatVersionWhen(savedAt: number): string {
+  const delta = Date.now() - savedAt
+  if (delta < 45_000) return 'Just now'
+  if (delta < 3_600_000) {
+    const m = Math.max(1, Math.round(delta / 60_000))
+    return `${m} min ago`
+  }
+  if (delta < 86_400_000) {
+    const h = Math.round(delta / 3_600_000)
+    return `${h} hr ago`
+  }
+  return new Date(savedAt).toLocaleString(undefined, {
+    month: 'short',
+    day: 'numeric',
+    hour: 'numeric',
+    minute: '2-digit',
+  })
+}
+
+export function initDocumentAutosave(
+  program: { subscribe: (fn: (v: ProgramDocument | null) => void) => () => void },
+  getAudio: () => Blob | null,
+  getSourceLabel: () => string | undefined,
+  getAudioMime: () => string | undefined,
+) {
+  return program.subscribe((doc) => {
+    if (!doc) {
+      activeDocumentId = null
+      return
+    }
+    scheduleWorkingAutosave(doc, {
+      audio: getAudio(),
+      sourceLabel: getSourceLabel(),
+      audioMime: getAudioMime(),
+    })
+    scheduleVersionAutosave(doc)
+  })
+}
+
+interface AudioCacheRecord {
+  audioRef: string
+  mime: string
+  sourceLabel?: string
+  savedAt: number
+  blob: Blob
+}
+
+export async function cacheAudioBlob(
+  audioRef: string,
+  blob: Blob,
+  mime: string,
+  sourceLabel?: string,
+): Promise<void> {
+  if (!audioRef) return
+  const db = await openDb()
+  await new Promise<void>((resolve, reject) => {
+    const tx = db.transaction(AUDIO_STORE, 'readwrite')
+    const record: AudioCacheRecord = {
+      audioRef,
+      mime,
+      sourceLabel,
+      savedAt: Date.now(),
+      blob,
+    }
+    tx.objectStore(AUDIO_STORE).put(record)
+    tx.oncomplete = () => resolve()
+    tx.onerror = () => reject(tx.error ?? new Error('audio cache write failed'))
+  })
+}
+
+export async function loadCachedAudio(audioRef: string): Promise<Blob | null> {
+  if (!audioRef) return null
+  try {
+    const db = await openDb()
+    const row = await new Promise<AudioCacheRecord | undefined>((resolve, reject) => {
+      const tx = db.transaction(AUDIO_STORE, 'readonly')
+      const req = tx.objectStore(AUDIO_STORE).get(audioRef)
+      req.onsuccess = () => resolve(req.result as AudioCacheRecord | undefined)
+      req.onerror = () => reject(req.error ?? new Error('audio cache read failed'))
+    })
+    return row?.blob ?? null
+  } catch {
+    return null
+  }
+}
+
+/** Test-only — reset module state between scripted runs */
+export function _resetRecoveryCacheForTests(): void {
+  dbPromise = null
+  workingTimer = null
+  versionTimer = null
+  pendingWorkspace = null
+  pendingVersion = null
+  pendingAudioByGen.clear()
+  workspaceGen = 0
+  lastVersionHashByDoc.clear()
+  activeDocumentId = null
+}

@@ -353,7 +353,7 @@
     clearProgramDiscardRecovery = false
     clearProgram()
     if (discard) {
-      await discardProgramRecovery()
+      await discardProgramRecovery(doc?.documentId)
     }
   }
 
