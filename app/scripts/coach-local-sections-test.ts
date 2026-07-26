@@ -12,6 +12,7 @@ import {
 } from '../src/lib/preferences/coachPrefs'
 import {
   applyCoachLocalSnapshot,
+  assertCoachLocalRegistryCoverage,
   collectCoachLocalSnapshot,
   collectCoachPrefsThemeSnapshot,
 } from '../src/lib/preferences/coachLocalSections'
@@ -76,6 +77,8 @@ function wipeCoachLocalKeys() {
   localStorage.removeItem(PANE_LAYOUT_STORAGE_KEY)
   localStorage.removeItem(ATHLETE_PROFILE_STORAGE_KEY)
 }
+
+assertCoachLocalRegistryCoverage()
 
 initStudioTheme()
 

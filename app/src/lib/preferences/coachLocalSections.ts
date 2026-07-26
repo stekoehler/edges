@@ -53,6 +53,7 @@ import {
   glyphScale,
 } from './glyphPrefs'
 import { LAYOUT_GEOMETRY_RESET_EVENT, readPaneLayoutRaw, writePaneLayoutRaw } from './layoutPrefs'
+import { PREFERENCE_REGISTRY } from './registry'
 import { studioShortcuts } from './shortcutPrefs'
 
 export type CoachLocalSectionId =
@@ -220,4 +221,44 @@ export function applyCoachPrefsThemeSnapshot(
     },
     { sections: ['coachPrefs', 'theme', 'userThemes'] },
   )
+}
+
+/** Maps each coach-local registry id to its export section (drift guard). */
+export const COACH_LOCAL_REGISTRY_SECTION: Readonly<Record<string, CoachLocalSectionId>> = {
+  'studio.blockPathTimeOverlap': 'coachPrefs',
+  'studio.showIceCoverageHeatmap': 'coachPrefs',
+  'studio.autoPathOnPlacement': 'coachPrefs',
+  'studio.autoSavePaths': 'coachPrefs',
+  'studio.autoRefitPathGlide': 'coachPrefs',
+  'studio.rippleTimelineMoves': 'coachPrefs',
+  'studio.shortcuts': 'coachPrefs',
+  'studio.snapToBeat': 'coachPrefs',
+  'studio.showBeatGrid': 'coachPrefs',
+  'studio.showTimelineChapters': 'coachPrefs',
+  'studio.showTimelineNotes': 'coachPrefs',
+  'studio.minimizeMusicLane': 'coachPrefs',
+  'studio.uiScale': 'coachPrefs',
+  'studio.paneLayoutMode': 'coachPrefs',
+  'studio.floatPanesManual': 'coachPrefs',
+  'studio.dockPanesManual': 'coachPrefs',
+  'studio.dockLayout': 'dockLayout',
+  'studio.paneLayout': 'paneLayout',
+  'studio.theme': 'theme',
+  'appearance.userThemes': 'userThemes',
+  'compliance.overlayTemplates': 'coachPrefs',
+  'athlete.planning': 'athleteProfile',
+  'athlete.profile': 'athleteProfile',
+  'studio.durationDefaults': 'coachPrefs',
+  'studio.elementDurationOverrides': 'coachPrefs',
+  'studio.glyphPrefs': 'coachPrefs',
+}
+
+export function assertCoachLocalRegistryCoverage(): void {
+  const coachLocal = PREFERENCE_REGISTRY.filter((p) => p.scope === 'coach-local')
+  const missing = coachLocal.filter((p) => !COACH_LOCAL_REGISTRY_SECTION[p.id])
+  if (missing.length) {
+    throw new Error(
+      `coach-local registry ids missing export section mapping: ${missing.map((p) => p.id).join(', ')}`,
+    )
+  }
 }

@@ -38,7 +38,9 @@ export {
 export {
   applyCoachLocalSnapshot,
   applyCoachPrefsThemeSnapshot,
+  assertCoachLocalRegistryCoverage,
   coachLocalSectionIds,
+  COACH_LOCAL_REGISTRY_SECTION,
   collectCoachLocalSnapshot,
   collectCoachPrefsThemeSnapshot,
   type ApplyCoachLocalOptions,
@@ -53,3 +55,10 @@ export {
   studioSectionAtDefaults,
   timelineSectionAtDefaults,
 } from './reset'
+export {
+  exportCoachSettingsBundle,
+  importCoachSettingsBundle,
+  parseCoachSettingsBundle,
+  CoachSettingsFileError,
+  buildCoachSettingsBundle,
+} from './coachSettings'
