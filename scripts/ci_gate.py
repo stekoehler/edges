@@ -255,6 +255,11 @@ def main() -> int:
         cwd=ROOT / "app",
     )
     code |= run_cmd(
+        "storage file durability ts",
+        ["npx", "vite-node", "scripts/storage-file-durability-test.ts"],
+        cwd=ROOT / "app",
+    )
+    code |= run_cmd(
         "reset registry ts",
         ["npx", "vite-node", "scripts/reset-registry-test.ts"],
         cwd=ROOT / "app",

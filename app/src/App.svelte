@@ -36,6 +36,8 @@
     openEdgesFile,
     openEdgesViaNativePicker,
     openSampleProgram,
+    relocateBoundFile,
+    relocatePromptIfBound,
     restoreFromRecovery,
     saveBoundFileNow,
     skipFileWriteConsent,
@@ -175,6 +177,7 @@
   let fileConsentAuthorizing = $state(false)
   let consentCheckGen = 0
   const dismissedFileConsentIds = new Set<string>()
+  const dismissedRelocateIds = new Set<string>()
   let shareMessage = $state<string | null>(null)
   let shareError = $state<string | null>(null)
   let placementMsg = $state<string | null>(null)
@@ -224,6 +227,26 @@
   })
   durabilityStatus.subscribe((v) => {
     durabilityState = v
+    const documentId = get(program)?.documentId
+    if (
+      v !== 'file_missing' ||
+      !documentId ||
+      fileSaveConsent ||
+      fileConsentAuthorizing ||
+      dismissedRelocateIds.has(documentId)
+    ) {
+      return
+    }
+    void relocatePromptIfBound(documentId).then((consent) => {
+      if (
+        consent &&
+        get(program)?.documentId === documentId &&
+        !fileSaveConsent &&
+        get(durabilityStatus) === 'file_missing'
+      ) {
+        fileSaveConsent = consent
+      }
+    })
   })
   durabilityAt.subscribe((v) => {
     durabilityAtMs = v
@@ -729,8 +752,26 @@
   async function onAllowFileSaveConsent() {
     const consent = fileSaveConsent
     if (!consent) return
-    // Close our dialog before Chrome's permission sheet — stacked modals block dismissal.
     fileSaveConsent = null
+
+    if (consent.mode === 'relocate') {
+      fileConsentAuthorizing = true
+      dismissedRelocateIds.delete(consent.documentId)
+      try {
+        const ok = await relocateBoundFile(consent.documentId, consent.packPolicy)
+        if (!ok) {
+          dismissedRelocateIds.add(consent.documentId)
+          onExportStatus('Could not link to a file. Use the status bar to try again.', 'error')
+        }
+      } catch (err) {
+        dismissedRelocateIds.add(consent.documentId)
+        onExportStatus(err instanceof Error ? err.message : 'Could not link to file', 'error')
+      } finally {
+        fileConsentAuthorizing = false
+      }
+      return
+    }
+
     fileConsentAuthorizing = true
     dismissedFileConsentIds.delete(consent.documentId)
     try {
@@ -749,7 +790,11 @@
 
   function onSkipFileSaveConsent() {
     const consent = fileSaveConsent
-    if (consent) dismissedFileConsentIds.add(consent.documentId)
+    if (consent?.mode === 'relocate') {
+      dismissedRelocateIds.add(consent.documentId)
+    } else if (consent) {
+      dismissedFileConsentIds.add(consent.documentId)
+    }
     skipFileWriteConsent(consent?.mode)
     fileSaveConsent = null
   }
@@ -759,6 +804,14 @@
     if (!id || fileConsentAuthorizing) return
     dismissedFileConsentIds.delete(id)
     const consent = await fileWriteConsentIfNeeded(id)
+    if (consent) fileSaveConsent = consent
+  }
+
+  async function reopenRelocatePrompt() {
+    const id = doc?.documentId
+    if (!id || fileConsentAuthorizing) return
+    dismissedRelocateIds.delete(id)
+    const consent = await relocatePromptIfBound(id)
     if (consent) fileSaveConsent = consent
   }
 
@@ -969,7 +1022,11 @@
         {:else if fileConsentAuthorizing}
           <span class="save-hint"> · Authorizing file access…</span>
         {:else}
-          {#if durabilityState === 'file_permission_needed'}
+          {#if durabilityState === 'file_missing'}
+            <button type="button" class="save-hint save-hint-btn warn" onclick={reopenRelocatePrompt}>
+              · File not found — choose again
+            </button>
+          {:else if durabilityState === 'file_permission_needed'}
             <button type="button" class="save-hint save-hint-btn warn" onclick={reopenFileSaveConsent}>
               · Allow saving to your file
             </button>

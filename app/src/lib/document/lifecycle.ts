@@ -23,6 +23,8 @@ export {
   consentForOpenedHandle,
   fileWriteConsentIfNeeded,
   grantFileWriteConsent,
+  relocateBoundFile,
+  relocatePromptIfBound,
   skipFileWriteConsent,
 } from './fileAccessConsent'
 

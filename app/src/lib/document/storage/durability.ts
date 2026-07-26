@@ -1,6 +1,7 @@
 /** File vs recovery-cache durability — UI reads these; cache-only is never "Saved". */
 
 import { writable } from 'svelte/store'
+import { FileStorageError } from './nativeFile'
 
 export type DurabilityState =
   | 'idle'
@@ -11,6 +12,7 @@ export type DurabilityState =
   | 'file_saved'
   | 'file_unsaved'
   | 'file_permission_needed'
+  | 'file_missing'
   | 'file_error'
 
 /** @deprecated Stage 4 — use durabilityStatus; shim until UI migration */
@@ -37,4 +39,18 @@ export function syncLegacyAutosaveStores(state: DurabilityState, at: number | nu
     autosaveStatus.set('idle')
     if (state !== 'cache_saved') autosaveAt.set(at)
   }
+}
+
+export function syncDurabilityFromStorageError(err: unknown): void {
+  if (err instanceof FileStorageError) {
+    if (err.code === 'file_missing') {
+      syncLegacyAutosaveStores('file_missing', null)
+    } else if (err.code === 'permission_denied') {
+      syncLegacyAutosaveStores('file_permission_needed', null)
+    } else {
+      syncLegacyAutosaveStores('file_error', null)
+    }
+    return
+  }
+  syncLegacyAutosaveStores('file_error', null)
 }

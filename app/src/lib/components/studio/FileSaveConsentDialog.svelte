@@ -14,12 +14,22 @@
   let dialogEl = $state<HTMLDivElement | undefined>()
 
   const title =
-    consent.mode === 'reauthorize' ? 'Re-authorize file saving' : 'Save to this file automatically?'
+    consent.mode === 'relocate'
+      ? "Can't find your file"
+      : consent.mode === 'reauthorize'
+        ? 'Re-authorize file saving'
+        : 'Save to this file automatically?'
 
   const lead =
-    consent.mode === 'reauthorize'
-      ? `EDGES needs permission to update ${consent.fileName} on your computer. Your recovery copy in the browser is not the durable file.`
-      : `EDGES can update ${consent.fileName} on your computer as you work. Choose below — you can still edit without linking the file.`
+    consent.mode === 'relocate'
+      ? `EDGES can't update ${consent.fileName} — it may have been moved or deleted. Choose the file again to resume saving. Your recovery copy in the browser is safe.`
+      : consent.mode === 'reauthorize'
+        ? `EDGES needs permission to update ${consent.fileName} on your computer. Your recovery copy in the browser is not the durable file.`
+        : `EDGES can update ${consent.fileName} on your computer as you work. Choose below — you can still edit without linking the file.`
+
+  const allowLabel = consent.mode === 'relocate' ? 'Choose file…' : 'Save to this file'
+  const skipLabel =
+    consent.mode === 'open' ? 'Open without file saving' : 'Not now'
 
   $effect(() => {
     if (!dialogEl) return
@@ -51,10 +61,8 @@
     <p class="lead">{lead}</p>
     <p class="file-name data">{consent.fileName}</p>
     <footer class="actions">
-      <button type="button" class="btn-secondary" onclick={onSkip}>
-        {consent.mode === 'open' ? 'Open without file saving' : 'Not now'}
-      </button>
-      <button type="button" class="btn-affirm" onclick={onAllow}>Save to this file</button>
+      <button type="button" class="btn-secondary" onclick={onSkip}>{skipLabel}</button>
+      <button type="button" class="btn-affirm" onclick={onAllow}>{allowLabel}</button>
     </footer>
   </div>
 </div>

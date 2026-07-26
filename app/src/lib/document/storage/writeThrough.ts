@@ -6,7 +6,7 @@ import type { ProgramDocument } from '../../types'
 import { loadFileBinding, saveFileBinding } from './fileBindings'
 import { saveLastKnownGood } from './lastKnownGood'
 import { FileStorageError, readHandleBytes, writePackageAtomically } from './nativeFile'
-import { syncLegacyAutosaveStores } from './durability'
+import { syncDurabilityFromStorageError, syncLegacyAutosaveStores } from './durability'
 
 export async function writeProgramToBoundFile(
   program: ProgramDocument,
@@ -25,7 +25,13 @@ export async function writeProgramToBoundFile(
   syncLegacyAutosaveStores('file_saving', null)
 
   try {
-    const existing = await readHandleBytes(binding.handle).catch(() => null)
+    const existing = await readHandleBytes(binding.handle).catch((err) => {
+      if (err instanceof FileStorageError && err.code === 'file_missing') {
+        syncDurabilityFromStorageError(err)
+        throw err
+      }
+      return null
+    })
     if (existing?.length) {
       await saveLastKnownGood(documentId, existing)
     }
@@ -40,7 +46,7 @@ export async function writeProgramToBoundFile(
     syncLegacyAutosaveStores('file_saved', savedAt)
     return { savedAt }
   } catch (err) {
-    syncLegacyAutosaveStores('file_error', null)
+    syncDurabilityFromStorageError(err)
     throw err
   }
 }

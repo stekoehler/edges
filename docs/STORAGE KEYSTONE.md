@@ -110,6 +110,19 @@ Write permission must never be requested from autosave timers — only from an e
 
 Implementation: `fileAccessConsent.ts`, `FileSaveConsentDialog.svelte`, `lifecycle.openEdgesFile` returns optional `consent`; `nativeFile.queryFilePermission` / `requestFilePermission`.
 
+### 5b. File moved / deleted (Chromium FSAA — shipped 2026-07-26)
+
+| Trigger | Behaviour |
+|---------|-----------|
+| Write/read hits `NotFoundError` | Durability → `file_missing`; status bar **File not found — choose again**. |
+| Auto-prompt | `FileSaveConsentDialog` in `relocate` mode explains the file may have moved; recovery cache is safe. |
+| **Choose file…** | `pickOpenFilePicker` → rebind handle → write-through resume. |
+| **Not now** | Dismiss for session; status bar link remains. |
+
+Implementation: `syncDurabilityFromStorageError`, `relocateBoundFile`, `relocatePromptIfBound`.
+
+**Closure report:** `docs/STORAGE_KEYSTONE_REPORT.md`
+
 ---
 
 ## Explicitly OUT of scope (next packages, not this one)
