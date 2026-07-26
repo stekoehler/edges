@@ -6,6 +6,7 @@
 import type { AthleteProfile } from '../../types-athlete'
 import type { ProgramDocument, LoadedPackage } from '../../types'
 import type { PackPolicy } from './packPolicy'
+import type { FileBindingRecord } from './fileBindings'
 
 export type { PackPolicy } from './packPolicy'
 export type { DurabilityState } from './durability'
@@ -88,4 +89,15 @@ export interface DocumentStorage {
 
   audioBytesFromBlob(blob: Blob): Promise<Uint8Array>
   mimeFromLoadedAudio(blob: Blob | null | undefined): string
+
+  fsaaAvailable(): boolean
+  getFileBinding(documentId: string): Promise<FileBindingRecord | null>
+  pickOpenFileHandle(): Promise<FileSystemFileHandle | null>
+  pickSaveFileHandle(suggestedName: string): Promise<FileSystemFileHandle | null>
+  bindFile(
+    documentId: string,
+    handle: FileSystemFileHandle,
+    packPolicy?: PackPolicy,
+  ): Promise<FileBindingRecord>
+  clearFileBinding(documentId: string): Promise<void>
 }

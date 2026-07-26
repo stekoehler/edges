@@ -26,6 +26,13 @@ import {
   mimeFromLoadedAudio,
 } from '../../package/edges'
 import type { DocumentStorage } from './types'
+import {
+  bindHandleForDocument,
+  fsaaAvailable,
+  pickOpenFileHandle,
+  pickSaveFileHandle,
+} from './nativeFile'
+import { clearFileBinding, loadFileBinding } from './fileBindings'
 
 export const documentStorage: DocumentStorage = {
   workingDebounceMs: WORKING_DEBOUNCE_MS,
@@ -47,4 +54,11 @@ export const documentStorage: DocumentStorage = {
   loadCachedAudio,
   audioBytesFromBlob,
   mimeFromLoadedAudio,
+
+  fsaaAvailable,
+  getFileBinding: loadFileBinding,
+  pickOpenFileHandle,
+  pickSaveFileHandle,
+  bindFile: bindHandleForDocument,
+  clearFileBinding,
 }

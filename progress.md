@@ -84,6 +84,12 @@ No Vitest/Playwright — regression safety is scripted assertion tests in `app/s
 
 *Journal entries before 2026-07-22: `docs/progress_archive/progress-pre-2026-07-22.md`*
 
+## 2026-07-26 — Storage keystone Stage 2: FSAA bindings + nativeFile
+
+- **What shipped:** `nativeFile.ts` (feature-detect, pickers, atomic write helper, error taxonomy), `fileBindings.ts`, `lastKnownGood.ts`; FSAA types in `vite-env.d.ts`; seam methods on `documentStorage`.
+- **Guarantee:** `storage-native-file-test.ts` + `ci_gate.py` green.
+- **Next:** Stage 3 — wire write-through autosave + lastKnownGood on flush.
+
 ## 2026-07-26 — Storage keystone Stage 1: multi-program recovery cache
 
 - **Why:** Single IDB workspace slot (`current`) silently overwrote programs on switch; version history was global.

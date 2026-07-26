@@ -235,6 +235,11 @@ def main() -> int:
         cwd=ROOT / "app",
     )
     code |= run_cmd(
+        "storage native file ts",
+        ["npx", "vite-node", "scripts/storage-native-file-test.ts"],
+        cwd=ROOT / "app",
+    )
+    code |= run_cmd(
         "reset registry ts",
         ["npx", "vite-node", "scripts/reset-registry-test.ts"],
         cwd=ROOT / "app",
