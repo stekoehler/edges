@@ -10,7 +10,7 @@ import { DEFAULT_PACK_POLICY, type PackPolicy } from './packPolicy'
 import { syncLegacyAutosaveStores } from './durability'
 
 const DB_NAME = 'edges-studio'
-const DB_VERSION = 3
+const DB_VERSION = 4
 const LEGACY_WORKSPACE_KEY = 'current'
 const AUDIO_STORE = 'audio'
 const MAX_VERSIONS_PER_DOC = 80
@@ -115,6 +115,12 @@ function openDb(): Promise<IDBDatabase> {
         if (!db.objectStoreNames.contains('lastKnownGood')) {
           db.createObjectStore('lastKnownGood')
         }
+        if (!db.objectStoreNames.contains('libraryRecents')) {
+          db.createObjectStore('libraryRecents', { keyPath: 'documentId' })
+        }
+        if (!db.objectStoreNames.contains('vaultBinding')) {
+          db.createObjectStore('vaultBinding')
+        }
 
         if (event.oldVersion > 0 && event.oldVersion < 3) {
           migrateWorkspaceV2ToV3(tx)
@@ -126,6 +132,11 @@ function openDb(): Promise<IDBDatabase> {
     })
   }
   return dbPromise
+}
+
+/** Shared IndexedDB — library + recovery + bindings. */
+export function openEdgesStudioDb(): Promise<IDBDatabase> {
+  return openDb()
 }
 
 function migrateWorkspaceV2ToV3(tx: IDBTransaction): void {

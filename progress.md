@@ -1,6 +1,6 @@
 # EDGES — Project Status Tracker
 
-*Last updated: 2026-07-26 — Accessibility audit (report only).*
+*Last updated: 2026-07-26 — Agent handoff brief + Rinkside build plan canonicalized.*
 
 ## North Star
 
@@ -37,7 +37,8 @@
 | **Rule builder** | R2a shipped | Rule rows + duration; R2b spins next (`CUSTOM_PROFILE_RULE_BUILDER.md`) |
 | **Store refactor WP-01** | Phase 3 shipped | `store.ts` ~184-line facade; 14 domain modules — P2 in `docs/WP01_KNOWN_ISSUES.md` |
 | **Format foundation WP-02** | Shipped | See `docs/WP02_REPORT.md` |
-| **Rinkside** | Not started | Read/mutation seam in `app/src/lib/document/`; no UI surface yet |
+| **Rinkside** | Not started | Plan: `docs/RINKSIDE_BUILD_PLAN.md`; handoff: `docs/AGENT_HANDOFF.md` |
+| **Library UI** | Shipped | Launch screen + File → Library…; vault + recents; friendly ruleset labels — `docs/EDGES_LIBRARY.md` |
 
 ## Verification
 
@@ -83,6 +84,33 @@ No Vitest/Playwright — regression safety is scripted assertion tests in `app/s
 - **Floating rail icons → Material Symbols SVG** — **shipped** (`materialSymbols.ts`, `MaterialSymbol.svelte`); see `STUDIO_CHROME.md` § Floating rail icons.
 
 *Journal entries before 2026-07-22: `docs/progress_archive/progress-pre-2026-07-22.md`*
+
+## 2026-07-26 — Agent handoff brief + Rinkside build plan
+
+**Why** — Rinkside planning with a fresh agent needs a single cold-start doc; rinkside plan had a space in the filename.
+
+**What shipped**
+- **`docs/AGENT_HANDOFF.md`** — project state, shipped features, architecture seams, Rinkside entry points
+- **`docs/RINKSIDE_BUILD_PLAN.md`** — canonical path (renamed from `Edges rinkside build plan.md`)
+- **`docs/EDGES_LIBRARY_UI_SEED.md`** — library planning seed (reference)
+
+**Next** — RS-0 + RS-1 per Rinkside build plan; copy audit pass on `docs/copy/COPY_CATALOG.tsv`.
+
+## 2026-07-26 — Library UI (launch screen)
+
+**Why** — Coaches need a home for their programs before entering Studio: skater-grouped list, glanceable scores/compliance, vault folder on Chromium.
+
+**What shipped**
+- `LibraryScreen` replaces welcome screen; master–detail with friendly ruleset labels (`Junior · Women · Short Program · 26/27`)
+- Vault binding + recents index (IDB v4); `manifest.library` stamp on save/pack
+- File → **Library…** returns via checkpoint + `unloadPackage`
+- Docs: [`docs/EDGES_LIBRARY.md`](docs/EDGES_LIBRARY.md)
+
+**Guarantee** — CI: `manifest-read-test`, `library-manifest-stamp-test`, `library-recents-test` (+ Python parity). `npm run check` clean.
+
+**Next** — Manual vault smoke on Chromium; logo/glass animation workstream when ready.
+
+---
 
 ## 2026-07-26 — Accessibility audit (report only)
 

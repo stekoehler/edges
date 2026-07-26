@@ -23,7 +23,7 @@
   import TimelineRippleToggle from './lib/components/studio/TimelineRippleToggle.svelte'
   import FileSaveConsentDialog from './lib/components/studio/FileSaveConsentDialog.svelte'
   import RecoveryPrompt from './lib/components/studio/RecoveryPrompt.svelte'
-  import WelcomeScreen from './lib/components/studio/WelcomeScreen.svelte'
+  import LibraryScreen from './lib/components/studio/LibraryScreen.svelte'
   import MusicBeatPanel from './lib/components/studio/MusicBeatPanel.svelte'
   import SettingsShell from './lib/components/studio/SettingsShell.svelte'
   import VersionHistoryPanel from './lib/components/studio/VersionHistoryPanel.svelte'
@@ -36,15 +36,20 @@
     openEdgesFile,
     openEdgesViaNativePicker,
     openSampleProgram,
+    openLibraryProgramRow,
+    recordLibraryRecent,
     relocateBoundFile,
+    relocatePrompt,
     relocatePromptIfBound,
     restoreFromRecovery,
+    returnToLibrary,
     saveBoundFileNow,
     skipFileWriteConsent,
     type FileWriteConsent,
   } from './lib/document/lifecycle'
   import { initTabLock } from './lib/document/storage/tabLock'
   import type { RecoveryProgramSummary } from './lib/document/storage/types'
+  import type { LibraryProgramRef } from './lib/document/library/types'
   import type { DurabilityState } from './lib/document/storage/durability'
   import {
     autosaveAt,
@@ -171,6 +176,7 @@
   let durabilityState = $state<DurabilityState>('idle')
   let durabilityAtMs = $state<number | null>(null)
   let recoveryPrograms = $state<RecoveryProgramSummary[]>([])
+  let libraryScreen = $state<LibraryScreen | null>(null)
   let recoveryPromptOpen = $state(false)
   let tabBlocked = $state(false)
   let fileSaveConsent = $state<FileWriteConsent | null>(null)
@@ -725,6 +731,11 @@
           const result = await openEdgesViaNativePicker({ checkpointBefore: get(program) })
           if (!result) return
           if (result.consent) fileSaveConsent = result.consent
+          await recordLibraryRecent(
+            result.pkg,
+            result.consent?.fileName ?? documentStorage.exportFilename(result.pkg.program.meta?.title),
+            result.consent?.handle,
+          )
           await ensureAthleteProfile()
           return
         } catch (err) {
@@ -739,7 +750,8 @@
         const file = input.files?.[0]
         if (!file) return
         try {
-          await openEdgesFile(file, { checkpointBefore: get(program) })
+          const result = await openEdgesFile(file, { checkpointBefore: get(program) })
+          await recordLibraryRecent(result.pkg, file.name)
           await ensureAthleteProfile()
         } catch (err) {
           onExportStatus(err instanceof Error ? err.message : 'Could not open file', 'error')
@@ -747,6 +759,37 @@
       }
       input.click()
     })()
+  }
+
+  async function onGoToLibrary() {
+    bootUserAction = true
+    await returnToLibrary()
+  }
+
+  async function onLibraryOpenProgram(row: LibraryProgramRef) {
+    bootUserAction = true
+    try {
+      const result = await openLibraryProgramRow(row)
+      if (!result) return
+      if (result.consent) fileSaveConsent = result.consent
+      await recordLibraryRecent(
+        result.pkg,
+        row.displayName,
+        row.fileHandle ?? undefined,
+      )
+      await ensureAthleteProfile()
+    } catch (err) {
+      onExportStatus(err instanceof Error ? err.message : 'Could not open program', 'error')
+    }
+  }
+
+  function onLibraryRelocate(row: LibraryProgramRef) {
+    fileSaveConsent = relocatePrompt(row.documentId, row.displayName)
+  }
+
+  async function onLibraryRemoveRecent(documentId: string) {
+    await documentStorage.removeLibraryRecent(documentId)
+    await libraryScreen?.refreshLibrary()
   }
 
   async function onAllowFileSaveConsent() {
@@ -830,13 +873,23 @@
       }
     }
     await createNewProgram()
+    const pkg = get(loaded)
+    if (pkg?.program.documentId) {
+      const binding = await documentStorage.getFileBinding(pkg.program.documentId)
+      await recordLibraryRecent(
+        pkg,
+        binding?.displayName ?? documentStorage.exportFilename(pkg.program.meta?.title),
+        binding?.handle,
+      )
+    }
   }
 
   async function onOpenSample() {
     bootUserAction = true
     sampleBusy = true
     try {
-      await openSampleProgram({ checkpointBefore: get(program) })
+      const pkg = await openSampleProgram({ checkpointBefore: get(program) })
+      await recordLibraryRecent(pkg, 'Sample program')
       await ensureAthleteProfile()
     } catch (err) {
       onExportStatus(err instanceof Error ? err.message : 'Sample load failed', 'error')
@@ -973,6 +1026,7 @@
     onRedo={redo}
     onNewProgram={onNewProgram}
     onOpen={onOpen}
+    onGoToLibrary={onGoToLibrary}
     onVersions={() => (versionsOpen = true)}
     onOpenSettings={() => openSettings()}
     onClearProgram={onClearProgram}
@@ -1313,10 +1367,14 @@
         onDismiss={onRecoveryDismiss}
       />
     {:else}
-      <WelcomeScreen
+      <LibraryScreen
+        bind:this={libraryScreen}
         onNewProgram={onNewProgram}
         onOpen={onOpen}
         onOpenSample={onOpenSample}
+        onOpenProgram={onLibraryOpenProgram}
+        onRelocate={onLibraryRelocate}
+        onRemoveRecent={onLibraryRemoveRecent}
         {sampleBusy}
       />
     {/if}

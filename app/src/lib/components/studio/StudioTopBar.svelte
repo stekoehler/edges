@@ -16,6 +16,7 @@
     onRedo: () => void
     onNewProgram: () => void
     onOpen: () => void
+    onGoToLibrary: () => void
     onVersions: () => void
     onOpenSettings: () => void
     onClearProgram: () => void
@@ -34,6 +35,7 @@
     onRedo,
     onNewProgram,
     onOpen,
+    onGoToLibrary,
     onVersions,
     onOpenSettings,
     onClearProgram,
@@ -54,6 +56,7 @@
       {hasDoc}
       {onNewProgram}
       {onOpen}
+      {onGoToLibrary}
       {onVersions}
       {onClearProgram}
       {onStatus}

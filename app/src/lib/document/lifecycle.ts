@@ -17,6 +17,7 @@ import { withCapturedDesignInputs } from '../studio/designInputs'
 import { athleteProfile } from './domains/athleteStore'
 import type { LoadedPackage, ProgramDocument } from '../types'
 import type { RecoveryProgramSummary } from './storage/types'
+import type { LibraryProgramRef } from './library/types'
 
 export type { FileWriteConsent } from './fileAccessConsent'
 export {
@@ -24,6 +25,7 @@ export {
   fileWriteConsentIfNeeded,
   grantFileWriteConsent,
   relocateBoundFile,
+  relocatePrompt,
   relocatePromptIfBound,
   skipFileWriteConsent,
 } from './fileAccessConsent'
@@ -166,4 +168,46 @@ export async function saveBoundFileNow(
     audioBytes,
     audioMime: getAudioMime(),
   })
+}
+
+/** Return to library — checkpoint then unload program. */
+export async function returnToLibrary(checkpointLabel = 'Before library'): Promise<void> {
+  await checkpointCurrentProgram(get(program), checkpointLabel)
+  const { unloadPackage } = await import('./core')
+  unloadPackage()
+}
+
+/** Record program in library recents after open. */
+export async function recordLibraryRecent(
+  pkg: import('../types').LoadedPackage,
+  displayName: string,
+  handle?: FileSystemFileHandle | null,
+): Promise<void> {
+  const documentId = pkg.program.documentId
+  if (!documentId) return
+  await documentStorage.recordRecentOpen({
+    documentId,
+    displayName,
+    title: pkg.manifest.program.title ?? pkg.program.meta?.title,
+    skater: pkg.manifest.program.skater ?? pkg.program.meta?.skater,
+    season: pkg.manifest.program.season,
+    lastOpenedAt: Date.now(),
+    lastModifiedAt: Date.now(),
+    source: 'opened',
+    handle: handle ?? undefined,
+  })
+}
+
+/** Open a library row — uses binding, vault session handle, or picker. */
+export async function openLibraryProgramRow(
+  row: LibraryProgramRef,
+): Promise<OpenEdgesResult | null> {
+  const { loadFileBinding } = await import('./storage/fileBindings')
+  const binding = await loadFileBinding(row.documentId)
+  const handle = binding?.handle ?? row.fileHandle ?? null
+  if (handle) {
+    const file = await handle.getFile()
+    return openEdgesFile(file, { checkpointBefore: get(program), handle })
+  }
+  return openEdgesViaNativePicker({ checkpointBefore: get(program) })
 }

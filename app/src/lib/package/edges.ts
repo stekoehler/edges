@@ -176,6 +176,7 @@ export async function packProgram(
     assets,
     createdBy: options.createdBy,
     athlete: athleteManifest,
+    athleteProfile: options.athleteProfile ?? null,
   })
 
   const programJson = new TextEncoder().encode(JSON.stringify(programOut, null, 2))

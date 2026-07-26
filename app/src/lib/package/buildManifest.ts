@@ -5,7 +5,9 @@
 
 import { readProgramContext } from '../studio/rulesetResolver'
 import type { PackageManifest, ProgramDocument } from '../types'
+import type { AthleteProfile } from '../types-athlete'
 import { APP_VERSION, PACKAGE_VERSION } from './formatVersion'
+import { buildLibraryStamp } from './libraryStamp'
 import { getLocalAuthorMarker } from './localAuthor'
 
 export const PROGRAM_FILENAME = 'program.json'
@@ -18,6 +20,8 @@ export interface BuildManifestOptions {
   createdBy?: string
   lastModifiedBy?: string
   athlete?: PackageManifest['athlete']
+  /** Used for library stamp PCS baseline when athlete is not embedded. */
+  athleteProfile?: AthleteProfile | null
 }
 
 function inferRulesetMeta(program: ProgramDocument) {
@@ -68,5 +72,6 @@ export function buildManifestFromProgram(
     ruleset: inferRulesetMeta(program),
     assets: options?.assets ?? [],
     athlete: options?.athlete,
+    library: buildLibraryStamp(program, options?.athleteProfile),
   }
 }

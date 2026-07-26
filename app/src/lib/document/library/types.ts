@@ -1,0 +1,39 @@
+/** Library index types — coach-local, not in .edges files. */
+
+import type { PackageManifest } from '../../types'
+
+export type LibraryProgramSource = 'vault' | 'opened' | 'recovery'
+
+export interface LibraryProgramRef {
+  documentId: string
+  displayName: string
+  title?: string
+  skater?: string
+  season?: string
+  lastOpenedAt: number
+  lastModifiedAt?: number
+  source: LibraryProgramSource
+  stale?: boolean
+  library?: PackageManifest['library']
+  manifestCreatedUtc?: string
+  /** Session-only handle from vault scan — not persisted. */
+  fileHandle?: FileSystemFileHandle
+}
+
+export interface RecentRecord {
+  documentId: string
+  displayName: string
+  title?: string
+  skater?: string
+  season?: string
+  lastOpenedAt: number
+  lastModifiedAt?: number
+  source: LibraryProgramSource
+  handle?: FileSystemFileHandle
+}
+
+export interface VaultBindingRecord {
+  displayName: string
+  handle: FileSystemDirectoryHandle
+  boundAt: number
+}

@@ -9,12 +9,13 @@
     hasDoc: boolean
     onNewProgram: () => void
     onOpen: () => void
+    onGoToLibrary: () => void
     onVersions: () => void
     onClearProgram: () => void
     onStatus?: (text: string | null, kind?: 'info' | 'error') => void
   }
 
-  let { hasDoc, onNewProgram, onOpen, onVersions, onClearProgram, onStatus }: Props = $props()
+  let { hasDoc, onNewProgram, onOpen, onGoToLibrary, onVersions, onClearProgram, onStatus }: Props = $props()
 
   let phase = $state<'idle' | 'preparing' | 'ready' | 'error'>('idle')
   let downloadUrl = $state<string | null>(null)
@@ -108,6 +109,9 @@
       New program… <span class="menu-kbd">⌘N</span>
     </button>
     <button type="button" class="menu-item" onclick={onOpen}>Open .edges…</button>
+    <button type="button" class="menu-item" disabled={!hasDoc} onclick={onGoToLibrary}>
+      Library…
+    </button>
     <div class="menu-sep" role="separator"></div>
     <div class="menu-block export-block">
       <div class="toggle-row" class:disabled={!hasDoc || !hasAudio}>

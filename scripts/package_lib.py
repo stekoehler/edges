@@ -93,6 +93,137 @@ def manifest_program_summary(program: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+_CATEGORY_LABELS: dict[str, str] = {
+    "grassroots": "Grassroots",
+    "juvenile": "Juvenile",
+    "pre-novice": "Pre-novice",
+    "novice": "Novice",
+    "basic-novice": "Basic Novice",
+    "advanced-novice": "Advanced Novice",
+    "intermediate-novice": "Intermediate Novice",
+    "junior": "Junior",
+    "senior": "Senior",
+}
+
+_GENDER_LABELS: dict[str, str] = {
+    "ladies": "Women",
+    "men": "Men",
+    "pairs": "Pairs",
+    "ice_dance": "Ice Dance",
+}
+
+_SEGMENT_LABELS: dict[str, str] = {
+    "short": "Short Program",
+    "free": "Free Skate",
+    "show": "Show",
+}
+
+
+def _format_season_short(season: str) -> str:
+    parts = season.split("-")
+    if len(parts) == 2 and len(parts[0]) == 4 and len(parts[1]) == 2:
+        return f"{parts[0][2:]}/{parts[1]}"
+    return season
+
+
+def friendly_requirements_profile_label(profile_id: str | None) -> str | None:
+    if not profile_id or not str(profile_id).strip():
+        return None
+    try:
+        from data_loader import load_profile
+
+        profile = load_profile(profile_id)
+    except ValueError:
+        return profile_id.split(".")[-1].replace("-", " ")
+    category = _CATEGORY_LABELS.get(profile.get("category", ""), profile.get("category", ""))
+    gender = _GENDER_LABELS.get(profile.get("gender", ""), profile.get("gender", ""))
+    segment = _SEGMENT_LABELS.get(profile.get("segment", ""), profile.get("segment", ""))
+    season = _format_season_short(profile.get("season", "")) if profile.get("season") else ""
+    return " · ".join(x for x in (category, gender, segment, season) if x)
+
+
+def build_library_stamp(
+    program: dict[str, Any],
+    athlete_profile: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    """Coach-facing glance fields stamped into manifest.library on pack/save."""
+    from compliance import check
+    from data_loader import load_profile_for_document
+    from optimizer import _program_elements_placement_complete
+    from program_score import score_program
+
+    ruleset = program.get("ruleset") or {}
+    ruleset_id = ruleset.get("id")
+    overlay = ruleset.get("overlay") or {}
+    overlay_label = str(overlay.get("label") or "").strip() or None
+    ruleset_label = friendly_requirements_profile_label(ruleset_id) if ruleset_id else None
+
+    elements = [
+        e for e in program.get("events", []) if e.get("kind") == "element" and e.get("element")
+    ]
+    compliance_status = "unknown"
+    compliance_fail_count = 0
+    compliance_warn_count = 0
+    top_findings: list[str] = []
+
+    if not elements:
+        compliance_status = "unknown"
+    elif not _program_elements_placement_complete(program):
+        compliance_status = "deferred"
+    elif not ruleset_id:
+        compliance_status = "unknown"
+    else:
+        profile = load_profile_for_document(program)
+        findings = check(program, profile)
+        compliance_fail_count = sum(1 for status, _ in findings if status == "FAIL")
+        compliance_warn_count = sum(1 for status, _ in findings if status == "WARN")
+        top_findings = [msg for status, msg in findings if status != "PASS"][:3]
+        if compliance_fail_count > 0:
+            compliance_status = "fail"
+        elif compliance_warn_count > 0:
+            compliance_status = "warn"
+        else:
+            compliance_status = "pass"
+
+    try:
+        forecast = score_program(program, athlete_profile)
+    except KeyError:
+        forecast = {"tss": 0.0, "tes": 0.0, "pcs": 0.0}
+    return {
+        "tss": forecast["tss"],
+        "tes": forecast["tes"],
+        "pcs": forecast["pcs"],
+        "rulesetId": ruleset_id,
+        "rulesetLabel": ruleset_label,
+        "overlayLabel": overlay_label,
+        "complianceStatus": compliance_status,
+        "complianceFailCount": compliance_fail_count,
+        "complianceWarnCount": compliance_warn_count,
+        "topFindings": top_findings,
+        "stampedAt": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+    }
+
+
+def read_manifest_from_package(data: bytes) -> dict[str, Any]:
+    """Manifest-only read for vault listing — no program.json parse."""
+    with zipfile.ZipFile(io.BytesIO(data), "r") as zf:
+        names = set(zf.namelist())
+        if MANIFEST_FILENAME not in names:
+            raise ValueError(f"missing {MANIFEST_FILENAME}")
+        manifest = json.loads(zf.read(MANIFEST_FILENAME))
+
+    if manifest.get("packageVersion") != PACKAGE_VERSION:
+        raise ValueError(f"unsupported packageVersion: {manifest.get('packageVersion')}")
+    if manifest.get("format") != "edges":
+        raise ValueError(f"unsupported format: {manifest.get('format')}")
+
+    summary = manifest.get("program") or {}
+    needs_full_parse = not (
+        summary.get("skater") or summary.get("season") or summary.get("title")
+    )
+    return {"manifest": manifest, "needsFullParse": needs_full_parse}
+
+
 def apply_athlete_meta_to_program(
     program: dict[str, Any], athlete: dict[str, Any]
 ) -> dict[str, Any]:
@@ -111,6 +242,7 @@ def build_manifest(
     exported_by: str = EXPORTED_BY,
     created_by: str | None = None,
     athlete: dict[str, Any] | None = None,
+    athlete_profile: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     author = local_author_marker()
     manifest: dict[str, Any] = {
@@ -124,6 +256,7 @@ def build_manifest(
         "program": manifest_program_summary(program),
         "ruleset": infer_ruleset_meta(program),
         "assets": assets,
+        "library": build_library_stamp(program, athlete_profile),
     }
     if athlete:
         manifest["athlete"] = athlete
@@ -187,6 +320,7 @@ def pack_program(
         exported_by=exported_by,
         created_by=created_by,
         athlete=athlete_manifest,
+        athlete_profile=athlete_profile if embed_athlete else None,
     )
     program_json = json.dumps(program_out, indent=2, ensure_ascii=False).encode("utf-8")
 

@@ -17,6 +17,11 @@ interface SaveFilePickerOptions extends FilePickerOptions {
   suggestedName?: string
 }
 
+interface DirectoryPickerOptions {
+  id?: string
+  mode?: 'read' | 'readwrite'
+}
+
 type FileSystemPermissionMode = 'read' | 'readwrite'
 
 interface FileSystemHandlePermissionDescriptor {
@@ -36,6 +41,11 @@ interface FileSystemFileHandle extends FileSystemHandle {
   createWritable(): Promise<FileSystemWritableFileStream>
 }
 
+interface FileSystemDirectoryHandle extends FileSystemHandle {
+  readonly kind: 'directory'
+  values(): AsyncIterableIterator<FileSystemHandle>
+}
+
 interface FileSystemWritableFileStream extends WritableStream {
   write(data: BufferSource | Blob | string): Promise<void>
   close(): Promise<void>
@@ -44,4 +54,5 @@ interface FileSystemWritableFileStream extends WritableStream {
 interface Window {
   showOpenFilePicker?(options?: FilePickerOptions): Promise<FileSystemFileHandle[]>
   showSaveFilePicker?(options?: SaveFilePickerOptions): Promise<FileSystemFileHandle>
+  showDirectoryPicker?(options?: DirectoryPickerOptions): Promise<FileSystemDirectoryHandle>
 }

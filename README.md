@@ -36,11 +36,13 @@ cd app && npm run build    # production bundle → app/dist/
 ## Cold-start reading order
 
 1. [`progress.md`](progress.md) — Current Goal, active workstreams, recent journal
-2. [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) — product surfaces and module map
-3. [`docs/RUNTIME.md`](docs/RUNTIME.md) — TS vs Python engine split, CI gate
-4. [`docs/PLAN.md`](docs/PLAN.md) — thesis and backlog encyclopedia
+2. [`docs/AGENT_HANDOFF.md`](docs/AGENT_HANDOFF.md) — succinct state for agents (Rinkside, Library, seams)
+3. [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) — product surfaces and module map
+4. [`docs/RUNTIME.md`](docs/RUNTIME.md) — TS vs Python engine split, CI gate
 
-Domain-specific: [`docs/DESIGN_IDENTITY.md`](docs/DESIGN_IDENTITY.md), [`docs/COMPLIANCE_PLAN.md`](docs/COMPLIANCE_PLAN.md), [`docs/PATH_AUTHORING.md`](docs/PATH_AUTHORING.md).
+**Rinkside planning:** [`docs/RINKSIDE_BUILD_PLAN.md`](docs/RINKSIDE_BUILD_PLAN.md) + [`docs/DESIGN_HANDOVER.md`](docs/DESIGN_HANDOVER.md)
+
+Domain-specific: [`docs/DESIGN_IDENTITY.md`](docs/DESIGN_IDENTITY.md), [`docs/COMPLIANCE_PLAN.md`](docs/COMPLIANCE_PLAN.md), [`docs/EDGES_LIBRARY.md`](docs/EDGES_LIBRARY.md), [`docs/PATH_AUTHORING.md`](docs/PATH_AUTHORING.md).
 
 ## What ships today
 

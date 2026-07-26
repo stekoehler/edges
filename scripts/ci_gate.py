@@ -131,6 +131,11 @@ def main() -> int:
     code |= run_cmd("format version py", ["uv", "run", "python", "scripts/format_version_test.py"])
     code |= run_cmd("manifest mirror py", ["uv", "run", "python", "scripts/manifest_mirror_test.py"])
     code |= run_cmd("manifest identity py", ["uv", "run", "python", "scripts/manifest_identity_test.py"])
+    code |= run_cmd("manifest read py", ["uv", "run", "python", "scripts/manifest_read_test.py"])
+    code |= run_cmd(
+        "library manifest stamp py",
+        ["uv", "run", "python", "scripts/library_manifest_stamp_test.py"],
+    )
     code |= run_cmd("athlete pack py", ["uv", "run", "python", "scripts/athlete_pack_test.py"])
     code |= run_cmd("format roundtrip py", ["uv", "run", "python", "scripts/format_roundtrip_test.py"])
     code |= run_cmd("music pack", ["uv", "run", "python", "scripts/music_pack_test.py"])
@@ -337,6 +342,21 @@ def main() -> int:
     code |= run_cmd(
         "manifest identity ts",
         ["npx", "vite-node", "scripts/manifest-identity-test.ts"],
+        cwd=ROOT / "app",
+    )
+    code |= run_cmd(
+        "manifest read ts",
+        ["npx", "vite-node", "scripts/manifest-read-test.ts"],
+        cwd=ROOT / "app",
+    )
+    code |= run_cmd(
+        "library manifest stamp ts",
+        ["npx", "vite-node", "scripts/library-manifest-stamp-test.ts"],
+        cwd=ROOT / "app",
+    )
+    code |= run_cmd(
+        "library recents ts",
+        ["npx", "vite-node", "scripts/library-recents-test.ts"],
         cwd=ROOT / "app",
     )
     code |= run_cmd(

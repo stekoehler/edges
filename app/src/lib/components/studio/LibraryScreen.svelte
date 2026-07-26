@@ -1,0 +1,526 @@
+<script lang="ts">
+  import { onMount } from 'svelte'
+  import { documentStorage } from '../../document/storage/browser'
+  import { groupBySkater } from '../../document/library/recentsIndex'
+  import type { LibraryProgramRef } from '../../document/library/types'
+  import {
+    complianceBadgeLabel,
+    libraryDurabilityForRow,
+    rulesetChipLabel,
+    type LibraryDurabilityView,
+  } from '../../document/library/libraryDurability'
+  import { formatSeasonShort } from '../../studio/rulesetResolver'
+  import { formatDecimal } from '../../studio/formatNumber'
+  import { dismissVaultPrompt, wasVaultPromptDismissed } from '../../document/library/libraryPrefs'
+  import MenuButton from './MenuButton.svelte'
+
+  interface Props {
+    onNewProgram: () => void
+    onOpen: () => void
+    onOpenSample: () => void
+    onOpenProgram: (row: LibraryProgramRef) => void
+    onRelocate: (row: LibraryProgramRef) => void
+    onRemoveRecent: (documentId: string) => void
+    sampleBusy?: boolean
+  }
+
+  let {
+    onNewProgram,
+    onOpen,
+    onOpenSample,
+    onOpenProgram,
+    onRelocate,
+    onRemoveRecent,
+    sampleBusy = false,
+  }: Props = $props()
+
+  let loading = $state(true)
+  let programs = $state<LibraryProgramRef[]>([])
+  let vaultName = $state<string | null>(null)
+  let scanSkipped = $state(0)
+  let recoveryIds = $state<Set<string>>(new Set())
+  let selectedId = $state<string | null>(null)
+  let durabilityById = $state<Record<string, LibraryDurabilityView>>({})
+  let vaultPromptOpen = $state(false)
+  let scanning = $state(false)
+
+  const selected = $derived(programs.find((p) => p.documentId === selectedId) ?? null)
+  const groups = $derived(groupBySkater(programs))
+  const sortedGroupKeys = $derived(
+    [...groups.keys()].sort((a, b) => {
+      if (!a) return 1
+      if (!b) return -1
+      return a.localeCompare(b)
+    }),
+  )
+
+  export async function refreshLibrary() {
+    loading = true
+    try {
+      const result = await documentStorage.listLibraryPrograms()
+      programs = result.programs
+      vaultName = result.vaultDisplayName
+      scanSkipped = result.scanSkipped
+      recoveryIds = result.recoveryIds
+      const dur: Record<string, LibraryDurabilityView> = {}
+      for (const row of programs) {
+        dur[row.documentId] = await libraryDurabilityForRow(row, recoveryIds)
+      }
+      durabilityById = dur
+      if (!selectedId && programs.length) selectedId = programs[0].documentId
+    } finally {
+      loading = false
+    }
+  }
+
+  onMount(() => {
+    void (async () => {
+      await refreshLibrary()
+      if (documentStorage.fsaaAvailable() && !wasVaultPromptDismissed() && !vaultName) {
+        vaultPromptOpen = true
+      }
+    })()
+  })
+
+  function groupHeading(skater: string): string {
+    return skater.trim() || 'Unassigned'
+  }
+
+  function subtitle(row: LibraryProgramRef): string {
+    const parts: string[] = []
+    if (row.skater) parts.push(row.skater)
+    if (row.season) parts.push(formatSeasonShort(row.season))
+    const modified = row.lastModifiedAt
+    if (modified) parts.push(`modified ${formatWhen(modified)}`)
+    return parts.join(' · ')
+  }
+
+  function formatWhen(ms: number): string {
+    const d = new Date(ms)
+    return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })
+  }
+
+  async function onChooseVault() {
+    const handle = await documentStorage.pickVaultDirectory()
+    if (!handle) return
+    scanning = true
+    try {
+      await documentStorage.bindVaultDirectory(handle)
+      vaultPromptOpen = false
+      dismissVaultPrompt()
+      await refreshLibrary()
+    } finally {
+      scanning = false
+    }
+  }
+
+  async function onRescan() {
+    scanning = true
+    try {
+      await refreshLibrary()
+    } finally {
+      scanning = false
+    }
+  }
+
+  function dismissVaultNudge() {
+    vaultPromptOpen = false
+    dismissVaultPrompt()
+  }
+
+  function selectRow(row: LibraryProgramRef) {
+    selectedId = row.documentId
+  }
+
+  function onRowDblClick(row: LibraryProgramRef) {
+    if (!row.stale) onOpenProgram(row)
+  }
+</script>
+
+<div class="library">
+  <header class="library-header">
+    <h1 class="logo">EDGES</h1>
+    <div class="header-actions">
+      {#if documentStorage.fsaaAvailable()}
+        <button type="button" class="btn-secondary" disabled={scanning} onclick={onChooseVault}>
+          {vaultName ? 'Change folder' : 'Choose folder…'}
+        </button>
+        {#if vaultName}
+          <button type="button" class="btn-secondary" disabled={scanning || loading} onclick={onRescan}>
+            Rescan
+          </button>
+        {/if}
+      {/if}
+      <button type="button" class="btn-primary" onclick={onNewProgram}>New program</button>
+      <button type="button" class="btn-secondary" onclick={onOpen}>Open .edges…</button>
+    </div>
+  </header>
+
+  {#if !documentStorage.fsaaAvailable()}
+    <p class="browser-note">Open programs to build your recents list — automatic folder browsing needs Chrome or Edge.</p>
+  {:else if vaultName}
+    <p class="vault-note">Folder: <span class="data">{vaultName}</span>{#if scanSkipped} · {scanSkipped} file(s) skipped{/if}</p>
+  {/if}
+
+  <div class="library-body" class:has-detail={Boolean(selected)}>
+    <section class="master" aria-label="Programs">
+      {#if loading}
+        <p class="muted">Loading programs…</p>
+      {:else if !programs.length}
+        <div class="empty">
+          <p class="empty-title">Your programs will appear here</p>
+          <p class="empty-lead">
+            {#if documentStorage.fsaaAvailable()}
+              Create a new program, open a received `.edges` file, or choose your vault folder.
+            {:else}
+              Create a new program or open a received `.edges` file.
+            {/if}
+          </p>
+        </div>
+      {:else}
+        {#each sortedGroupKeys as skaterKey}
+          <h2 class="group-heading">{groupHeading(skaterKey)}</h2>
+          <ul class="program-list">
+            {#each groups.get(skaterKey) ?? [] as row (row.documentId)}
+              {@const dur = durabilityById[row.documentId]}
+              <li>
+                <div
+                  class="row"
+                  class:selected={selectedId === row.documentId}
+                  class:stale={row.stale}
+                  role="button"
+                  tabindex="0"
+                  onclick={() => selectRow(row)}
+                  ondblclick={() => onRowDblClick(row)}
+                  onkeydown={(e) => e.key === 'Enter' && selectRow(row)}
+                >
+                  <div class="row-main">
+                    <span class="row-title">{row.title ?? row.displayName.replace(/\.edges$/i, '')}</span>
+                    <span class="row-sub data">{subtitle(row)}</span>
+                    <div class="badges">
+                      <span class="chip ruleset">{rulesetChipLabel(row)}</span>
+                      {#if row.library?.tss != null}
+                        <span class="chip tss data">TSS {formatDecimal(row.library.tss)}</span>
+                      {:else}
+                        <span class="chip muted-chip">TSS —</span>
+                      {/if}
+                      <span class="chip compliance" data-status={row.library?.complianceStatus ?? 'unknown'}>
+                        {complianceBadgeLabel(row.library?.complianceStatus)}
+                      </span>
+                      {#if dur}
+                        <span class="chip durability" data-kind={dur.kind}>{dur.label}</span>
+                      {/if}
+                    </div>
+                  </div>
+                  {#snippet rowMenu()}
+                    <button type="button" class="menu-item" disabled={row.stale} onclick={() => onOpenProgram(row)}>Open</button>
+                    {#if row.stale}
+                      <button type="button" class="menu-item" onclick={() => onRelocate(row)}>Choose file…</button>
+                    {/if}
+                    <button type="button" class="menu-item" onclick={() => navigator.clipboard?.writeText(row.displayName)}>Show filename</button>
+                    <button type="button" class="menu-item" onclick={() => onRemoveRecent(row.documentId)}>Remove from recents</button>
+                  {/snippet}
+                  <MenuButton label="Program actions" menu={rowMenu} />
+                </div>
+              </li>
+            {/each}
+          </ul>
+        {/each}
+      {/if}
+    </section>
+
+    {#if selected}
+      <aside class="detail" aria-label="Program details">
+        <h2 class="detail-title">{selected.title ?? selected.displayName}</h2>
+        <p class="detail-sub data">{subtitle(selected)}</p>
+        <p class="detail-file data">{selected.displayName}</p>
+        <div class="detail-forecast">
+          {#if selected.library?.tss != null}
+            <p class="tss-line"><span class="tss-label">TSS</span> <span class="tss-value data">{formatDecimal(selected.library.tss)}</span></p>
+            <p class="equation data">
+              TES {formatDecimal(selected.library.tes ?? 0)} + PCS {formatDecimal(selected.library.pcs ?? 0)} = TSS {formatDecimal(selected.library.tss)}
+            </p>
+          {:else}
+            <p class="muted">Open this program to refresh the score forecast.</p>
+          {/if}
+        </div>
+        <div class="detail-compliance">
+          <p class="section-label">Compliance</p>
+          <p>{rulesetChipLabel(selected)}{#if selected.library?.overlayLabel} · {selected.library.overlayLabel}{/if}</p>
+          <p class="compliance-status" data-status={selected.library?.complianceStatus ?? 'unknown'}>
+            {complianceBadgeLabel(selected.library?.complianceStatus)}
+            {#if selected.library?.complianceFailCount}
+              · {selected.library.complianceFailCount} issue(s)
+            {/if}
+          </p>
+          {#if selected.library?.topFindings?.length}
+            <ul class="findings">
+              {#each selected.library.topFindings as msg}
+                <li>{msg}</li>
+              {/each}
+            </ul>
+          {/if}
+          <p class="hint">Full checks in Protocol after you open the program.</p>
+        </div>
+        <button type="button" class="btn-primary open-btn" disabled={selected.stale} onclick={() => onOpenProgram(selected)}>Open</button>
+      </aside>
+    {/if}
+  </div>
+
+  <footer class="library-footer">
+    <button type="button" class="sample-link" disabled={sampleBusy} onclick={onOpenSample}>
+      {sampleBusy ? 'Loading sample…' : 'Open sample program'}
+    </button>
+  </footer>
+</div>
+
+{#if vaultPromptOpen}
+  <div class="vault-prompt-stage" role="presentation">
+    <div class="vault-prompt overlay-shell material-shell-overlay" role="dialog" aria-modal="true" aria-labelledby="vault-prompt-title">
+      <h2 id="vault-prompt-title">Choose your programs folder?</h2>
+      <p>Point EDGES at the folder where you keep `.edges` files. You can skip and use recents until you are ready.</p>
+      <footer class="vault-prompt-actions">
+        <button type="button" class="btn-secondary" onclick={dismissVaultNudge}>Not now</button>
+        <button type="button" class="btn-primary" onclick={onChooseVault}>Choose folder…</button>
+      </footer>
+    </div>
+  </div>
+{/if}
+
+<style>
+  .library {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    background: var(--ice, var(--surface-base));
+  }
+  .library-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 16px 20px;
+    border-bottom: 1px solid var(--border-frost);
+    flex-wrap: wrap;
+  }
+  .logo {
+    margin: 0;
+    font-weight: 500;
+    letter-spacing: 3px;
+    font-size: var(--type-display);
+  }
+  .header-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+  }
+  .btn-primary,
+  .btn-secondary {
+    border: 1px solid var(--border-frost-strong);
+    padding: 8px 14px;
+    font-size: var(--type-md);
+    font-family: inherit;
+    cursor: pointer;
+    border-radius: var(--control-radius);
+  }
+  .btn-primary {
+    background: var(--surface-accent-emphasis);
+    border-color: var(--active-accent-border);
+    font-weight: 600;
+  }
+  .btn-secondary {
+    background: var(--surface-input-overlay);
+  }
+  .browser-note,
+  .vault-note {
+    margin: 0;
+    padding: 8px 20px;
+    font-size: var(--type-md);
+    color: var(--edge);
+  }
+  .library-body {
+    flex: 1;
+    display: grid;
+    grid-template-columns: 1fr;
+    min-height: 0;
+    overflow: hidden;
+  }
+  .library-body.has-detail {
+    grid-template-columns: minmax(280px, 1fr) minmax(260px, 360px);
+  }
+  .master {
+    overflow: auto;
+    padding: 12px 20px 24px;
+  }
+  .group-heading {
+    margin: 16px 0 8px;
+    font-size: var(--type-caption);
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: var(--edge);
+    font-weight: 600;
+  }
+  .program-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .row {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    padding: 10px 12px;
+    border: 1px solid var(--border-frost);
+    border-radius: var(--control-radius);
+    background: var(--surface-input-overlay);
+    cursor: pointer;
+    text-align: left;
+  }
+  .row.selected {
+    border-color: var(--active-accent-border);
+    background: var(--hover-accent-row);
+  }
+  .row.stale {
+    opacity: 0.65;
+  }
+  .row-main {
+    flex: 1;
+    min-width: 0;
+  }
+  .row-title {
+    display: block;
+    font-size: var(--type-md-plus);
+    font-weight: 600;
+    color: var(--ink);
+  }
+  .row-sub {
+    display: block;
+    font-size: var(--type-md);
+    color: var(--edge);
+    margin-top: 2px;
+  }
+  .badges {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 8px;
+  }
+  .chip {
+    font-size: var(--type-caption);
+    padding: 2px 8px;
+    border-radius: 999px;
+    border: 1px solid var(--border-frost);
+    background: var(--surface-base);
+  }
+  .chip.compliance[data-status='pass'] { border-color: var(--semantic-success-border, #06c167); }
+  .chip.compliance[data-status='fail'] { border-color: var(--semantic-error-border, #f83446); }
+  .chip.compliance[data-status='deferred'] { border-color: var(--border-frost-strong); font-style: italic; }
+  .detail {
+    border-left: 1px solid var(--border-frost);
+    padding: 20px;
+    overflow: auto;
+    background: var(--surface-pane, var(--surface-input-overlay));
+  }
+  .detail-title {
+    margin: 0 0 4px;
+    font-size: var(--type-lg);
+  }
+  .detail-sub,
+  .detail-file {
+    margin: 0 0 8px;
+    font-size: var(--type-md);
+    color: var(--edge);
+  }
+  .section-label {
+    font-size: var(--type-caption);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: var(--edge);
+    margin: 16px 0 6px;
+  }
+  .tss-line {
+    margin: 0 0 4px;
+  }
+  .tss-value {
+    font-size: calc(24px * var(--ui-scale, 1));
+    font-weight: 600;
+  }
+  .equation {
+    font-size: var(--type-md);
+    color: var(--edge);
+  }
+  .findings {
+    margin: 8px 0;
+    padding-left: 18px;
+    font-size: var(--type-md);
+  }
+  .hint,
+  .muted {
+    font-size: var(--type-md);
+    color: var(--edge);
+  }
+  .open-btn {
+    margin-top: 16px;
+    width: 100%;
+  }
+  .empty {
+    text-align: center;
+    padding: 48px 16px;
+  }
+  .empty-title {
+    font-size: var(--type-lg);
+    margin: 0 0 8px;
+  }
+  .empty-lead {
+    color: var(--edge);
+    max-width: 400px;
+    margin: 0 auto;
+  }
+  .library-footer {
+    padding: 12px 20px 20px;
+    text-align: center;
+  }
+  .sample-link {
+    border: none;
+    background: none;
+    color: var(--accent);
+    text-decoration: underline;
+    cursor: pointer;
+    font-family: inherit;
+  }
+  .vault-prompt-stage {
+    position: fixed;
+    inset: 0;
+    z-index: 1200;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    background: var(--surface-ink-muted);
+  }
+  .vault-prompt {
+    max-width: 420px;
+    padding: 20px;
+    border-radius: var(--material-overlay-radius, 12px);
+  }
+  .vault-prompt-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    margin-top: 16px;
+  }
+  @media (max-width: 800px) {
+    .library-body.has-detail {
+      grid-template-columns: 1fr;
+    }
+    .detail {
+      border-left: none;
+      border-top: 1px solid var(--border-frost);
+    }
+  }
+</style>

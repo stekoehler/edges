@@ -281,6 +281,20 @@ export interface PackageManifest {
     athleteId: string
     label?: string
   }
+  /** Library glance snapshot — stamped on save/export (additive). */
+  library?: {
+    tss?: number
+    tes?: number
+    pcs?: number
+    rulesetId?: string
+    rulesetLabel?: string
+    overlayLabel?: string
+    complianceStatus: 'pass' | 'warn' | 'fail' | 'deferred' | 'unknown'
+    complianceFailCount?: number
+    complianceWarnCount?: number
+    topFindings?: string[]
+    stampedAt: string
+  }
 }
 
 export interface LoadedPackage {

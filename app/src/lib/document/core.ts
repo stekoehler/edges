@@ -163,3 +163,11 @@ export function setPackage(
     void documentStorage.checkpointVersion(loadedPkg.program, label)
   }
 }
+
+/** Unload the current program and return to library / welcome shell. */
+export function unloadPackage(): void {
+  loaded.set(null)
+  program.set(null)
+  runUiResets()
+  resetProgramHistory()
+}

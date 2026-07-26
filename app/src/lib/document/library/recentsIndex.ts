@@ -1,0 +1,117 @@
+/**
+ * Recents index — convenience cache reconciled against vault; never authoritative.
+ */
+
+import { openEdgesStudioDb } from '../storage/recoveryCache'
+import type { LibraryProgramRef, RecentRecord } from './types'
+
+const STORE = 'libraryRecents'
+const MAX_RECENTS = 50
+
+let _testRecents: Map<string, RecentRecord> | null = null
+
+export function _setTestRecentsStore(store: Map<string, RecentRecord> | null): void {
+  _testRecents = store
+}
+
+export async function loadRecentRecords(): Promise<RecentRecord[]> {
+  if (_testRecents) {
+    return [..._testRecents.values()].sort((a, b) => b.lastOpenedAt - a.lastOpenedAt)
+  }
+  const db = await openEdgesStudioDb()
+  const rows = await new Promise<RecentRecord[]>((resolve, reject) => {
+    const tx = db.transaction(STORE, 'readonly')
+    const req = tx.objectStore(STORE).getAll()
+    req.onsuccess = () => resolve((req.result as RecentRecord[]) ?? [])
+    req.onerror = () => reject(req.error ?? new Error('library recents read failed'))
+  })
+  return rows.sort((a, b) => b.lastOpenedAt - a.lastOpenedAt)
+}
+
+export async function recordProgramOpened(record: RecentRecord): Promise<void> {
+  const row: RecentRecord = { ...record, lastOpenedAt: record.lastOpenedAt || Date.now() }
+  if (_testRecents) {
+    _testRecents.set(row.documentId, row)
+    return
+  }
+  const db = await openEdgesStudioDb()
+  await new Promise<void>((resolve, reject) => {
+    const tx = db.transaction(STORE, 'readwrite')
+    tx.objectStore(STORE).put(row)
+    tx.oncomplete = () => resolve()
+    tx.onerror = () => reject(tx.error ?? new Error('library recents write failed'))
+  })
+  await trimRecents()
+}
+
+export async function removeRecent(documentId: string): Promise<void> {
+  if (_testRecents) {
+    _testRecents.delete(documentId)
+    return
+  }
+  const db = await openEdgesStudioDb()
+  await new Promise<void>((resolve, reject) => {
+    const tx = db.transaction(STORE, 'readwrite')
+    tx.objectStore(STORE).delete(documentId)
+    tx.oncomplete = () => resolve()
+    tx.onerror = () => reject(tx.error ?? new Error('library recents delete failed'))
+  })
+}
+
+async function trimRecents(): Promise<void> {
+  const rows = await loadRecentRecords()
+  if (rows.length <= MAX_RECENTS) return
+  const drop = rows.slice(MAX_RECENTS)
+  for (const row of drop) {
+    await removeRecent(row.documentId)
+  }
+}
+
+export function mergeLibraryEntries(
+  vaultRows: LibraryProgramRef[],
+  recents: RecentRecord[],
+): LibraryProgramRef[] {
+  const byId = new Map<string, LibraryProgramRef>()
+
+  for (const v of vaultRows) {
+    byId.set(v.documentId, { ...v })
+  }
+
+  for (const r of recents) {
+    const existing = byId.get(r.documentId)
+    if (existing) {
+      byId.set(r.documentId, {
+        ...existing,
+        lastOpenedAt: Math.max(existing.lastOpenedAt, r.lastOpenedAt),
+        source: existing.source === 'vault' ? 'vault' : r.source,
+      })
+    } else {
+      byId.set(r.documentId, {
+        documentId: r.documentId,
+        displayName: r.displayName,
+        title: r.title,
+        skater: r.skater,
+        season: r.season,
+        lastOpenedAt: r.lastOpenedAt,
+        lastModifiedAt: r.lastModifiedAt,
+        source: r.source,
+      })
+    }
+  }
+
+  return [...byId.values()].sort((a, b) => b.lastOpenedAt - a.lastOpenedAt)
+}
+
+export function groupBySkater(rows: LibraryProgramRef[]): Map<string, LibraryProgramRef[]> {
+  const groups = new Map<string, LibraryProgramRef[]>()
+  for (const row of rows) {
+    const key = row.skater?.trim() || ''
+    const list = groups.get(key) ?? []
+    list.push(row)
+    groups.set(key, list)
+  }
+  for (const list of groups.values()) {
+    list.sort((a, b) => b.lastOpenedAt - a.lastOpenedAt)
+  }
+  return groups
+}

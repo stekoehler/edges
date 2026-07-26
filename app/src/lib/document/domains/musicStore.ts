@@ -6,6 +6,7 @@ import { attachMusicToProgram } from '../../music/attachMusic'
 import type { LoadedPackage } from '../../types'
 import { loaded, program, registerPackageLoadEffect, setPackage, updateProgram } from '../core'
 import { documentStorage } from '../storage/browser'
+import { registerUiReset } from '../resetRegistry'
 
 export const audioUrl = writable<string | null>(null)
 
@@ -19,6 +20,14 @@ registerPackageLoadEffect((pkg) => {
   musicNotice.set(
     pkg.musicMissing ? 'Music not bundled — import or re-link audio' : null,
   )
+})
+
+registerUiReset(() => {
+  audioUrl.update((old) => {
+    if (old) URL.revokeObjectURL(old)
+    return null
+  })
+  musicNotice.set(null)
 })
 
 export async function attachMusic(file: File): Promise<void> {

@@ -30,7 +30,7 @@ export function _resetFileBindingsDbForTests(): void {
 function openDb(): Promise<IDBDatabase> {
   if (!dbPromise) {
     dbPromise = new Promise((resolve, reject) => {
-      const req = indexedDB.open('edges-studio', 3)
+      const req = indexedDB.open('edges-studio', 4)
       req.onsuccess = () => resolve(req.result)
       req.onerror = () => reject(req.error ?? new Error('IndexedDB open failed'))
     })
