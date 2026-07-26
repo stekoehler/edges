@@ -38,6 +38,12 @@ function saveUserThemes(bundles: ThemeBundle[]) {
   localStorage.setItem(USER_THEMES_STORAGE_KEY, JSON.stringify(bundles))
 }
 
+/** Replace saved appearances wholesale (coach-settings import). */
+export function replaceUserThemes(bundles: ThemeBundle[]): void {
+  const valid = bundles.filter((b) => b.bundleVersion === THEME_BUNDLE_VERSION && b.prefs)
+  saveUserThemes(valid.slice(-USER_THEMES_MAX))
+}
+
 export function saveUserAppearance(label: string, prefs: StudioThemePrefs): ThemeBundle {
   const trimmed = label.trim()
   if (!trimmed) throw new Error('Appearance name required')

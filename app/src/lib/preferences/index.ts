@@ -36,6 +36,15 @@ export {
   writePaneLayoutRaw,
 } from './layoutPrefs'
 export {
+  applyCoachLocalSnapshot,
+  applyCoachPrefsThemeSnapshot,
+  coachLocalSectionIds,
+  collectCoachLocalSnapshot,
+  collectCoachPrefsThemeSnapshot,
+  type ApplyCoachLocalOptions,
+  type CoachLocalSectionId,
+} from './coachLocalSections'
+export {
   appearanceSectionAtDefaults,
   athletePlanningAtDefaults,
   layoutSectionAtDefaults,

@@ -102,7 +102,22 @@ function saveStudioConfig(config: StudioConfig) {
   }
 }
 
-export const studioConfig = writable<StudioConfig>(loadStudioConfig())
+export const studioConfig = writable<StudioConfig>(DEFAULT_STUDIO_CONFIG)
+
+/** Hydrate from coach prefs after module graph loads (avoids coachPrefs init cycle). */
+export function syncStudioConfigFromCoachPrefs(): void {
+  studioConfig.set(loadStudioConfig())
+}
+
+if (typeof globalThis !== 'undefined') {
+  queueMicrotask(() => {
+    try {
+      syncStudioConfigFromCoachPrefs()
+    } catch {
+      /* headless scripts may hydrate explicitly */
+    }
+  })
+}
 
 export function setStudioConfig(patch: Partial<StudioConfig>) {
   studioConfig.update((current) => {

@@ -320,6 +320,11 @@ def main() -> int:
         cwd=ROOT / "app",
     )
     code |= run_cmd(
+        "coach local sections ts",
+        ["npx", "vite-node", "scripts/coach-local-sections-test.ts"],
+        cwd=ROOT / "app",
+    )
+    code |= run_cmd(
         "duration defaults ts",
         ["npx", "vite-node", "scripts/duration-defaults-test.ts"],
         cwd=ROOT / "app",

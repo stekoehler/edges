@@ -85,6 +85,20 @@ No Vitest/Playwright — regression safety is scripted assertion tests in `app/s
 
 *Journal entries before 2026-07-22: `docs/progress_archive/progress-pre-2026-07-22.md`*
 
+## 2026-07-26 — Coach settings export slice 2 (section adapters)
+
+**Why** — Settings export needs read/validate/apply adapters that hydrate live stores, not just localStorage writes.
+
+**What shipped**
+- **`coachLocalSections.ts`** — collect/apply for all six payload sections
+- **`userThemes.ts`** — `replaceUserThemes()` bulk writer
+- **`studioConfig.ts`** — deferred `studioConfig` hydration (breaks coachPrefs init cycle)
+- **`coach-local-sections-test.ts`** — prefs + theme + userThemes round-trip; CI registered
+
+**Guarantee** — CI green; overlay templates travel inside `coachPrefs` snapshot.
+
+**Next** — Slice 3: layout + athlete tests; slice 4 drift guard.
+
 ## 2026-07-26 — Coach settings export slice 1 (types + registry)
 
 **Why** — Portable coach-settings backup needs a frozen bundle shape and a complete exportable-prefs catalog before serialization adapters land.
