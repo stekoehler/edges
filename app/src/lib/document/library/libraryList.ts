@@ -20,7 +20,14 @@ export interface LibraryListResult {
   continueSession: LibraryContinueSession | null
 }
 
-export async function buildLibraryList(): Promise<LibraryListResult> {
+export interface LibraryListOptions {
+  /** User-gesture only — re-authorize vault read before scan (Rescan button). */
+  requestVaultPermission?: boolean
+}
+
+export async function buildLibraryList(
+  options?: LibraryListOptions,
+): Promise<LibraryListResult> {
   const recovery = await listRecoveryPrograms()
   const recoveryIds = new Set(recovery.map((r) => r.documentId))
 
@@ -45,7 +52,9 @@ export async function buildLibraryList(): Promise<LibraryListResult> {
   const vault = await getVaultBinding()
   if (vault) {
     vaultDisplayName = vault.displayName
-    const scan = await scanVaultDirectory(vault.handle)
+    const scan = await scanVaultDirectory(vault.handle, {
+      requestPermission: options?.requestVaultPermission,
+    })
     vaultRows = scan.rows
     scanSkipped = scan.skipped
   }

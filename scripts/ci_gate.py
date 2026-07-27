@@ -421,6 +421,11 @@ def main() -> int:
         cwd=ROOT / "app",
     )
     code |= run_cmd(
+        "vault permission ts",
+        ["npx", "vite-node", "scripts/vault-permission-test.ts"],
+        cwd=ROOT / "app",
+    )
+    code |= run_cmd(
         "rinkside projection ts",
         ["npx", "vite-node", "scripts/rinkside-projection-test.ts"],
         cwd=ROOT / "app",

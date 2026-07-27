@@ -11,6 +11,31 @@ const STORE = 'vaultBinding'
 const VAULT_KEY = 'primary'
 const PER_FILE_TIMEOUT_MS = 3000
 
+export interface VaultScanOptions {
+  /** User-gesture only — never set on library boot / autoscan. */
+  requestPermission?: boolean
+}
+
+/**
+ * Query (and optionally request) read access to a bound vault folder.
+ * `request: true` must only run inside a click handler (Rescan, Choose folder).
+ */
+export async function vaultDirectoryReadAccess(
+  handle: FileSystemDirectoryHandle,
+  options?: { request?: boolean },
+): Promise<boolean> {
+  if (!handle.queryPermission) return true
+  const state = await handle.queryPermission({ mode: 'read' })
+  if (state === 'granted') return true
+  if (!options?.request || !handle.requestPermission) return false
+  try {
+    const requested = await handle.requestPermission({ mode: 'read' })
+    return requested === 'granted'
+  } catch {
+    return false
+  }
+}
+
 let _testVault: VaultBindingRecord | null | undefined = undefined
 let _testScanResults: LibraryProgramRef[] | null = null
 let _sessionVault: VaultBindingRecord | null = null
@@ -76,18 +101,16 @@ export async function pickVaultDirectory(): Promise<FileSystemDirectoryHandle | 
 
 export async function scanVaultDirectory(
   handle: FileSystemDirectoryHandle,
+  options?: VaultScanOptions,
 ): Promise<{ rows: LibraryProgramRef[]; skipped: number }> {
   if (_testScanResults) {
     return { rows: _testScanResults, skipped: 0 }
   }
 
-  if (handle.queryPermission) {
-    const state = await handle.queryPermission({ mode: 'read' })
-    if (state !== 'granted' && handle.requestPermission) {
-      const requested = await handle.requestPermission({ mode: 'read' })
-      if (requested !== 'granted') return { rows: [], skipped: 0 }
-    }
-  }
+  const canRead = await vaultDirectoryReadAccess(handle, {
+    request: options?.requestPermission,
+  })
+  if (!canRead) return { rows: [], skipped: 0 }
 
   const rows: LibraryProgramRef[] = []
   let skipped = 0
@@ -130,17 +153,15 @@ export async function scanVaultDirectory(
 /** Resolve a vault file by name from the bound folder (no picker). */
 export async function resolveVaultFileHandle(
   displayName: string,
+  options?: { requestPermission?: boolean },
 ): Promise<FileSystemFileHandle | null> {
   const vault = await getVaultBinding()
   if (!vault?.handle) return null
   try {
-    if (vault.handle.queryPermission) {
-      const state = await vault.handle.queryPermission({ mode: 'read' })
-      if (state !== 'granted' && vault.handle.requestPermission) {
-        const requested = await vault.handle.requestPermission({ mode: 'read' })
-        if (requested !== 'granted') return null
-      }
-    }
+    const canRead = await vaultDirectoryReadAccess(vault.handle, {
+      request: options?.requestPermission,
+    })
+    if (!canRead) return null
     return await vault.handle.getFileHandle(displayName)
   } catch {
     return null

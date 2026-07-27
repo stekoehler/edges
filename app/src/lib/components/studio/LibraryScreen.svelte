@@ -69,10 +69,10 @@
     skaterFilter === undefined ? [] : (groups.get(skaterFilter) ?? []),
   )
 
-  export async function refreshLibrary() {
+  export async function refreshLibrary(options?: { requestVaultPermission?: boolean }) {
     loading = true
     try {
-      const result = await documentStorage.listLibraryPrograms()
+      const result = await documentStorage.listLibraryPrograms(options)
       programs = result.programs
       vaultName = result.vaultDisplayName
       scanSkipped = result.scanSkipped
@@ -111,7 +111,7 @@
   export async function rescanVault() {
     scanning = true
     try {
-      await refreshLibrary()
+      await refreshLibrary({ requestVaultPermission: true })
     } finally {
       scanning = false
     }

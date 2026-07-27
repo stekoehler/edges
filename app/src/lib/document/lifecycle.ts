@@ -218,7 +218,7 @@ export async function openLibraryProgramRow(
   const binding = await loadFileBinding(row.documentId)
   let handle = binding?.handle ?? row.fileHandle ?? null
   if (!handle && row.source === 'vault' && row.displayName) {
-    handle = await resolveVaultFileHandle(row.displayName)
+    handle = await resolveVaultFileHandle(row.displayName, { requestPermission: true })
   }
   if (handle) {
     const file = await handle.getFile()

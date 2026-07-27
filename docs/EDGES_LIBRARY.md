@@ -6,6 +6,7 @@ Coach-facing program list shown at launch and via **File → Library…**. Repla
 
 - **Master–detail list** grouped by skater; click a row to preview, **Open** or double-click to enter Studio.
 - **Vault folder** (Chromium/Edge): scan `.edges` files in one chosen folder; first-run prompt is dismissible.
+- **Vault permission on reload** — library boot only **queries** folder read access (never calls `requestPermission` without a click). If permission expired after reload, vault rows are skipped until the coach clicks **Rescan** or **Choose folder…** (same rule as autosave: user-gesture only). Recents and recovery rows still load.
 - **Recents** for files opened outside the vault; merged and deduped by `documentId`.
 - **Recovery-only** rows appear when autosave has a working copy but no file binding.
 - **Continue** card at top of the program list — resumes the **last worked-on** program in this browser (newest recovery cache entry). Does not imply unsaved work.

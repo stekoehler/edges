@@ -1,6 +1,6 @@
 # EDGES — Project Status Tracker
 
-*Last updated: 2026-07-27 — Path cleanup on element delete.*
+*Last updated: 2026-07-27 — Vault permission boot fix.*
 
 ## North Star
 
@@ -33,6 +33,21 @@
 **Guarantee** — `file-open-consent-test`, `surface-handoff-test`, `waveform-test`, `music-audio-resolve-test`, `music-pack-test`, `npm run check` green.
 
 **Next** — Programs saved with silent embedded audio before this fix need one **re-attach music**; Share with **Include music** for portable `.edges`; optional handoff animation polish.
+
+## 2026-07-27 — Vault scan permission boot loop fix
+
+**Why** — After reload, library boot called `requestPermission` on the saved vault folder handle without a user click. Chromium throws *"User activation is required"* → fatal error modal → Reload / Return to library both re-ran boot → infinite loop.
+
+**What shipped**
+- **`vaultDirectoryReadAccess`** — query-only by default; `request` only when caller opts in (`vault.ts`)
+- **Library boot** — `scanVaultDirectory` / `buildLibraryList` never request; empty vault scan when permission is `prompt` (recents still show)
+- **Rescan** — passes `requestVaultPermission: true` from `LibraryScreen.rescanVault`
+- **Open vault row** — `resolveVaultFileHandle(..., { requestPermission: true })` in click path (`lifecycle.ts`)
+- **Test** — `vault-permission-test.ts` in CI
+
+**Guarantee** — `vault-permission-test` green; library loads after reload without fatal modal when vault permission expired.
+
+**Next** — Optional UI hint when vault is bound but scan skipped (permission pending).
 
 ## 2026-07-27 — Studio menu icons + glyph shape expansion
 

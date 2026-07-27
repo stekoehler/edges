@@ -105,7 +105,9 @@ export interface DocumentStorage {
     options?: { audioBytes?: Uint8Array; audioMime?: string },
   ): Promise<{ savedAt: number }>
 
-  listLibraryPrograms(): Promise<import('../library/libraryList').LibraryListResult>
+  listLibraryPrograms(
+    options?: import('../library/libraryList').LibraryListOptions,
+  ): Promise<import('../library/libraryList').LibraryListResult>
   bindVaultDirectory(handle: FileSystemDirectoryHandle): Promise<import('../library/types').VaultBindingRecord>
   getVaultBinding(): Promise<import('../library/types').VaultBindingRecord | null>
   pickVaultDirectory(): Promise<FileSystemDirectoryHandle | null>
