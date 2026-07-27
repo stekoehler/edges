@@ -5,12 +5,18 @@ import { svelte } from '@sveltejs/vite-plugin-svelte'
 
 /** Dev/preview: /rinkside → rinkside/index.html (MPA has no implicit directory index). */
 function rinksideEntryRewrite(): import('vite').Plugin {
-  const rewrite: Connect.NextHandleFunction = (req, _res, next) => {
+  const rewrite: Connect.NextHandleFunction = (req, res, next) => {
     const raw = req.url ?? ''
     const q = raw.indexOf('?')
     const pathname = q === -1 ? raw : raw.slice(0, q)
     const search = q === -1 ? '' : raw.slice(q)
-    if (pathname === '/rinkside' || pathname === '/rinkside/') {
+    if (pathname === '/rinkside') {
+      res.statusCode = 302
+      res.setHeader('Location', `/rinkside/${search}`)
+      res.end()
+      return
+    }
+    if (pathname === '/rinkside/') {
       req.url = `/rinkside/index.html${search}`
     }
     next()

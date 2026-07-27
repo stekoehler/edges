@@ -95,6 +95,69 @@ export function findEventAtPlayhead(
   return null
 }
 
+export function programEventLabel(event: ProgramEvent): string {
+  return event.element?.code ?? event.label ?? event.id
+}
+
+/** Glide between elements — playhead in `[previousEnd, nextStart)`. */
+export interface GlideContext {
+  previousEvent: ProgramEvent
+  nextEvent: ProgramEvent
+  gapStartSec: number
+  gapEndSec: number
+  /** 0 at gap start, 1 at next element start. */
+  progress: number
+  pastMidpoint: boolean
+}
+
+export function findGlideContextAtPlayhead(
+  doc: ProgramDocument | null,
+  timeSec: number,
+): GlideContext | null {
+  const events = getSortedEvents(doc)
+  for (let index = 0; index < events.length - 1; index++) {
+    const previousEvent = events[index]
+    const nextEvent = events[index + 1]
+    const gapStartSec = eventEndSec(previousEvent)
+    const gapEndSec = nextEvent.time.startSec
+    if (gapEndSec <= gapStartSec + 1e-6) continue
+    if (timeSec >= gapStartSec && timeSec < gapEndSec) {
+      const span = gapEndSec - gapStartSec
+      const progress = span > 0 ? (timeSec - gapStartSec) / span : 0
+      return {
+        previousEvent,
+        nextEvent,
+        gapStartSec,
+        gapEndSec,
+        progress,
+        pastMidpoint: progress >= 0.5,
+      }
+    }
+  }
+  return null
+}
+
+/** Header / transport label for current playback focus (hold or glide handoff). */
+export function buildPlaybackNowLabel(
+  activeEvent: ProgramEvent | null,
+  glide: GlideContext | null,
+): string {
+  if (activeEvent) return `now: ${programEventLabel(activeEvent)}`
+  if (!glide) return ''
+  const to = programEventLabel(glide.nextEvent)
+  if (glide.pastMidpoint) return `now: → ${to}`
+  const from = programEventLabel(glide.previousEvent)
+  return `now: ${from} → ${to}`
+}
+
+/** Timeline annotations linked to an event (read-only). */
+export function getAnnotationsForEvent(
+  doc: ProgramDocument | null,
+  eventId: string,
+): Annotation[] {
+  return getProgramAnnotations(doc).filter((a) => a.anchor.eventId === eventId)
+}
+
 export interface MapPathEvent {
   id: string
   label: string

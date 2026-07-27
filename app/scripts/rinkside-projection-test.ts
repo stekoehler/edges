@@ -4,7 +4,9 @@
  */
 
 import {
+  buildPlaybackNowLabel,
   findEventAtPlayhead,
+  findGlideContextAtPlayhead,
   getChapterizedSequence,
   getMapPaths,
   getProgramNotes,
@@ -65,6 +67,20 @@ check('unchaptered empty', chapterized.unchaptered.length === 0)
 check('playhead in e1', findEventAtPlayhead(fixture, 12)?.id === 'e1')
 check('playhead in e2', findEventAtPlayhead(fixture, 72)?.id === 'e2')
 check('playhead gap', findEventAtPlayhead(fixture, 50) === null)
+
+const glideEarly = findGlideContextAtPlayhead(fixture, 20)
+check('glide between e1 and e2', glideEarly?.previousEvent.id === 'e1' && glideEarly?.nextEvent.id === 'e2')
+check('glide early keeps previous', glideEarly?.pastMidpoint === false)
+check(
+  'glide early label',
+  buildPlaybackNowLabel(null, glideEarly) === 'now: 3Lz → StSq',
+)
+
+const glideLate = findGlideContextAtPlayhead(fixture, 50)
+check('glide late past midpoint', glideLate?.pastMidpoint === true)
+check('glide late label', buildPlaybackNowLabel(null, glideLate) === 'now: → StSq')
+
+check('hold label', buildPlaybackNowLabel(findEventAtPlayhead(fixture, 12), null) === 'now: 3Lz')
 
 check('map paths', getMapPaths(fixture).length === 1 && getMapPaths(fixture)[0]?.id === 'e1')
 

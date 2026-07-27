@@ -155,7 +155,7 @@ All paths route through [`documentStorage`](storage/browser.ts) and [`lifecycle.
 
 Pure projections on `ProgramDocument | null` (no store imports; R4-safe):
 
-`getProgramEvents`, `getProgramAnnotations`, `getProgramChapters`, `getProgramContext`, `getProgramTitle`, `getProgramNotes`, `getProgramMusicDuration`, `getSortedEvents`, `getChapterizedSequence`, `findEventAtPlayhead`, `getMapPaths`
+`getProgramEvents`, `getProgramAnnotations`, `getProgramChapters`, `getProgramContext`, `getProgramTitle`, `getProgramNotes`, `getProgramMusicDuration`, `getSortedEvents`, `getChapterizedSequence`, `findEventAtPlayhead`, `findGlideContextAtPlayhead`, `buildPlaybackNowLabel`, `getMapPaths`
 
 ### `document/subscribe.ts`
 
@@ -198,6 +198,10 @@ Reactive playback: subscribe via `subscribe.ts` + `transportStore.currentTime`, 
 ### `document/domains/transportStore.ts`
 
 `currentTime`, `isPlaying`
+
+### `document/domains/transportControl.ts`
+
+AGPL playback seam — `seekTransport`, `toggleTransportPlayback`, `registerTransportAudioElement`, `handleTransportTimeUpdate`. Used by Studio and Rinkside; commercial shell must not call `currentTime.set` directly (CI).
 
 ### `document/domains/placementStore.ts`
 

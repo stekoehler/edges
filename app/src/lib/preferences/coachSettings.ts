@@ -1,8 +1,9 @@
 /** Portable `.edges-settings` bundle export/import (allow-listed payload). */
 
 import { EXPORTED_BY_APP } from '../package/formatVersion'
-import { THEME_BUNDLE_VERSION } from '../studio/userThemes'
-import { applyCoachLocalSnapshot, collectCoachLocalSnapshot } from './coachLocalSections'
+import { setStudioThemePrefs } from '../studio/studioTheme'
+import { importThemeBundle, THEME_BUNDLE_VERSION } from '../studio/userThemes'
+import { applyCoachPrefsThemeSnapshot, applyCoachLocalSnapshot, collectCoachLocalSnapshot } from './coachLocalSections'
 import {
   COACH_SETTINGS_FORMAT,
   COACH_SETTINGS_SCHEMA_VERSION,
@@ -113,4 +114,40 @@ export function parseCoachSettingsBundle(json: string): CoachSettingsBundle {
 export function importCoachSettingsBundle(json: string): void {
   const bundle = parseCoachSettingsBundle(json)
   applyCoachLocalSnapshot(bundle.payload)
+}
+
+/** Rinkside — theme + coach prefs (ui scale, glyphs) without Studio dock/pane layout. */
+export function importCoachSettingsForRinkside(json: string): void {
+  const bundle = parseCoachSettingsBundle(json)
+  applyCoachPrefsThemeSnapshot({
+    coachPrefs: bundle.payload.coachPrefs,
+    theme: bundle.payload.theme,
+    userThemes: bundle.payload.userThemes,
+  })
+}
+
+function parseAppearanceOrSettingsJson(json: string): 'settings' | 'appearance' {
+  let parsed: unknown
+  try {
+    parsed = JSON.parse(json)
+  } catch {
+    throw new CoachSettingsFileError('Could not parse file (invalid JSON)')
+  }
+  if (!isRecord(parsed)) {
+    throw new CoachSettingsFileError('Invalid appearance or settings file')
+  }
+  if (looksLikeThemeBundle(parsed)) return 'appearance'
+  if (parsed.format === COACH_SETTINGS_FORMAT) return 'settings'
+  throw new CoachSettingsFileError('Unrecognized file — use .edges-settings or appearance export')
+}
+
+/** Rinkside boot — `.edges-settings` or single appearance JSON. */
+export function importRinksideAppearanceFile(json: string): void {
+  const kind = parseAppearanceOrSettingsJson(json)
+  if (kind === 'appearance') {
+    const bundle = importThemeBundle(json)
+    setStudioThemePrefs(structuredClone(bundle.prefs))
+    return
+  }
+  importCoachSettingsForRinkside(json)
 }

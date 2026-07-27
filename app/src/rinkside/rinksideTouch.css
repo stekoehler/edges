@@ -1,0 +1,361 @@
+/** @commercial Rinkside layout tokens — touch ergonomics only; colors from Studio theme. */
+
+html.rinkside-root,
+html.rinkside-root body,
+html.rinkside-root #app {
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+  overscroll-behavior: none;
+  background: var(--canvas-void);
+}
+
+.rinkside-device-shell {
+  height: 100dvh;
+  max-height: 100dvh;
+  display: flex;
+  justify-content: center;
+  background: color-mix(in oklab, var(--ink) 10%, var(--canvas-void));
+}
+
+.rinkside-app {
+  --rinkside-row-min-height: max(44px, calc(var(--control-height-input) * 1.55));
+  --rinkside-seq-code-size: clamp(1rem, 4.2vw, 1.125rem);
+  --rinkside-seq-time-size: var(--type-sm);
+  --rinkside-pane-gap: var(--space-2);
+  width: 100%;
+  max-width: 430px;
+  height: 100dvh;
+  max-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--canvas-void);
+  color: var(--ink);
+  box-shadow:
+    0 0 0 1px color-mix(in oklab, var(--ink) 10%, transparent),
+    0 16px 48px color-mix(in oklab, var(--ink) 16%, transparent);
+}
+
+/* ── App chrome (program title bar) ── */
+.rinkside-header {
+  flex-shrink: 0;
+  position: relative;
+  z-index: 30;
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  padding: calc(var(--space-2) + env(safe-area-inset-top, 0px)) var(--space-3) var(--space-2);
+  min-height: var(--rinkside-row-min-height);
+  overflow: visible;
+  border-bottom: 1px solid var(--material-pane-header-divider, var(--border-frost-subtle));
+}
+
+.rinkside-title-block {
+  flex: 1;
+  min-width: 0;
+}
+
+.rinkside-brand {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-1);
+  margin-bottom: 2px;
+}
+
+.brand-mark {
+  font-size: var(--type-lg);
+  font-weight: 500;
+  letter-spacing: 2.5px;
+  color: var(--ink);
+}
+
+.brand-divider {
+  color: var(--edge);
+  font-size: var(--type-sm);
+  opacity: 0.65;
+}
+
+.brand-surface {
+  font-size: var(--type-sm);
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--edge);
+}
+
+.rinkside-program-line {
+  margin: 0;
+  font-size: var(--type-sm);
+  color: var(--edge);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.rinkside-header-tools {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  flex-shrink: 0;
+  padding-top: 2px;
+}
+
+.rinkside-slots-wrap {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+
+/* ── Pane stack — flex weights + drag splitters ── */
+.rinkside-slots {
+  height: 100%;
+  min-height: 0;
+  padding: var(--space-2);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+
+.rinkside-slot {
+  min-height: 72px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.pane-splitter {
+  flex: 0 0 14px;
+  margin: -3px 0;
+  position: relative;
+  z-index: 6;
+  touch-action: none;
+  cursor: row-resize;
+}
+
+.pane-splitter::after {
+  content: '';
+  position: absolute;
+  left: 18%;
+  right: 18%;
+  top: 50%;
+  height: 4px;
+  transform: translateY(-50%);
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--ink) 18%, var(--ice));
+  transition: background 120ms ease, height 120ms ease;
+}
+
+.pane-splitter:hover::after,
+.pane-splitter:active::after {
+  height: 5px;
+  background: color-mix(in oklab, var(--accent) 55%, var(--ink));
+}
+
+/* ── Pane shell — mirrors Studio FloatingPane chrome tier ── */
+.rinkside-pane {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  height: 100%;
+  border-radius: var(--material-pane-radius, var(--control-radius));
+  overflow: hidden;
+  border: 1px solid var(--material-list-border, var(--border-frost-subtle));
+  border-top-color: var(--material-list-highlight, var(--border-frost-subtle));
+  background: var(--surface-glass-faint, color-mix(in oklab, var(--ice-deep, var(--ice)) 88%, var(--ice)));
+  backdrop-filter: var(--material-pane-backdrop, blur(10px) saturate(1.06));
+  -webkit-backdrop-filter: var(--material-pane-backdrop, blur(10px) saturate(1.06));
+  box-shadow: var(--material-pane-inset-highlight, 0 1px 0 var(--inset-glass-highlight) inset);
+}
+
+.rinkside-pane > .header {
+  cursor: default;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  flex: 0 0 auto;
+  min-height: max(var(--rinkside-row-min-height), var(--pane-header-min-height));
+  padding: 8px 8px 8px 14px;
+  margin: 0;
+  font-size: var(--type-sm);
+  font-weight: 500;
+  letter-spacing: 1.4px;
+  text-transform: uppercase;
+  color: var(--edge);
+  border-bottom: 1px solid var(--material-pane-header-divider, var(--border-frost-subtle));
+  background: transparent;
+  backdrop-filter: var(
+    --material-pane-header-backdrop,
+    var(--material-pane-backdrop, none)
+  );
+  -webkit-backdrop-filter: var(
+    --material-pane-header-backdrop,
+    var(--material-pane-backdrop, none)
+  );
+  border-radius: var(--material-pane-radius, var(--control-radius))
+    var(--material-pane-radius, var(--control-radius)) 0 0;
+  overflow: hidden;
+}
+
+.rinkside-pane > .header .title {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font: inherit;
+}
+
+.header-layout-actions {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  flex-shrink: 0;
+}
+
+.pane-layout-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  min-width: 36px;
+  min-height: 36px;
+  padding: 0;
+  border: none;
+  border-radius: calc(var(--control-radius) - 2px);
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--type-sm);
+  line-height: 1;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.pane-layout-btn:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.pane-layout-btn--remove {
+  font-size: 1.15rem;
+  color: var(--edge);
+}
+
+.rinkside-pane > .body {
+  flex: 1;
+  min-height: 0;
+}
+
+.rinkside-pane-body {
+  overflow: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* ── Transport ── */
+.rinkside-transport-wrap {
+  flex-shrink: 0;
+  z-index: 20;
+  padding: var(--space-2) var(--space-3) calc(var(--space-2) + env(safe-area-inset-bottom, 0px));
+  background: color-mix(in oklab, var(--surface-glass-faint, var(--ice)) 88%, transparent);
+  backdrop-filter: var(--material-pane-backdrop, blur(10px) saturate(1.06));
+  -webkit-backdrop-filter: var(--material-pane-backdrop, blur(10px) saturate(1.06));
+  border-top: 1px solid var(--material-pane-header-divider, var(--border-frost-subtle));
+  box-shadow: 0 -6px 20px color-mix(in oklab, var(--ink) 10%, transparent);
+}
+
+.rinkside-btn {
+  font: inherit;
+  font-size: var(--type-sm);
+  font-weight: 500;
+  min-height: var(--rinkside-row-min-height);
+  min-width: var(--rinkside-row-min-height);
+  padding: 0 var(--space-2);
+  border-radius: var(--control-radius);
+  border: 1px solid color-mix(in oklab, var(--ink) 16%, transparent);
+  background: color-mix(in oklab, var(--ice-deep, var(--ice)) 90%, transparent);
+  color: var(--ink);
+  cursor: pointer;
+  touch-action: manipulation;
+  position: relative;
+  z-index: 2;
+}
+
+.rinkside-btn:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.rinkside-btn--icon {
+  padding: 0;
+  width: var(--rinkside-row-min-height);
+  font-size: 1.65rem;
+  line-height: 1;
+  letter-spacing: 0;
+}
+
+.rinkside-btn--add {
+  font-size: 1.5rem;
+  font-weight: 600;
+}
+
+.rinkside-banner {
+  flex-shrink: 0;
+  margin: 0 var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--control-radius);
+  background: color-mix(in oklab, var(--accent) 12%, var(--ice));
+  font-size: var(--type-sm);
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.rinkside-banner p {
+  margin: 0;
+  flex: 1;
+}
+
+.rinkside-menu-panel {
+  position: absolute;
+  right: 0;
+  top: calc(100% + var(--space-1));
+  z-index: 40;
+  min-width: 240px;
+  padding: var(--space-2);
+  border-radius: var(--control-radius);
+  background: var(--ice-deep, var(--ice));
+  border: 1px solid color-mix(in oklab, var(--ink) 14%, transparent);
+  box-shadow: 0 10px 28px color-mix(in oklab, var(--ink) 16%, transparent);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.rinkside-menu-panel .rinkside-btn {
+  width: 100%;
+  justify-content: flex-start;
+  text-align: left;
+  font-size: var(--type-md);
+  font-weight: 500;
+  min-height: var(--rinkside-row-min-height);
+  padding: var(--space-2) var(--space-3);
+}
+
+@media (max-width: 380px) {
+  .rinkside-btn--label {
+    padding: 0 var(--space-1);
+    font-size: var(--type-caption);
+  }
+}
+
+@media (min-width: 500px) {
+  .rinkside-app {
+    border-radius: calc(var(--control-radius) * 1.5);
+    margin: var(--space-2) 0;
+    height: calc(100dvh - var(--space-4));
+    max-height: calc(100dvh - var(--space-4));
+  }
+}

@@ -3,13 +3,17 @@
 import { get } from 'svelte/store'
 import { currentTime } from '../lib/document/domains/transportStore'
 import {
+  buildPlaybackNowLabel,
   findEventAtPlayhead,
+  findGlideContextAtPlayhead,
   getChapterizedSequence,
   getMapPaths,
   getProgramNotes,
   getProgramTitle,
   getSortedEvents,
+  programEventLabel,
   type ChapterizedSequence,
+  type GlideContext,
   type MapPathEvent,
 } from '../lib/document/read'
 import { program } from '../lib/document/subscribe'
@@ -26,6 +30,8 @@ export interface RinksideProjectionSnapshot {
   playheadSec: number
   activeEvent: ProgramEvent | null
   activeEventLabel: string
+  glideContext: GlideContext | null
+  playbackNowLabel: string
 }
 
 export function snapshotRinksideProjection(
@@ -33,7 +39,9 @@ export function snapshotRinksideProjection(
   playheadSec: number,
 ): RinksideProjectionSnapshot {
   const activeEvent = findEventAtPlayhead(doc, playheadSec)
+  const glideContext = activeEvent ? null : findGlideContextAtPlayhead(doc, playheadSec)
   const chapterizedSequence = getChapterizedSequence(doc)
+  const playbackNowLabel = buildPlaybackNowLabel(activeEvent, glideContext)
   return {
     doc,
     title: getProgramTitle(doc),
@@ -44,7 +52,9 @@ export function snapshotRinksideProjection(
     mapPaths: getMapPaths(doc),
     playheadSec,
     activeEvent,
-    activeEventLabel: activeEvent?.element?.code ?? activeEvent?.label ?? '—',
+    activeEventLabel: activeEvent ? programEventLabel(activeEvent) : '—',
+    glideContext,
+    playbackNowLabel,
   }
 }
 

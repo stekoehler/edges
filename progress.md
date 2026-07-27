@@ -1,6 +1,6 @@
 # EDGES — Project Status Tracker
 
-*Last updated: 2026-07-27 — A11y-A foundation shipped.*
+*Last updated: 2026-07-27 — Rinkside phone shell + RS-4 playback (partial).*
 
 ## North Star
 
@@ -15,9 +15,43 @@
 3. ~~**Governance gate before any import**~~ — shipped (`provenance.consent`, v1 attestation gate)
 4. ~~**Optimizer-in-UI**~~ — shipped
 5. ~~**Music pipeline (desktop)**~~ — M1–M4 shipped; M5 swap deferred
-6. **Rinkside** — RS-0 + RS-1 shipped; RS-2 panes next
+6. **Rinkside** — RS-0 through RS-3 + RS-4 partial shipped; RS-5 live-notes next
 
 *Last updated: 2026-07-27*
+
+## 2026-07-27 — Rinkside phone shell polish + RS-4 playback (partial)
+
+**Why** — RS-2/3 panes needed a real phone frame (viewport lock, Studio pane chrome, transport pinned), boards-glance UX (branding, dense sequence rows, glide handoff between elements), and playback that coaches can scrub without Studio.
+
+**What shipped**
+- **Shell** — `RinksideShell.svelte`: EDGES · Rinkside header, one-line program subheader, `⋯` settings menu + compact **`+` pane menu** (replaces bottom add strip); `--canvas-void` behind full app; 1–3 flex slots with **drag splitters** + persisted weights (`rinksideLayoutPrefs.ts`, `paneSlotResize.ts`)
+- **Panes** — `SequencePane` (horizontal row band: time · stripe · code · duration · notes pill; tap-to-seek), `MapPane` (shared `rinkSheetInViewBox` + glyph markers), `NotesPane`; per-pane ↑ ↓ × in `RinksidePaneFrame`
+- **RS-4 (partial)** — AGPL `transportControl.ts` seam; `RinksideTransportStub`: play/pause, touch scrub bar (pointer + keyboard), `aria-live` seek announcements; audio sync via `musicStore.audioUrl`
+- **Glide handoff** — `findGlideContextAtPlayhead` + `buildPlaybackNowLabel` in `read.ts`: header `now: A → B` / `now: → B`; sequence rows fade previous (40%) + preview next (25% → 40% past midpoint)
+- **Coach appearance** — `importCoachSettingsForRinkside` / `importRinksideAppearanceFile`; `loadCoachAppearance.ts`; first-run import banner
+- **CI** — `rinkside-layout-prefs-test.ts`; glide/playback tests in `rinkside-projection-test.ts`; `scan_rinkside_imports.py` boundary holds (no `currentTime.set` in commercial shell)
+
+**Guarantee** — `npm run check`, `rinkside-projection-test`, `rinkside-layout-prefs-test`, `scan_rinkside_imports.py` green.
+
+**Next** — RS-4 finish (map playback reveal parity with Studio if wanted); RS-5 live-notes; RS-6 handoff; manual theme-parity spot-check (Studio export → phone import).
+
+## 2026-07-27 — Rinkside RS-2 + RS-3 (phone panes + layout)
+
+**Why** — Coaches need a glanceable phone surface at the boards with the same Studio look (ice, material, preset) but touch-first layout: configurable pane slots + pinned transport stub.
+
+**What shipped**
+- **Theme boot** — `initStudioTheme()` + `initUiScaleFromPrefs()` in `rinkside/main.ts`; shared `app.css` + `rinksideTouch.css` layout tokens only
+- **Coach settings import** — `importCoachSettingsForRinkside` / `importRinksideAppearanceFile` (AGPL); `loadCoachAppearance.ts` file picker; first-run banner when theme not imported
+- **Shell** — `RinksideShell.svelte`: material chrome header, 1–3 vertical pane slots, pinned `RinksideTransportStub` (RS-4 behavior deferred)
+- **RS-2 panes** — `SequencePane` (chapterized rows, active highlight, inline annotation expand), `MapPane` (read-only SVG via `getMapPaths` + `pathToSvgD`), `NotesPane`
+- **RS-3 layout** — `rinksideLayoutPrefs.ts` + `RinksidePanePicker` (add/remove/reorder, default `[sequence]`)
+- **Read helper** — `getAnnotationsForEvent()` in `read.ts`
+- **Tests** — `rinkside-layout-prefs-test.ts` in CI; debug `<dl>` readout removed from `RinksideApp.svelte`
+- **A11y** — `RINKSIDE_ACCESSIBILITY.md` RS-0–RS-3 retro sign-off ticked
+
+**Guarantee** — `npm run check`, `npm run build`, `rinkside-projection-test`, `rinkside-layout-prefs-test`, `scan_rinkside_imports.py` green.
+
+**Next** — RS-4 transport (play/scrub, row-tap seek via AGPL `transportControl` seam); manual theme-parity spot-check (Studio export → phone import).
 
 ## 2026-07-27 — A11y-A foundation (Studio)
 

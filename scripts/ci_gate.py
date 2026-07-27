@@ -441,6 +441,11 @@ def main() -> int:
         cwd=ROOT / "app",
     )
     code |= run_cmd(
+        "rinkside layout prefs ts",
+        ["npx", "vite-node", "scripts/rinkside-layout-prefs-test.ts"],
+        cwd=ROOT / "app",
+    )
+    code |= run_cmd(
         "athlete pack ts",
         ["npx", "vite-node", "scripts/athlete-pack-test.ts"],
         cwd=ROOT / "app",
