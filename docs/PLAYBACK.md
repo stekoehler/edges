@@ -21,16 +21,37 @@ flowchart LR
 | `app/src/lib/music/` | Attach audio, beat map, waveform peaks, hybrid pack I/O |
 | `app/src/lib/studio/timelineView.ts` | Timeline zoom/pan stores; playhead-anchored wheel zoom |
 | `app/src/lib/studio/smoothPlayhead.ts` | rAF extrapolation between sparse `timeupdate` ticks |
-| `app/src/lib/studio/skaterTrajectory.ts` | Skater position at `t`; map reveal progress |
+| `app/src/lib/studio/skaterTrajectory.ts` | Skater position + accent context at `t`; map reveal progress |
+| `app/src/lib/studio/skaterMarkerMotion.ts` | Phase-synced hop / spin / pulse transforms |
+| `app/src/lib/studio/skaterMarker.ts` | Pin SVG geometry + default size |
 | `app/src/lib/studio/pathTimeline.ts` | Path glide clips on the Movement lane (physics duration) |
 
 ## Rink skater
 
-While `isPlaying`:
+### Live pin (accent motion)
 
-- **Teal dot** on `ProgramMap` at `skaterPositionAtSec(events, t, glideSpeedMps)`.
+Success-colored **location pin** with the athlete initial on `ProgramMap` (`SkaterLiveMarker.svelte`). Driven by `skaterPlaybackContextAtSec` — position plus accent + phase within the active hold/glide segment.
+
+| Accent | When | Motion |
+|--------|------|--------|
+| `hop` | Jump holds | Whole pin lifts once (compressed airtime ~0.45s or first 35% of slot) |
+| `spin` | Spin holds | Initial letter rotates; pin stays upright (~1 turn / 2s, clamped) |
+| `pulse` | Steps, poses, other holds | One inhale–exhale over element duration |
+| `glide` | Between elements | Lighter single-cycle pulse |
+
+Transforms are **phase-synced** to segment progress (not free-running CSS). `prefers-reduced-motion` → static pin.
+
+**Visibility:** pin is **always shown during playback**. Top-bar **Athlete Pin · Show | Hide** (`showSkaterLivePin` in `studioConfig`, default Show) only affects the paused/scrub state — Hide clears the pin until Play resumes.
+
+Default pin size: `SKATER_PIN_DEFAULT_SIZE_PX` in `skaterMarker.ts` (40% above the prior 28px dot).
+
+### Position
+
+While `isPlaying` (or paused with Show):
+
+- Pin at `skaterPlaybackContextAtSec(events, t, glideSpeedMps)` (pose API: `skaterPlaybackAtSec`).
 - Position is built from ordered events: **hold** at element anchors during each event window; **glide** along drawn `pathCurve` legs (or straight lerp) across the **full gap** from prior element end → next element start.
-- **Smooth motion:** `smoothPlayhead.ts` extrapolates real-time between audio `timeupdate` updates so the dot does not stutter.
+- **Smooth motion:** `smoothPlayhead.ts` extrapolates real-time between audio `timeupdate` updates during play.
 
 ## Map reveal (playback-only)
 
@@ -53,7 +74,9 @@ Path reveal uses a dim underlay + bright dashed overlay until the leg is complet
 
 ## CI
 
-- `app/scripts/skater-trajectory-test.ts` — position at hold/glide, reveal fraction, gap vs clip duration, smooth extrapolation.
+- `app/scripts/skater-trajectory-test.ts` — position at hold/glide, reveal fraction, gap vs clip duration, smooth extrapolation, jump accent.
+- `app/scripts/skater-marker-motion-test.ts` — accent transforms + playback context accents.
+- `app/scripts/skater-marker-test.ts` — pin initial helper.
 - `app/scripts/music-playback-test.ts`, `music-pack-test.ts`; `scripts/music_pack_test.py`.
 - Wired in `scripts/ci_gate.py`.
 

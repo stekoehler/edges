@@ -1,6 +1,6 @@
 # EDGES — Project Status Tracker
 
-*Last updated: 2026-07-27 — Pane glass strategy + floating shrink-to-rail motion.*
+*Last updated: 2026-07-27 — Skater pin accent motion (hop / spin / pulse).*
 
 ## North Star
 
@@ -16,6 +16,22 @@
 4. ~~**Optimizer-in-UI**~~ — shipped
 5. ~~**Music pipeline (desktop)**~~ — M1–M4 shipped; M5 swap deferred
 6. **Rinkside** — RS-0 + RS-1 shipped; RS-2 panes next
+
+## 2026-07-27 — Skater pin accent motion
+
+**Why** — Live playback pin showed position but not element character; coaches need jumps/spins/steps to read at a glance on the rink map.
+
+**What shipped**
+- **Playback context** — `skaterPlaybackContextAtSec` + hold `eventId`; accents `hop` / `spin` / `pulse` / `glide` from `markerGlyphForEvent`
+- **Motion** — `skaterMarkerMotion.ts`: compressed jump hop (~0.45s / 35% window), duration-scaled spin (initial rotates, pin upright), one inhale-exhale pulse per element hold, lighter glide pulse; phase-synced transforms (not CSS loops)
+- **Marker** — `SkaterLiveMarker` (success pin + athlete initial); default size 40% above prior dot (`SKATER_PIN_DEFAULT_SIZE_PX`); `prefers-reduced-motion` → static pin
+- **Visibility** — pin **always on during playback**; top-bar **Athlete Pin · Show | Hide** controls paused scrub only (`showSkaterLivePin`, default Show)
+- **Tests** — `skater-marker-motion-test.ts`, `skater-marker-test.ts` + trajectory accent assertion + CI gate
+- **Docs** — `docs/PLAYBACK.md` rink skater section updated
+
+**Guarantee** — `skater-marker-motion-test`, `skater-trajectory-test`, `skater-marker-test` green.
+
+**Next** — tune `HOP_PX` / pulse amplitudes after coach eyeball on a full program.
 
 ## 2026-07-27 — Floating pane shrink-to-rail motion
 

@@ -6,7 +6,7 @@ import { isCompiledStepSequence } from '../engine/stepSequence'
 import { cubicBezierLengthM, cubicPoint, DEFAULT_GLIDE_SPEED_MPS, pathCurveLengthM } from './pathMetrics'
 import { pathConnectorClips, type PathTimelineClip } from './pathTimeline'
 import { eventDurationSec } from './durationDefaults'
-import { eventMarkerPos } from './placement'
+import { eventMarkerPos, markerGlyphForEvent } from './placement'
 import type { CubicSegment, Point, ProgramEvent } from '../types'
 
 export const PLAYBACK_DIM_OPACITY = 0.3
@@ -50,7 +50,7 @@ export function extractLegSegments(
   return leg
 }
 
-type HoldSegment = { kind: 'hold'; startSec: number; endSec: number; pos: Point }
+type HoldSegment = { kind: 'hold'; startSec: number; endSec: number; pos: Point; eventId: string }
 type GlideSegment = {
   kind: 'glide'
   startSec: number
@@ -155,11 +155,11 @@ export function buildPlaybackSegments(
 
     if (pos) {
       if (end > start + 1e-6) {
-        segments.push({ kind: 'hold', startSec: start, endSec: end, pos })
+        segments.push({ kind: 'hold', startSec: start, endSec: end, pos, eventId: event.id })
       }
       lastPos = pos
     } else if (lastPos && end > start + 1e-6) {
-      segments.push({ kind: 'hold', startSec: start, endSec: end, pos: lastPos })
+      segments.push({ kind: 'hold', startSec: start, endSec: end, pos: lastPos, eventId: event.id })
     }
   }
 
@@ -171,21 +171,147 @@ export function skaterPositionAtSec(
   t: number,
   speedMps = DEFAULT_GLIDE_SPEED_MPS,
 ): Point | null {
+  return skaterPlaybackAtSec(events, t, speedMps)
+}
+
+export interface SkaterPlaybackPose extends Point {
+  /** Radians on ice (+y = up-rink) — direction of travel. */
+  headingIceRad: number
+}
+
+export type SkaterPlaybackAccent = 'glide' | 'hop' | 'spin' | 'pulse'
+
+export interface SkaterPlaybackContext extends SkaterPlaybackPose {
+  accent: SkaterPlaybackAccent
+  /** 0–1 progress through the active segment (hold or glide). */
+  phase: number
+  /** Active segment wall-clock span — drives compressed hop + duration-scaled spin. */
+  segmentDurationSec: number
+}
+
+export function skaterAccentForEvent(event: ProgramEvent): SkaterPlaybackAccent {
+  const glyph = markerGlyphForEvent(event)
+  if (glyph === 'jump') return 'hop'
+  if (glyph === 'spin') return 'spin'
+  return 'pulse'
+}
+
+function segmentPhase(seg: PlaybackSegment, t: number): number {
+  const span = seg.endSec - seg.startSec
+  if (span <= 1e-6) return 0
+  return Math.max(0, Math.min(1, (t - seg.startSec) / span))
+}
+
+function segmentDurationSec(seg: PlaybackSegment): number {
+  return Math.max(0, seg.endSec - seg.startSec)
+}
+
+function accentForHold(seg: HoldSegment, events: ProgramEvent[]): SkaterPlaybackAccent {
+  const event = events.find((e) => e.id === seg.eventId)
+  return event ? skaterAccentForEvent(event) : 'pulse'
+}
+
+function contextFromSegment(
+  segments: PlaybackSegment[],
+  seg: PlaybackSegment,
+  activeIndex: number,
+  t: number,
+  events: ProgramEvent[],
+): SkaterPlaybackContext {
+  const accent = seg.kind === 'hold' ? accentForHold(seg, events) : 'glide'
+  return {
+    ...positionOnSegment(seg, t),
+    headingIceRad: resolvePlaybackHeading(segments, activeIndex, t),
+    accent,
+    phase: segmentPhase(seg, t),
+    segmentDurationSec: segmentDurationSec(seg),
+  }
+}
+
+function headingOnSegment(seg: PlaybackSegment, t: number): number | null {
+  if (seg.kind === 'hold') return null
+  const span = seg.endSec - seg.startSec
+  const dt = Math.max(span * 0.04, 0.05)
+  const p0 = positionOnSegment(seg, t)
+  const p1 = positionOnSegment(seg, Math.min(seg.endSec, t + dt))
+  const dx = p1.x - p0.x
+  const dy = p1.y - p0.y
+  if (dx * dx + dy * dy < 1e-10) return null
+  return Math.atan2(dy, dx)
+}
+
+function resolvePlaybackHeading(segments: PlaybackSegment[], activeIndex: number, t: number): number {
+  const active = segments[activeIndex]
+  const direct = headingOnSegment(active, t)
+  if (direct != null) return direct
+  for (let i = activeIndex - 1; i >= 0; i--) {
+    const back = headingOnSegment(segments[i]!, segments[i]!.endSec - 0.01)
+    if (back != null) return back
+  }
+  for (let i = activeIndex + 1; i < segments.length; i++) {
+    const fwd = headingOnSegment(segments[i]!, segments[i]!.startSec + 0.01)
+    if (fwd != null) return fwd
+  }
+  return 0
+}
+
+export function skaterPlaybackContextAtSec(
+  events: ProgramEvent[],
+  t: number,
+  speedMps = DEFAULT_GLIDE_SPEED_MPS,
+): SkaterPlaybackContext | null {
   const segments = buildPlaybackSegments(events, speedMps)
   if (!segments.length) return null
 
-  if (t < segments[0].startSec) {
-    return segments[0].kind === 'hold' ? segments[0].pos : segments[0].from
+  if (t < segments[0]!.startSec) {
+    const seg = segments[0]!
+    const pos = seg.kind === 'hold' ? seg.pos : seg.from
+    const heading = headingOnSegment(seg, seg.startSec) ?? resolvePlaybackHeading(segments, 0, seg.startSec)
+    const accent = seg.kind === 'hold' ? accentForHold(seg, events) : 'glide'
+    return {
+      ...pos,
+      headingIceRad: heading,
+      accent,
+      phase: 0,
+      segmentDurationSec: segmentDurationSec(seg),
+    }
   }
 
   let active: PlaybackSegment | null = null
-  for (const seg of segments) {
-    if (t >= seg.startSec && t <= seg.endSec) active = seg
+  let activeIndex = -1
+  for (let i = 0; i < segments.length; i++) {
+    const seg = segments[i]!
+    if (t >= seg.startSec && t <= seg.endSec) {
+      active = seg
+      activeIndex = i
+    }
   }
-  if (active) return positionOnSegment(active, t)
 
-  const last = segments[segments.length - 1]
-  return last.kind === 'hold' ? last.pos : last.to
+  if (active && activeIndex >= 0) {
+    return contextFromSegment(segments, active, activeIndex, t, events)
+  }
+
+  const last = segments[segments.length - 1]!
+  const pos = last.kind === 'hold' ? last.pos : last.to
+  const accent = last.kind === 'hold' ? accentForHold(last, events) : 'glide'
+  return {
+    ...pos,
+    headingIceRad: resolvePlaybackHeading(segments, segments.length - 1, last.endSec),
+    accent,
+    phase: 1,
+    segmentDurationSec: segmentDurationSec(last),
+  }
+}
+
+export function skaterPlaybackAtSec(
+  events: ProgramEvent[],
+  t: number,
+  speedMps = DEFAULT_GLIDE_SPEED_MPS,
+): SkaterPlaybackPose | null {
+  const ctx = skaterPlaybackContextAtSec(events, t, speedMps)
+  if (!ctx) return null
+  const { accent: _accent, phase: _phase, segmentDurationSec: _dur, ...pose } = ctx
+  return pose
 }
 
 /** Map layer is fully past the playhead — reveal at full opacity during playback. */

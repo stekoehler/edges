@@ -17,6 +17,8 @@ export interface StudioConfig {
   showIceCoverageHeatmap: boolean
   /** Chevron markers along paths showing skate direction. */
   showPathDirectionMarkers: boolean
+  /** Show athlete pin at playhead when playback is paused (always on during playback). */
+  showSkaterLivePin: boolean
   /** How much rink glyphs + labels grow with canvas zoom (0 = off, 1 = full rink coupling). */
   rinkMarkerZoomCoupling: number
   /** Sequence numbers beside rink element markers. */
@@ -58,6 +60,7 @@ export const DEFAULT_STUDIO_CONFIG: StudioConfig = {
   blockPathTimeOverlap: false,
   showIceCoverageHeatmap: false,
   showPathDirectionMarkers: false,
+  showSkaterLivePin: true,
   rinkMarkerZoomCoupling: RINK_MARKER_ZOOM_COUPLING_DEFAULT,
   showElementNumbering: true,
   showChapterMarkerColors: true,

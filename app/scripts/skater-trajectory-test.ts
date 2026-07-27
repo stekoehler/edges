@@ -1,5 +1,6 @@
 import {
   skaterPositionAtSec,
+  skaterPlaybackContextAtSec,
   playbackRevealOpacity,
   pathMapRevealProgress,
 } from '../src/lib/studio/skaterTrajectory'
@@ -43,6 +44,9 @@ e1.pathCurve = {
 
 const atHold = skaterPositionAtSec([e1, e2], 0.5)
 assert('hold at first element', atHold != null && Math.abs(atHold.x - -5) < 0.01)
+
+const holdCtx = skaterPlaybackContextAtSec([e1, e2], 0.5)
+assert('jump hold accent', holdCtx?.accent === 'hop')
 
 const atGlide = skaterPositionAtSec([e1, e2], 2.5)
 assert('glide between elements', atGlide != null && atGlide.x > -5 && atGlide.x < 5)

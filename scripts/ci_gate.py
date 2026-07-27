@@ -807,6 +807,16 @@ def main() -> int:
         cwd=ROOT / "app",
     )
     code |= run_cmd(
+        "skater marker ts",
+        ["npx", "vite-node", "scripts/skater-marker-test.ts"],
+        cwd=ROOT / "app",
+    )
+    code |= run_cmd(
+        "skater marker motion ts",
+        ["npx", "vite-node", "scripts/skater-marker-motion-test.ts"],
+        cwd=ROOT / "app",
+    )
+    code |= run_cmd(
         "path time conflict ts",
         ["npx", "vite-node", "scripts/path-time-conflict-test.ts"],
         cwd=ROOT / "app",

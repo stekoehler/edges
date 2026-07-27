@@ -19,6 +19,7 @@
   import StudioTopBar from './lib/components/studio/StudioTopBar.svelte'
   import ProgramSegmentControl from './lib/components/studio/ProgramSegmentControl.svelte'
   import PaneLayoutSegmentControl from './lib/components/studio/PaneLayoutSegmentControl.svelte'
+  import SkaterPinToggle from './lib/components/studio/SkaterPinToggle.svelte'
   import TimelineTransportBar from './lib/components/studio/TimelineTransportBar.svelte'
   import TimelineRippleToggle from './lib/components/studio/TimelineRippleToggle.svelte'
   import FileSaveConsentDialog from './lib/components/studio/FileSaveConsentDialog.svelte'
@@ -1272,6 +1273,7 @@
         </button>
         <ProgramSegmentControl disabled={placing || pathDrawing} />
         <PaneLayoutSegmentControl disabled={placing || pathDrawing} />
+        <SkaterPinToggle disabled={placing || pathDrawing} />
         {#if tabBlocked}
           <span class="save-hint warn"> · Another EDGES tab is open — editing is disabled here</span>
         {:else if fileConsentAuthorizing}

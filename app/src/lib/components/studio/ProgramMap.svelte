@@ -1,6 +1,7 @@
 <script lang="ts">
   import { getContext } from 'svelte'
   import RinkGlyphMarker from './RinkGlyphMarker.svelte'
+  import SkaterLiveMarker from './SkaterLiveMarker.svelte'
   import { resolveGlyphSpec } from '../../studio/glyphRegistry'
   import {
     glyphGlow,
@@ -54,9 +55,10 @@
     eventEndSec,
     pathMapRevealProgress,
     playbackRevealOpacity,
-    skaterPositionAtSec,
+    skaterPlaybackContextAtSec,
   } from '../../studio/skaterTrajectory'
-  import { programDesignSpeedMps, placementAnchorPos, studioConfig } from '../../store'
+  import { skaterDisplayInitial, SKATER_PIN_DEFAULT_SIZE_PX } from '../../studio/skaterMarker'
+  import { athleteProfile, programDesignSpeedMps, placementAnchorPos, studioConfig } from '../../store'
   import type { ProgramChapter, ProgramDocument, ProgramEvent } from '../../types'
   import type { PathRevealProgress } from '../../studio/skaterTrajectory'
   import { pathDirectionMarkersForEvent } from '../../studio/pathDirectionMarkers'
@@ -143,6 +145,7 @@
   let speedMps = $state(5.5)
   let smoothSec = $state(0)
   let showPathDirectionMarkers = $state(false)
+  let showSkaterLivePin = $state(true)
   let showElementNumbering = $state(false)
   let showChapterMarkerColors = $state(true)
   let uiScaleFactor = $state(1)
@@ -159,6 +162,7 @@
   })
   studioConfig.subscribe((v) => {
     showPathDirectionMarkers = v.showPathDirectionMarkers
+    showSkaterLivePin = v.showSkaterLivePin
     showElementNumbering = v.showElementNumbering
     showChapterMarkerColors = v.showChapterMarkerColors
     rinkMarkerZoomCoupling = v.rinkMarkerZoomCoupling
@@ -192,8 +196,16 @@
     return () => cancelAnimationFrame(id)
   })
 
-  const skaterPos = $derived(
-    isPlaying ? skaterPositionAtSec(doc.events, smoothSec, speedMps) : null,
+  const skaterTimeSec = $derived(isPlaying ? smoothSec : playheadSec)
+
+  const skaterPinVisible = $derived(isPlaying || showSkaterLivePin)
+
+  const skaterContext = $derived(
+    skaterPinVisible ? skaterPlaybackContextAtSec(doc.events, skaterTimeSec, speedMps) : null,
+  )
+
+  const skaterInitial = $derived(
+    skaterDisplayInitial($athleteProfile?.label ?? doc.meta?.skater),
   )
 
   function markerRevealOpacity(event: ProgramEvent): number {
@@ -780,12 +792,17 @@
     {/if}
   {/each}
 
-  {#if skaterPos}
-    {@const { sx, sy } = toSvg(skaterPos.x, skaterPos.y, width, height)}
-    <g class="skater-live" pointer-events="none">
-      <circle cx={sx} cy={sy} r="14" class="skater-halo" />
-      <circle cx={sx} cy={sy} r="5.5" class="skater-core" />
-    </g>
+  {#if skaterContext}
+    {@const { sx, sy } = toSvg(skaterContext.x, skaterContext.y, width, height)}
+    <SkaterLiveMarker
+      x={sx}
+      y={sy}
+      initial={skaterInitial}
+      accent={skaterContext.accent}
+      phase={skaterContext.phase}
+      segmentDurationSec={skaterContext.segmentDurationSec}
+      size={SKATER_PIN_DEFAULT_SIZE_PX * markerUiScale}
+    />
   {/if}
 
   {#if anchorPos && !ghost}
@@ -1000,16 +1017,6 @@
     50% {
       opacity: 1;
     }
-  }
-  .skater-halo {
-    fill: var(--surface-teal);
-    stroke: var(--border-teal);
-    stroke-width: 1.5;
-  }
-  .skater-core {
-    fill: var(--accent-teal);
-    stroke: var(--surface-marker);
-    stroke-width: 1.5;
   }
   .map.playback-reveal path,
   .map.playback-reveal .rink-marker,
