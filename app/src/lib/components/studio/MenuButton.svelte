@@ -1,17 +1,35 @@
 <script lang="ts">
   import type { Snippet } from 'svelte'
   import { tick } from 'svelte'
+  import type { MaterialSymbolName } from '../../studio/materialSymbols'
   import { fitDropdownBelowTrigger } from '../../studio/menuPosition'
   import { portal } from '../../studio/portalAction'
+  import MaterialSymbol from './MaterialSymbol.svelte'
 
   interface Props {
     label: string
     disabled?: boolean
     compact?: boolean
+    icon?: MaterialSymbolName
+    /** Icon trigger without visible label or caret — `label` becomes aria-label/title. */
+    iconOnly?: boolean
+    /** `menu` = labeled chrome trigger; `icon` = top-bar square; `ghost` = timeline transport. */
+    appearance?: 'menu' | 'icon' | 'ghost'
     menu: Snippet
   }
 
-  let { label, disabled = false, compact = false, menu }: Props = $props()
+  let {
+    label,
+    disabled = false,
+    compact = false,
+    icon,
+    iconOnly = false,
+    appearance = 'menu',
+    menu,
+  }: Props = $props()
+
+  const triggerAppearance = $derived(iconOnly && icon ? (appearance === 'menu' ? 'icon' : appearance) : appearance)
+  const symbolSize = $derived(triggerAppearance === 'ghost' ? 14 : 16)
 
   let open = $state(false)
   let rootEl: HTMLDivElement | undefined = $state()
@@ -86,14 +104,25 @@
     class="menu-trigger"
     class:open
     class:compact
+    class:icon-only={iconOnly}
+    class:appearance-menu={triggerAppearance === 'menu'}
+    class:appearance-icon={triggerAppearance === 'icon'}
+    class:appearance-ghost={triggerAppearance === 'ghost'}
     {disabled}
     bind:this={triggerEl}
     aria-haspopup="menu"
     aria-expanded={open}
+    aria-label={iconOnly ? label : undefined}
+    title={iconOnly ? label : undefined}
     onclick={toggle}
   >
-    {label}
-    <span class="caret" aria-hidden="true">▾</span>
+    {#if icon}
+      <MaterialSymbol name={icon} size={symbolSize} />
+    {/if}
+    {#if !iconOnly}
+      <span class="menu-label">{label}</span>
+      <span class="caret" aria-hidden="true">▾</span>
+    {/if}
   </button>
   {#if open}
     <div
@@ -118,7 +147,7 @@
   .menu-trigger {
     display: inline-flex;
     align-items: center;
-    gap: 4px;
+    gap: 6px;
     border: 1px solid var(--border-frost-strong);
     background: var(--surface-input-overlay);
     padding: 6px 12px;
@@ -144,6 +173,41 @@
     padding: 3px 8px;
     font-size: var(--type-sm);
     letter-spacing: 0.2px;
+    gap: 5px;
+  }
+  .menu-trigger.icon-only.appearance-icon {
+    width: var(--control-height-button);
+    height: var(--control-height-button);
+    justify-content: center;
+    padding: 0;
+    border-color: var(--border-frost);
+    background: var(--surface-control-bg);
+    color: var(--text);
+  }
+  .menu-trigger.icon-only.appearance-icon.open,
+  .menu-trigger.icon-only.appearance-icon:hover:not(:disabled) {
+    background: var(--hover-accent-row);
+    border-color: var(--border-accent);
+    color: var(--accent);
+  }
+  .menu-trigger.icon-only.appearance-ghost {
+    border: none;
+    background: none;
+    color: var(--text);
+    padding: 2px;
+    line-height: 1;
+  }
+  .menu-trigger.icon-only.appearance-ghost.open,
+  .menu-trigger.icon-only.appearance-ghost:hover:not(:disabled) {
+    background: none;
+    border-color: transparent;
+    color: var(--accent);
+  }
+  .menu-trigger.icon-only:disabled {
+    opacity: 0.35;
+  }
+  .menu-label {
+    line-height: 1.2;
   }
   .caret {
     font-size: var(--type-caption);

@@ -132,26 +132,28 @@
       {@render context()}
     </div>
     <div class="chrome-actions">
-      <UndoRedoButtons {undoOk} {redoOk} {onUndo} {onRedo} />
-      <ProgramMenu
-        {hasDoc}
-        {onNewProgram}
-        {onOpen}
-        {onGoToLibrary}
-        {onVersions}
-        {onClearProgram}
-        {onStatus}
-      />
-      <EditMenu
-        {undoOk}
-        {redoOk}
-        {hasDoc}
-        {hasSelection}
-        {onUndo}
-        {onRedo}
-        {onClearIce}
-        {onDeselect}
-      />
+      <div class="chrome-cluster" aria-label="Document commands">
+        <UndoRedoButtons {undoOk} {redoOk} {onUndo} {onRedo} />
+        <ProgramMenu
+          {hasDoc}
+          {onNewProgram}
+          {onOpen}
+          {onGoToLibrary}
+          {onVersions}
+          {onClearProgram}
+          {onStatus}
+        />
+        <EditMenu
+          {undoOk}
+          {redoOk}
+          {hasDoc}
+          {hasSelection}
+          {onUndo}
+          {onRedo}
+          {onClearIce}
+          {onDeselect}
+        />
+      </div>
       <button
         type="button"
         class="icon-btn settings-btn"
@@ -251,6 +253,16 @@
     flex-wrap: wrap;
     justify-content: flex-end;
     margin-left: auto;
+  }
+  .chrome-cluster {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 3px;
+    border: 1px solid var(--border-frost-chip);
+    border-radius: var(--control-radius);
+    background: color-mix(in oklch, var(--surface-glass-faint) 72%, transparent);
+    box-shadow: 0 1px 0 var(--inset-glass-highlight) inset;
   }
   .chrome-btn {
     border: 1px solid var(--border-frost-strong);

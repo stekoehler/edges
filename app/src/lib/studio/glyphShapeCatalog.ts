@@ -30,6 +30,13 @@ export type GlyphContainerShape =
   | 'square-frame'
   | 'lightning'
   | 'teardrop'
+  | 'heart'
+  | 'cross'
+  | 'spin'
+  | 'arrow-up'
+  | 'arrow-right'
+  | 'arrow-down'
+  | 'arrow-left'
 
 export interface GlyphShapeOption {
   id: GlyphContainerShape
@@ -66,6 +73,13 @@ export const GLYPH_SHAPE_OPTIONS: GlyphShapeOption[] = [
   { id: 'square-frame', label: 'Square frame' },
   { id: 'lightning', label: 'Lightning' },
   { id: 'teardrop', label: 'Teardrop' },
+  { id: 'heart', label: 'Heart' },
+  { id: 'cross', label: 'Cross' },
+  { id: 'spin', label: 'Spin' },
+  { id: 'arrow-up', label: 'Arrow up' },
+  { id: 'arrow-right', label: 'Arrow right' },
+  { id: 'arrow-down', label: 'Arrow down' },
+  { id: 'arrow-left', label: 'Arrow left' },
 ]
 
 const GLYPH_SHAPE_OPTION_SET = new Set<GlyphContainerShape>(

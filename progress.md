@@ -1,6 +1,6 @@
 # EDGES — Project Status Tracker
 
-*Last updated: 2026-07-27 — Library polish, audio resolve, surface handoff.*
+*Last updated: 2026-07-27 — Studio menu icons, glyph shapes, chrome cluster.*
 
 ## North Star
 
@@ -33,6 +33,22 @@
 **Guarantee** — `file-open-consent-test`, `surface-handoff-test`, `waveform-test`, `music-audio-resolve-test`, `music-pack-test`, `npm run check` green.
 
 **Next** — Programs saved with silent embedded audio before this fix need one **re-attach music**; Share with **Include music** for portable `.edges`; optional handoff animation polish.
+
+## 2026-07-27 — Studio menu icons + glyph shape expansion
+
+**Why** — Top-bar and timeline menus still used text triggers while the rest of chrome moved to Material Symbols; Music sat in a frosted pill that fought the transport row. Glyph picker needed more domain-relevant container shapes (arrows, spin, heart, cross).
+
+**What shipped**
+- **Icon-only menus** — File (`folder`), Edit (`edit_document`), Music (`audio_file`) render as Material glyphs only; label retained for `aria-label` / tooltip (`materialSymbols.ts`, `ProgramMenu.svelte`, `EditMenu.svelte`, `MusicManageMenu.svelte`)
+- **MenuButton appearances** — `iconOnly` + `appearance`: `icon` (square top-bar control, matches undo/settings) vs `ghost` (borderless timeline transport, matches play/pause) (`MenuButton.svelte`)
+- **Chrome cluster** — undo/redo + File + Edit grouped in `.chrome-cluster` frosted strip; Settings stays outside (`StudioTopBar.svelte`)
+- **Undo/redo** — bespoke SVG arrows replaced with Material `undo` / `redo` at 16px (`UndoRedoButtons.svelte`)
+- **Glyph shapes** — heart, cross, spin, four arrows added to catalog + Material path renderers; **star** uses filled Material silhouette (`glyphShapeCatalog.ts`, `glyphShapeRender.ts`); catalog **36** shapes
+- **Docs** — `docs/STUDIO_CHROME.md` top-bar / transport icon vocabulary updated
+
+**Guarantee** — `float-pane-rail-test`, `glyph-registry-test`, `npm run check` green.
+
+**Next** — Optional library-mode File icon cluster; evaluate icon-only Music affordance without caret.
 
 ## 2026-07-27 — Library Continue + live forecast preview
 

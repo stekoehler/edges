@@ -7,7 +7,9 @@ Reference for the Studio shell layout shipped 2026-07-18. Complements `docs/DESI
 | Zone | Contents |
 |------|----------|
 | Left | `EDGES` · program title · **Short \| Free** · **Fixed \| Floating** · autosave · mode hints |
-| Right | Undo · Redo · **File ▾** · **Edit ▾** · Settings |
+| Right | **[Undo · Redo · File · Edit]** (icon cluster) · Settings |
+
+File, Edit, and Settings use **icon-only** Material triggers (no visible label; tooltip + `aria-label` carry the name). Undo/redo share the same square `icon-btn` grammar. The four sit in a light `.chrome-cluster` strip; Settings stays separate as a utility control.
 
 ### File ▾
 
@@ -32,13 +34,15 @@ default success rate live on **Context → Athlete** (`AthletePathRosterPanel`),
 
 **Timeline** label on the left; **Ripple** chip immediately after the title; transport controls right-aligned in the same header row:
 
-`Ripple` · `timecode` · scrolling track title · ▶/⏸ · **Music ▾**
+`Ripple` · `timecode` · scrolling track title · ▶/⏸ · **Music** (icon)
 
 Ripple toggles `rippleTimelineMoves` (same pref as Personalization). **Space** play/pause; **,** / **.** nudge
 playhead ±1 beat. Full shortcut list: `docs/STUDIO_SHORTCUTS.md`. The pane title hides only when the
 header is narrower than ~340px (container query), so music controls keep space on a squeezed pane.
 
-**Music ▾:** Attach… · Remove · Beats…
+**Music** (ghost transport control — no frosted pill): Attach… · Remove · Beats…
+
+`MenuButton` supports `iconOnly` with `appearance`: **`icon`** (top-bar square) or **`ghost`** (timeline transport row).
 
 ## Docked pane layout (default)
 
@@ -69,7 +73,7 @@ Flush **4-pane grid** below the top bar: Context | Design + rink | Protocol over
 | Timeline | `timer` | shipped |
 | Protocol | `assignment_turned_in` | shipped |
 
-Also shipped on the same path data: top-bar **Settings** (`settings`), timeline transport **Play/Pause** (`play_circle` / `pause_circle`).
+Also shipped on the same path data: top-bar **Settings** (`settings`), **Undo** / **Redo** (`undo` / `redo`), **File** / **Edit** menus (`folder`, `edit_document`), timeline **Music** menu (`audio_file`), transport **Play/Pause** (`play_circle` / `pause_circle`).
 
 **Licensing (Material Symbols / Material Icons):** Apache License 2.0. Free for commercial and open-source use; modification allowed; **attribution appreciated but not required** per [Google’s Material Symbols guide](https://developers.google.com/fonts/docs/material_symbols). Compatible with EDGES AGPL core and the commercial layer (icons are embedded assets, not a separate licensed product). Do **not** imply Google endorses EDGES. If we accumulate many third-party assets, add a one-line credit in `NOTICE` (not required for a handful of inlined paths).
 
@@ -179,14 +183,14 @@ Unicode constants: `app/src/lib/studio/glyphs.ts` · event→kind: `markerGlyphF
 `RinkGlyphMarker.svelte`).
 
 **Shape catalog (Settings → Glyphs → Shape):** visual SVG grid picker (`GlyphShapeSelect.svelte`);
-catalog in `glyphShapeCatalog.ts` + `glyphShapeRender.ts` — **29** container shapes:
+catalog in `glyphShapeCatalog.ts` + `glyphShapeRender.ts` — **36** container shapes:
 
 | Group | Shapes |
 |-------|--------|
 | Basic | Symbol only, circle, square, triangles, diamond, pentagon, hexagon |
 | Stars | 5 / 4 / 6 / 8 / 12 / 16-point |
 | Half-fill | Circle halves, square halves + diagonals |
-| Icons | Ice skate, Cham spiral, circle X, square frame, lightning, teardrop |
+| Icons | Ice skate, Cham spiral, circle X, square frame, lightning, teardrop, heart, cross, spin, arrows (4) |
 
 Complex icons use Material path data (960×960 viewBox), scaled at render. **Symbol** column is a
 separate curated Unicode picker (`GlyphSymbolSelect.svelte`) — optional mark inside the container.

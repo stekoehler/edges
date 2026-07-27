@@ -25,7 +25,7 @@
   }: Props = $props()
 </script>
 
-<MenuButton label="Edit" disabled={!hasDoc}>
+<MenuButton label="Edit" icon="edit_document" iconOnly appearance="icon" disabled={!hasDoc}>
   {#snippet menu()}
     <UndoRedoButtons {undoOk} {redoOk} {onUndo} {onRedo} asMenuItems />
     <div class="menu-sep" role="separator"></div>

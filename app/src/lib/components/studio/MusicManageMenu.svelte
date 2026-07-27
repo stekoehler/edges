@@ -50,7 +50,13 @@
 
 <input bind:this={fileInput} type="file" accept="audio/*" hidden onchange={onFileChange} />
 
-<MenuButton label="Music" disabled={!$program || busy} compact>
+<MenuButton
+  label="Music"
+  icon="audio_file"
+  iconOnly
+  appearance="ghost"
+  disabled={!$program || busy}
+>
   {#snippet menu()}
     <button type="button" class="menu-item" disabled={!$program || busy} onclick={onAttachClick}>
       Attach…

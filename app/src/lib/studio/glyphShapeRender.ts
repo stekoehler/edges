@@ -72,6 +72,40 @@ const UNIT_PATH_SPECS: Partial<Record<GlyphContainerShape, GlyphUnitPathSpec>> =
     d: 'M480-100q-133 0-226.5-92T160-416q0-63 24.5-120.5T254-638l226-222 226 222q45 44 69.5 101.5T800-416q0 132-93.5 224T480-100Z',
     viewBox: MATERIAL_ICON_VIEWBOX,
   },
+  heart: {
+    // Outer heart only — inner cutout subpath would read hollow at rink scale.
+    d: 'm480-120-58-52q-101-91-167-157T150-447.5Q111-500 95.5-544T80-634q0-94 63-157t157-63q52 0 99 22t81 62q34-40 81-62t99-22q94 0 157 63t63 157q0 46-15.5 90T810-447.5Q771-395 705-329T538-172l-58 52Z',
+    viewBox: MATERIAL_ICON_VIEWBOX,
+  },
+  cross: {
+    d: 'm256-200-56-56 224-224-224-224 56-56 224 224 224-224 56 56-224 224 224 224-56 56-224-224-224 224Z',
+    viewBox: MATERIAL_ICON_VIEWBOX,
+  },
+  star: {
+    // Outer star silhouette — inner badge subpath would read hollow at rink scale.
+    d: 'M233-120l65-281L80-590l288-25 112-265 112 265 288 25-218 189 65 281-247-149-247 149Z',
+    viewBox: MATERIAL_ICON_VIEWBOX,
+  },
+  spin: {
+    d: 'M160-160v-80h110l-16-14q-52-46-73-105t-21-119q0-111 66.5-197.5T400-790v84q-72 26-116 88.5T240-478q0 45 17 87.5t53 78.5l10 10v-98h80v240H160Zm400-10v-84q72-26 116-88.5T720-482q0-45-17-87.5T650-648l-10-10v98h-80v-240h240v80H690l16 14q49 49 71.5 106.5T800-482q0 111-66.5 197.5T560-170Z',
+    viewBox: MATERIAL_ICON_VIEWBOX,
+  },
+  'arrow-up': {
+    d: 'M440-160v-487L216-423l-56-57 320-320 320 320-56 57-224-224v487h-80Z',
+    viewBox: MATERIAL_ICON_VIEWBOX,
+  },
+  'arrow-right': {
+    d: 'M647-440H160v-80h487L423-744l57-56 320 320-320 320-57-56 224-224Z',
+    viewBox: MATERIAL_ICON_VIEWBOX,
+  },
+  'arrow-down': {
+    d: 'M440-800v487L216-537l-56 57 320 320 320-320-56-57-224 224v-487h-80Z',
+    viewBox: MATERIAL_ICON_VIEWBOX,
+  },
+  'arrow-left': {
+    d: 'm313-440 224 224-57 56-320-320 320-320 57 56-224 224h487v80H313Z',
+    viewBox: MATERIAL_ICON_VIEWBOX,
+  },
 }
 
 function semicirclePath(cx: number, cy: number, r: number, side: 'left' | 'right' | 'upper' | 'lower'): string {
@@ -153,8 +187,6 @@ export function glyphShapeRenderPlan(
       return { layers: [{ primitive: { kind: 'polygon', points: invertedTrianglePoints(cx, cy, r) } }] }
     case 'diamond':
       return { layers: [{ primitive: { kind: 'polygon', points: diamondPoints(cx, cy, r) } }] }
-    case 'star':
-      return { layers: [starLayer(cx, cy, r, 5, 0.42)] }
     case 'pentagon':
       return { layers: [{ primitive: { kind: 'polygon', points: regularPolygonPoints(cx, cy, r, 5) } }] }
     case 'hexagon':
@@ -278,6 +310,14 @@ export function glyphShapeRenderPlan(
     case 'square-frame':
     case 'lightning':
     case 'teardrop':
+    case 'heart':
+    case 'cross':
+    case 'star':
+    case 'spin':
+    case 'arrow-up':
+    case 'arrow-right':
+    case 'arrow-down':
+    case 'arrow-left':
       return null
     default:
       return null

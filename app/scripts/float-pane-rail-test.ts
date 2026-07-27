@@ -60,6 +60,11 @@ assert(PANE_RAIL_SYMBOLS.builder === 'draw', 'design symbol')
 assert(PANE_RAIL_SYMBOLS.timeline === 'timer', 'timeline symbol')
 assert(PANE_RAIL_SYMBOLS.protocol === 'assignment_turned_in', 'protocol symbol')
 assert(MATERIAL_SYMBOL_PATHS.draw.length > 20, 'material path data present')
+assert(MATERIAL_SYMBOL_PATHS.undo.includes('280-200'), 'undo symbol path')
+assert(MATERIAL_SYMBOL_PATHS.redo.includes('396-200'), 'redo symbol path')
+assert(MATERIAL_SYMBOL_PATHS.folder.includes('160-160'), 'folder symbol path')
+assert(MATERIAL_SYMBOL_PATHS.edit_document.includes('200-120'), 'edit symbol path')
+assert(MATERIAL_SYMBOL_PATHS.audio_file.includes('430-200'), 'audio file symbol path')
 
 const contextNearRail = { x: 16, y: 40, w: 280, h: 460 }
 const railActive = {

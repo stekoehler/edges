@@ -1,4 +1,6 @@
 <script lang="ts">
+  import MaterialSymbol from './MaterialSymbol.svelte'
+
   interface Props {
     undoOk: boolean
     redoOk: boolean
@@ -28,12 +30,7 @@
       title="Undo (⌘Z)"
       aria-label="Undo"
     >
-      <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true">
-        <path
-          fill="currentColor"
-          d="M11.5 3.5a5 5 0 0 0-7.07 0l-.93.93V3a.5.5 0 0 0-1 0v3.5a.5.5 0 0 0 .5.5H6a.5.5 0 0 0 0-1H4.71l.93-.93a4 4 0 1 1 5.66 5.66.5.5 0 0 0 .7.7 5 5 0 0 0 0-7.07z"
-        />
-      </svg>
+      <MaterialSymbol name="undo" size={16} />
     </button>
     <button
       type="button"
@@ -43,12 +40,7 @@
       title="Redo (⌘⇧Z)"
       aria-label="Redo"
     >
-      <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true">
-        <path
-          fill="currentColor"
-          d="M4.5 3.5a5 5 0 0 1 7.07 0l.93.93V3a.5.5 0 0 1 1 0v3.5a.5.5 0 0 1-.5.5H10a.5.5 0 0 1 0-1h1.29l-.93-.93a4 4 0 1 0-5.66 5.66.5.5 0 1 1-.7.7 5 5 0 0 1 0-7.07z"
-        />
-      </svg>
+      <MaterialSymbol name="redo" size={16} />
     </button>
   </div>
 {/if}
@@ -66,7 +58,7 @@
     justify-content: center;
     border: 1px solid var(--border-frost);
     background: var(--surface-control-bg);
-    color: var(--ink);
+    color: var(--text);
     border-radius: var(--control-radius);
     font-family: inherit;
     cursor: pointer;
