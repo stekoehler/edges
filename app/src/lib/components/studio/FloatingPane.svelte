@@ -188,7 +188,7 @@
 
 <!-- svelte-ignore a11y_no_static_element_interactions -->
 <div
-  class="pane"
+  class="pane glass-card"
   data-surface="pane"
   data-pane={paneKey}
   class:timeline-flat={timelineFlat}

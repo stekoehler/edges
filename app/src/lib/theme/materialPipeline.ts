@@ -408,6 +408,7 @@ export function composeMaterialTokens(input: ComposeMaterialInput): Record<strin
     tokens['--material-chrome-nested-sheen-scale'] = '0'
     tokens['--material-paneHeader-docked-sheen-scale'] = '0.88'
     tokens['--material-paneHeader-docked-lighting-opacity'] = '0.58'
+    tokens['--material-list-rim'] = deriveLiquidGlassExteriorRim(material, chroma.mode)
   } else {
     tokens['--material-pane-inset-highlight'] = 'none'
     tokens['--material-pane-exterior-rim'] = 'none'
@@ -430,6 +431,7 @@ export function composeMaterialTokens(input: ComposeMaterialInput): Record<strin
     tokens['--material-chrome-nested-sheen-scale'] = '1'
     tokens['--material-paneHeader-docked-sheen-scale'] = '1'
     tokens['--material-paneHeader-docked-lighting-opacity'] = '1'
+    tokens['--material-list-rim'] = 'none'
   }
 
   if (material.gradient.kind === 'liquidGlass') {

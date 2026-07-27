@@ -23,6 +23,7 @@
   import TimelineRippleToggle from './lib/components/studio/TimelineRippleToggle.svelte'
   import FileSaveConsentDialog from './lib/components/studio/FileSaveConsentDialog.svelte'
   import LibraryScreen from './lib/components/studio/LibraryScreen.svelte'
+  import SurfaceHandoffOverlay from './lib/components/studio/SurfaceHandoffOverlay.svelte'
   import MusicBeatPanel from './lib/components/studio/MusicBeatPanel.svelte'
   import SettingsShell from './lib/components/studio/SettingsShell.svelte'
   import VersionHistoryPanel from './lib/components/studio/VersionHistoryPanel.svelte'
@@ -45,6 +46,11 @@
     skipFileWriteConsent,
     type FileWriteConsent,
   } from './lib/document/lifecycle'
+  import {
+    clearDismissedOpenConsent,
+    loadDismissedOpenConsentIds,
+    persistDismissedOpenConsent,
+  } from './lib/document/fileAccessConsent'
   import { initTabLock } from './lib/document/storage/tabLock'
   import type { LibraryProgramRef } from './lib/document/library/types'
   import type { DurabilityState } from './lib/document/storage/durability'
@@ -101,6 +107,14 @@
   import { studioShortcuts } from './lib/preferences/shortcutPrefs'
   import { studioLayoutContext } from './lib/studio/studioLayoutContext'
   import { closeSettings, openSettings, settingsOpen, toggleSettings } from './lib/studio/settingsShell'
+  import {
+    librarySurfaceIn,
+    librarySurfaceOut,
+    runSurfaceHandoff,
+    studioSurfaceIn,
+    studioSurfaceOut,
+    type SurfaceHandoffState,
+  } from './lib/studio/surfaceHandoff'
   import { LAYOUT_GEOMETRY_RESET_EVENT } from './lib/studio/layoutReset'
   import {
     audioUrl,
@@ -189,7 +203,7 @@
   let fileSaveConsent = $state<FileWriteConsent | null>(null)
   let fileConsentAuthorizing = $state(false)
   let consentCheckGen = 0
-  const dismissedFileConsentIds = new Set<string>()
+  const dismissedFileConsentIds = loadDismissedOpenConsentIds()
   const dismissedRelocateIds = new Set<string>()
   let shareMessage = $state<string | null>(null)
   let shareError = $state<string | null>(null)
@@ -202,6 +216,7 @@
   let titleInput = $state<HTMLInputElement | undefined>()
   let musicBeatOpen = $state(false)
   let bootComplete = $state(false)
+  let surfaceHandoff = $state<SurfaceHandoffState | null>(null)
   const libraryActive = $derived(bootComplete && !doc)
 
   $effect(() => {
@@ -742,22 +757,52 @@
   async function onLibraryContinue(documentId: string) {
     bootUserAction = true
     try {
-      const pkg = await restoreFromRecovery(documentId)
-      if (!pkg) {
-        onExportStatus('Could not restore program', 'error')
-        return
-      }
-      onExportStatus(null)
-      await recordLibraryRecent(
-        pkg,
-        pkg.manifest.program.title
-          ? `${pkg.manifest.program.title}.edges`
-          : documentStorage.exportFilename(pkg.program.meta?.title),
-      )
-      await ensureAthleteProfile()
+      const recovery = await documentStorage.listRecoveryPrograms()
+      const entry = recovery.find((r) => r.documentId === documentId)
+      const label = entry?.title?.trim() || 'Program'
+      await enterStudioWithHandoff(label, async () => {
+        const pkg = await restoreFromRecovery(documentId)
+        if (!pkg) {
+          onExportStatus('Could not restore program', 'error')
+          return
+        }
+        onExportStatus(null)
+        await recordLibraryRecent(
+          pkg,
+          pkg.manifest.program.title
+            ? `${pkg.manifest.program.title}.edges`
+            : documentStorage.exportFilename(pkg.program.meta?.title),
+        )
+        await ensureAthleteProfile()
+      })
     } catch (err) {
       onExportStatus(err instanceof Error ? err.message : 'Could not restore program', 'error')
     }
+  }
+
+  function libraryHandoffLabel(row: LibraryProgramRef): string {
+    return row.title?.trim() || row.displayName.replace(/\.edges$/i, '') || 'Program'
+  }
+
+  async function enterStudioWithHandoff(label: string, action: () => Promise<void>) {
+    if (doc) {
+      await action()
+      return
+    }
+    await runSurfaceHandoff(label, 'to-studio', action, (state) => {
+      surfaceHandoff = state
+    })
+  }
+
+  async function returnLibraryWithHandoff(action: () => Promise<void>) {
+    if (!doc) {
+      await action()
+      return
+    }
+    const label = get(program)?.meta?.title?.trim() || 'Program'
+    await runSurfaceHandoff(label, 'to-library', action, (state) => {
+      surfaceHandoff = state
+    })
   }
 
   function onLayoutGeometryReset() {
@@ -812,18 +857,20 @@
 
   async function onGoToLibrary() {
     bootUserAction = true
-    await returnToLibrary()
+    await returnLibraryWithHandoff(() => returnToLibrary())
   }
 
   async function onLibraryOpenProgram(row: LibraryProgramRef) {
     bootUserAction = true
     try {
-      const result = await openLibraryProgramRow(row)
-      if (!result) return
-      onExportStatus(null)
-      if (result.consent) fileSaveConsent = result.consent
-      await recordLibraryRecent(result.pkg, row.displayName)
-      await ensureAthleteProfile()
+      await enterStudioWithHandoff(libraryHandoffLabel(row), async () => {
+        const result = await openLibraryProgramRow(row)
+        if (!result) return
+        onExportStatus(null)
+        if (result.consent) fileSaveConsent = result.consent
+        await recordLibraryRecent(result.pkg, row.displayName)
+        await ensureAthleteProfile()
+      })
     } catch (err) {
       onExportStatus(err instanceof Error ? err.message : 'Could not open program', 'error')
     }
@@ -883,6 +930,9 @@
       dismissedRelocateIds.add(consent.documentId)
     } else if (consent) {
       dismissedFileConsentIds.add(consent.documentId)
+      if (consent.mode === 'open') {
+        persistDismissedOpenConsent(consent.documentId)
+      }
     }
     skipFileWriteConsent(consent?.mode)
     fileSaveConsent = null
@@ -892,6 +942,7 @@
     const id = doc?.documentId
     if (!id || fileConsentAuthorizing) return
     dismissedFileConsentIds.delete(id)
+    clearDismissedOpenConsent(id)
     const consent = await fileWriteConsentIfNeeded(id)
     if (consent) fileSaveConsent = consent
   }
@@ -933,10 +984,12 @@
     bootUserAction = true
     sampleBusy = true
     try {
-      const pkg = await openSampleProgram({ checkpointBefore: get(program) })
-      onExportStatus(null)
-      await recordLibraryRecent(pkg, 'Sample program')
-      await ensureAthleteProfile()
+      await enterStudioWithHandoff('Sample program', async () => {
+        const pkg = await openSampleProgram({ checkpointBefore: get(program) })
+        onExportStatus(null)
+        await recordLibraryRecent(pkg, 'Sample program')
+        await ensureAthleteProfile()
+      })
     } catch (err) {
       onExportStatus(err instanceof Error ? err.message : 'Sample load failed', 'error')
     } finally {
@@ -1062,7 +1115,7 @@
 
 <svelte:window onkeydown={onKeydown} onkeyup={onKeyup} />
 
-<div class="app">
+<div class="app" class:surface-handoff-active={Boolean(surfaceHandoff)}>
   <StudioTopBar
     libraryMode={libraryActive}
     vaultName={libraryVaultName}
@@ -1216,9 +1269,19 @@
     {/snippet}
   </ConfirmDialog>
 
+  {#if surfaceHandoff}
+    <SurfaceHandoffOverlay direction={surfaceHandoff.direction} />
+  {/if}
+
   {#if doc}
     {@const programDoc = doc}
-    <div class="studio-root studio-field" class:tab-blocked={tabBlocked} bind:this={studioEl}>
+    <div
+      class="studio-root studio-field"
+      class:tab-blocked={tabBlocked}
+      bind:this={studioEl}
+      in:studioSurfaceIn
+      out:studioSurfaceOut
+    >
       {#if paneLayoutMode === 'docked'}
         <DockStudioShell
           {dockState}
@@ -1422,7 +1485,11 @@
       ></audio>
     {/if}
   {:else if bootComplete}
-    <div class="launch-shell studio-root studio-field">
+    <div
+      class="launch-shell studio-root studio-field"
+      in:librarySurfaceIn
+      out:librarySurfaceOut
+    >
       <LibraryScreen
         bind:this={libraryScreen}
         bind:vaultName={libraryVaultName}
@@ -1448,6 +1515,13 @@
     overflow: hidden;
     background: var(--ice);
     color: var(--ink);
+  }
+  .app.surface-handoff-active {
+    overflow: hidden;
+  }
+  .studio-root,
+  .launch-shell {
+    will-change: opacity, transform, filter;
   }
   .launch-shell {
     position: relative;

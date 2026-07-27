@@ -24,10 +24,10 @@
   }
 </script>
 
-<div class="error-stage" use:portal>
+<div class="error-stage studio-field" use:portal>
   <div
     bind:this={dialogEl}
-    class="dialog overlay-shell material-shell-overlay"
+    class="dialog overlay-shell material-shell-overlay glass-card"
     data-surface="overlay"
     role="alertdialog"
     aria-modal="true"
@@ -39,7 +39,7 @@
     <p class="message">{message}</p>
     <footer class="actions">
       <button type="button" class="btn-secondary" onclick={returnToLibraryHard}>Return to library</button>
-      <button type="button" class="btn-affirm" onclick={onReload}>Reload page</button>
+      <button type="button" class="btn-primary" onclick={onReload}>Reload page</button>
     </footer>
   </div>
 </div>
@@ -53,7 +53,9 @@
     align-items: center;
     justify-content: center;
     padding: var(--space-4);
-    background: color-mix(in oklch, var(--ice) 72%, transparent);
+    background: color-mix(in oklch, var(--canvas-void, var(--ice)) 78%, transparent);
+    backdrop-filter: blur(8px) saturate(1.04);
+    -webkit-backdrop-filter: blur(8px) saturate(1.04);
   }
   .dialog {
     max-width: 28rem;
@@ -62,15 +64,17 @@
     display: flex;
     flex-direction: column;
     gap: var(--space-3);
+    border-radius: var(--material-overlay-radius, var(--window-radius, 12px));
+    box-shadow: var(--shadow-overlay, 0 12px 40px color-mix(in oklch, var(--ink) 14%, transparent));
   }
   h2 {
     margin: 0;
-    font-size: 1.05rem;
+    font-size: var(--type-md-plus);
     font-weight: 600;
-    color: var(--status-error);
+    color: var(--ink);
   }
   .message {
-    margin: 0 0 14px;
+    margin: 0;
     font-size: var(--type-md);
     line-height: 1.45;
     color: var(--edge);
@@ -80,12 +84,26 @@
     align-items: center;
     justify-content: flex-end;
     gap: 8px;
+    margin-top: 4px;
   }
-  .actions :global(button) {
-    align-self: auto;
+  .btn-secondary,
+  .btn-primary {
     min-height: var(--control-height-button);
     padding: var(--control-padding-y) 10px;
     font-size: var(--type-sm);
+    font-family: inherit;
     cursor: pointer;
+    border-radius: var(--control-radius);
+  }
+  .btn-secondary {
+    border: 1px solid var(--border-frost-strong);
+    background: var(--surface-input-overlay);
+    color: var(--ink);
+  }
+  .btn-primary {
+    border: 1px solid var(--active-accent-border);
+    background: var(--surface-accent-emphasis);
+    color: var(--ink);
+    font-weight: 600;
   }
 </style>

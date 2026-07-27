@@ -163,6 +163,65 @@
   z-index: 2;
 }
 
+/* Shared glass list/card — soft frosted fill + paneBody sheen (no forced outline). */
+.glass-card {
+  position: relative;
+  isolation: isolate;
+  border: 1px solid transparent;
+  background: var(--surface-glass-faint);
+  backdrop-filter: var(--material-pane-backdrop, blur(10px) saturate(1.06));
+  -webkit-backdrop-filter: var(--material-pane-backdrop, blur(10px) saturate(1.06));
+  box-shadow: var(--material-pane-inset-highlight, 0 1px 0 var(--inset-glass-highlight) inset);
+}
+
+/* List/detail shells on void — readable edge without changing soft glass-card elsewhere. */
+.glass-card.glass-bounded {
+  border-color: var(--material-list-border);
+  border-top-color: var(--material-list-highlight);
+  box-shadow:
+    var(--material-list-rim, none),
+    var(--material-pane-inset-highlight, 0 1px 0 var(--inset-glass-highlight) inset);
+}
+
+.glass-card::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  z-index: 0;
+  background-image: var(--material-paneBody-sheen, none);
+  mix-blend-mode: var(--material-paneBody-sheen-blend, soft-light);
+  opacity: var(--material-paneBody-sheen-opacity, 0.75);
+}
+
+.glass-card::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  z-index: 1;
+  background-image: var(--material-paneBody-specular, none), var(--material-paneBody-rim, none);
+  background-repeat: no-repeat;
+  background-size: cover;
+  mix-blend-mode: var(--material-paneBody-lighting-blend, overlay), normal;
+}
+
+.glass-card > * {
+  position: relative;
+  z-index: 2;
+}
+
+/* When both classes are present, glass-card owns lighting (avoids double rims). */
+.glass-card.material-shell-pane-body::before,
+.glass-card.material-shell-pane-body::after,
+.glass-card.material-shell-pane-header::before,
+.glass-card.material-shell-pane-header::after {
+  background-image: none;
+  opacity: 0;
+}
+
 /* Liquid glass — unified pane lens (header + body share one material surface). */
 .studio-root[data-material-gradient='liquidGlass'] .pane {
   isolation: isolate;
@@ -182,6 +241,12 @@
   opacity: var(--material-pane-lens-opacity, 0.9);
 }
 
+.studio-root[data-material-gradient='liquidGlass'] .glass-card::before {
+  background-image: var(--material-pane-lens-wash, none);
+  mix-blend-mode: var(--material-pane-lens-blend, soft-light);
+  opacity: calc(var(--material-pane-lens-opacity, 0.9) * 0.72);
+}
+
 .studio-root[data-material-gradient='liquidGlass'] .pane::after {
   content: '';
   position: absolute;
@@ -197,7 +262,8 @@
 }
 
 @supports ((-webkit-mask-composite: xor) or (mask-composite: exclude)) {
-  .studio-root[data-material-gradient='liquidGlass'] .pane:not([data-pane='timeline'])::after {
+  .studio-root[data-material-gradient='liquidGlass'] .pane:not([data-pane='timeline'])::after,
+  .studio-root[data-material-gradient='liquidGlass'] .glass-card::after {
     background-image: var(--material-pane-bevel-shade, none), var(--material-pane-prism-ring, none);
     background-repeat: no-repeat;
     background-size: cover;

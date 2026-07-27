@@ -49,19 +49,22 @@ export async function computeWaveformPeaks(
 }
 
 function peaksFromBuffer(buffer: AudioBuffer, bucketCount: number): Float32Array {
-  const channel = buffer.getChannelData(0)
+  const channels = buffer.numberOfChannels
+  const length = buffer.length
   const buckets = Math.max(32, Math.min(bucketCount, 4000))
-  const block = Math.max(1, Math.floor(channel.length / buckets))
+  const block = Math.max(1, Math.floor(length / buckets))
   const peaks = new Float32Array(buckets)
   let max = 0
 
   for (let i = 0; i < buckets; i++) {
     const start = i * block
-    const end = Math.min(channel.length, start + block)
+    const end = Math.min(length, start + block)
     let peak = 0
     for (let j = start; j < end; j++) {
-      const v = Math.abs(channel[j])
-      if (v > peak) peak = v
+      for (let c = 0; c < channels; c++) {
+        const v = Math.abs(buffer.getChannelData(c)[j] ?? 0)
+        if (v > peak) peak = v
+      }
     }
     peaks[i] = peak
     if (peak > max) max = peak
@@ -71,6 +74,11 @@ function peaksFromBuffer(buffer: AudioBuffer, bucketCount: number): Float32Array
     for (let i = 0; i < buckets; i++) peaks[i] /= max
   }
   return peaks
+}
+
+/** @internal Test seam — peak bucketing from a decoded buffer. */
+export function peaksFromAudioBufferForTest(buffer: AudioBuffer, bucketCount = 720): Float32Array {
+  return peaksFromBuffer(buffer, bucketCount)
 }
 
 /** Sample normalized peak amplitude at a wall-clock second. */

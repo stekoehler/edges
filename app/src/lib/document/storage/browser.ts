@@ -54,7 +54,7 @@ async function packAndWriteProgramToBoundFile(
   }
   const policy = binding.packPolicy
   const bytes = await prepareProgramExport(program, {
-    embedAudio: policy.embedAudio,
+    embedAudio: policy.embedAudio && Boolean(options?.audioBytes?.length),
     embedAthlete: false,
     audioBytes: policy.embedAudio ? options?.audioBytes : undefined,
     audioMime: options?.audioMime,

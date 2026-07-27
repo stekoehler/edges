@@ -406,6 +406,16 @@ def main() -> int:
         cwd=ROOT / "app",
     )
     code |= run_cmd(
+        "surface handoff ts",
+        ["npx", "vite-node", "scripts/surface-handoff-test.ts"],
+        cwd=ROOT / "app",
+    )
+    code |= run_cmd(
+        "file open consent ts",
+        ["npx", "vite-node", "scripts/file-open-consent-test.ts"],
+        cwd=ROOT / "app",
+    )
+    code |= run_cmd(
         "rinkside projection ts",
         ["npx", "vite-node", "scripts/rinkside-projection-test.ts"],
         cwd=ROOT / "app",
@@ -428,6 +438,11 @@ def main() -> int:
     code |= run_cmd(
         "timeline zoom ts",
         ["npx", "vite-node", "scripts/timeline-zoom-test.ts"],
+        cwd=ROOT / "app",
+    )
+    code |= run_cmd(
+        "waveform ts",
+        ["npx", "vite-node", "scripts/waveform-test.ts"],
         cwd=ROOT / "app",
     )
     code |= run_cmd(
@@ -749,6 +764,11 @@ def main() -> int:
     code |= run_cmd(
         "storage persist ts",
         ["npx", "vite-node", "scripts/storage-persist-test.ts"],
+        cwd=ROOT / "app",
+    )
+    code |= run_cmd(
+        "music audio resolve ts",
+        ["npx", "vite-node", "scripts/music-audio-resolve-test.ts"],
         cwd=ROOT / "app",
     )
     code |= run_cmd(

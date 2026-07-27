@@ -1,6 +1,6 @@
 import { unzipSync, zipSync } from 'fflate'
 
-import { loadCachedAudio } from '../music/audioCache'
+import { cacheAudioBlob, loadCachedAudio, loadWorkspaceSnapshot } from '../document/storage/recoveryCache'
 import { musicAssetPath } from '../music/audioMeta'
 import type { AthleteProfile } from '../types-athlete'
 import type { LoadedPackage, PackageManifest, ProgramDocument } from '../types'
@@ -50,30 +50,6 @@ export interface PackOptions {
 async function sha256Hex(data: Uint8Array): Promise<string> {
   const digest = await crypto.subtle.digest('SHA-256', data)
   return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, '0')).join('')
-}
-
-function makeSilentWav(durationSec = 2, sampleRate = 22050): Uint8Array {
-  const nFrames = Math.floor(durationSec * sampleRate)
-  const dataSize = nFrames * 2
-  const buffer = new ArrayBuffer(44 + dataSize)
-  const view = new DataView(buffer)
-  const writeStr = (offset: number, s: string) => {
-    for (let i = 0; i < s.length; i++) view.setUint8(offset + i, s.charCodeAt(i))
-  }
-  writeStr(0, 'RIFF')
-  view.setUint32(4, 36 + dataSize, true)
-  writeStr(8, 'WAVE')
-  writeStr(12, 'fmt ')
-  view.setUint32(16, 16, true)
-  view.setUint16(20, 1, true)
-  view.setUint16(22, 1, true)
-  view.setUint32(24, sampleRate, true)
-  view.setUint32(28, sampleRate * 2, true)
-  view.setUint16(32, 2, true)
-  view.setUint16(34, 16, true)
-  writeStr(36, 'data')
-  view.setUint32(40, dataSize, true)
-  return new Uint8Array(buffer)
 }
 
 function resolvePackOptions(
@@ -154,8 +130,10 @@ export async function packProgram(
   }
 
   if (embedAudio) {
-    const placeholderDur = Math.max(0.5, program.music?.durationSec ?? 2)
-    const audio = options.audioBytes ?? makeSilentWav(placeholderDur)
+    if (!options.audioBytes?.length) {
+      throw new Error('Cannot embed music without audio bytes')
+    }
+    const audio = options.audioBytes
     const mime = options.audioMime ?? 'audio/wav'
     const digest = await sha256Hex(audio)
     const assetPath = musicAssetPath(mime)
@@ -251,19 +229,37 @@ export async function unpackPackage(data: Uint8Array): Promise<LoadedPackage> {
   }
 }
 
-/** Resolve audio from IndexedDB when reference-only package has no bundled asset. */
+/** Resolve audio from bundled asset, IndexedDB cache, or recovery workspace snapshot. */
 export async function resolveLoadedPackageAudio(pkg: LoadedPackage): Promise<LoadedPackage> {
-  if (pkg.audioBlob) return { ...pkg, musicMissing: false }
+  if (pkg.audioBlob?.size) return { ...pkg, musicMissing: false }
   const audioRef = pkg.program.music?.audioRef
   if (!audioRef) return { ...pkg, musicMissing: false }
+
   const cached = await loadCachedAudio(audioRef)
-  if (!cached) return { ...pkg, musicMissing: true }
-  const buf = new Uint8Array(await cached.arrayBuffer())
-  const actual = await sha256Hex(buf)
-  if (actual !== audioRef.slice(7)) {
-    throw new Error('cached audio does not match program.music.audioRef')
+  if (cached) {
+    const buf = new Uint8Array(await cached.arrayBuffer())
+    const actual = await sha256Hex(buf)
+    if (actual !== audioRef.slice(7)) {
+      throw new Error('cached audio does not match program.music.audioRef')
+    }
+    return { ...pkg, audioBlob: cached, musicMissing: false }
   }
-  return { ...pkg, audioBlob: cached, musicMissing: false }
+
+  const documentId = pkg.program.documentId
+  if (documentId) {
+    const ws = await loadWorkspaceSnapshot(documentId)
+    if (ws?.audio?.byteLength) {
+      const mime = ws.audioMime ?? 'audio/wav'
+      const blob = new Blob([ws.audio], { type: mime })
+      const actual = await sha256Hex(new Uint8Array(ws.audio))
+      if (actual === audioRef.slice(7)) {
+        await cacheAudioBlob(audioRef, blob, mime, ws.sourceLabel)
+        return { ...pkg, audioBlob: blob, musicMissing: false }
+      }
+    }
+  }
+
+  return { ...pkg, audioBlob: null, musicMissing: true }
 }
 
 /** Rehydrate a local autosave snapshot into a LoadedPackage. */
@@ -294,22 +290,12 @@ export async function workspaceLoadedPackage(
     }
   }
 
-  const audioRef = programOut.music?.audioRef
-  if (audioRef) {
-    const cached = await loadCachedAudio(audioRef)
-    if (cached) {
-      return { manifest, program: programOut, audioBlob: cached, warnings }
-    }
-  }
-
-  const placeholderDur = Math.max(0.5, programOut.music?.durationSec ?? 2)
-  return {
+  return resolveLoadedPackageAudio({
     manifest,
     program: programOut,
-    audioBlob: new Blob([makeSilentWav(placeholderDur)], { type: 'audio/wav' }),
-    musicMissing: Boolean(audioRef),
+    audioBlob: null,
     warnings,
-  }
+  })
 }
 
 export async function loadPackageFile(file: File): Promise<LoadedPackage> {

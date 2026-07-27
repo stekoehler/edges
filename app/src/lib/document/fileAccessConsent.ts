@@ -10,6 +10,38 @@ import type { PackPolicy } from './storage/packPolicy'
 import { DEFAULT_PACK_POLICY } from './storage/packPolicy'
 import { syncDurabilityFromStorageError, syncLegacyAutosaveStores } from './storage/durability'
 
+const DISMISSED_OPEN_CONSENT_KEY = 'edges.fileConsent.openDismissed.v1'
+
+export function loadDismissedOpenConsentIds(): Set<string> {
+  try {
+    const raw = localStorage.getItem(DISMISSED_OPEN_CONSENT_KEY)
+    if (raw) return new Set(JSON.parse(raw) as string[])
+  } catch {
+    /* ignore */
+  }
+  return new Set()
+}
+
+export function persistDismissedOpenConsent(documentId: string): void {
+  const ids = loadDismissedOpenConsentIds()
+  ids.add(documentId)
+  try {
+    localStorage.setItem(DISMISSED_OPEN_CONSENT_KEY, JSON.stringify([...ids]))
+  } catch {
+    /* ignore */
+  }
+}
+
+export function clearDismissedOpenConsent(documentId: string): void {
+  const ids = loadDismissedOpenConsentIds()
+  if (!ids.delete(documentId)) return
+  try {
+    localStorage.setItem(DISMISSED_OPEN_CONSENT_KEY, JSON.stringify([...ids]))
+  } catch {
+    /* ignore */
+  }
+}
+
 export interface FileWriteConsent {
   documentId: string
   handle?: FileSystemFileHandle
@@ -30,6 +62,45 @@ export function consentForOpenedHandle(
     packPolicy,
     mode: 'open',
   }
+}
+
+/** Skip the open consent when already linked + authorized, or user opted out of file saving. */
+export async function consentForOpenedHandleIfNeeded(
+  documentId: string,
+  handle: FileSystemFileHandle,
+  packPolicy: PackPolicy,
+  options?: { dismissedOpenConsent?: Set<string> },
+): Promise<FileWriteConsent | null> {
+  if (!documentStorage.fsaaAvailable()) return null
+
+  const dismissed = options?.dismissedOpenConsent ?? loadDismissedOpenConsentIds()
+  if (dismissed.has(documentId)) return null
+
+  const permission = await queryFilePermission(handle, 'readwrite')
+  const binding = await documentStorage.getFileBinding(documentId)
+  const sameHandle = binding?.handle === handle
+
+  if (sameHandle && permission === 'granted') {
+    await documentStorage.bindFile(documentId, handle, packPolicy)
+    return null
+  }
+
+  if (permission === 'granted') {
+    await documentStorage.bindFile(documentId, handle, packPolicy)
+    return null
+  }
+
+  if (sameHandle) {
+    return {
+      documentId,
+      handle,
+      fileName: binding?.displayName || handle.name,
+      packPolicy: binding?.packPolicy ?? packPolicy,
+      mode: 'reauthorize',
+    }
+  }
+
+  return consentForOpenedHandle(documentId, handle, packPolicy)
 }
 
 /** True when a bound file exists but write permission is not granted. */
@@ -59,6 +130,7 @@ export async function grantFileWriteConsent(consent: FileWriteConsent): Promise<
   }
 
   await documentStorage.bindFile(consent.documentId, consent.handle, consent.packPolicy)
+  clearDismissedOpenConsent(consent.documentId)
 
   // Let Chrome's permission UI fully dismiss before touching the file handle.
   await new Promise<void>((resolve) => {

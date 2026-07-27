@@ -99,7 +99,8 @@ async function flushFileWrite(
 
   try {
     const audioBlob = getAudio()
-    const audioBytes = binding.packPolicy.embedAudio && audioBlob ? await audioBytesFromBlob(audioBlob) : undefined
+    const audioBytes =
+      audioBlob && binding.packPolicy.embedAudio ? await audioBytesFromBlob(audioBlob) : undefined
     const { savedAt } = await writeProgramToFile(program, {
       audioBytes,
       audioMime: getAudioMime(),

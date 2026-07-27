@@ -7,7 +7,7 @@ import { get } from 'svelte/store'
 import { documentStorage } from './storage/browser'
 import { DEFAULT_PACK_POLICY, packPolicyFromLoadedPackage } from './storage/packPolicy'
 import {
-  consentForOpenedHandle,
+  consentForOpenedHandleIfNeeded,
   type FileWriteConsent,
 } from './fileAccessConsent'
 import { setPackage } from './core'
@@ -23,6 +23,10 @@ import { isPlaceholderSkater } from '../package/athletePack'
 export type { FileWriteConsent } from './fileAccessConsent'
 export {
   consentForOpenedHandle,
+  consentForOpenedHandleIfNeeded,
+  clearDismissedOpenConsent,
+  loadDismissedOpenConsentIds,
+  persistDismissedOpenConsent,
   fileWriteConsentIfNeeded,
   grantFileWriteConsent,
   relocateBoundFile,
@@ -68,17 +72,16 @@ export async function openEdgesFile(
   const pkg = await documentStorage.loadPackageFile(file)
   setPackage(pkg, { checkpointLabel: `Opened ${file.name}` })
   if (options?.handle && pkg.program.documentId) {
-    return {
-      pkg,
-      consent: consentForOpenedHandle(
-        pkg.program.documentId,
-        options.handle,
-        packPolicyFromLoadedPackage({
-          hasBundledAudio: Boolean(pkg.audioBlob),
-          hasBundledAthlete: Boolean(pkg.athleteProfile),
-        }),
-      ),
-    }
+    const packPolicy = packPolicyFromLoadedPackage({
+      hasBundledAudio: Boolean(pkg.audioBlob),
+      hasBundledAthlete: Boolean(pkg.athleteProfile),
+    })
+    const consent = await consentForOpenedHandleIfNeeded(
+      pkg.program.documentId,
+      options.handle,
+      packPolicy,
+    )
+    return { pkg, consent: consent ?? undefined }
   }
   return { pkg }
 }

@@ -1,6 +1,6 @@
 # EDGES — Project Status Tracker
 
-*Last updated: 2026-07-27 — Library Continue, forecast overlay, boot fix.*
+*Last updated: 2026-07-27 — Library polish, audio resolve, surface handoff.*
 
 ## North Star
 
@@ -16,6 +16,23 @@
 4. ~~**Optimizer-in-UI**~~ — shipped
 5. ~~**Music pipeline (desktop)**~~ — M1–M4 shipped; M5 swap deferred
 6. **Rinkside** — RS-0 + RS-1 shipped; RS-2 panes next
+
+## 2026-07-27 — Library chrome, surface handoff, audio resolve
+
+**Why** — Follow-on polish after library-first boot: program row bounds invisible on Catppuccin/liquidGlass; fatal error modal off-brand; file-open consent nagging on every open; flat music waveform + silent playback after library/re-import (audio bytes missing, not renderer); library ↔ Studio felt like a hard cut.
+
+**What shipped**
+- **Glass list shells** — `.glass-card` stays soft frosted; new `.glass-bounded` modifier uses `--material-list-*` tokens (visible frost stroke + liquidGlass rim) on program rows, Continue, detail pane (`materialShell.css`, `buildTheme.ts`, `materialPipeline.ts`, `LibraryScreen.svelte`); documented in `docs/MATERIAL_LAYER.md`
+- **Library field** — launch shell inherits `studio-field` void/grid; athlete rail + rows use glass vocabulary (`LibraryAthleteRail.svelte`, `FloatingPane.svelte`)
+- **Surface handoff** — blade-trace overlay + eased library/studio surface transitions (`surfaceHandoff.ts`, `SurfaceHandoffOverlay.svelte`, `App.svelte`); Continue/open/library return wired through handoff
+- **File-open consent** — skip when already bound + write granted; persist “Open without file saving” per `documentId` in localStorage (`fileAccessConsent.ts`, `lifecycle.ts`); direct import in `App.svelte` avoids HMR barrel failure
+- **Error fallback** — `AppErrorFallback` uses ink title, accent Reload, ice void backdrop + `glass-card` (not red/green alert chrome)
+- **Music audio resolve** — removed silent-WAV placeholder on load; `resolveLoadedPackageAudio` chains bundled → IndexedDB cache → recovery workspace snapshot; `packProgram` refuses `embedAudio` without bytes (prevents silent corruption on save); waveform draws full lane width + multi-channel peaks (`edges.ts`, `MusicWaveformLane.svelte`, `waveform.ts`, `browser.ts`, `orchestratedAutosave.ts`)
+- **Docs** — `docs/EDGES_LIBRARY.md` handoff note; `docs/MATERIAL_LAYER.md` glass-bounded contract
+
+**Guarantee** — `file-open-consent-test`, `surface-handoff-test`, `waveform-test`, `music-audio-resolve-test`, `music-pack-test`, `npm run check` green.
+
+**Next** — Programs saved with silent embedded audio before this fix need one **re-attach music**; Share with **Include music** for portable `.edges`; optional handoff animation polish.
 
 ## 2026-07-27 — Library Continue + live forecast preview
 

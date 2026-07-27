@@ -20,10 +20,12 @@ Safari/Firefox: recents-only (no vault folder picker).
 |------|----------|
 | **Top bar (library mode)** | `EDGES` · **LIBRARY** \| vault path · Choose folder / Rescan · **New program** · **Open .edges…** · File ▾ · Settings |
 | **Left rail** | Skater filter (All + per-skater counts); session profile card → Settings → Data |
-| **Center** | Program list grouped by skater (or flat when a skater filter is active) |
+| **Center** | Program list grouped by skater (or flat when a skater filter is active); shares Studio **void + dot grid** field via `studio-field` on the launch shell |
 | **Right** | Preview pane — forecast, compliance summary, sticky **Open** (hidden &lt;960px width) |
 
 Studio chrome (Undo, Edit, program title) is hidden in library mode. Primary actions stay in the header.
+
+**Library ↔ Studio:** opening a program plays a short **blade-trace handoff** (frosted veil + curved stroke) while Studio surfaces ease in underneath. **File → Library…** reverses it. Respects `prefers-reduced-motion`.
 
 ## Row badges
 

@@ -183,7 +183,7 @@
         <p class="muted">Loading programs…</p>
       {:else}
         {#if continueSession}
-          <section class="continue-card" aria-label="Continue session">
+          <section class="continue-card glass-card glass-bounded" aria-label="Continue session">
             <div class="continue-copy">
               <p class="continue-label">Continue</p>
               <h2 class="continue-title">{continueSession.title}</h2>
@@ -218,7 +218,7 @@
             {@const dur = durabilityById[row.documentId]}
             <li>
               <div
-                class="row"
+                class="row glass-card glass-bounded"
                 class:selected={selectedId === row.documentId}
                 class:stale={row.stale}
                 role="button"
@@ -269,7 +269,7 @@
               {@const dur = durabilityById[row.documentId]}
               <li>
                 <div
-                  class="row"
+                  class="row glass-card glass-bounded"
                   class:selected={selectedId === row.documentId}
                   class:stale={row.stale}
                   role="button"
@@ -319,7 +319,7 @@
 
     {#if selected}
       <aside class="detail-pane" aria-label="Program preview">
-        <div class="detail-shell material-shell-pane-body" data-surface="paneBody">
+        <div class="detail-shell glass-card glass-bounded">
           <header class="detail-header material-shell-pane-header" data-surface="paneHeader">
             <h2 class="detail-header-title">{selected.title ?? selected.displayName.replace(/\.edges$/i, '')}</h2>
           </header>
@@ -327,7 +327,7 @@
             <p class="detail-sub data">{subtitle(selected)}</p>
             <p class="detail-file data">{selected.displayName}</p>
 
-            <section class="detail-card">
+            <section class="detail-card glass-card">
               <p class="section-label">Forecast</p>
               {#if selected.library?.tss != null}
                 <p class="tss-line"><span class="tss-label">TSS</span> <span class="tss-value data">{formatDecimal(selected.library.tss)}</span></p>
@@ -339,7 +339,7 @@
               {/if}
             </section>
 
-            <section class="detail-card">
+            <section class="detail-card glass-card">
               <p class="section-label">Compliance</p>
               <p>{rulesetChipLabel(selected)}{#if selected.library?.overlayLabel} · {selected.library.overlayLabel}{/if}</p>
               <p class="compliance-status" data-status={selected.library?.complianceStatus ?? 'unknown'}>
@@ -392,7 +392,8 @@
     display: flex;
     flex-direction: column;
     min-height: 0;
-    background: var(--ice, var(--surface-base));
+    /* Inherit launch-shell .studio-field — void tint + dot grid (same as Studio workspace). */
+    background: transparent;
   }
   .library-body {
     flex: 1;
@@ -416,10 +417,7 @@
     gap: 16px;
     margin-bottom: 16px;
     padding: 14px 16px;
-    border: 1px solid var(--border-accent);
     border-radius: var(--material-pane-radius, var(--control-radius));
-    background: var(--surface-pane-muted);
-    box-shadow: var(--shadow-ink);
   }
   .continue-copy {
     min-width: 0;
@@ -430,7 +428,7 @@
     font-weight: 600;
     letter-spacing: 0.6px;
     text-transform: uppercase;
-    color: var(--accent);
+    color: var(--edge);
   }
   .continue-title {
     margin: 0 0 6px;
@@ -480,14 +478,13 @@
     align-items: flex-start;
     gap: 8px;
     padding: 10px 12px;
-    border: 1px solid var(--border-frost);
     border-radius: var(--control-radius);
-    background: var(--surface-input-overlay);
     cursor: pointer;
     text-align: left;
   }
   .row.selected {
     border-color: var(--active-accent-border);
+    border-top-color: var(--active-accent-border);
     background: var(--hover-accent-row);
   }
   .row.stale {
@@ -541,9 +538,7 @@
     display: flex;
     flex-direction: column;
     border-radius: var(--material-pane-radius, 20px);
-    border: 1px solid var(--border-frost-chip);
     overflow: hidden;
-    box-shadow: 0 1px 0 var(--inset-glass-highlight) inset;
   }
   .detail-header {
     padding: 10px 14px;
@@ -574,8 +569,6 @@
     margin-top: 12px;
     padding: 12px;
     border-radius: var(--control-radius);
-    border: 1px solid var(--border-frost);
-    background: var(--surface-input-overlay);
   }
   .section-label {
     font-size: var(--type-caption);

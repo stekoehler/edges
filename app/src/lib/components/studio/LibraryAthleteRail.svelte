@@ -31,7 +31,7 @@
   }
 </script>
 
-<nav class="athlete-rail material-shell-pane-body" data-surface="paneBody" aria-label="Skater filter">
+<nav class="athlete-rail glass-card" aria-label="Skater filter">
   <p class="rail-label">Skaters</p>
   <button
     type="button"
@@ -85,8 +85,6 @@
     padding: 12px 10px;
     margin: 12px 0 12px 12px;
     border-radius: var(--material-pane-radius, 20px);
-    border: 1px solid var(--border-frost-chip);
-    box-shadow: 0 1px 0 var(--inset-glass-highlight) inset;
   }
   .rail-label {
     margin: 4px 8px 6px;
