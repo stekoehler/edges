@@ -194,6 +194,8 @@ function buildChromeTokens(
     '--surface-waveform-shine-end': rgbaFromTriplet(rgbTriplet(surfaces.iceDeep, '214, 230, 242'), 0.35),
     '--surface-popover': s(0.94),
     '--focus-accent-ring': `0 0 0 1px ${rgbaFromTriplet(accentRgb, 0.2)}`,
+    '--focus-ring-strong': `0 0 0 2px ${rgbaFromTriplet(accentRgb, 0.55)}`,
+    '--focus-ring-color': rgbaFromTriplet(accentRgb, 0.85),
     '--surface-frost': rgbaFromTriplet(frostRgb, 0.45),
     '--hover-accent-subtle': rgbaFromTriplet(accentRgb, 0.15),
     '--hover-accent': rgbaFromTriplet(accentRgb, 0.18),

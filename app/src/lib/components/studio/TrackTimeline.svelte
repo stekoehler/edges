@@ -1331,6 +1331,11 @@
     width: 3px;
     box-shadow: 0 0 0 1px var(--ring-accent-pulse);
   }
+  @media (prefers-reduced-motion: reduce) {
+    .playhead {
+      transition: none;
+    }
+  }
   .insert-tick {
     position: absolute;
     top: 0;

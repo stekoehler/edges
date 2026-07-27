@@ -1,4 +1,4 @@
-/** Library ↔ Studio surface handoff — transitions + timing. */
+import { prefersReducedMotion } from '../a11y/motion'
 
 import { tick } from 'svelte'
 import { cubicIn, cubicOut } from 'svelte/easing'
@@ -21,8 +21,7 @@ const HANDOFF_HOLD_MS = 160
 export { HANDOFF_MIN_MS }
 
 export function prefersReducedSurfaceMotion(): boolean {
-  if (typeof window === 'undefined' || !window.matchMedia) return false
-  return window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  return prefersReducedMotion()
 }
 
 function instant(): TransitionConfig {

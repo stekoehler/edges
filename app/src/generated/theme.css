@@ -20,7 +20,7 @@
   --border-error-subtle: rgba(255, 59, 48, 0.2);
   --border-forest-muted: rgba(6, 70, 67, 0.45);
   --border-frost: rgba(216, 228, 243, 0.55);
-  --border-frost-chip: rgba(216, 228, 243, 0.5);
+  --border-frost-chip: rgba(216, 228, 243, 0.62);
   --border-frost-divider: rgba(216, 228, 243, 0.3);
   --border-frost-emphasis: rgba(216, 228, 243, 0.6);
   --border-frost-light: rgba(216, 228, 243, 0.25);
@@ -52,6 +52,8 @@
   --fill-slate-strong: rgba(142, 142, 147, 0.45);
   --fill-teal-soft: rgba(0, 199, 190, 0.35);
   --focus-accent-ring: 0 0 0 1px rgba(0, 122, 255, 0.2);
+  --focus-ring-color: rgba(0, 122, 255, 0.85);
+  --focus-ring-strong: 0 0 0 2px rgba(0, 122, 255, 0.55);
   --forest-rgb: 6, 70, 67;
   --frost: #d8e4f3;
   --frost-rgb: 216, 228, 243;
@@ -106,6 +108,9 @@
   --material-header-glint-alpha: 0;
   --material-header-glint-y: 6%;
   --material-hue-shift: 0deg;
+  --material-list-border: rgba(216, 228, 243, 0.62);
+  --material-list-highlight: rgba(254, 254, 253, 0.55);
+  --material-list-rim: none;
   --material-overlay-bg: rgba(254, 254, 253, 0.26);
   --material-overlay-bg-strong: rgba(254, 254, 253, 0.31);
   --material-overlay-blur: 8px;

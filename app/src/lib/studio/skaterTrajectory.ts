@@ -5,6 +5,7 @@ import { isCompiledChoreoSequence } from '../engine/choreoSequence'
 import { isCompiledStepSequence } from '../engine/stepSequence'
 import { cubicBezierLengthM, cubicPoint, DEFAULT_GLIDE_SPEED_MPS, pathCurveLengthM } from './pathMetrics'
 import { pathConnectorClips, type PathTimelineClip } from './pathTimeline'
+import { prefersReducedMotion } from '../a11y/motion'
 import { eventDurationSec } from './durationDefaults'
 import { eventMarkerPos, markerGlyphForEvent } from './placement'
 import type { CubicSegment, Point, ProgramEvent } from '../types'
@@ -321,6 +322,7 @@ export function playbackRevealOpacity(
   playing: boolean,
   dimOpacity = PLAYBACK_DIM_OPACITY,
 ): number {
+  if (prefersReducedMotion()) return 1
   if (!playing) return 1
   return playheadSec >= revealEndSec ? 1 : dimOpacity
 }
@@ -352,6 +354,9 @@ export function pathMapRevealProgress(
   playing: boolean,
   speedMps = DEFAULT_GLIDE_SPEED_MPS,
 ): PathRevealProgress {
+  if (prefersReducedMotion()) {
+    return { revealedFraction: 1, complete: true }
+  }
   const segments = pathOwner.pathCurve?.segments
   if (!playing || !segments?.length) {
     return { revealedFraction: 1, complete: true }

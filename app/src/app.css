@@ -65,6 +65,9 @@
   /* Context form aliases */
   --context-form-label-size: var(--type-caption);
 
+  /* Keyboard-only focus ring geometry (A11y-A) */
+  --focus-ring-offset: calc(2px * var(--ui-scale));
+
   font-family: 'Nunito Sans', system-ui, sans-serif;
   font-size: var(--type-base);
   font-weight: 300;
@@ -93,6 +96,46 @@ body {
   clip: rect(0, 0, 0, 0);
   white-space: nowrap;
   border: 0;
+}
+
+/* Skip link — visible on keyboard focus only (A11Y-004) */
+.skip-link {
+  position: fixed;
+  top: var(--space-2);
+  left: var(--space-2);
+  z-index: 10000;
+  padding: var(--control-padding-y) var(--control-padding-x);
+  border-radius: var(--control-radius);
+  background: var(--ice);
+  color: var(--ink);
+  border: 2px solid var(--border-accent);
+  font-size: var(--type-sm);
+  font-weight: 600;
+  text-decoration: none;
+  clip: rect(0, 0, 0, 0);
+  clip-path: inset(50%);
+  overflow: hidden;
+  white-space: nowrap;
+}
+.skip-link:focus-visible {
+  clip: auto;
+  clip-path: none;
+  overflow: visible;
+  outline: 2px solid var(--focus-ring-color, var(--border-accent));
+  outline-offset: var(--focus-ring-offset);
+}
+
+/* Global keyboard focus ring — additive; mouse click uses :focus-visible exclusion (A11Y-001) */
+:where(
+  a[href],
+  button:not(:disabled),
+  input:not(:disabled),
+  select:not(:disabled),
+  textarea:not(:disabled),
+  [tabindex]:not([tabindex='-1'])
+):focus-visible {
+  outline: 2px solid var(--focus-ring-color, var(--border-accent));
+  outline-offset: var(--focus-ring-offset);
 }
 
 .mono,
@@ -230,8 +273,8 @@ input[type='color'].color-swatch::-moz-color-swatch {
   background: var(--hover-accent-row);
 }
 .pane-collapse-btn:focus-visible {
-  outline: 2px solid var(--border-accent);
-  outline-offset: 1px;
+  outline: 2px solid var(--focus-ring-color, var(--border-accent));
+  outline-offset: var(--focus-ring-offset);
 }
 .pane-minimize-glyph {
   display: block;

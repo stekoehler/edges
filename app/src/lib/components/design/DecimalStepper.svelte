@@ -207,8 +207,14 @@
   .value-input:focus {
     outline: none;
   }
+  .value-input:focus-visible {
+    outline: none;
+  }
   .decimal-stepper.editable:focus-within {
     border-color: var(--active-accent-border);
     box-shadow: var(--focus-accent-ring);
+  }
+  .decimal-stepper.editable:focus-within:has(:focus-visible) {
+    box-shadow: var(--focus-ring-strong);
   }
 </style>

@@ -135,6 +135,9 @@
     border-color: var(--active-accent-border);
     box-shadow: var(--focus-accent-ring);
   }
+  .zoom-stepper:focus-within:has(:focus-visible) {
+    box-shadow: var(--focus-ring-strong);
+  }
   .step {
     flex: 0 0 auto;
     width: 14px;
@@ -172,6 +175,9 @@
     cursor: text;
   }
   .zoom-value:focus {
+    outline: none;
+  }
+  .zoom-value:focus-visible {
     outline: none;
   }
 </style>

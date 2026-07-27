@@ -172,6 +172,7 @@
   } from './lib/store'
   import type { ProgramDocument } from './lib/types'
   import { physicsHintClass, type PlacementPhysicsHint } from './lib/studio/placementPhysics'
+  import { studioStatusAnnouncement } from './lib/studio/statusAnnouncement'
 
   let doc = $state<ProgramDocument | null>(null)
   let time = $state(0)
@@ -185,7 +186,7 @@
   let placing = $state(false)
   let placeLabel = $state('')
   let audioEl: HTMLAudioElement | undefined = $state()
-  let studioEl: HTMLDivElement | undefined = $state()
+  let studioEl: HTMLElement | undefined = $state()
   let panes = $state<PaneLayout>(loadPaneLayout(1200, 800))
   let dockState = $state<DockLayoutState>(loadDockLayout())
   let floatPaneMotion = $state<FloatPaneMotion | null>(null)
@@ -255,6 +256,42 @@
       studioActive: !libraryActive && Boolean(doc),
       durabilityState,
       dismissed: fsaaNudgeDismissed,
+    }),
+  )
+
+  const durabilityHintText = $derived(
+    doc
+      ? durabilityHint(durabilityState, durabilityAtMs, formatVersionWhen)
+      : null,
+  )
+
+  const statusAnnouncement = $derived(
+    studioStatusAnnouncement({
+      placing,
+      placeLabel,
+      physicsHint,
+      pathDrawing,
+      pathDrawEditing,
+      pathDrawLabel,
+      placementMsg,
+      timelineMsg,
+      shareMessage,
+      shareError,
+      chapterView,
+      doc,
+      libraryActive,
+      tabBlocked,
+      fileConsentAuthorizing,
+      durabilityState,
+      durabilityAtMs,
+      durabilityHintText,
+      saveStatus,
+      saveAt,
+      saveAtLabel: saveAt ? formatVersionWhen(saveAt) : null,
+      packageWarn,
+      showFsaaNudge,
+      fsaaNudgeCopy: FSAA_NUDGE_COPY,
+      musicWarn,
     }),
   )
 
@@ -1212,6 +1249,10 @@
 <svelte:window onkeydown={onKeydown} onkeyup={onKeyup} />
 
 <div class="app" class:surface-handoff-active={Boolean(surfaceHandoff)}>
+  <a href="#studio-main" class="skip-link">Skip to workspace</a>
+  <div class="sr-only" role="status" aria-live="polite" aria-atomic="true">
+    {statusAnnouncement}
+  </div>
   <StudioTopBar
     libraryMode={libraryActive}
     vaultName={libraryVaultName}
@@ -1372,7 +1413,8 @@
 
   {#if doc}
     {@const programDoc = doc}
-    <div
+    <main
+      id="studio-main"
       class="studio-root studio-field"
       class:tab-blocked={tabBlocked}
       bind:this={studioEl}
@@ -1582,7 +1624,7 @@
       <ChapterContextMenu />
       <AnnotationContextMenu />
       <RosterSuccessRateMenu />
-    </div>
+    </main>
     {#if audioSrc}
       <audio
         bind:this={audioEl}
@@ -1594,7 +1636,8 @@
       ></audio>
     {/if}
   {:else if bootComplete}
-    <div
+    <main
+      id="studio-main"
       class="launch-shell studio-root studio-field"
       in:librarySurfaceIn
       out:librarySurfaceOut
@@ -1612,7 +1655,7 @@
         onRemoveRecent={onLibraryRemoveRecent}
         {sampleBusy}
       />
-    </div>
+    </main>
   {/if}
 </div>
 

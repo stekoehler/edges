@@ -1,6 +1,6 @@
 # EDGES — Project Status Tracker
 
-*Last updated: 2026-07-27 — Skater pin accent motion (hop / spin / pulse).*
+*Last updated: 2026-07-27 — A11y-A foundation shipped.*
 
 ## North Star
 
@@ -16,6 +16,37 @@
 4. ~~**Optimizer-in-UI**~~ — shipped
 5. ~~**Music pipeline (desktop)**~~ — M1–M4 shipped; M5 swap deferred
 6. **Rinkside** — RS-0 + RS-1 shipped; RS-2 panes next
+
+*Last updated: 2026-07-27*
+
+## 2026-07-27 — A11y-A foundation (Studio)
+
+**Why** — Studio accessibility audit identified foundation gaps (focus rings, landmarks, live status, motion) without changing mouse-first coach workflow.
+
+**What shipped**
+- **Focus tokens** — `--focus-ring-strong`, `--focus-ring-color` (keyboard only); `--focus-accent-ring` unchanged for mouse parity
+- **Global `:focus-visible`** — `app.css` + skip link; `<main id="studio-main">` in `App.svelte`
+- **Compound controls** — additive keyboard rings on DecimalStepper, TimelineZoomControls, ProgramNotesField, RosterMatrixCell
+- **`aria-live`** — `statusAnnouncement.ts` + polite region; `status-announcement-test.ts` in CI
+- **Reduced motion** — transport marquee, playhead tween, map reveal/pulses; shared `prefersReducedMotion()` helper
+- **Docs** — `ACCESSIBILITY.md` focus tiers; `COLOR_TOKENS.md` lane contrast + UI scale notes; audit §10 checkboxes
+
+**Guarantee** — `npm run check`, `status-announcement-test`, theme parity green; mouse path CSS untouched.
+
+**Next** — A11y-C (Settings labels + overlay traps) or coach eyeball on keyboard Tab through top bar.
+
+## 2026-07-27 — Rinkside accessibility sign-off register
+
+**Why** — Studio has a point-in-time audit but no per-feature compliance record; Rinkside is greenfield and needs a bar + checklist before RS-2 pane work.
+
+**What shipped**
+- **`docs/RINKSIDE_ACCESSIBILITY.md`** — Rinkside bar (touch-first, glanceable), journey scorecard, RS-0–RS-6 checklists, `A11Y-R###` findings prefix, locked Map pane exception (A11Y-R01)
+- **`docs/ACCESSIBILITY.md`** — Rinkside policy row, sign-off pointer, Map exception cross-link
+- **`docs/RINKSIDE_BUILD_PLAN.md`** — each RS stage **A11y done when** tied to sign-off doc
+
+**Guarantee** — RS stages cannot claim "done" without ticking the matching `RINKSIDE_ACCESSIBILITY.md` section (documented gate, not CI yet).
+
+**Next** — RS-2 pane build; tick RS-0/RS-1 retro sign-off when reviewing current `RinksideApp.svelte`; Studio A11y-A implementation when approved.
 
 ## 2026-07-27 — Skater pin accent motion
 

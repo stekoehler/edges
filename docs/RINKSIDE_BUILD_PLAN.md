@@ -83,6 +83,7 @@ RS-5 (live-notes) and RS-6 (handoff/offline) are where the harder format and tra
   core it imports = AGPL. CI should be able to assert Rinkside imports nothing from the mutation side.
 - **Done when:** two build targets exist, share one core, and CI enforces that Rinkside imports only the
   read seam.
+- **A11y done when:** [`RINKSIDE_ACCESSIBILITY.md`](RINKSIDE_ACCESSIBILITY.md) RS-0 section ticked + scorecard recorded.
 
 ## RS-1 — Read-only projection plumbing
 
@@ -91,6 +92,7 @@ RS-5 (live-notes) and RS-6 (handoff/offline) are where the harder format and tra
   transport *mutation*.
 - **Done when:** Rinkside can hold a program and reactively read its sequence, map, notes, and current
   playback time — with zero mutation imports.
+- **A11y done when:** [`RINKSIDE_ACCESSIBILITY.md`](RINKSIDE_ACCESSIBILITY.md) RS-1 section ticked + scorecard recorded.
 
 ## RS-2 — The three panes (read-only)
 
@@ -104,6 +106,8 @@ Build each pane as a standalone read-only component over the projection:
 
 Cold-hands legibility and big touch targets are acceptance criteria here, not polish.
 
+- **A11y done when:** [`RINKSIDE_ACCESSIBILITY.md`](RINKSIDE_ACCESSIBILITY.md) RS-2 section ticked (all three panes) + journey scorecard rows for sequence/map/notes.
+
 ## RS-3 — Pane composition system
 
 - 1–3 slots, coach places any palette pane in any slot, with the **music transport pinned** across all.
@@ -112,12 +116,14 @@ Cold-hands legibility and big touch targets are acceptance criteria here, not po
   break. **Propose the mechanic, don't assume it** — this is the main UX unknown.
 - Layout is a **coach-local preference** (per the sorting rule — it's display, not document), so it
   persists via the preferences layer, not the `.edges` file.
+- **A11y done when:** [`RINKSIDE_ACCESSIBILITY.md`](RINKSIDE_ACCESSIBILITY.md) RS-3 section ticked + layout mechanic keyboard policy documented (pass or deferred finding).
 
 ## RS-4 — Playback + scrub-to-navigate
 
 - Pinned transport plays the program's music.
 - Scrubbing moves sequence position; selecting a sequence element moves playback. One shared position.
 - This is where Rinkside becomes a *session console* rather than a static viewer.
+- **A11y done when:** [`RINKSIDE_ACCESSIBILITY.md`](RINKSIDE_ACCESSIBILITY.md) RS-4 section ticked + transport journey scorecard row recorded.
 
 ## RS-5 — Text live-notes (the first mutation)
 
@@ -128,6 +134,7 @@ Cold-hands legibility and big touch targets are acceptance criteria here, not po
 - **Round-trip, not live sync:** notes travel back via the same file/QR handoff, not a server.
 - Keep this genuinely minimal — it's the smallest safe mutation, chosen precisely so the editing-later
   foundation gets exercised without opening the whole sync problem.
+- **A11y done when:** [`RINKSIDE_ACCESSIBILITY.md`](RINKSIDE_ACCESSIBILITY.md) RS-5 section ticked — label association + live region **required** (first mutation sets the pattern).
 
 ## RS-6 — Handoff + offline
 
@@ -137,6 +144,7 @@ Cold-hands legibility and big touch targets are acceptance criteria here, not po
 - **Offline:** decide if Rinkside v0 needs to work with no network at the boards (likely yes — arena
   wifi is unreliable). If yes, this is where the PWA/offline layer for the Rinkside surface lands.
 - **Report the transport reliability tradeoffs** before building — this is the riskiest infra in Rinkside.
+- **A11y done when:** [`RINKSIDE_ACCESSIBILITY.md`](RINKSIDE_ACCESSIBILITY.md) RS-6 section ticked + handoff/offline status announcements verified.
 
 ---
 
@@ -164,6 +172,7 @@ Cold-hands legibility and big touch targets are acceptance criteria here, not po
   over silent workarounds.
 - `docs/DESIGN_HANDOVER.md`, `docs/EXPORT_PROJECTIONS.md`, `docs/AGENT_HANDOFF.md`, and
   `document/ARCHITECTURE.md` are the reference docs.
+- **Accessibility:** per-stage sign-off in [`docs/RINKSIDE_ACCESSIBILITY.md`](RINKSIDE_ACCESSIBILITY.md); policy in [`docs/ACCESSIBILITY.md`](ACCESSIBILITY.md).
 
 ---
 

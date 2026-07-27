@@ -70,6 +70,7 @@ record — `docs/ACCESSIBILITY_AUDIT.md`).
 | Doc | Purpose |
 |-----|---------|
 | **`docs/RINKSIDE_BUILD_PLAN.md`** | Locked concept, RS-0…RS-6 staging, build decisions |
+| **`docs/RINKSIDE_ACCESSIBILITY.md`** | Per-RS a11y checklists, journey scorecard, `A11Y-R###` findings |
 | `docs/DESIGN_HANDOVER.md` | Visual identity + Rinkside design mandate |
 | `docs/EXPORT_PROJECTIONS.md` | Projection model (handoff vs glance) |
 | `app/src/lib/document/ARCHITECTURE.md` | Read/mutation seam contract |

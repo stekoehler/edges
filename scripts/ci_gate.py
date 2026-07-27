@@ -241,6 +241,11 @@ def main() -> int:
         cwd=ROOT / "app",
     )
     code |= run_cmd(
+        "status announcement ts",
+        ["npx", "vite-node", "scripts/status-announcement-test.ts"],
+        cwd=ROOT / "app",
+    )
+    code |= run_cmd(
         "menu position ts",
         ["npx", "vite-node", "scripts/menu-position-test.ts"],
         cwd=ROOT / "app",

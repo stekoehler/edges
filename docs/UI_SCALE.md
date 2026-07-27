@@ -74,6 +74,7 @@ Geometry tokens (`--control-height-*`, `--space-*`, `--timeline-lane-*`, etc.) u
 - [ ] Default↔Large: glyphScale 1.0↔1.0 round-trip (both presets recommend 1.0×; UI scale carries density)
 - [ ] Float panes + icon rail unchanged in behaviour
 - [ ] Appearance corners scale with Large
+- [ ] Focus ring offset scales with Large (`--focus-ring-offset`); lane label contrast unchanged — see [`COLOR_TOKENS.md`](COLOR_TOKENS.md) §UI scale and contrast
 
 ---
 

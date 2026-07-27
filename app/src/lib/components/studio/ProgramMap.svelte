@@ -1023,6 +1023,20 @@
   .map.playback-reveal .annotation-pin {
     transition: opacity 0.22s ease;
   }
+  @media (prefers-reduced-motion: reduce) {
+    .anchor-ring {
+      animation: none;
+    }
+    .ghost-ring {
+      animation: none;
+      opacity: 0.85;
+    }
+    .map.playback-reveal path,
+    .map.playback-reveal .rink-marker,
+    .map.playback-reveal .annotation-pin {
+      transition: none;
+    }
+  }
   .path-revealed {
     pointer-events: none;
   }

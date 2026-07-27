@@ -1,4 +1,4 @@
-/** Floating pane minimize/expand — shrink-to-rail motion targets. */
+import { prefersReducedMotion } from '../a11y/motion'
 
 import type { PaneId, PaneLayout, PaneRect } from './layout'
 import type { DockLayoutState } from './dockLayout'
@@ -100,8 +100,5 @@ export function expandMotionTarget(
 }
 
 export function prefersReducedPaneMotion(): boolean {
-  return (
-    typeof matchMedia !== 'undefined' &&
-    matchMedia('(prefers-reduced-motion: reduce)').matches
-  )
+  return prefersReducedMotion()
 }

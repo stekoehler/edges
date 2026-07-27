@@ -86,4 +86,10 @@
       transform: translateX(-100%);
     }
   }
+  @media (prefers-reduced-motion: reduce) {
+    .track-scroll.marquee {
+      animation: none;
+      padding-left: 0;
+    }
+  }
 </style>

@@ -152,6 +152,13 @@
   .rate-input:focus {
     outline: none;
   }
+  .rate-input:focus-visible {
+    outline: none;
+  }
+  .rate-cell:focus-within:has(:focus-visible) {
+    border-color: var(--active-accent-border);
+    box-shadow: var(--focus-ring-strong);
+  }
   .rate-suffix {
     font-size: var(--type-2xs);
     opacity: 0.85;

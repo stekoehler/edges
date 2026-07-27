@@ -80,4 +80,7 @@
     border-color: var(--border-accent);
     box-shadow: 0 0 0 2px var(--focus-accent-ring);
   }
+  .ui-textarea:focus-visible {
+    box-shadow: 0 0 0 2px var(--focus-ring-strong);
+  }
 </style>

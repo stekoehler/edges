@@ -3,7 +3,7 @@
 *Authoritative input: [`app/src/lib/theme/anchors.default.json`](../app/src/lib/theme/anchors.default.json)*  
 *Generated output: [`app/src/generated/theme.css`](../app/src/generated/theme.css) + [`theme.ts`](../app/src/generated/theme.ts)*  
 *Frozen parity reference: [`theme-baseline.json`](theme-baseline.json)*  
-*Last updated: 2026-07-25*
+*Last updated: 2026-07-27*
 
 Run `npm run theme:build` (from `app/`) after editing anchors. `ci_gate.py` runs build + parity test.
 
@@ -99,7 +99,7 @@ Opacity knobs (0–1); white fill + frost-tinted edge computed at build time.
 | RGB companions | `--frost-rgb`, `--accent-rgb`, `--ink-rgb`, `--slate-rgb` | Derived from palette/ink |
 | Chrome borders | `--border-frost`, `--border-frost-subtle`, `--border-accent`, … | frost/accent RGB + opacity |
 | Chrome surfaces | `--surface-input`, `--surface-popover`, `--surface-frost`, … | white/frost alpha stacks |
-| Chrome interaction | `--hover-accent`, `--active-accent-border`, `--focus-accent-ring` | accent RGB |
+| Chrome interaction | `--hover-accent`, `--active-accent-border`, `--focus-accent-ring`, `--focus-ring-strong`, `--focus-ring-color` | accent RGB |
 | Chrome shadow | `--shadow-ink`, `--shadow-ink-pane`, `--shadow-ink-clip` | ink RGB |
 | Grid lines | `--grid-major` … `--grid-fine` | slate RGB |
 | Accents | `--accent-sage`, `--accent-coral`, `--accent-teal`, … | anchor mapping |
@@ -136,6 +136,33 @@ Clips computed by `clipRgba(clipColor ?? color, clipAlpha)` in `buildTheme.ts`.
 | Scrub time label | `--surface-scrub-label` | `buildTheme.ts` ← accent RGB |
 
 Do **not** use `--track-notes` / annotations red for playhead or scrub — that family is for the Notes **lane** only.
+
+### Lane label contrast on `--ice` (A11Y-008)
+
+Spot-check on default Ice preset (2026-07-27, `contrastRatio()` label hex vs `--ice` `#f2f2f7`). Lane stripes are decorative; labels appear in timeline chrome. **Not in theme CI** — documented for a11y audit traceability.
+
+| Lane | Token | vs `--ice` | ≥ 3:1 (non-text) | ≥ 4.5:1 (text) |
+|------|-------|------------|------------------|----------------|
+| ruler | `--track-ruler` | 6.76:1 | Pass | Pass |
+| music | `--track-music` | 8.97:1 | Pass | Pass |
+| chapters | `--track-chapters` | 5.58:1 | Pass | Pass |
+| notes | `--track-notes` | 3.07:1 | Pass | Fail |
+| elements | `--track-elements` | 2.28:1 | Fail | Fail |
+| steps | `--track-steps` | 2.53:1 | Fail | Fail |
+| expression | `--track-expression` | 2.32:1 | Fail | Fail |
+
+Bright lane hues on ice are identity markers; clip fills use separate alpha stacks. Future: lane label contrast in theme CI or lane-specific label derivation if procurement requires.
+
+### UI scale and contrast (A11Y-007)
+
+Color **contrast ratios are scale-independent** — `--ui-scale` scales physical px (focus ring offset, control height, lane row height) but not OKLCH anchor hex values. Theme CI (`theme-derivation-test.ts`) runs at Default scale (`--ui-scale: 1`).
+
+| Preset | `--ui-scale` | `--control-height-button` (approx.) | Notes |
+|--------|--------------|-------------------------------------|-------|
+| Default | `1` | 28px | Baseline theme CI |
+| Large | `1.35` | ~38px | Touch-target bump; same token ratios — see [`UI_SCALE.md`](UI_SCALE.md) |
+
+Keyboard focus ring offset: `--focus-ring-offset: calc(2px * var(--ui-scale))` in `app.css`.
 
 ---
 
