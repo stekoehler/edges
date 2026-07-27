@@ -222,6 +222,60 @@
   opacity: 0;
 }
 
+/* Pane border strategy — glass frost on Studio shells (library vocabulary). */
+.studio-root[data-pane-strategy='glass'] .pane {
+  background: var(--material-pane-bg);
+  border-color: var(--material-pane-border);
+  border-top-color: var(--material-pane-highlight);
+}
+
+.studio-root[data-pane-strategy='glass'] .pane:not(.docked) {
+  box-shadow:
+    var(--material-list-rim, none),
+    var(--material-pane-inset-highlight, 0 1px 0 var(--inset-glass-highlight) inset);
+}
+
+.studio-root[data-pane-strategy='glass'] .pane.docked:is(.dock-corners-tl, .dock-corners-tr, .dock-corners-bl, .dock-corners-br) {
+  box-shadow:
+    var(--material-list-rim, none),
+    var(--material-pane-inset-highlight, none),
+    var(--material-pane-exterior-rim-docked, none),
+    var(--material-pane-edge-curve-docked, none);
+}
+
+.studio-root[data-pane-strategy='glass']:not([data-material-gradient='liquidGlass']) .pane::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  z-index: 0;
+  background-image: var(--material-paneBody-sheen, none);
+  mix-blend-mode: var(--material-paneBody-sheen-blend, soft-light);
+  opacity: var(--material-paneBody-sheen-opacity, 0.75);
+}
+
+.studio-root[data-pane-strategy='glass']:not([data-material-gradient='liquidGlass']) .pane::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  z-index: 1;
+  background-image: var(--material-paneBody-specular, none), var(--material-paneBody-rim, none);
+  background-repeat: no-repeat;
+  background-size: cover;
+  mix-blend-mode: var(--material-paneBody-lighting-blend, overlay), normal;
+}
+
+.studio-root[data-pane-strategy='glass'] .pane .material-shell-pane-header::before,
+.studio-root[data-pane-strategy='glass'] .pane .material-shell-pane-header::after,
+.studio-root[data-pane-strategy='glass'] .pane .material-shell-pane-body::before,
+.studio-root[data-pane-strategy='glass'] .pane .material-shell-pane-body::after {
+  background-image: none;
+  opacity: 0;
+}
+
 /* Liquid glass — unified pane lens (header + body share one material surface). */
 .studio-root[data-material-gradient='liquidGlass'] .pane {
   isolation: isolate;

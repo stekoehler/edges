@@ -69,6 +69,7 @@ assert(get(studioTheme).prefs.materialId === 'default', 'chroma-only preset rese
 applyThemePreset('prism')
 assert(get(studioTheme).prefs.presetId === 'prism', 'prism presetId')
 assert(get(studioTheme).prefs.material.gradient.kind === 'iridescent', 'prism iridescent material')
+assert(get(studioTheme).prefs.material.pane.kind === 'glass', 'prism pane border glass')
 assert(get(studioTheme).prefs.material.pointer.axis === 'position', 'prism position glint')
 assert(get(studioTheme).prefs.material.pointer.influence > 0, 'prism pointer influence')
 assert(get(studioTheme).prefs.anchors.chrome === '#6e5ce6', 'prism violet chrome')
@@ -155,6 +156,7 @@ setStudioThemeMode('light')
 applyThemePreset('glass')
 assert(get(studioTheme).prefs.presetId === 'glass', 'glass presetId')
 assert(get(studioTheme).prefs.material.gradient.kind === 'liquidGlass', 'glass liquid glass strategy')
+assert(get(studioTheme).prefs.material.pane.kind === 'glass', 'glass pane border glass')
 assert(get(studioTheme).prefs.material.blur === 4, 'glass light blur')
 assert(get(studioTheme).prefs.material.paneBg === 0, 'glass light no pane fill')
 assert(get(studioTheme).prefs.material.paneHeader === 0, 'glass light no header fill')
@@ -185,7 +187,11 @@ assert(
   glassLight.cssVars['--material-pane-exterior-rim'] !== 'none',
   'glass exterior rim token',
 )
-assert(glassLight.cssVars['--material-pane-border'] === 'transparent', 'glass no stroke border')
+assert(glassLight.cssVars['--material-pane-border'] === 'var(--material-list-border)', 'glass pane border glass')
+assert(
+  glassLight.cssVars['--material-pane-bg'] === 'var(--surface-glass-faint)',
+  'glass pane fill uses frost vocabulary',
+)
 
 setStudioThemePrefs({ mode: 'dark' })
 applyThemePreset('smoked-glass')

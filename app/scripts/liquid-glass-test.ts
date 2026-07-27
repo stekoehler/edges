@@ -9,8 +9,8 @@ import { materialForPreset } from '../src/lib/theme/themePresets'
 import type { ThemeInput } from '../src/lib/theme/types'
 
 /** Recompute after bundle/pipeline changes: vite-node scripts/_glass-hash.ts pattern in liquid-glass-test. */
-const GLASS_LIGHT_LOCK = 'e6fde72ba7798543f9729ff5c50dd32aa19cc7f57fcb435babbe548d05251736'
-const SMOKED_GLASS_DARK_LOCK = 'd6a87393ed35a0cee25f77c66e968d7afda2b324543acd1d694d29c73c0801da'
+const GLASS_LIGHT_LOCK = '203a38fcb8d5209bfbd8e4a23c1d556cb2d9b1c04e4b1ba97a574ff2ef0bcc10'
+const SMOKED_GLASS_DARK_LOCK = '62912a4cc79ce0965189628299eef73a70c3c8306b61d7b9355149fb7ac26387'
 
 function lockHash(
   anchors: (typeof SHOWCASE_THEME_PRESETS)[0]['anchors'],
@@ -49,7 +49,10 @@ const light = buildTheme({
 })
 
 assert(light.cssVars['--glass-blur'] === '4px', 'glass light vibrancy blur')
-assert(parseFloat(light.cssVars['--material-pane-bg'].split(',')[3]) === 0, 'glass light no pane fill')
+assert(
+  light.cssVars['--material-pane-bg'] === 'var(--surface-glass-faint)',
+  'glass light pane border strategy frost fill',
+)
 assert(light.cssVars['--material-pane-backdrop'].includes('brightness(1.04)'), 'glass light backdrop lift')
 assert(light.cssVars['--material-pane-lens-wash'].includes('225,236,252'), 'glass light cool lens wash')
 assert(light.cssVars['--material-pane-lens-blend'] === 'normal', 'glass light lens blend')
@@ -66,7 +69,10 @@ assert(light.cssVars['--material-pane-lens-wash'] !== 'none', 'liquid glass unif
 assert(light.cssVars['--material-pane-lens-curve'] !== 'none', 'liquid glass pane crown curve')
 assert(light.cssVars['--material-pane-exterior-rim'] !== 'none', 'liquid glass exterior rim')
 assert(light.cssVars['--material-pane-exterior-rim'].includes('176,210,255'), 'glass light spectral rim')
-assert(light.cssVars['--material-pane-border'] === 'transparent', 'liquid glass drops stroke border')
+assert(
+  light.cssVars['--material-pane-border'] === 'var(--material-list-border)',
+  'glass light pane border strategy list stroke',
+)
 assert(light.cssVars['--material-data-plane-bg'] !== 'transparent', 'liquid glass timeline data plane fill')
 
 const dark = buildTheme({

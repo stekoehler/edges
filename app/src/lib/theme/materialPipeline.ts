@@ -16,6 +16,7 @@ import {
   strategyFor,
   type ChromaContext,
 } from './gradientStrategies'
+import { paneStrategyFor } from './paneStrategies'
 import {
   isTierEnabled,
   MATERIAL_TIERS,
@@ -442,6 +443,8 @@ export function composeMaterialTokens(input: ComposeMaterialInput): Record<strin
     tokens[tierToken('paneBody', 'specular')] = noneStack()
     tokens[tierToken('paneBody', 'rim')] = noneStack()
   }
+
+  paneStrategyFor(material).applyPaneShellTokens(tokens)
 
   const paneBodySheen = tierSheen.paneBody ?? noneStack()
   const chromeSheen = tierSheen.chrome ?? noneStack()

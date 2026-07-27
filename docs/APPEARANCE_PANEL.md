@@ -45,9 +45,10 @@ Persisted open state: `edges.studio.appearanceDevOpen` in localStorage.
 3. **Material presets** — single-row chip strip (horizontal scroll when needed)
 4. **Glass** — link toggles in a 1-column `SettingsFieldGrid` (label + switch on shared field rails), then 3-column stepper grid; **Elevation** subsection (Auto · Shadow · Glow) below
 5. **Gradient strategy** — kind segment under section header; **Metal sweep** / **Iridescent** subsection + 3-column params when active
-6. **Chrome / header passes** — grain, specular, edge rim (3-column grid); **Rim side** subsection below
-7. **Motion** — pointer + ambient steppers; **Pointer axis** subsection below
-8. Delete (×) on saved appearance chips
+6. **Pane border** — Solid \| Glass segment (Studio panes only; library list rows unchanged)
+7. **Chrome / header passes** — grain, specular, edge rim (3-column grid); **Rim side** subsection below
+8. **Motion** — pointer + ambient steppers; **Pointer axis** subsection below
+9. Delete (×) on saved appearance chips
 
 **UX debt:** advanced material controls are not self-explanatory. Likely needs section tooltips or a companion explainer panel (e.g. right-rail section docs) before wider exposure.
 

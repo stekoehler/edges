@@ -11,12 +11,14 @@ import MaterialSymbol from './MaterialSymbol.svelte'
 
   interface Props {
     dockState: DockLayoutState
+    /** Hide rail icon while a pane is expanding from that slot. */
+    hiddenPaneId?: PaneId | null
     onExpand: (id: PaneId) => void
   }
 
-  let { dockState, onExpand }: Props = $props()
+  let { dockState, hiddenPaneId = null, onExpand }: Props = $props()
 
-  const order = $derived(minimizedPaneRailOrder(dockState))
+  const order = $derived(minimizedPaneRailOrder(dockState).filter((id) => id !== hiddenPaneId))
 </script>
 
 {#if order.length > 0}

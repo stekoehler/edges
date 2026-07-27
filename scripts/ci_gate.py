@@ -236,6 +236,11 @@ def main() -> int:
         cwd=ROOT / "app",
     )
     code |= run_cmd(
+        "float pane motion ts",
+        ["npx", "vite-node", "scripts/float-pane-motion-test.ts"],
+        cwd=ROOT / "app",
+    )
+    code |= run_cmd(
         "menu position ts",
         ["npx", "vite-node", "scripts/menu-position-test.ts"],
         cwd=ROOT / "app",

@@ -163,6 +163,8 @@ function isFullMaterial(patch: Partial<Material>): patch is Material {
     patch.elevationStyle !== undefined &&
     patch.glowStrength !== undefined &&
     patch.radius !== undefined &&
+    patch.gradient !== undefined &&
+    patch.pane !== undefined &&
     patch.enabledOn !== undefined
   )
 }
@@ -220,6 +222,7 @@ function normalizeMaterial(raw: Partial<Material>): Material {
     radius: { ...base.radius, ...(raw.radius ?? {}) },
     specular: { ...base.specular, ...(raw.specular ?? {}) },
     gradient: { ...base.gradient, ...(raw.gradient ?? {}) },
+    pane: { ...base.pane, ...(raw.pane ?? {}) },
     edgeRim: { ...base.edgeRim, ...(raw.edgeRim ?? {}) },
     grain: { ...base.grain, ...(raw.grain ?? {}) },
     pointer: { ...base.pointer, ...(raw.pointer ?? {}) },
@@ -382,8 +385,12 @@ function studioShellEl(): HTMLElement | null {
 export function syncStudioMaterialShell(prefs: StudioThemePrefs): void {
   if (typeof document === 'undefined') return
   const kind = prefs.material.gradient.kind
+  const paneStrategy = prefs.material.pane.kind
   for (const el of document.querySelectorAll('.studio-root, .studio, .launch-shell')) {
-    if (el instanceof HTMLElement) el.dataset.materialGradient = kind
+    if (el instanceof HTMLElement) {
+      el.dataset.materialGradient = kind
+      el.dataset.paneStrategy = paneStrategy
+    }
   }
 }
 

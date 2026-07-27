@@ -31,6 +31,7 @@ function bundle(overrides: Partial<Material> & Pick<Material, 'gradient'>): Mate
     pointer: { ...base.pointer, ...overrides.pointer },
     ambient: { ...base.ambient, ...overrides.ambient },
     gradient: overrides.gradient,
+    pane: { ...base.pane, ...(overrides.pane ?? {}) },
     enabledOn: overrides.enabledOn ?? [
       'chrome',
       'pane',
@@ -85,6 +86,7 @@ const prismMaterial = bundle({
   blur: 8,
   saturation: 1.38,
   veilStrength: 0.1,
+  pane: { kind: 'glass' },
   gradient: {
     kind: 'iridescent',
     deltaL: 0.1,
@@ -190,6 +192,7 @@ const glassLightMaterial = bundle({
   highlight: 0.48,
   veilStrength: 0.09,
   gradient: { kind: 'liquidGlass' },
+  pane: { kind: 'glass' },
   specular: { strength: 0.42, hardness: 0.52 },
   edgeRim: { strength: 0.52, side: 'near' },
   elevationStyle: 'glow',

@@ -1,6 +1,8 @@
 <script lang="ts">
   import type { Snippet } from 'svelte'
   import { headerGlint } from '../../studio/headerGlintAction'
+  import type { PaneRect } from '../../studio/layout'
+  import type { FloatPaneMotionPhase } from '../../studio/floatPaneMotion'
   import { studioTheme } from '../../studio/studioTheme'
 
   type DockCorner = 'tl' | 'tr' | 'bl' | 'br'
@@ -19,6 +21,14 @@
     dockCorners?: DockCorner[]
     /** Rotated vertical header when docked side pane is minimized. */
     stripEdge?: 'left' | 'right' | null
+    /** Shrink-to-rail motion (floating mode only). */
+    floatAnim?: {
+      phase: FloatPaneMotionPhase
+      to: PaneRect
+      durationMs: number
+      fadeMs: number
+    } | null
+    onFloatAnimEnd?: () => void
     headerStart?: Snippet
     headerEnd?: Snippet
     onMove?: (x: number, y: number) => void
@@ -43,6 +53,8 @@
     gridArea = '',
     dockCorners = [],
     stripEdge = null,
+    floatAnim = null,
+    onFloatAnimEnd,
     headerStart,
     headerEnd,
     onMove,
@@ -55,14 +67,16 @@
   }: Props = $props()
 
   const isDocked = $derived(layoutMode === 'docked')
-  const showCollapse = $derived(!!onToggleMinimize)
+  const showCollapse = $derived(!!onToggleMinimize && !floatAnim)
   const sideStrip = $derived(isDocked && minimized && stripEdge !== null)
+  const floatMotion = $derived(!isDocked && floatAnim ? floatAnim : null)
 
   const paneKey = $derived(gridArea || title.toLowerCase().replace(/\s+/g, '-'))
   const timelineFlat = $derived(
     paneKey === 'timeline' && $studioTheme.prefs.material.gradient.kind === 'liquidGlass',
   )
 
+  let paneEl = $state<HTMLDivElement | null>(null)
   let dragging = $state(false)
   let resizing = $state(false)
   let dragOx = 0
@@ -73,11 +87,68 @@
   let startH = 0
   let lastResizeW = 0
   let lastResizeH = 0
+  let animArmed = $state(false)
+  let animRect = $state<PaneRect | null>(null)
+  let animGen = 0
+  let animEndGen = 0
+
+  $effect(() => {
+    const anim = floatAnim
+    if (!anim) {
+      animArmed = false
+      animRect = null
+      return
+    }
+    const gen = ++animGen
+    animArmed = false
+    animRect = null
+    const to = anim.to
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        if (gen !== animGen) return
+        animRect = to
+        animArmed = true
+      })
+    })
+  })
+
+  $effect(() => {
+    if (!animArmed || !floatMotion) return
+    const gen = animGen
+    const timeout = window.setTimeout(() => {
+      if (gen !== animGen || animEndGen === gen) return
+      animEndGen = gen
+      onFloatAnimEnd?.()
+    }, floatMotion.durationMs + 40)
+    return () => window.clearTimeout(timeout)
+  })
+
+  const layout = $derived.by(() => {
+    if (animArmed && animRect) return animRect
+    return { x, y, w, h }
+  })
+
+  const motionStyle = $derived(
+    floatMotion
+      ? `--float-pane-motion-duration:${floatMotion.durationMs}ms;--float-pane-motion-fade:${floatMotion.fadeMs}ms`
+      : '',
+  )
 
   const floatingStyle = $derived(
-    isDocked ? '' : `left:${x}px;top:${y}px;width:${w}px;height:${h}px;z-index:${zIndex}`,
+    isDocked
+      ? ''
+      : `left:${layout.x}px;top:${layout.y}px;width:${layout.w}px;height:${layout.h}px;z-index:${zIndex}${motionStyle ? `;${motionStyle}` : ''}`,
   )
   const dockedStyle = $derived(isDocked && gridArea ? `grid-area:${gridArea}` : '')
+
+  function onPaneTransitionEnd(e: TransitionEvent) {
+    if (!floatMotion || !animArmed || !animRect) return
+    if (e.currentTarget !== paneEl) return
+    if (e.propertyName !== 'height') return
+    if (animEndGen === animGen) return
+    animEndGen = animGen
+    onFloatAnimEnd?.()
+  }
 
   function focusPane() {
     onFocus?.()
@@ -91,6 +162,7 @@
   }
 
   function onHeaderDown(e: MouseEvent) {
+    if (floatMotion) return
     if (!isPaneDragTarget(e.target)) return
     if (minimized) {
       if (!isDocked) {
@@ -139,11 +211,12 @@
 
   function onCollapseClick(e: MouseEvent) {
     e.stopPropagation()
+    if (floatMotion) return
     onToggleMinimize?.()
   }
 
   function onResizeDown(e: MouseEvent) {
-    if (isDocked || minimized) return
+    if (floatMotion || isDocked || minimized) return
     focusPane()
     resizing = true
     dragOx = e.clientX
@@ -188,12 +261,16 @@
 
 <!-- svelte-ignore a11y_no_static_element_interactions -->
 <div
-  class="pane glass-card"
+  bind:this={paneEl}
+  class="pane"
   data-surface="pane"
   data-pane={paneKey}
   class:timeline-flat={timelineFlat}
   class:dragging={!isDocked && dragging}
   class:resizing={!isDocked && resizing}
+  class:float-anim={animArmed && !!floatMotion}
+  class:float-anim--collapsing={animArmed && floatMotion?.phase === 'collapsing'}
+  class:float-anim--expanding={animArmed && floatMotion?.phase === 'expanding'}
   class:dock-bottom={dock === 'bottom'}
   class:docked={isDocked}
   class:minimized
@@ -207,6 +284,7 @@
   style="{floatingStyle}{dockedStyle ? `;${dockedStyle}` : ''}"
   role="region"
   aria-label={title}
+  ontransitionend={onPaneTransitionEnd}
 >
   <!-- svelte-ignore a11y_no_static_element_interactions -->
   <div
@@ -263,7 +341,7 @@
   >
     {@render children()}
   </div>
-  {#if !isDocked && !minimized}
+  {#if !isDocked && !minimized && !floatMotion}
     <!-- svelte-ignore a11y_no_static_element_interactions -->
     <div class="resize" onmousedown={onResizeDown} aria-hidden="true"></div>
   {/if}
@@ -292,6 +370,32 @@
     transform: translateY(0);
     transition: box-shadow 0.2s ease, transform 0.2s ease;
   }
+  .pane:not(.docked).float-anim {
+    transition:
+      left var(--float-pane-motion-duration) var(--pane-collapse-ease),
+      top var(--float-pane-motion-duration) var(--pane-collapse-ease),
+      width var(--float-pane-motion-duration) var(--pane-collapse-ease),
+      height var(--float-pane-motion-duration) var(--pane-collapse-ease),
+      opacity var(--float-pane-motion-fade) var(--pane-collapse-ease);
+    transform: none;
+    box-shadow: var(--shadow-ink-pane);
+  }
+  .pane.float-anim--collapsing .body,
+  .pane.float-anim--collapsing .header-start,
+  .pane.float-anim--collapsing .header-end,
+  .pane.float-anim--collapsing .pane-collapse-btn,
+  .pane.float-anim--collapsing .title {
+    opacity: 0;
+    transition: opacity var(--float-pane-motion-fade) var(--pane-collapse-ease);
+  }
+  .pane.float-anim--expanding .body {
+    opacity: 0;
+    pointer-events: none;
+  }
+  .pane.float-anim--collapsing .resize {
+    display: none;
+  }
+
   .pane.docked {
     position: relative;
     left: auto;
@@ -554,6 +658,16 @@
 
   @media (prefers-reduced-motion: reduce) {
     .body {
+      transition: none !important;
+    }
+    .pane:not(.docked).float-anim {
+      transition: none !important;
+    }
+    .pane.float-anim--collapsing .body,
+    .pane.float-anim--collapsing .header-start,
+    .pane.float-anim--collapsing .header-end,
+    .pane.float-anim--collapsing .pane-collapse-btn,
+    .pane.float-anim--collapsing .title {
       transition: none !important;
     }
   }

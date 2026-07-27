@@ -351,6 +351,8 @@ const COMMUNITY_PRESETS: ThemePreset[] = [
     },
     glass: { ...shipped.glass },
     system: { ...defaultSystem(), warn: '#df8e1d', success: '#40a02b' },
+    materialBundle: { ...defaultMaterial(), pane: { kind: 'glass' } },
+    darkMaterialBundle: { ...materialForMode(defaultMaterial(), 'dark'), pane: { kind: 'glass' }, border: 0.1 },
     darkSystem: { ...defaultSystem(), warn: '#f9e2af', success: '#a6e3a1' },
     darkAnchors: {
       surface: '#1e1e2e',

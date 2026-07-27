@@ -35,6 +35,12 @@ export interface GradientSpec {
   fresnelBias?: number
 }
 
+export type PaneBorderKind = 'solid' | 'glass'
+
+export interface PaneSpec {
+  kind: PaneBorderKind
+}
+
 export interface MaterialRadius {
   /** Coach-facing window corners — floating panes, HUD, modal shells. */
   window: number
@@ -59,6 +65,7 @@ export interface Material {
   radius: MaterialRadius
   specular: { strength: number; hardness: number }
   gradient: GradientSpec
+  pane: PaneSpec
   edgeRim: { strength: number; side: 'far' | 'near' }
   grain: { strength: number; scale: number }
   pointer: { influence: number; axis: 'hue' | 'angle' | 'position' }
@@ -144,6 +151,7 @@ export function materialFromLegacy(
     radius: { ...DEFAULT_MATERIAL_RADIUS },
     specular: { strength: 0, hardness: 0 },
     gradient: { kind: 'none' },
+    pane: { kind: 'solid' },
     edgeRim: { strength: 0, side: 'far' },
     grain: { strength: 0, scale: 1 },
     pointer: { influence: 0, axis: 'angle' },
@@ -221,6 +229,8 @@ export function materialEqual(a: Material, b: Material): boolean {
     if (a[k] !== b[k]) return false
   }
   if (a.radius.window !== b.radius.window || a.radius.control !== b.radius.control) return false
+  if (a.pane.kind !== b.pane.kind) return false
+  if (a.gradient.kind !== b.gradient.kind) return false
   return true
 }
 

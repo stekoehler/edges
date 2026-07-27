@@ -32,6 +32,10 @@
   --pane-collapse-ease: cubic-bezier(0.22, 1, 0.36, 1);
   --pane-body-fade-duration: 220ms;
 
+  /* Floating pane shrink-to-rail (slower than docked grid collapse) */
+  --float-pane-motion-duration: 380ms;
+  --float-pane-motion-fade: 300ms;
+
   /* Pane chrome */
   --pane-header-min-height: calc(34px * var(--ui-scale));
   --pane-collapse-btn-size: calc(28px * var(--ui-scale));

@@ -104,6 +104,7 @@ static baked header sheen/specular is suppressed — runtime linear sheen on `::
 | `materialTokenSchema.ts` | Token name constants |
 | `materialSurfaces.ts` | Surface registry |
 | `gradientStrategies.ts` | Extensible gradient kinds |
+| `paneStrategies.ts` | Pane border strategies (solid vs glass) |
 | `materialPipeline.ts` | Compositor |
 | `emitMaterialTokens.ts` | Thin export / glass slice |
 | `materialShell.css` | Sole CSS consumer of tier tokens |
@@ -111,9 +112,26 @@ static baked header sheen/specular is suppressed — runtime linear sheen on `::
 
 ## Glass card surfaces (library + panes)
 
-`.glass-card` — soft frosted list/card shell: transparent border, `--surface-glass-faint` fill, paneBody sheen + rim. Under **liquidGlass**, optional prismatic edge ring via `::after` (same family as `.pane`). Used on athlete rail, nested detail cards, overlays, and as the base layer on `FloatingPane`.
+`.glass-card` — soft frosted list/card shell: transparent border, `--surface-glass-faint` fill, paneBody sheen + rim. Under **liquidGlass**, optional prismatic edge ring via `::after` (same family as `.pane`). Used on athlete rail, nested detail cards, overlays, and library list rows — **not** on `FloatingPane` (pane shell is driven by pane border strategy below).
 
 `.glass-bounded` — modifier on `.glass-card` for shells that sit on the void and need a readable edge (library program rows, Continue card, detail panel). Uses **`--material-list-border`** / **`--material-list-highlight`** (frost-derived, always visible — not zeroed like pane borders under liquidGlass) plus **`--material-list-rim`** (liquidGlass exterior rim stack; `none` otherwise). Studio panes keep their own `.pane` shell tokens; this is the library/list analogue.
+
+## Pane border strategy
+
+| Kind | Role |
+|------|------|
+| `solid` | Default Studio pane chrome — pipeline `--material-pane-border` / highlight from glass derivation |
+| `glass` | Library frost vocabulary on floating/docked panes: `--surface-glass-faint` fill, `--material-list-border` stroke, paneBody sheen via shell CSS |
+
+**Material field:** `material.pane.kind` (`solid` \| `glass`). Merges on load via `normalizeMaterial` (missing → `solid`).
+
+**Shell gate:** `.studio-root[data-pane-strategy='glass']` in `materialShell.css`. Set by `syncStudioMaterialShell()` alongside `data-material-gradient`.
+
+**Pipeline:** `paneStrategies.ts` applies token overrides after gradient/liquidGlass blocks in `materialPipeline.ts`.
+
+**Dev UI:** Settings → Appearance → Advanced → **Pane border** (Solid \| Glass). Coach tier does not expose this yet.
+
+**Preset defaults:** **Glass** (light liquid glass), **Prism**, and **Catppuccin** (Latte + Mocha) ship with `pane.kind: 'glass'`. Other shipped themes remain `solid` unless the dev control is changed.
 
 ## Gradient kinds (v2)
 

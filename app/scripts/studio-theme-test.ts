@@ -25,6 +25,7 @@ assert(normalizeHexInput('not-a-color') === null, 'invalid hex rejected')
 
 const defaults = loadStudioThemePrefs()
 assert(defaults.anchors.path === DEFAULT_THEME_INPUT.anchors.path, 'default path anchor')
+assert(defaults.material.pane.kind === 'solid', 'default pane border is solid')
 assert(defaults.chromaDerive.iceDepth === 0.8, 'default ice chromaDerive iceDepth')
 assert(!studioThemeIsCustom(), 'fresh prefs not custom')
 
@@ -67,8 +68,10 @@ assert(get(studioTheme).prefs.anchors.path === '#0a8f8a', 'tangerine teal blade 
 
 applyThemePreset('catppuccin')
 assert(get(studioTheme).prefs.anchors.chrome === '#8839ef', 'catppuccin mauve chrome')
+assert(get(studioTheme).prefs.material.pane.kind === 'glass', 'catppuccin latte pane border glass')
 setStudioThemeMode('dark')
 assert(get(studioTheme).prefs.anchors.surface === '#1e1e2e', 'catppuccin mocha dark')
+assert(get(studioTheme).prefs.material.pane.kind === 'glass', 'catppuccin mocha pane border glass')
 assert(get(studioTheme).prefs.system.warn === '#f9e2af', 'catppuccin mocha warn')
 assert(get(studioTheme).prefs.material.border === 0.1, 'catppuccin mocha border')
 assert(get(studioTheme).prefs.chromaDerive.rinkGlowStrength === 0.5, 'catppuccin mocha rink glow')
@@ -160,6 +163,26 @@ assert(
   get(studioTheme).prefs.chromaDerive.iceDepth === defaultChromaDeriveForPreset('ice', 'light').iceDepth,
   'reset restores ice depth',
 )
+assert(get(studioTheme).prefs.material.pane.kind === 'solid', 'reset restores solid pane border')
 assert(!studioThemeIsCustom(), 'reset clears custom flag')
+
+applyThemePreset('frost')
+const solidBorder = get(studioTheme).output.cssVars['--material-pane-border']
+assert(solidBorder !== 'var(--material-list-border)', 'solid pane border uses pipeline frost stroke')
+setStudioThemePrefs({ material: { ...get(studioTheme).prefs.material, pane: { kind: 'glass' } } })
+assert(get(studioTheme).prefs.material.pane.kind === 'glass', 'pane border glass pref persists')
+assert(
+  get(studioTheme).output.cssVars['--material-pane-border'] === 'var(--material-list-border)',
+  'glass pane border uses list frost tokens',
+)
+assert(
+  get(studioTheme).output.cssVars['--material-pane-bg'] === 'var(--surface-glass-faint)',
+  'glass pane fill uses surface-glass-faint',
+)
+setStudioThemePrefs({ material: { ...get(studioTheme).prefs.material, pane: { kind: 'solid' } } })
+assert(
+  get(studioTheme).output.cssVars['--material-pane-border'] === solidBorder,
+  'solid pane border restores pipeline stroke',
+)
 
 console.log('[SUCCESS]: studio-theme-test passed')

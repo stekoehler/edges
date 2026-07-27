@@ -1,6 +1,6 @@
 # EDGES — Project Status Tracker
 
-*Last updated: 2026-07-27 — Vault permission boot fix.*
+*Last updated: 2026-07-27 — Pane glass strategy + floating shrink-to-rail motion.*
 
 ## North Star
 
@@ -16,6 +16,39 @@
 4. ~~**Optimizer-in-UI**~~ — shipped
 5. ~~**Music pipeline (desktop)**~~ — M1–M4 shipped; M5 swap deferred
 6. **Rinkside** — RS-0 + RS-1 shipped; RS-2 panes next
+
+## 2026-07-27 — Floating pane shrink-to-rail motion
+
+**Why** — Floating minimize was an instant DOM swap (pane unmount → rail icon); docked mode already had collapse easing. Far-edge panes (Timeline, Protocol) felt rushed when sharing the same duration as left-edge Context.
+
+**What shipped**
+- **Orchestration** — `floatPaneMotion.ts`: collapse/expand targets, distance-scaled timing (380–680ms by horizontal travel); `App.svelte` defers rail commit until animation completes
+- **FloatingPane** — `floatAnim` prop: FLIP-style rAF tween on `left/top/width/height`; content fade; `prefers-reduced-motion` skips tween (instant commit)
+- **Rail** — hide icon while that pane is expanding (`FloatingPaneRail.hiddenPaneId`)
+- **Tokens** — `--float-pane-motion-duration` / `--float-pane-motion-fade` defaults in `app.css`; per-pane override via inline CSS vars from travel distance
+- **Docs** — `STUDIO_CHROME.md` floating minimize paragraph
+- **Tests** — `float-pane-motion-test.ts` + CI gate
+
+**Guarantee** — `float-pane-motion-test`, `float-pane-rail-test`, `npm run check` green.
+
+**Next** — none; tune `FLOAT_MOTION_MS_PER_PX` / cap if choreographers want slower far-edge travel.
+
+## 2026-07-27 — Pane border strategy (solid | glass)
+
+**Why** — Studio pane shells and library glass vocabulary were fighting: `FloatingPane` carried `glass-card` but scoped `.pane` CSS won. Pane frost should be a first-class material strategy (like gradient kind), togglable in dev before preset bundles adopt it.
+
+**What shipped**
+- **Schema** — `material.pane.kind`: `'solid' | 'glass'`; default `solid`; `materialEqual` + `normalizeMaterial` merge on load (`material.ts`, `studioTheme.ts`)
+- **Pipeline** — `paneStrategies.ts` overrides pane bg/border/highlight tokens after liquidGlass block (`materialPipeline.ts`)
+- **Shell** — `data-pane-strategy` on `.studio-root`; `[data-pane-strategy='glass']` pane rules in `materialShell.css` (frost fill, list border stroke, sheen pseudo-elements)
+- **FloatingPane** — `class="pane"` only; strategy drives appearance via tokens + dataset
+- **Dev UI** — Settings → Appearance → Advanced → **Pane border** Solid \| Glass (`ThemeAppearanceDevPanel.svelte`)
+- **Preset defaults** — **Glass**, **Prism**, **Catppuccin** (Latte + Mocha) ship `pane: { kind: 'glass' }` (`showcasePresets.ts`, `themePresets.ts`)
+- **Docs** — `MATERIAL_LAYER.md` pane border section; `APPEARANCE_PANEL.md` dev tier item
+
+**Guarantee** — `studio-theme-test`, `showcase-presets-test`, `liquid-glass-test` (lock hash bump for Glass light); `showcasePresets` `bundle()` preserves `pane` on merge.
+
+**Next** — Coach-tier pane border control when dev tier graduates.
 
 ## 2026-07-27 — Library chrome, surface handoff, audio resolve
 

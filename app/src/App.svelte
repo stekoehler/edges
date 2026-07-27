@@ -100,6 +100,15 @@
     expandFloatingPaneFromRail,
     floatingExpandedPaneRect,
   } from './lib/studio/floatPaneRail'
+  import {
+    collapseMotionFrom,
+    collapseMotionTarget,
+    expandMotionFrom,
+    expandMotionTarget,
+    floatPaneMotionTiming,
+    prefersReducedPaneMotion,
+    type FloatPaneMotion,
+  } from './lib/studio/floatPaneMotion'
   import { setStudioConfig, studioConfig } from './lib/studio/studioConfig'
   import { syncStudioMaterialShell, studioTheme } from './lib/studio/studioTheme'
   import { installRippleHoldListeners, isTypingTarget, matchesNudgePlayheadBackKey, matchesNudgePlayheadForwardKey, matchesPathDrawKey, matchesPlayPauseKey, matchesTogglePaneLayoutChord, shortcutCaptureActive, spacePanEngaged, togglePaneLayoutFromShortcut } from './lib/studio/keyboardShortcuts'
@@ -178,6 +187,7 @@
   let studioEl: HTMLDivElement | undefined = $state()
   let panes = $state<PaneLayout>(loadPaneLayout(1200, 800))
   let dockState = $state<DockLayoutState>(loadDockLayout())
+  let floatPaneMotion = $state<FloatPaneMotion | null>(null)
   let paneLayoutMode = $state<'docked' | 'floating'>('docked')
   let floatPanesManual = $state(false)
   let dockPanesManual = $state(false)
@@ -453,13 +463,98 @@
       onDockChange(toggleMinimized(dockState, id))
       return
     }
-    const result = dockState.minimized[id]
-      ? expandFloatingPaneFromRail(panes, dockState, id)
-      : collapseFloatingPaneToRail(panes, dockState, id)
+    if (floatPaneMotion) return
+    if (dockState.minimized[id]) {
+      beginFloatPaneExpand(id)
+      return
+    }
+    beginFloatPaneCollapse(id)
+  }
+
+  function commitFloatPaneCollapse(id: PaneId) {
+    const result = collapseFloatingPaneToRail(panes, dockState, id)
     dockState = result.state
     panes = result.panes
+    floatPaneMotion = null
     saveDockLayout(result.state)
     if (shouldPersistFloatingLayout(paneLayoutMode)) savePaneLayout(panes)
+  }
+
+  function commitFloatPaneExpand(id: PaneId) {
+    const result = expandFloatingPaneFromRail(panes, dockState, id)
+    dockState = result.state
+    panes = result.panes
+    floatPaneMotion = null
+    saveDockLayout(result.state)
+    if (shouldPersistFloatingLayout(paneLayoutMode)) savePaneLayout(panes)
+  }
+
+  function beginFloatPaneCollapse(id: PaneId) {
+    if (prefersReducedPaneMotion()) {
+      commitFloatPaneCollapse(id)
+      return
+    }
+    const from = collapseMotionFrom(panes, dockState, id, paneLayoutMode)
+    const to = collapseMotionTarget(dockState, id)
+    const timing = floatPaneMotionTiming(from, to)
+    floatPaneMotion = {
+      id,
+      phase: 'collapsing',
+      to,
+      ...timing,
+    }
+  }
+
+  function beginFloatPaneExpand(id: PaneId) {
+    const saved = dockState.floatRects?.[id]
+    if (!saved) {
+      commitFloatPaneExpand(id)
+      return
+    }
+    if (prefersReducedPaneMotion()) {
+      commitFloatPaneExpand(id)
+      return
+    }
+    const from = expandMotionFrom(dockState, id)
+    const to = expandMotionTarget(dockState, id, saved, paneLayoutMode)
+    const timing = floatPaneMotionTiming(from, to)
+    floatPaneMotion = {
+      id,
+      phase: 'expanding',
+      to,
+      ...timing,
+    }
+  }
+
+  function onFloatPaneAnimEnd(id: PaneId) {
+    if (floatPaneMotion?.id !== id) return
+    if (floatPaneMotion.phase === 'collapsing') commitFloatPaneCollapse(id)
+    else commitFloatPaneExpand(id)
+  }
+
+  function showFloatingPane(id: PaneId): boolean {
+    if (floatPaneMotion?.id === id) return true
+    return !dockState.minimized[id]
+  }
+
+  function floatPaneAnim(id: PaneId): {
+    phase: FloatPaneMotion['phase']
+    to: PaneRect
+    durationMs: number
+    fadeMs: number
+  } | null {
+    if (floatPaneMotion?.id !== id) return null
+    return {
+      phase: floatPaneMotion.phase,
+      to: floatPaneMotion.to,
+      durationMs: floatPaneMotion.durationMs,
+      fadeMs: floatPaneMotion.fadeMs,
+    }
+  }
+
+  function floatingPaneZ(id: PaneId): number {
+    if (floatPaneMotion?.id === id) return 200
+    return paneZ(id)
   }
 
   function applyFloatingMinimized(layout: PaneLayout, dock: DockLayoutState): PaneLayout {
@@ -1362,9 +1457,13 @@
             </div>
           {/if}
 
-          <FloatingPaneRail dockState={dockState} onExpand={togglePaneMinimize} />
+          <FloatingPaneRail
+            dockState={dockState}
+            hiddenPaneId={floatPaneMotion?.phase === 'expanding' ? floatPaneMotion.id : null}
+            onExpand={togglePaneMinimize}
+          />
 
-          {#if !dockState.minimized.timeline}
+          {#if showFloatingPane('timeline')}
           <FloatingPane
             title="Timeline"
             x={floatingPaneAt('timeline').x}
@@ -1372,7 +1471,9 @@
             w={panes.timeline.w}
             h={panes.timeline.h}
             minimized={false}
-            zIndex={paneZ('timeline')}
+            zIndex={floatingPaneZ('timeline')}
+            floatAnim={floatPaneAnim('timeline')}
+            onFloatAnimEnd={() => onFloatPaneAnimEnd('timeline')}
             onToggleMinimize={() => togglePaneMinimize('timeline')}
             onFocus={() => focusPane('timeline')}
             onMove={(x, y) => dragPane('timeline', x, y)}
@@ -1407,7 +1508,7 @@
           </FloatingPane>
           {/if}
 
-          {#if !dockState.minimized.protocol}
+          {#if showFloatingPane('protocol')}
           <FloatingPane
             title="Protocol"
             x={floatingPaneAt('protocol').x}
@@ -1415,7 +1516,9 @@
             w={panes.protocol.w}
             h={panes.protocol.h}
             minimized={false}
-            zIndex={paneZ('protocol')}
+            zIndex={floatingPaneZ('protocol')}
+            floatAnim={floatPaneAnim('protocol')}
+            onFloatAnimEnd={() => onFloatPaneAnimEnd('protocol')}
             onToggleMinimize={() => togglePaneMinimize('protocol')}
             onFocus={() => focusPane('protocol')}
             onMove={(x, y) => dragPane('protocol', x, y)}
@@ -1427,7 +1530,7 @@
           </FloatingPane>
           {/if}
 
-          {#if !dockState.minimized.athlete}
+          {#if showFloatingPane('athlete')}
           <FloatingPane
             title="Context"
             x={floatingPaneAt('athlete').x}
@@ -1435,7 +1538,9 @@
             w={panes.athlete.w}
             h={panes.athlete.h}
             minimized={false}
-            zIndex={paneZ('athlete')}
+            zIndex={floatingPaneZ('athlete')}
+            floatAnim={floatPaneAnim('athlete')}
+            onFloatAnimEnd={() => onFloatPaneAnimEnd('athlete')}
             onToggleMinimize={() => togglePaneMinimize('athlete')}
             onFocus={() => focusPane('athlete')}
             onMove={(x, y) => dragPane('athlete', x, y)}
@@ -1447,7 +1552,7 @@
           </FloatingPane>
           {/if}
 
-          {#if !dockState.minimized.builder}
+          {#if showFloatingPane('builder')}
           <FloatingPane
             title="Design"
             x={floatingPaneAt('builder').x}
@@ -1455,7 +1560,9 @@
             w={panes.builder.w}
             h={panes.builder.h}
             minimized={false}
-            zIndex={paneZ('builder')}
+            zIndex={floatingPaneZ('builder')}
+            floatAnim={floatPaneAnim('builder')}
+            onFloatAnimEnd={() => onFloatPaneAnimEnd('builder')}
             onToggleMinimize={() => togglePaneMinimize('builder')}
             onFocus={() => focusPane('builder')}
             onMove={(x, y) => dragPane('builder', x, y)}

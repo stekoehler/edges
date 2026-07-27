@@ -18,7 +18,7 @@
   } from '../../studio/studioTheme'
   import { MATERIAL_PRESETS } from '../../theme/materialPresets'
   import type { ElevationStyle } from '../../theme/types'
-  import type { GradientKind, Material as MaterialType } from '../../theme/material'
+  import type { GradientKind, Material as MaterialType, PaneBorderKind } from '../../theme/material'
 
   type MaterialKey = keyof Pick<
     MaterialType,
@@ -61,6 +61,11 @@
     { id: 'iridescent', label: 'Irid' },
   ]
 
+  const PANE_BORDER_OPTIONS: { id: PaneBorderKind; label: string }[] = [
+    { id: 'solid', label: 'Solid' },
+    { id: 'glass', label: 'Glass' },
+  ]
+
   const POINTER_AXIS_OPTIONS: { id: 'angle' | 'hue' | 'position'; label: string }[] = [
     { id: 'angle', label: 'Angle' },
     { id: 'hue', label: 'Hue' },
@@ -78,6 +83,7 @@
 
   const showPaneGlow = $derived(prefs.mode === 'dark' || prefs.material.elevationStyle === 'glow')
   const gradientKind = $derived(prefs.material.gradient.kind)
+  const paneBorderKind = $derived(prefs.material.pane.kind)
   const wipPresets = $derived(devWipPresets(prefs.mode))
   const archivedPresets = $derived(devArchivedPresets(prefs.mode))
   const labThemeChips = $derived([
@@ -144,6 +150,10 @@
 
   function patchGradient(patch: Partial<MaterialType['gradient']>) {
     commitMaterial({ ...prefs.material, gradient: { ...prefs.material.gradient, ...patch } })
+  }
+
+  function setPaneKind(kind: PaneBorderKind) {
+    commitMaterial({ ...prefs.material, pane: { kind } })
   }
 
   function setGradientKind(kind: GradientKind) {
@@ -518,6 +528,24 @@
       {/each}
     </div>
   </div>
+
+  <div class="dev-section-label">Pane border</div>
+  <div class="dev-subsection">
+    <div class="design-segment-control segment-control--fit" role="group" aria-label="Pane border kind">
+      {#each PANE_BORDER_OPTIONS as opt (opt.id)}
+        <button
+          type="button"
+          class="design-segment-btn"
+          class:active={paneBorderKind === opt.id}
+          onclick={() => setPaneKind(opt.id)}
+        >
+          {opt.label}
+        </button>
+      {/each}
+    </div>
+    <p class="dev-hint">Studio floating panes only — library list rows keep their own glass.</p>
+  </div>
+
   {#if gradientKind === 'metalSweep'}
     <div class="dev-subsection dev-subsection--params">
       <div class="dev-section-label">Metal sweep</div>
