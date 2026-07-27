@@ -12,12 +12,15 @@
   import { formatSeasonShort } from '../../studio/rulesetResolver'
   import { formatDecimal } from '../../studio/formatNumber'
   import { dismissVaultPrompt, wasVaultPromptDismissed } from '../../document/library/libraryPrefs'
+  import type { LibraryContinueSession } from '../../document/library/types'
+  import { formatVersionWhen } from '../../studio/documentAutosave'
   import LibraryAthleteRail from './LibraryAthleteRail.svelte'
   import MenuButton from './MenuButton.svelte'
 
   interface Props {
     onOpenSample: () => void
     onOpenProgram: (row: LibraryProgramRef) => void
+    onContinue: (documentId: string) => void
     onRelocate: (row: LibraryProgramRef) => void
     onRemoveRecent: (documentId: string) => void
     sampleBusy?: boolean
@@ -30,6 +33,7 @@
   let {
     onOpenSample,
     onOpenProgram,
+    onContinue,
     onRelocate,
     onRemoveRecent,
     sampleBusy = false,
@@ -41,6 +45,8 @@
 
   let programs = $state<LibraryProgramRef[]>([])
   let recoveryIds = $state<Set<string>>(new Set())
+  let dirtyRecoveryIds = $state<Set<string>>(new Set())
+  let continueSession = $state<LibraryContinueSession | null>(null)
   let selectedId = $state<string | null>(null)
   let durabilityById = $state<Record<string, LibraryDurabilityView>>({})
   let vaultPromptOpen = $state(false)
@@ -71,6 +77,8 @@
       vaultName = result.vaultDisplayName
       scanSkipped = result.scanSkipped
       recoveryIds = result.recoveryIds
+      dirtyRecoveryIds = result.dirtyRecoveryIds
+      continueSession = result.continueSession
       const dur: Record<string, LibraryDurabilityView> = {}
       for (const row of programs) {
         dur[row.documentId] = await libraryDurabilityForRow(row, recoveryIds)
@@ -79,7 +87,7 @@
       if (selectedId && !programs.some((p) => p.documentId === selectedId)) {
         selectedId = programs[0]?.documentId ?? null
       } else if (!selectedId && programs.length) {
-        selectedId = programs[0].documentId
+        selectedId = continueSession?.documentId ?? programs[0].documentId
       }
     } finally {
       loading = false
@@ -173,18 +181,38 @@
     <section class="master" aria-label="Programs">
       {#if loading}
         <p class="muted">Loading programs…</p>
-      {:else if !programs.length}
-        <div class="empty">
-          <p class="empty-title">Your programs will appear here</p>
-          <p class="empty-lead">
-            {#if documentStorage.fsaaAvailable()}
-              Create a new program, open a received `.edges` file, or choose your vault folder from the header.
-            {:else}
-              Create a new program or open a received `.edges` file.
-            {/if}
-          </p>
-        </div>
-      {:else if skaterFilter !== undefined}
+      {:else}
+        {#if continueSession}
+          <section class="continue-card" aria-label="Continue session">
+            <div class="continue-copy">
+              <p class="continue-label">Continue</p>
+              <h2 class="continue-title">{continueSession.title}</h2>
+              <p class="continue-meta data">
+                Last worked on · {formatVersionWhen(continueSession.savedAt)}
+              </p>
+              <p class="continue-note">Resume where you left off in this browser.</p>
+            </div>
+            <button
+              type="button"
+              class="btn-primary continue-btn"
+              onclick={() => onContinue(continueSession!.documentId)}
+            >
+              Continue
+            </button>
+          </section>
+        {/if}
+        {#if !programs.length}
+          <div class="empty">
+            <p class="empty-title">Your programs will appear here</p>
+            <p class="empty-lead">
+              {#if documentStorage.fsaaAvailable()}
+                Create a new program, open a received `.edges` file, or choose your vault folder from the header.
+              {:else}
+                Create a new program or open a received `.edges` file.
+              {/if}
+            </p>
+          </div>
+        {:else if skaterFilter !== undefined}
         <ul class="program-list">
           {#each filteredRows as row (row.documentId)}
             {@const dur = durabilityById[row.documentId]}
@@ -212,6 +240,9 @@
                     <span class="chip compliance" data-status={row.library?.complianceStatus ?? 'unknown'}>
                       {complianceBadgeLabel(row.library?.complianceStatus)}
                     </span>
+                    {#if dirtyRecoveryIds.has(row.documentId)}
+                      <span class="chip unsaved">Unsaved changes</span>
+                    {/if}
                     {#if dur}
                       <span class="chip durability" data-kind={dur.kind}>{dur.label}</span>
                     {/if}
@@ -260,7 +291,10 @@
                       <span class="chip compliance" data-status={row.library?.complianceStatus ?? 'unknown'}>
                         {complianceBadgeLabel(row.library?.complianceStatus)}
                       </span>
-                      {#if dur}
+                      {#if dirtyRecoveryIds.has(row.documentId)}
+                      <span class="chip unsaved">Unsaved changes</span>
+                    {/if}
+                    {#if dur}
                         <span class="chip durability" data-kind={dur.kind}>{dur.label}</span>
                       {/if}
                     </div>
@@ -279,6 +313,7 @@
             {/each}
           </ul>
         {/each}
+        {/if}
       {/if}
     </section>
 
@@ -374,6 +409,56 @@
     padding: 12px 16px 24px 8px;
     min-width: 0;
   }
+  .continue-card {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 16px;
+    padding: 14px 16px;
+    border: 1px solid var(--border-accent);
+    border-radius: var(--material-pane-radius, var(--control-radius));
+    background: var(--surface-pane-muted);
+    box-shadow: var(--shadow-ink);
+  }
+  .continue-copy {
+    min-width: 0;
+  }
+  .continue-label {
+    margin: 0 0 4px;
+    font-size: var(--type-caption);
+    font-weight: 600;
+    letter-spacing: 0.6px;
+    text-transform: uppercase;
+    color: var(--accent);
+  }
+  .continue-title {
+    margin: 0 0 6px;
+    font-size: var(--type-lg);
+    font-weight: 600;
+    color: var(--ink);
+    line-height: 1.25;
+  }
+  .continue-meta {
+    margin: 0;
+    font-size: var(--type-sm);
+    color: var(--edge);
+  }
+  .continue-note {
+    margin: 8px 0 0;
+    font-size: var(--type-caption);
+    line-height: 1.4;
+    color: var(--edge);
+    max-width: 42ch;
+  }
+  .continue-btn {
+    flex: 0 0 auto;
+    align-self: center;
+    min-height: var(--control-height-button);
+    padding: var(--control-padding-y) 14px;
+    font-size: var(--type-sm);
+    cursor: pointer;
+  }
   .group-heading {
     margin: 16px 0 8px;
     font-size: var(--type-caption);
@@ -440,6 +525,10 @@
   .chip.compliance[data-status='pass'] { border-color: var(--semantic-success-border, #06c167); }
   .chip.compliance[data-status='fail'] { border-color: var(--semantic-error-border, #f83446); }
   .chip.compliance[data-status='deferred'] { border-color: var(--border-frost-strong); font-style: italic; }
+  .chip.unsaved {
+    border-color: var(--semantic-warning-border, #e65300);
+    color: var(--ink);
+  }
   .detail-pane {
     min-height: 0;
     padding: 12px 12px 12px 0;

@@ -54,6 +54,8 @@ Flush **4-pane grid** below the top bar: Context | Design + rink | Protocol over
 
 **Splitters:** four draggable gutters (6px hit target); ratios persist in `edges.studio.dock.v1`. Hidden when the adjacent pane is minimized.
 
+**First-open splits (no saved `dock.v1`):** `dockLayout.ts` scales pixel targets from a **1200×800 reference** to the current studio viewport (side columns, Design bar, Timeline row), then stores ratios only after the coach drags a gutter. Floating → Fixed and **Reset dock splits & floating positions** recompute from the live viewport (reset clears saved dock geometry first). Saved ratios from a prior session are unchanged on reload.
+
 **Minimize:** every pane header has a **right-aligned** minimize control (`_` expanded · `+` minimized) in **docked and floating** modes. Docked side panes (Context/Protocol) minimize to a **34px vertical strip** with rotated title. **Floating** mode minimizes panes to a **36px icon** on the **left edge** (fixed column: Context → Design → Timeline → Protocol top-to-bottom). The rail is **hidden when all panes are expanded**; click an icon to restore the pane’s previous position and size (`floatRects` in `dock.v1`). When the rail is active, **upper panes** that vertically overlap the icon column bump right (~60px from studio left); **timeline and other lower bands** keep full width. **Context menus** use the same left gutter when the rail is active.
 
 #### Floating rail icons (interim → Material Symbols)
@@ -162,7 +164,7 @@ Glyphs** edits per-type shape/symbol/colors plus global size, outline, and glow.
 | Coach annotation | `*` | Circle (notes swatch) |
 | Transition | *(none)* | Path only |
 
-**Global display prefs (coach-local):** marker size **0.75×–2.00×** (0.05 step, default **1.25×**);
+**Global display prefs (coach-local):** marker size **0.75×–2.00×** (0.05 step, default **1.0×**);
 optional outline stroke from theme swatches; marker glow on/off (path-anchor teal during draw is separate).
 
 Colors resolve through **Appearance swatch ids** (`elements`, `path`, `ice`, …) so markers track theme

@@ -22,7 +22,6 @@
   import TimelineTransportBar from './lib/components/studio/TimelineTransportBar.svelte'
   import TimelineRippleToggle from './lib/components/studio/TimelineRippleToggle.svelte'
   import FileSaveConsentDialog from './lib/components/studio/FileSaveConsentDialog.svelte'
-  import RecoveryPrompt from './lib/components/studio/RecoveryPrompt.svelte'
   import LibraryScreen from './lib/components/studio/LibraryScreen.svelte'
   import MusicBeatPanel from './lib/components/studio/MusicBeatPanel.svelte'
   import SettingsShell from './lib/components/studio/SettingsShell.svelte'
@@ -32,7 +31,6 @@
   import {
     fileWriteConsentIfNeeded,
     grantFileWriteConsent,
-    listRecoverablePrograms,
     openEdgesFile,
     openEdgesViaNativePicker,
     openSampleProgram,
@@ -48,7 +46,6 @@
     type FileWriteConsent,
   } from './lib/document/lifecycle'
   import { initTabLock } from './lib/document/storage/tabLock'
-  import type { RecoveryProgramSummary } from './lib/document/storage/types'
   import type { LibraryProgramRef } from './lib/document/library/types'
   import type { DurabilityState } from './lib/document/storage/durability'
   import { loadFileBinding } from './lib/document/storage/fileBindings'
@@ -98,6 +95,7 @@
     floatingExpandedPaneRect,
   } from './lib/studio/floatPaneRail'
   import { setStudioConfig, studioConfig } from './lib/studio/studioConfig'
+  import { syncStudioMaterialShell, studioTheme } from './lib/studio/studioTheme'
   import { installRippleHoldListeners, isTypingTarget, matchesNudgePlayheadBackKey, matchesNudgePlayheadForwardKey, matchesPathDrawKey, matchesPlayPauseKey, matchesTogglePaneLayoutChord, shortcutCaptureActive, spacePanEngaged, togglePaneLayoutFromShortcut } from './lib/studio/keyboardShortcuts'
   import { nudgeSecByBeats } from './lib/music/beatMap'
   import { studioShortcuts } from './lib/preferences/shortcutPrefs'
@@ -182,13 +180,11 @@
   let saveAt = $state<number | null>(null)
   let durabilityState = $state<DurabilityState>('idle')
   let durabilityAtMs = $state<number | null>(null)
-  let recoveryPrograms = $state<RecoveryProgramSummary[]>([])
   let libraryScreen = $state<LibraryScreen | null>(null)
   let libraryVaultName = $state<string | null>(null)
   let libraryScanSkipped = $state(0)
   let libraryScanning = $state(false)
   let libraryLoading = $state(true)
-  let recoveryPromptOpen = $state(false)
   let tabBlocked = $state(false)
   let fileSaveConsent = $state<FileWriteConsent | null>(null)
   let fileConsentAuthorizing = $state(false)
@@ -206,7 +202,12 @@
   let titleInput = $state<HTMLInputElement | undefined>()
   let musicBeatOpen = $state(false)
   let bootComplete = $state(false)
-  const libraryActive = $derived(bootComplete && !doc && !recoveryPromptOpen)
+  const libraryActive = $derived(bootComplete && !doc)
+
+  $effect(() => {
+    if (!bootComplete) return
+    syncStudioMaterialShell(get(studioTheme).prefs)
+  })
   let clearProgramOpen = $state(false)
   let clearProgramDiscardRecovery = $state(false)
   let clearProgramSaveToFile = $state(true)
@@ -383,6 +384,14 @@
       studioSize.w > 0
     ) {
       panes = applyFloatingMinimized(loadPaneLayout(studioSize.w, studioSize.h), dockState)
+    }
+    if (
+      prevPaneLayoutMode === 'floating' &&
+      cfg.paneLayoutMode === 'docked' &&
+      studioSize.w > 0 &&
+      studioSize.h > 0
+    ) {
+      dockState = loadDockLayout(studioSize.w, studioSize.h)
     }
     prevPaneLayoutMode = cfg.paneLayoutMode
     paneLayoutMode = cfg.paneLayoutMode
@@ -636,7 +645,7 @@
         if (paneLayoutMode === 'floating') {
           panes = applyFloatingMinimized(loadPaneLayout(studioSize.w, studioSize.h), dockState)
         } else {
-          dockState = loadDockLayout()
+          dockState = loadDockLayout(studioSize.w, studioSize.h)
         }
         studioLayoutReady = true
       }
@@ -715,17 +724,6 @@
     })
 
     void (async () => {
-      try {
-        if (!bootUserAction) {
-          const programs = await listRecoverablePrograms()
-          if (programs.length) {
-            recoveryPrograms = programs
-            recoveryPromptOpen = true
-          }
-        }
-      } catch {
-        /* cold start — welcome screen */
-      }
       await ensureAthleteProfile()
       bootComplete = true
     })()
@@ -741,23 +739,29 @@
     }
   })
 
-  async function onRecoveryRestore(documentId: string) {
-    recoveryPromptOpen = false
+  async function onLibraryContinue(documentId: string) {
     bootUserAction = true
     try {
-      await restoreFromRecovery(documentId)
+      const pkg = await restoreFromRecovery(documentId)
+      if (!pkg) {
+        onExportStatus('Could not restore program', 'error')
+        return
+      }
+      onExportStatus(null)
+      await recordLibraryRecent(
+        pkg,
+        pkg.manifest.program.title
+          ? `${pkg.manifest.program.title}.edges`
+          : documentStorage.exportFilename(pkg.program.meta?.title),
+      )
       await ensureAthleteProfile()
     } catch (err) {
       onExportStatus(err instanceof Error ? err.message : 'Could not restore program', 'error')
     }
   }
 
-  function onRecoveryDismiss() {
-    recoveryPromptOpen = false
-  }
-
   function onLayoutGeometryReset() {
-    dockState = loadDockLayout()
+    dockState = loadDockLayout(studioSize.w, studioSize.h)
     if (studioSize.w > 0 && studioSize.h > 0) {
       const layout = loadPaneLayout(studioSize.w, studioSize.h)
       panes =
@@ -1418,13 +1422,7 @@
       ></audio>
     {/if}
   {:else if bootComplete}
-    {#if recoveryPromptOpen}
-      <RecoveryPrompt
-        programs={recoveryPrograms}
-        onRestore={onRecoveryRestore}
-        onDismiss={onRecoveryDismiss}
-      />
-    {:else}
+    <div class="launch-shell studio-root studio-field">
       <LibraryScreen
         bind:this={libraryScreen}
         bind:vaultName={libraryVaultName}
@@ -1433,11 +1431,12 @@
         bind:loading={libraryLoading}
         onOpenSample={onOpenSample}
         onOpenProgram={onLibraryOpenProgram}
+        onContinue={onLibraryContinue}
         onRelocate={onLibraryRelocate}
         onRemoveRecent={onLibraryRemoveRecent}
         {sampleBusy}
       />
-    {/if}
+    </div>
   {/if}
 </div>
 
@@ -1446,6 +1445,16 @@
     display: flex;
     flex-direction: column;
     height: 100vh;
+    overflow: hidden;
+    background: var(--ice);
+    color: var(--ink);
+  }
+  .launch-shell {
+    position: relative;
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
     overflow: hidden;
   }
   :global(.title-btn) {

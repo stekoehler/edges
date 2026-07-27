@@ -372,15 +372,17 @@ function studioShellEl(): HTMLElement | null {
   if (typeof document === 'undefined') return null
   const root = document.querySelector('.studio-root')
   if (root instanceof HTMLElement) return root
+  const launch = document.querySelector('.launch-shell')
+  if (launch instanceof HTMLElement) return launch
   const studio = document.querySelector('.studio')
   return studio instanceof HTMLElement ? studio : null
 }
 
-/** Gate for materialShell.css — must match panes in docked + floating layouts. */
+/** Gate for materialShell.css — studio, library launch, and recovery surfaces. */
 export function syncStudioMaterialShell(prefs: StudioThemePrefs): void {
   if (typeof document === 'undefined') return
   const kind = prefs.material.gradient.kind
-  for (const el of document.querySelectorAll('.studio-root, .studio')) {
+  for (const el of document.querySelectorAll('.studio-root, .studio, .launch-shell')) {
     if (el instanceof HTMLElement) el.dataset.materialGradient = kind
   }
 }

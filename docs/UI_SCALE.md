@@ -33,7 +33,7 @@ Switching preset **recommends** `glyphScale`:
 
 | UI preset | Recommended `glyphScale` |
 |-----------|--------------------------|
-| `default` | `1.25` (`GLYPH_SIZE_DEFAULT`) |
+| `default` | `1.0` (`GLYPH_SIZE_DEFAULT`) |
 | `large` | `1.0` (neutral — UI scale already enlarges rink fonts) |
 
 Coaches can override under Settings → Glyphs immediately after.
@@ -71,7 +71,7 @@ Geometry tokens (`--control-height-*`, `--space-*`, `--timeline-lane-*`, etc.) u
 - [ ] Timeline lanes grow; clip labels obey full-label rule
 - [ ] Protocol panel legible
 - [ ] Settings Accessibility tab; studio reset restores default
-- [ ] Default↔Large: glyphScale 1.25↔1.0 round-trip
+- [ ] Default↔Large: glyphScale 1.0↔1.0 round-trip (both presets recommend 1.0×; UI scale carries density)
 - [ ] Float panes + icon rail unchanged in behaviour
 - [ ] Appearance corners scale with Large
 

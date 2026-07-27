@@ -24,24 +24,26 @@ export async function loadRecentRecords(): Promise<RecentRecord[]> {
     const req = tx.objectStore(STORE).getAll()
     req.onsuccess = () => {
       const raw = (req.result as RecentRecord[]) ?? []
-      resolve(raw.map((r) => persistRecentRecord(r)).sort((a, b) => b.lastOpenedAt - a.lastOpenedAt))
+      resolve(raw.map((r) => persistRecentRecord(r)))
     }
     req.onerror = () => reject(req.error ?? new Error('library recents read failed'))
   })
-  return rows
+  return rows.sort((a, b) => b.lastOpenedAt - a.lastOpenedAt)
 }
 
 /** IndexedDB-safe row — only structured-cloneable metadata (handles live in fileBindings). */
 export function persistRecentRecord(record: RecentRecord): RecentRecord {
+  const raw = record as RecentRecord & Record<string, unknown>
   const row: RecentRecord = {
-    documentId: record.documentId,
-    displayName: record.displayName,
-    title: record.title,
-    skater: record.skater,
-    season: record.season,
-    lastOpenedAt: record.lastOpenedAt || Date.now(),
-    lastModifiedAt: record.lastModifiedAt,
-    source: record.source,
+    documentId: String(raw.documentId),
+    displayName: String(raw.displayName),
+    title: typeof raw.title === 'string' ? raw.title : undefined,
+    skater: typeof raw.skater === 'string' ? raw.skater : undefined,
+    season: typeof raw.season === 'string' ? raw.season : undefined,
+    lastOpenedAt: Number(raw.lastOpenedAt) || Date.now(),
+    lastModifiedAt:
+      typeof raw.lastModifiedAt === 'number' ? raw.lastModifiedAt : undefined,
+    source: raw.source === 'vault' || raw.source === 'recovery' ? raw.source : 'opened',
   }
   return JSON.parse(JSON.stringify(row)) as RecentRecord
 }

@@ -42,20 +42,19 @@ export async function listRecoverablePrograms(): Promise<RecoveryProgramSummary[
 }
 
 /** Restore a specific recovery-cache program by id. */
-export async function restoreFromRecovery(documentId: string): Promise<boolean> {
+export async function restoreFromRecovery(documentId: string): Promise<import('../types').LoadedPackage | null> {
   const ws = await documentStorage.loadWorkspaceSnapshot(documentId)
-  if (!ws?.program) return false
-  setPackage(await documentStorage.workspaceLoadedPackage(ws.program, ws.audio), {
-    checkpointLabel: false,
-  })
-  return true
+  if (!ws?.program) return null
+  const pkg = await documentStorage.workspaceLoadedPackage(ws.program, ws.audio)
+  setPackage(pkg, { checkpointLabel: false })
+  return pkg
 }
 
-/** @deprecated Use boot recovery prompt instead of silent restore. */
+/** @deprecated Prefer library Continue row; kept for tests. */
 export async function bootFromWorkspace(): Promise<boolean> {
   const programs = await listRecoverablePrograms()
   if (!programs.length) return false
-  return restoreFromRecovery(programs[0].documentId)
+  return (await restoreFromRecovery(programs[0].documentId)) != null
 }
 
 /** Open a `.edges` file; optional checkpoint of the current document first. */
@@ -207,16 +206,22 @@ export async function recordLibraryRecent(
   }
 }
 
-/** Open a library row — uses binding, vault session handle, or picker. */
+/** Open a library row — binding, vault scan handle, vault folder lookup, then picker. */
 export async function openLibraryProgramRow(
   row: LibraryProgramRef,
 ): Promise<OpenEdgesResult | null> {
   const { loadFileBinding } = await import('./storage/fileBindings')
+  const { resolveVaultFileHandle } = await import('./library/vault')
   const binding = await loadFileBinding(row.documentId)
-  const handle = binding?.handle ?? row.fileHandle ?? null
+  let handle = binding?.handle ?? row.fileHandle ?? null
+  if (!handle && row.source === 'vault' && row.displayName) {
+    handle = await resolveVaultFileHandle(row.displayName)
+  }
   if (handle) {
     const file = await handle.getFile()
     return openEdgesFile(file, { checkpointBefore: get(program), handle })
   }
+  const restored = await restoreFromRecovery(row.documentId)
+  if (restored) return { pkg: restored }
   return openEdgesViaNativePicker({ checkpointBefore: get(program) })
 }

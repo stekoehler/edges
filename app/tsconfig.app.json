@@ -20,5 +20,11 @@
       "@data/*": ["../data/*"]
     }
   },
-  "include": ["src/**/*.ts", "src/**/*.js", "src/**/*.svelte"]
+  "include": [
+    "src/**/*.ts",
+    "src/**/*.js",
+    "src/**/*.svelte",
+    "rinkside/**/*.ts",
+    "rinkside/**/*.svelte"
+  ]
 }

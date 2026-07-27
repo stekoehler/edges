@@ -4,6 +4,8 @@ import {
   applySplitDrag,
   defaultDockLayout,
   DOCK_COL_RATIO_MAX,
+  dockRatiosForViewport,
+  dockTargetsForViewport,
   PANE_HEADER_H,
   PANE_MINIMIZED_SIDE_W,
   resolveDockGrid,
@@ -48,5 +50,19 @@ assert(dragged.timelineRatio !== base.timelineRatio, 'timeline splitter updates 
 
 assert(!shouldPersistFloatingLayout('docked'), 'docked mode skips v5 persistence')
 assert(shouldPersistFloatingLayout('floating'), 'floating mode persists v5 layout')
+
+const wide = dockTargetsForViewport(1440, 900)
+const narrow = dockTargetsForViewport(960, 640)
+assert(wide.leftPx > narrow.leftPx, 'wider viewport scales left column px up')
+assert(wide.timelinePx > narrow.timelinePx, 'taller viewport scales timeline px up')
+
+const refRatios = dockRatiosForViewport(1200, 800)
+const refGrid = resolveDockGrid({ ...defaultDockLayout(), ...refRatios, minimized: base.minimized }, 1200, 800)
+assert(Math.abs(refGrid.leftPx - 254) <= 1, 'reference left column px')
+assert(Math.abs(refGrid.timelinePx - 211) <= 1, 'reference timeline px')
+
+const freshWide = defaultDockLayout(1440, 900)
+const wideGrid = resolveDockGrid(freshWide, 1440, 900)
+assert(wideGrid.leftPx >= 200, 'viewport-aware default meets left min width')
 
 console.log('dock-layout-test: ok')

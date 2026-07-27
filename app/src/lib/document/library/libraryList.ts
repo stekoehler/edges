@@ -3,15 +3,21 @@
  */
 
 import { listRecoveryPrograms } from '../storage/recoveryCache'
+import { pickContinueSession } from './libraryContinue'
+import { overlayRecoveryForecasts } from './libraryForecast'
 import { loadRecentRecords, mergeLibraryEntries } from './recentsIndex'
+import { markStaleLibraryRows } from './staleRows'
 import { getVaultBinding, scanVaultDirectory } from './vault'
-import type { LibraryProgramRef } from './types'
+import type { LibraryContinueSession, LibraryProgramRef } from './types'
 
 export interface LibraryListResult {
   programs: LibraryProgramRef[]
   vaultDisplayName: string | null
   scanSkipped: number
   recoveryIds: Set<string>
+  /** Recovery rows with edits since last file save — separate from Continue. */
+  dirtyRecoveryIds: Set<string>
+  continueSession: LibraryContinueSession | null
 }
 
 export async function buildLibraryList(): Promise<LibraryListResult> {
@@ -44,6 +50,18 @@ export async function buildLibraryList(): Promise<LibraryListResult> {
     scanSkipped = scan.skipped
   }
 
-  const programs = mergeLibraryEntries(vaultRows, recents)
-  return { programs, vaultDisplayName, scanSkipped, recoveryIds }
+  const programs = await markStaleLibraryRows(
+    mergeLibraryEntries(vaultRows, recents),
+    new Set(vaultRows.map((row) => row.documentId)),
+  )
+  await overlayRecoveryForecasts(programs, recovery)
+  const dirtyRecoveryIds = new Set(recovery.filter((r) => r.dirty).map((r) => r.documentId))
+  return {
+    programs,
+    vaultDisplayName,
+    scanSkipped,
+    recoveryIds,
+    dirtyRecoveryIds,
+    continueSession: pickContinueSession(recovery, programs),
+  }
 }

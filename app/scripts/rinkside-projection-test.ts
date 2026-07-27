@@ -1,0 +1,87 @@
+/**
+ * Rinkside RS-1 — read projection helpers + import boundary.
+ * Run: npx vite-node scripts/rinkside-projection-test.ts
+ */
+
+import {
+  findEventAtPlayhead,
+  getChapterizedSequence,
+  getMapPaths,
+  getProgramNotes,
+  getSortedEvents,
+} from '../src/lib/document/read'
+import type { ProgramDocument } from '../src/lib/types'
+import { execSync } from 'node:child_process'
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
+
+let failed = 0
+
+function check(label: string, cond: boolean) {
+  if (!cond) {
+    console.error(`[FAIL]: ${label}`)
+    failed++
+  }
+}
+
+const fixture: ProgramDocument = {
+  formatVersion: '0.4',
+  discipline: 'singles',
+  rink: { standard: 'isu', units: 'm', origin: 'center' },
+  music: { durationSec: 180 },
+  meta: { title: 'RS-1 fixture', notes: 'Boards handoff note' },
+  chapters: [
+    { id: 'ch1', label: 'Opening', startSec: 0, endSec: 60 },
+    { id: 'ch2', label: 'Middle', startSec: 60, endSec: 120 },
+  ],
+  events: [
+    {
+      id: 'e1',
+      kind: 'element',
+      label: '3Lz',
+      time: { startSec: 10, durationSec: 4 },
+      element: { type: 'jump_solo', code: '3Lz' },
+      path: [{ x: 0, y: 0 }, { x: 5, y: 2 }],
+    },
+    {
+      id: 'e2',
+      kind: 'element',
+      label: 'StSq',
+      time: { startSec: 70, durationSec: 8 },
+      element: { type: 'step', code: 'StSq' },
+    },
+  ],
+}
+
+check('notes projection', getProgramNotes(fixture) === 'Boards handoff note')
+check('sorted events', getSortedEvents(fixture).map((e) => e.id).join(',') === 'e1,e2')
+
+const chapterized = getChapterizedSequence(fixture)
+check('chapter count', chapterized.chapters.length === 2)
+check('ch1 event', chapterized.chapters[0]?.events[0]?.id === 'e1')
+check('ch2 event', chapterized.chapters[1]?.events[0]?.id === 'e2')
+check('unchaptered empty', chapterized.unchaptered.length === 0)
+
+check('playhead in e1', findEventAtPlayhead(fixture, 12)?.id === 'e1')
+check('playhead in e2', findEventAtPlayhead(fixture, 72)?.id === 'e2')
+check('playhead gap', findEventAtPlayhead(fixture, 50) === null)
+
+check('map paths', getMapPaths(fixture).length === 1 && getMapPaths(fixture)[0]?.id === 'e1')
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
+try {
+  execSync('uv run python scripts/scan_rinkside_imports.py', {
+    cwd: root,
+    stdio: 'pipe',
+    encoding: 'utf-8',
+  })
+  check('rinkside import boundary', true)
+} catch {
+  check('rinkside import boundary', false)
+}
+
+if (failed) {
+  console.error(`[ERROR]: ${failed} rinkside projection test(s) failed`)
+  process.exit(1)
+}
+console.log('[SUCCESS]: rinkside projection tests passed')

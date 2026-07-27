@@ -5,12 +5,11 @@ import { get } from 'svelte/store'
 import { athleteProfile, setAthleteProfile } from '../document/domains/athleteStore'
 import { resetDurationDefaults, getDurationDefaults, getElementDurationOverrides } from './durationPrefs'
 import { getGlyphGlow, getGlyphOverrides, getGlyphOutlineSelection, getGlyphScale, resetGlyphOverrides } from './glyphPrefs'
-import { defaultDockLayout, saveDockLayout } from '../studio/dockLayout'
+import { clearDockLayoutStorage } from '../studio/dockLayout'
 import {
   durationDefaultsAtDefaults,
   elementDurationOverridesAtDefaults,
 } from '../studio/durationDefaults'
-import { glyphPrefsAtDefaults } from '../studio/glyphRegistry'
 import { GLYPH_GLOW_DEFAULT, GLYPH_SIZE_DEFAULT } from '../studio/glyphs'
 import { clearPaneLayoutStorage } from '../studio/layout'
 import { LAYOUT_GEOMETRY_RESET_EVENT } from './layoutPrefs'
@@ -24,7 +23,7 @@ import { DEFAULT_STUDIO_CONFIG, setStudioConfig, studioConfig } from '../studio/
 import { initUiScaleFromPrefs } from '../studio/uiScalePrefs'
 import type { AthleteProfile } from '../types-athlete'
 import { DEFAULT_ATHLETE_PLANNING } from './athletePrefs'
-import { loadCoachPrefsDocument, writeCoachPrefsStudio } from './coachPrefs'
+import { glyphPrefOverridesMatchShipped, loadCoachPrefsDocument, writeCoachPrefsStudio } from './coachPrefs'
 import { resetStudioShortcuts, shortcutsAtDefaults } from './shortcutPrefs'
 import type { PreferenceSection } from './types'
 
@@ -93,7 +92,7 @@ export function glyphsSectionAtDefaults(
   glow = getGlyphGlow(),
 ): boolean {
   return (
-    glyphPrefsAtDefaults(current) &&
+    glyphPrefOverridesMatchShipped(current) &&
     scale === GLYPH_SIZE_DEFAULT &&
     outlineSelection === 'none' &&
     glow === GLYPH_GLOW_DEFAULT
@@ -114,7 +113,7 @@ export function athletePlanningAtDefaults(profile: AthleteProfile | null = get(a
 
 /** Reset dock splits, minimized state, and floating pane positions. */
 export function resetLayoutGeometryPreferences(): void {
-  saveDockLayout(defaultDockLayout())
+  clearDockLayoutStorage()
   clearPaneLayoutStorage()
   if (typeof window !== 'undefined') {
     window.dispatchEvent(new CustomEvent(LAYOUT_GEOMETRY_RESET_EVENT))

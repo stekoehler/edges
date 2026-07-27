@@ -1,6 +1,6 @@
 # EDGES — Project Status Tracker
 
-*Last updated: 2026-07-26 — Static deploy productization shipped.*
+*Last updated: 2026-07-27 — Library Continue, forecast overlay, boot fix.*
 
 ## North Star
 
@@ -15,7 +15,54 @@
 3. ~~**Governance gate before any import**~~ — shipped (`provenance.consent`, v1 attestation gate)
 4. ~~**Optimizer-in-UI**~~ — shipped
 5. ~~**Music pipeline (desktop)**~~ — M1–M4 shipped; M5 swap deferred
-6. **Rinkside** — RS-0 shipped; RS-1+ not started (next major surface)
+6. **Rinkside** — RS-0 + RS-1 shipped; RS-2 panes next
+
+## 2026-07-27 — Library Continue + live forecast preview
+
+**Why** — Boot-time recovery modal blocked the library-first flow; Continue must resume the **last worked-on** program (not “first dirty” row). Library TSS preview showed PCS 0 because file stamps omitted the local athlete profile and the list read stale manifest only. A storage↔athlete circular import caused a blank Studio boot.
+
+**What shipped**
+- **Continue card** on library master list — newest recovery session by `savedAt`; boot `RecoveryPrompt` removed (`libraryContinue.ts`, `App.svelte`, `lifecycle.ts`)
+- **Unsaved changes** chip on program rows when recovery `dirty` — separate from Continue (`dirtyRecoveryIds` in `libraryList.ts`)
+- **Live forecast overlay** — recovery cache + athlete profile recomputes `manifest.library` fields in the preview (`libraryForecast.ts`, `athleteProfileForProgram.ts`)
+- **File write-through** — autosave pack passes athlete profile so PCS stamps correctly on `.edges` save (`browser.ts`)
+- **Boot fix** — profile resolver moved out of `athleteStore` to break `browser → athleteStore → core → browser` cycle
+- **Error polish** — benign `ResizeObserver` loop filtered in `appErrorState.ts`; fatal modal buttons match `ConfirmDialog` pattern
+- **Docs** — `docs/EDGES_LIBRARY.md` Continue / unsaved / forecast notes; vault QA + stale rows sections
+
+**Guarantee** — `library-continue-test`, `library-forecast-test`, `error-boundary-test`, `npm run check` green.
+
+**Next** — Re-save older programs once if library PCS still shows 0 from legacy manifests; optional removal of unused `RecoveryPrompt.svelte`.
+
+## 2026-07-27 — Shipped Rinkside RS-0 completion + RS-1 read plumbing
+
+**Why** — Rinkside must be structurally read-only and commercially separated from Studio before any boards UI ships. RS-1 wires reactive projections so RS-2 panes have data to render.
+
+**What shipped**
+- **RS-0 completion:** granular CI boundary (`scan_rinkside_imports.py` — allow `subscribe`/`lifecycle`, forbid mutations/writes; AGPL→commercial reverse check; `--self-test` violation demo); `document/subscribe.ts` read seam; `tsconfig` rinkside include; Netlify `/rinkside/*` redirect; licensing table in `app/rinkside/README.md`
+- **RS-1 projections (AGPL):** `getProgramNotes`, `getChapterizedSequence`, `findEventAtPlayhead`, `getMapPaths`, etc. in `read.ts`
+- **RS-1 plumbing (commercial):** `app/src/rinkside/projection.ts` + `loadDevProgram.ts`; debug shell with sample + file load; `rinkside-projection-test.ts` in CI
+- **Bundle boundary:** Rinkside entry JS ~4.8 KB (+ shared `storageBoot` ~416 KB for lifecycle/load); Studio main ~590 KB — no Studio editing surfaces in Rinkside graph
+
+**Guarantee** — `npm run check`, `npm run build`, rinkside boundary self-test, rinkside projection test green. Full `ci_gate.py` has one pre-existing failure: `rink-viewport-test` (dock viewport center — unrelated dock-layout workstream).
+
+**Next** — RS-2 read-only panes (Sequence, Map, Notes). RS-6 replaces dev file load. Map pane will need new phone renderer over `getMapPaths()`, not `ProgramMap.svelte`.
+
+## 2026-07-27 — Shipped Studio defaults + viewport-aware dock splits
+
+**Why** — Fresh installs should match the tuned localhost:5173 layout/glyph vocabulary, and Fixed (docked) geometry should fit the coach's screen on first open—not a single hard-coded laptop ratio.
+
+**What shipped**
+- **Layout defaults:** mode **Floating** (manual pin on); element numbering on; music lane minimized; shape-first glyph vocabulary in `SHIPPED_GLYPH_PREF_OVERRIDES` (reset restores shipped shapes, not empty canonical).
+- **Glyphs:** scale **1.0×** (was 1.25×); glow **off**; in-shape symbol optical nudge (`RinkGlyphMarker` / `glyphs.ts`).
+- **Dock first-open:** `dockTargetsForViewport` / `dockRatiosForViewport` scale reference pixel tracks (1200×800) to studio `w×h` when `dock.v1` is absent; reload on Floating→Fixed and layout geometry reset; `docs/STUDIO_CHROME.md` updated.
+- **Excluded:** custom compliance overlay template from browser storage (coach-authored content, not a display default).
+
+**Guarantee** — `preferences-coach-prefs-test`, `glyph-registry-test`, `dock-layout-test` green.
+
+## 2026-07-27 — Shipped Studio defaults from maintainer localhost session (superseded)
+
+*Superseded by entry above (viewport-aware dock added same session).*
 
 | Music phase | Status |
 |-------------|--------|

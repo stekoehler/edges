@@ -37,10 +37,10 @@
   >
     <h2 id="app-error-title">EDGES hit a problem</h2>
     <p class="message">{message}</p>
-    <div class="actions">
+    <footer class="actions">
+      <button type="button" class="btn-secondary" onclick={returnToLibraryHard}>Return to library</button>
       <button type="button" class="btn-affirm" onclick={onReload}>Reload page</button>
-      <button type="button" class="inline-btn" onclick={returnToLibraryHard}>Return to library</button>
-    </div>
+    </footer>
   </div>
 </div>
 
@@ -70,16 +70,22 @@
     color: var(--status-error);
   }
   .message {
-    margin: 0;
-    font-size: 0.9rem;
+    margin: 0 0 14px;
+    font-size: var(--type-md);
     line-height: 1.45;
-    color: var(--text-secondary);
+    color: var(--edge);
   }
   .actions {
     display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-2);
+    align-items: center;
     justify-content: flex-end;
-    margin-top: var(--space-1);
+    gap: 8px;
+  }
+  .actions :global(button) {
+    align-self: auto;
+    min-height: var(--control-height-button);
+    padding: var(--control-padding-y) 10px;
+    font-size: var(--type-sm);
+    cursor: pointer;
   }
 </style>

@@ -28,7 +28,7 @@
   }
 </script>
 
-<div class="recovery-stage" use:portal>
+<div class="recovery-stage studio-field" use:portal>
   <div
     bind:this={dialogEl}
     class="dialog overlay-shell material-shell-overlay"
@@ -75,10 +75,19 @@
     align-items: center;
     justify-content: center;
     padding: 16px;
-    background: var(--surface-ink-muted);
+  }
+
+  .recovery-stage::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: color-mix(in oklch, var(--ice) 42%, transparent);
+    pointer-events: none;
   }
 
   .dialog {
+    position: relative;
+    z-index: 1;
     width: min(28rem, 100%);
     max-height: min(80vh, 520px);
     display: flex;
@@ -145,5 +154,12 @@
     margin-top: 12px;
     display: flex;
     justify-content: flex-end;
+  }
+
+  .actions :global(button) {
+    min-height: var(--control-height-button);
+    padding: var(--control-padding-y) 10px;
+    font-size: var(--type-sm);
+    cursor: pointer;
   }
 </style>

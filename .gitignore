@@ -11,6 +11,10 @@ outputs/
 data/inputs/
 data/outputs/
 
+# Library vault QA corpus — generate locally; do not commit fixtures or packed .edges
+data/fixtures/library-vault/
+data/outputs/library-vault/
+
 # Internal reference CSVs (unrelated template carryover — keep local)
 archive/
 

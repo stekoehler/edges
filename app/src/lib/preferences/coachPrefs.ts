@@ -19,6 +19,33 @@ import {
 export const COACH_PREFS_STORAGE_KEY = 'edges.studio.coachPrefs.v1'
 export const LEGACY_STUDIO_PREFS_KEY = 'edges.studio.prefs.v2'
 
+/** Shipped first-run glyph overrides (shape-first vocabulary, no unicode marks). */
+export const SHIPPED_GLYPH_PREF_OVERRIDES: GlyphPrefOverrides = {
+  spin: { symbol: '', shapeColor: 'elements', symbolColor: 'ice' },
+  step: { shape: 'diamond', symbol: '' },
+  expressive: { shape: 'star-6', symbol: '', shapeColor: 'elements' },
+  pose: { shape: 'pentagon', symbol: '', shapeColor: 'elements' },
+  annotation: {
+    shape: 'square',
+    symbol: '',
+    shapeColor: 'annotations',
+    symbolColor: 'ice',
+  },
+  jump: { shape: 'triangle', symbol: '', symbolColor: 'ice' },
+  element: { shape: 'hexagon', symbolColor: 'ice' },
+}
+
+export function shippedGlyphPrefOverrides(): GlyphPrefOverrides {
+  return structuredClone(SHIPPED_GLYPH_PREF_OVERRIDES)
+}
+
+export function glyphPrefOverridesMatchShipped(
+  current: GlyphPrefOverrides,
+  baseline: GlyphPrefOverrides = SHIPPED_GLYPH_PREF_OVERRIDES,
+): boolean {
+  return JSON.stringify(current) === JSON.stringify(baseline)
+}
+
 export const COACH_PREFS_VERSION = 1 as const
 
 export interface CoachPrefsDocument {
@@ -42,7 +69,7 @@ export function defaultCoachPrefsDocument(defaultStudio: StudioConfig): CoachPre
     studio: { ...defaultStudio },
     durations: { ...CANONICAL_DURATION_DEFAULTS },
     elementDurations: {},
-    glyphs: {},
+    glyphs: shippedGlyphPrefOverrides(),
     glyphScale: GLYPH_SIZE_DEFAULT,
     glyphOutline: false,
     glyphOutlineColor: GLYPH_OUTLINE_COLOR_DEFAULT,

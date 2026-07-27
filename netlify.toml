@@ -6,6 +6,12 @@
 [build.environment]
   NODE_VERSION = "22"
 
+# Rinkside multi-page entry (must precede Studio SPA catch-all)
+[[redirects]]
+  from = "/rinkside/*"
+  to = "/rinkside/index.html"
+  status = 200
+
 # SPA: client-side routes fall back to index.html
 [[redirects]]
   from = "/*"

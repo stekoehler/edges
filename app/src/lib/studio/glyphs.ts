@@ -71,12 +71,12 @@ export function glyphSymbolPickerOptions(current?: string): GlyphSymbolOption[] 
 import { snapDecimal } from './decimalStep'
 
 /** Default rink glyph scale (1 = legacy size). */
-export const GLYPH_SIZE_DEFAULT = 1.25
+export const GLYPH_SIZE_DEFAULT = 1
 export const GLYPH_SIZE_MIN = 0.75
 export const GLYPH_SIZE_MAX = 2
 export const GLYPH_SIZE_STEP = 0.05
 export const GLYPH_OUTLINE_DEFAULT = false
-export const GLYPH_GLOW_DEFAULT = true
+export const GLYPH_GLOW_DEFAULT = false
 
 export const GLYPH_SIZE_OPTIONS: { value: number; label: string }[] = Array.from(
   { length: Math.round((GLYPH_SIZE_MAX - GLYPH_SIZE_MIN) / GLYPH_SIZE_STEP) + 1 },
@@ -125,12 +125,15 @@ const LAYOUT_BASE = {
   squareHalf: 5,
   ghostSquareHalf: 7,
   symbolOnlyFont: 11,
-  inShapeFont: 8,
+  inShapeFont: 10,
   ghostSymbolFont: 13,
   labelFont: 10,
   labelOffsetX: 9,
   labelOffsetY: 4,
 } as const
+
+/** Shared optical centering for unicode inside container shapes (font sits high at geometric center). */
+const IN_SHAPE_SYMBOL_NUDGE = { dx: 0, dy: 0.55 } as const
 
 export interface GlyphLayoutMetrics {
   radius: number
@@ -173,9 +176,17 @@ export function glyphLayoutMetrics(
 export function scaledSymbolNudge(
   symbol: string | undefined,
   scale = GLYPH_SIZE_DEFAULT,
+  shape: string = 'none',
+  uiScale = 1,
 ): { dx: number; dy: number } {
+  const s = clampGlyphScale(scale) * uiScale
+  if (shape !== 'none') {
+    return {
+      dx: IN_SHAPE_SYMBOL_NUDGE.dx * s,
+      dy: IN_SHAPE_SYMBOL_NUDGE.dy * s,
+    }
+  }
   const nudge = symbol ? (GLYPH_NUDGE[symbol] ?? { dx: 0, dy: 0 }) : { dx: 0, dy: 0 }
-  const s = clampGlyphScale(scale)
   return { dx: nudge.dx * s, dy: nudge.dy * s }
 }
 
@@ -187,11 +198,12 @@ export function scaledSymbolSize(
   uiScale = 1,
 ): number {
   const metrics = glyphLayoutMetrics(ghost, scale, uiScale)
-  const nudge = symbol ? GLYPH_NUDGE[symbol] : undefined
   const s = clampGlyphScale(scale) * uiScale
   if (ghost) return metrics.ghostSymbolFont
+  if (shape !== 'none') return metrics.inShapeFont
+  const nudge = symbol ? GLYPH_NUDGE[symbol] : undefined
   if (nudge?.size) return nudge.size * s
-  return shape === 'none' ? metrics.symbolOnlyFont : metrics.inShapeFont
+  return metrics.symbolOnlyFont
 }
 
 export function glyphShapeStroke(

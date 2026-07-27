@@ -34,6 +34,7 @@ import {
   getGlyphGlow,
 } from '../src/lib/preferences/glyphPrefs'
 import { GLYPH_GLOW_DEFAULT, GLYPH_SIZE_DEFAULT } from '../src/lib/studio/glyphs'
+import { glyphPrefOverridesMatchShipped } from '../src/lib/preferences/coachPrefs'
 
 function assert(cond: boolean, msg: string) {
   if (!cond) throw new Error(msg)
@@ -65,7 +66,12 @@ const doc = loadCoachPrefsDocument(DEFAULT_STUDIO_CONFIG)
 assert(doc.version === 1, 'coach prefs version')
 assert(typeof doc.studio.blockPathTimeOverlap === 'boolean', 'studio fields present')
 assert(doc.studio.uiScale === 'default' || doc.studio.uiScale === 'large', 'uiScale preset')
-assert(doc.durations.element === CANONICAL_DURATION_DEFAULTS.element, 'duration defaults present')
+assert(doc.studio.paneLayoutMode === 'floating', 'shipped layout mode is floating')
+assert(doc.studio.showElementNumbering === true, 'shipped element numbering on')
+assert(doc.studio.minimizeMusicLane === true, 'shipped music lane minimized')
+assert(glyphPrefOverridesMatchShipped(doc.glyphs), 'shipped glyph overrides present')
+assert(doc.glyphScale === 1, 'shipped glyph scale')
+assert(doc.glyphGlow === false, 'shipped glyph glow off')
 
 const mutated = {
   ...doc.studio,
@@ -90,7 +96,7 @@ setGlyphOverride('jump', { symbolColor: 'text' })
 assert(!glyphsSectionAtDefaults(), 'glyph override marks glyphs non-default')
 resetPreferencesSection('glyphs')
 assert(glyphsSectionAtDefaults(), 'glyphs section reset')
-assert(Object.keys(get(glyphOverrides)).length === 0, 'glyph overrides cleared on reset')
+assert(glyphPrefOverridesMatchShipped(get(glyphOverrides)), 'glyph overrides match shipped defaults on reset')
 
 setGlyphOverride('spin', { shape: 'star', shapeColor: 'elements' })
 assert(get(glyphOverrides).spin?.shape === 'star', 'spin shape override stored')
@@ -114,9 +120,9 @@ assert(getGlyphOutlineSelection() === 'none', 'glyph outline selection reset')
 assert(getGlyphGlow() === GLYPH_GLOW_DEFAULT, 'glyph glow reset')
 
 setStudioConfig({
-  paneLayoutMode: 'floating',
-  floatPanesManual: true,
-  dockPanesManual: false,
+  paneLayoutMode: 'docked',
+  floatPanesManual: false,
+  dockPanesManual: true,
 })
 assert(!layoutSectionAtDefaults(), 'detect non-default layout section')
 resetPreferencesSection('layout')

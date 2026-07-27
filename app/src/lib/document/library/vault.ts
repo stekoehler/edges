@@ -127,6 +127,26 @@ export async function scanVaultDirectory(
   return { rows, skipped }
 }
 
+/** Resolve a vault file by name from the bound folder (no picker). */
+export async function resolveVaultFileHandle(
+  displayName: string,
+): Promise<FileSystemFileHandle | null> {
+  const vault = await getVaultBinding()
+  if (!vault?.handle) return null
+  try {
+    if (vault.handle.queryPermission) {
+      const state = await vault.handle.queryPermission({ mode: 'read' })
+      if (state !== 'granted' && vault.handle.requestPermission) {
+        const requested = await vault.handle.requestPermission({ mode: 'read' })
+        if (requested !== 'granted') return null
+      }
+    }
+    return await vault.handle.getFileHandle(displayName)
+  } catch {
+    return null
+  }
+}
+
 function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
   return new Promise((resolve, reject) => {
     const timer = setTimeout(() => reject(new Error('timeout')), ms)

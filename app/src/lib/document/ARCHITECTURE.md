@@ -12,20 +12,15 @@
 
 | Import | May mutate document? | Role |
 |--------|----------------------|------|
-| `document/read.ts` | **No** — pure functions on `ProgramDocument \| null` | Projections only (`getProgramEvents`, etc.) |
+| `document/read.ts` | **No** — pure functions on `ProgramDocument \| null` | Projections only (`getProgramEvents`, `getChapterizedSequence`, etc.) |
+| `document/subscribe.ts` | **Subscribe only** — re-exports `program` / `loaded` stores | Read subscription seam; no mutation spine re-exported |
 | `document/mutations.ts` | **Yes** — re-exports domain write APIs | Explicit opt-in to editing |
-| `document/core.ts` | **Yes** — spine + `program` / `loaded` writables | Load/save; not for Rinkside v1 glance UI |
+| `document/core.ts` | **Yes** — spine + `program` / `loaded` writables | Load/save; Studio and lifecycle only — Rinkside imports `subscribe.ts` instead |
+| `document/lifecycle.ts` | **Load only** — calls `setPackage` internally | Dev/program open path for Rinkside RS-1 (RS-6 handoff later) |
 
-A Rinkside surface that imports **only** `read.ts` (and `studio/*` pure helpers) **cannot** call `updateProgram` or domain mutators unless it also imports `mutations.ts` or `core.ts`. R4 (CI) forbids `read.ts` from importing mutations or core writables.
+A Rinkside surface that imports **`read.ts` + `subscribe.ts`** (and `lifecycle` for load) **cannot** call `updateProgram` or domain mutators unless it also imports `mutations.ts` or `core.ts` directly (CI-forbidden). R4 forbids `read.ts` from importing mutations or core writables.
 
-**Reactive reads — deliberate deferral:** `read.ts` is **pure-but-static**: callers pass a `ProgramDocument` snapshot (or `null`). It does **not** subscribe to `program` or re-run on transport tick. That is correct for correctness and for one-shot export projections.
-
-For Rinkside **playback follow** (playhead, active element at `currentTime`), the surface will:
-
-1. Subscribe to **`program`** from `document/core.ts` (read-only subscription — no mutation API required), and/or **`currentTime`** from `transportStore`.
-2. Pass `get(program)` into `read.ts` helpers inside `$derived` / store subscriptions.
-
-Optional later: `document/readSubscriptions.ts` or thin wrappers that compose `program` + `read.ts` helpers — still no mutation imports. **Not required before Rinkside scaffold**; pattern is established in Studio (`MusicControls.svelte`: `$derived($program?.music)`).
+**Reactive reads (RS-1 shipped):** `read.ts` is pure-on-snapshot; `app/src/rinkside/projection.ts` subscribes to `program` (`subscribe.ts`) and `currentTime` (`transportStore`), passing snapshots into `read.ts` helpers.
 
 **Editing later:** Rinkside edit mode adds `import { … } from 'document/mutations'` — separate import, same spine as Studio.
 
@@ -160,9 +155,13 @@ All paths route through [`documentStorage`](storage/browser.ts) and [`lifecycle.
 
 Pure projections on `ProgramDocument | null` (no store imports; R4-safe):
 
-`getProgramEvents`, `getProgramAnnotations`, `getProgramChapters`, `getProgramContext`, `getProgramTitle`
+`getProgramEvents`, `getProgramAnnotations`, `getProgramChapters`, `getProgramContext`, `getProgramTitle`, `getProgramNotes`, `getProgramMusicDuration`, `getSortedEvents`, `getChapterizedSequence`, `findEventAtPlayhead`, `getMapPaths`
 
-Reactive playback: subscribe to `program` from `core.ts` + pass snapshot into helpers (see **Rinkside read seam** above). Not re-exported from `read.ts` by design.
+### `document/subscribe.ts`
+
+Read subscription seam (Rinkside RS-1): `program`, `loaded` — re-exported from `core.ts` without mutation spine APIs.
+
+Reactive playback: subscribe via `subscribe.ts` + `transportStore.currentTime`, pass snapshot into `read.ts` helpers (see `app/src/rinkside/projection.ts`).
 
 ### `document/domains/athleteStore.ts`
 

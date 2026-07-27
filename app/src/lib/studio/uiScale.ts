@@ -5,7 +5,7 @@ export type UiScale = 'default' | 'large'
 /** Tunable — lock after visual QA (target 1.30–1.40). */
 export const UI_SCALE_LARGE = 1.35
 
-const GLYPH_SCALE_DEFAULT = 1.25
+const GLYPH_SCALE_DEFAULT = 1
 const GLYPH_SCALE_LARGE_UI = 1.0
 
 export function uiScaleMultiplier(scale: UiScale): number {

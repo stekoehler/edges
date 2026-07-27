@@ -55,7 +55,7 @@
     `${className} ${pathAnchor ? 'path-anchor-marker' : ''}`.trim(),
   )
   const layout = $derived(glyphLayoutMetrics(ghost, scale, uiScale))
-  const symbolNudge = $derived(scaledSymbolNudge(spec.symbol, scale))
+  const symbolNudge = $derived(scaledSymbolNudge(spec.symbol, scale, spec.shape, uiScale))
   const symbolSize = $derived(scaledSymbolSize(spec.symbol, spec.shape, ghost, scale, uiScale))
   const shapeStroke = $derived(glyphShapeStroke(ghost, scale, outline, shapeCss, outlineCss))
   const symbolStroke = $derived(glyphSymbolStroke(ghost, scale, outline, outlineCss))
@@ -137,7 +137,8 @@
         x={x + symbolNudge.dx}
         y={y + symbolNudge.dy}
         text-anchor="middle"
-        dominant-baseline="central"
+        dominant-baseline="middle"
+        alignment-baseline="middle"
         font-size={symbolSize}
         font-weight="700"
         fill={symbolCss}

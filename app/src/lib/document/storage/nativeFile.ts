@@ -193,6 +193,23 @@ export function readMockHandleBytes(handle: FileSystemFileHandle): Uint8Array {
   return new Uint8Array(store.committed)
 }
 
+/** Test-only — handle whose file was moved or deleted outside EDGES. */
+export function createMissingFileHandle(name: string): FileSystemFileHandle {
+  return {
+    name,
+    kind: 'file',
+    queryPermission: async () => 'granted' as PermissionState,
+    requestPermission: async () => 'granted' as PermissionState,
+    getFile: async () => {
+      throw new DOMException('The object can not be found.', 'NotFoundError')
+    },
+    createWritable: async () => {
+      throw new DOMException('The object can not be found.', 'NotFoundError')
+    },
+    [MOCK_HANDLE]: true,
+  } as unknown as FileSystemFileHandle & { [MOCK_HANDLE]: boolean }
+}
+
 async function writePackageAtomicallyMock(handle: FileSystemFileHandle, bytes: Uint8Array): Promise<void> {
   const writable = await handle.createWritable!()
   await writable.write(bytes)

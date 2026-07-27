@@ -17,7 +17,7 @@ import {
   clampGlyphScale,
 } from '../studio/glyphs'
 import { DEFAULT_STUDIO_CONFIG } from '../studio/studioConfig'
-import { loadCoachPrefsDocument, saveCoachPrefsDocument } from './coachPrefs'
+import { loadCoachPrefsDocument, saveCoachPrefsDocument, shippedGlyphPrefOverrides } from './coachPrefs'
 
 function normalizeOutlineColor(value: GlyphSwatchId | undefined): GlyphSwatchId {
   return value ?? GLYPH_OUTLINE_COLOR_DEFAULT
@@ -126,7 +126,7 @@ export function setGlyphGlow(glow: boolean): void {
 }
 
 export function resetGlyphOverrides(): void {
-  const next: GlyphPrefOverrides = {}
+  const next = shippedGlyphPrefOverrides()
   setRuntimeGlyphOverrides(next)
   glyphOverrides.set(next)
   glyphScale.set(GLYPH_SIZE_DEFAULT)

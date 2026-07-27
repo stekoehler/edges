@@ -26,12 +26,86 @@ const DEFAULT_MINIMIZED: Record<PaneId, boolean> = {
   timeline: false,
 }
 
-export const DEFAULT_DOCK_RATIOS = {
-  leftRatio: 280 / 1200,
-  rightRatio: 360 / 1200,
-  builderRatio: 108 / (800 - 232),
-  timelineRatio: 232 / 800,
+/** Reference viewport for first-open dock targets (matches dock-layout-test). */
+export const DOCK_LAYOUT_REFERENCE = { w: 1200, h: 800 }
+
+/** Pixel targets at {@link DOCK_LAYOUT_REFERENCE} — scale proportionally on first open. */
+const DOCK_TARGET_PX_AT_REFERENCE = {
+  left: 254,
+  right: 230,
+  builder: 219,
+  timeline: 211,
+} as const
+
+function scaleDockPx(
+  refPx: number,
+  refDim: number,
+  dim: number,
+  min: number,
+  max: number,
+): number {
+  if (refDim <= 0 || dim <= 0) return min
+  return Math.min(max, Math.max(min, Math.round(refPx * (dim / refDim))))
 }
+
+/** Pixel pane tracks for a studio viewport (first-open / reset geometry). */
+export function dockTargetsForViewport(studioW: number, studioH: number) {
+  const { w: refW, h: refH } = DOCK_LAYOUT_REFERENCE
+  const timelinePx = scaleDockPx(
+    DOCK_TARGET_PX_AT_REFERENCE.timeline,
+    refH,
+    studioH,
+    PANE_MIN_H,
+    studioH * 0.75,
+  )
+  const mainH = Math.max(PANE_MIN_H * 2, studioH - timelinePx)
+  const refMainH = refH - DOCK_TARGET_PX_AT_REFERENCE.timeline
+  return {
+    leftPx: scaleDockPx(
+      DOCK_TARGET_PX_AT_REFERENCE.left,
+      refW,
+      studioW,
+      PANE_MIN_W,
+      studioW * DOCK_COL_RATIO_MAX,
+    ),
+    rightPx: scaleDockPx(
+      DOCK_TARGET_PX_AT_REFERENCE.right,
+      refW,
+      studioW,
+      PANE_MIN_W,
+      studioW * DOCK_COL_RATIO_MAX,
+    ),
+    builderPx: scaleDockPx(
+      DOCK_TARGET_PX_AT_REFERENCE.builder,
+      refMainH,
+      mainH,
+      PANE_MIN_H,
+      mainH - PANE_MIN_H,
+    ),
+    timelinePx,
+    mainH,
+  }
+}
+
+/** Ratio splits derived from scaled pixel targets — used when dock.v1 is absent. */
+export function dockRatiosForViewport(studioW: number, studioH: number) {
+  const { leftPx, rightPx, builderPx, timelinePx, mainH } = dockTargetsForViewport(
+    studioW,
+    studioH,
+  )
+  return {
+    leftRatio: clampRatio(leftPx / studioW),
+    rightRatio: clampRatio(rightPx / studioW),
+    builderRatio: clampRatio(builderPx / mainH, 0.85),
+    timelineRatio: clampRatio(timelinePx / studioH, 0.75),
+  }
+}
+
+/** Ratios at the reference viewport (tests + headless fallbacks). */
+export const DEFAULT_DOCK_RATIOS = dockRatiosForViewport(
+  DOCK_LAYOUT_REFERENCE.w,
+  DOCK_LAYOUT_REFERENCE.h,
+)
 
 export interface DockLayoutState {
   leftRatio: number
@@ -60,25 +134,30 @@ function clampRatio(ratio: number, max = DOCK_COL_RATIO_MAX): number {
   return Math.min(max, Math.max(0.05, ratio))
 }
 
-export function defaultDockLayout(): DockLayoutState {
+export function defaultDockLayout(
+  studioW = DOCK_LAYOUT_REFERENCE.w,
+  studioH = DOCK_LAYOUT_REFERENCE.h,
+): DockLayoutState {
   return {
-    ...DEFAULT_DOCK_RATIOS,
+    ...dockRatiosForViewport(studioW, studioH),
     minimized: { ...DEFAULT_MINIMIZED },
   }
 }
 
-export function loadDockLayout(): DockLayoutState {
+export function loadDockLayout(studioW?: number, studioH?: number): DockLayoutState {
+  const w = studioW && studioW > 0 ? studioW : DOCK_LAYOUT_REFERENCE.w
+  const h = studioH && studioH > 0 ? studioH : DOCK_LAYOUT_REFERENCE.h
   try {
     const raw = readDockLayoutRaw()
-    if (!raw) return defaultDockLayout()
+    if (!raw) return defaultDockLayout(w, h)
     const parsed = JSON.parse(raw) as Partial<DockLayoutState>
     return {
-      ...defaultDockLayout(),
+      ...defaultDockLayout(w, h),
       ...parsed,
       minimized: { ...DEFAULT_MINIMIZED, ...parsed.minimized },
     }
   } catch {
-    return defaultDockLayout()
+    return defaultDockLayout(w, h)
   }
 }
 

@@ -36,3 +36,12 @@ export interface VaultBindingRecord {
   handle: FileSystemDirectoryHandle
   boundAt: number
 }
+
+/** Newest browser recovery copy — surfaced as Library “Continue” (not a blocking modal). */
+export interface LibraryContinueSession {
+  documentId: string
+  title: string
+  savedAt: number
+  dirty: boolean
+  row: LibraryProgramRef | null
+}

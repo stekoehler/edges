@@ -13,7 +13,7 @@ import {
 import { buildTheme } from '../src/lib/theme/buildTheme'
 import { defaultDeriveForPreset } from '../src/lib/theme/types'
 import defaultInput from '../src/lib/theme/anchors.default.json'
-import { JUMP_MARK, SPIN_MARK, GLYPH_SYMBOL_FOUR_POINTED_STAR, GLYPH_SYMBOL_ICE_SKATE, GLYPH_SYMBOL_OPTIONS, GLYPH_SIZE_DEFAULT, clampGlyphScale, formatGlyphScale, glyphLayoutMetrics, glyphShapeStroke, glyphSymbolStroke, glyphSymbolPickerOptions, isGlyphSymbolOption, scaledSymbolSize } from '../src/lib/studio/glyphs'
+import { JUMP_MARK, SPIN_MARK, GLYPH_SYMBOL_FOUR_POINTED_STAR, GLYPH_SYMBOL_ICE_SKATE, GLYPH_SYMBOL_OPTIONS, GLYPH_SIZE_DEFAULT, clampGlyphScale, formatGlyphScale, glyphLayoutMetrics, glyphShapeStroke, glyphSymbolStroke, glyphSymbolPickerOptions, isGlyphSymbolOption, scaledSymbolNudge, scaledSymbolSize } from '../src/lib/studio/glyphs'
 import { GLYPH_SHAPE_OPTIONS, glyphShapePickerOptions } from '../src/lib/studio/glyphShapeCatalog'
 import { glyphShapeRenderPlan, glyphShapeUnitPath } from '../src/lib/studio/glyphShapeRender'
 import { uiScaleMultiplier, UI_SCALE_LARGE } from '../src/lib/studio/uiScale'
@@ -56,6 +56,9 @@ assert(clampGlyphScale(1.13) === 1.15, 'glyph scale snaps to step')
 assert(formatGlyphScale(1.25) === '1.25×', 'glyph scale formats')
 assert(glyphLayoutMetrics(false, 2).radius === 14, 'glyph layout scales radius')
 assert(scaledSymbolSize(JUMP_MARK, 'none', false, 2) === 22, 'symbol-only font scales')
+assert(scaledSymbolSize(SPIN_MARK, 'circle', false, 2) === glyphLayoutMetrics(false, 2).inShapeFont, 'in-shape font uses layout metric')
+assert(scaledSymbolNudge(SPIN_MARK, 1, 'circle').dy === 0.55, 'in-shape symbol nudged down optically')
+assert(scaledSymbolNudge(SPIN_MARK, 1, 'none').dy === 1.1, 'symbol-only keeps optical nudge')
 assert(glyphShapeStroke(false, 1, true, 'var(--jump)', 'var(--path)').stroke === 'var(--path)', 'outline uses swatch stroke')
 assert(glyphShapeStroke(false, 1, false, 'var(--jump)', 'var(--path)').stroke === 'none', 'outline off has no stroke')
 assert(glyphSymbolStroke(false, 1, true, 'var(--path)').stroke === 'var(--path)', 'symbol outline uses swatch stroke')

@@ -130,6 +130,11 @@ def main() -> int:
     else:
         print("[OK]: rinkside import boundary")
 
+    code |= run_cmd(
+        "rinkside import boundary self-test",
+        ["uv", "run", "python", "scripts/scan_rinkside_imports.py", "--self-test"],
+    )
+
     code |= run_cmd("score engine", ["uv", "run", "python", "scripts/score_engine.py"])
     code |= run_cmd("compliance reference", [
         "uv", "run", "python", "scripts/compliance_checker.py",
@@ -388,6 +393,21 @@ def main() -> int:
     code |= run_cmd(
         "library recents ts",
         ["npx", "vite-node", "scripts/library-recents-test.ts"],
+        cwd=ROOT / "app",
+    )
+    code |= run_cmd(
+        "library continue ts",
+        ["npx", "vite-node", "scripts/library-continue-test.ts"],
+        cwd=ROOT / "app",
+    )
+    code |= run_cmd(
+        "library forecast ts",
+        ["npx", "vite-node", "scripts/library-forecast-test.ts"],
+        cwd=ROOT / "app",
+    )
+    code |= run_cmd(
+        "rinkside projection ts",
+        ["npx", "vite-node", "scripts/rinkside-projection-test.ts"],
         cwd=ROOT / "app",
     )
     code |= run_cmd(

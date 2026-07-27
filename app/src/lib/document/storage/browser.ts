@@ -38,6 +38,7 @@ import { writeProgramToBoundFile as writeBoundFile } from './writeThrough'
 import { buildLibraryList } from '../library/libraryList'
 import { bindVaultDirectory, getVaultBinding, pickVaultDirectory } from '../library/vault'
 import { recordProgramOpened, removeRecent } from '../library/recentsIndex'
+import { resolveAthleteProfileForProgram } from '../../studio/athleteProfileForProgram'
 
 async function packAndWriteProgramToBoundFile(
   program: ProgramDocument,
@@ -57,6 +58,7 @@ async function packAndWriteProgramToBoundFile(
     embedAthlete: false,
     audioBytes: policy.embedAudio ? options?.audioBytes : undefined,
     audioMime: options?.audioMime,
+    athleteProfile: resolveAthleteProfileForProgram(program),
   })
   return writeBoundFile(program, bytes)
 }

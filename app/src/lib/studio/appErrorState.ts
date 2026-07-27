@@ -4,7 +4,17 @@ import { writable } from 'svelte/store'
 
 export const appFatalError = writable<string | null>(null)
 
+/** Browser noise — not actionable app failures (theme/layout ResizeObserver churn). */
+export function isBenignGlobalError(message: string): boolean {
+  const normalized = message.trim()
+  return (
+    normalized.includes('ResizeObserver loop completed with undelivered notifications') ||
+    normalized.includes('ResizeObserver loop limit exceeded')
+  )
+}
+
 export function reportAppFatalError(message: string): void {
+  if (isBenignGlobalError(message)) return
   appFatalError.set(message)
 }
 
@@ -16,13 +26,22 @@ export function installGlobalErrorHandlers(): void {
   if (typeof window === 'undefined') return
 
   window.addEventListener('error', (event) => {
-    reportAppFatalError(event.message || 'An unexpected error occurred')
+    const message = event.message || 'An unexpected error occurred'
+    if (isBenignGlobalError(message)) {
+      event.preventDefault()
+      return
+    }
+    reportAppFatalError(message)
   })
 
   window.addEventListener('unhandledrejection', (event) => {
     const reason = event.reason
     const message =
       reason instanceof Error ? reason.message : typeof reason === 'string' ? reason : 'An unexpected error occurred'
+    if (isBenignGlobalError(message)) {
+      event.preventDefault()
+      return
+    }
     reportAppFatalError(message)
   })
 }
