@@ -1,6 +1,6 @@
 # EDGES — Project Status Tracker
 
-*Last updated: 2026-07-27 — Studio menu icons, glyph shapes, chrome cluster.*
+*Last updated: 2026-07-27 — Path cleanup on element delete.*
 
 ## North Star
 
@@ -49,6 +49,19 @@
 **Guarantee** — `float-pane-rail-test`, `glyph-registry-test`, `npm run check` green.
 
 **Next** — Optional library-mode File icon cluster; evaluate icon-only Music affordance without caret.
+
+## 2026-07-27 — Path cleanup when deleting elements
+
+**Why** — Deleting a middle element left the predecessor's path leg on the ice (orphan curve pointing at a removed anchor). Coaches saw a stray blade trace until placing a new element re-triggered path repair.
+
+**What shipped**
+- **`deleteEvent`** clears path-draw session when the victim is the draw target; runs **`clearPathsTouchingAnchor`** before removing the row; **`repairPathLegs`** with `harvestInferredLegs: false` so survivors are not auto-connected (`eventStore.ts`)
+- **`clearPathsTouchingAnchor`** — strips every stored leg that starts at or snaps to the anchor (handles normalized per-owner storage and legacy multi-leg chains on one event) (`pathDraw.ts`)
+- **Test** — `path-delete-cleanup-test.ts` in CI: normalized chain, incoming-only leg, legacy Tw→Ch→Mo on one owner
+
+**Guarantee** — `path-delete-cleanup-test`, `path-legs-test`, `event-store-test`, `path-draw-store-test` green.
+
+**Next** — None for this path; monitor for delete-via-protocol-sheet edge cases.
 
 ## 2026-07-27 — Library Continue + live forecast preview
 

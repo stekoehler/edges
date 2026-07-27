@@ -181,6 +181,11 @@ def main() -> int:
         cwd=ROOT / "app",
     )
     code |= run_cmd(
+        "path delete cleanup ts",
+        ["npx", "vite-node", "scripts/path-delete-cleanup-test.ts"],
+        cwd=ROOT / "app",
+    )
+    code |= run_cmd(
         "path draw cancel ts",
         ["npx", "vite-node", "scripts/path-draw-cancel-test.ts"],
         cwd=ROOT / "app",

@@ -22,7 +22,7 @@ import { syncProgramIceCoverage } from '../../studio/syncProgramIceCoverage'
 import type { Point, ProgramEvent } from '../../types'
 import { program, updateProgram } from '../core'
 import { chapterMenu, rinkMenu } from './contextMenuStore'
-import { clearPathDrawState } from './pathDrawStore'
+import { clearPathDrawState, pathDrawSession } from './pathDrawStore'
 import { clearChapterFilter } from './chapterUiStore'
 import {
   clearBuilderReplace,
@@ -252,23 +252,37 @@ export function finishRinkElementDrag() {
 }
 
 export function deleteEvent(id: string) {
+  const session = get(pathDrawSession)
+  if (
+    session &&
+    [session.eventId, session.armedEventId, session.startEventId, session.lastSnapEventId].includes(
+      id,
+    )
+  ) {
+    clearPathDrawState()
+  }
+
   updateProgram((doc) => {
     const victim = doc.events.find((e) => e.id === id)
-    let events = doc.events.filter((e) => e.id !== id)
-    if (victim?.element?.type === 'step_sequence') {
+    if (!victim) return doc
+
+    let events = clearPathForAnchor(doc.events, id)
+    events = events.filter((e) => e.id !== id)
+    if (victim.element?.type === 'step_sequence') {
       events = events.map((e) => {
         if (e.stepSequenceRef !== id) return e
         const { stepSequenceRef: _drop, ...rest } = e
         return rest
       })
     }
-    if (victim?.element?.type === 'choreo_sequence') {
+    if (victim.element?.type === 'choreo_sequence') {
       events = events.map((e) => {
         if (e.choreoSequenceRef !== id) return e
         const { choreoSequenceRef: _drop, ...rest } = e
         return rest
       })
     }
+    events = repairPathLegs(events, { harvestInferredLegs: false })
     return { ...doc, events }
   })
   if (get(selectedId) === id) selectedId.set(null)

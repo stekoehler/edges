@@ -265,42 +265,36 @@ export function normalizePathStorage(events: ProgramEvent[]): ProgramEvent[] {
   })
 }
 
+/** Remove stored legs that start at or snap to eventId. */
+export function clearPathsTouchingAnchor(events: ProgramEvent[], eventId: string): ProgramEvent[] {
+  let result = events.map((e) =>
+    e.id === eventId ? { ...e, pathCurve: undefined, path: undefined } : e,
+  )
+
+  result = result.map((e) => {
+    if (!e.pathCurve?.segments?.length) return e
+    if (!pathStartsAtOwner(e, e.pathCurve.segments)) {
+      return { ...e, pathCurve: undefined, path: undefined }
+    }
+    const synced = resyncPathEndpointPositions(e, e.pathCurve.segments, result)
+    const legs = splitPathIntoLegs(e.id, synced, result)
+    const kept: CubicSegment[] = []
+    for (const [fromId, segs] of legs) {
+      if (fromId === eventId) continue
+      const target = snappedLegTarget(fromId, segs, result)
+      if (target?.id === eventId) continue
+      kept.push(...segs)
+    }
+    if (!kept.length) return { ...e, pathCurve: undefined, path: undefined }
+    return { ...e, pathCurve: { kind: 'bezier', segments: kept }, path: undefined }
+  })
+
+  return result
+}
+
 /** Clear outgoing path on eventId, or the incoming leg that ends here. */
 export function clearPathForAnchor(events: ProgramEvent[], eventId: string): ProgramEvent[] {
-  if (outgoingPathOwnerId(eventId, events) === eventId) {
-    return events.map((e) =>
-      e.id === eventId ? { ...e, pathCurve: undefined, path: undefined } : e,
-    )
-  }
-
-  const incomingOwner = incomingPathOwnerId(eventId, events)
-  if (!incomingOwner) return events
-
-  const owner = events.find((e) => e.id === incomingOwner)
-  const segments = owner?.pathCurve?.segments
-  if (!segments?.length) return events
-
-  const legs = splitPathIntoLegs(incomingOwner, segments, events)
-  for (const [fromId, segs] of legs) {
-    const last = segs[segs.length - 1]
-    const hit = findEventAtAnchorPos(last.p3, events, fromId, SNAP_THRESHOLD_M * 1.25)
-    if (hit?.id !== eventId) continue
-    if (legs.size === 1) {
-      return events.map((e) =>
-        e.id === incomingOwner ? { ...e, pathCurve: undefined, path: undefined } : e,
-      )
-    }
-    legs.delete(fromId)
-    const merged = [...legs.values()].flat()
-    return events.map((e) =>
-      e.id === incomingOwner
-        ? merged.length
-          ? { ...e, pathCurve: { kind: 'bezier' as const, segments: merged }, path: undefined }
-          : { ...e, pathCurve: undefined, path: undefined }
-        : e,
-    )
-  }
-  return events
+  return clearPathsTouchingAnchor(events, eventId)
 }
 
 const PATH_EVIDENCE_M = 3

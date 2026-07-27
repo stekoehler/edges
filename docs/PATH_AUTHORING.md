@@ -45,6 +45,7 @@ Key files: `app/src/lib/studio/pathDraw.ts`, `pathTimeline.ts`, `pathMetrics.ts`
 ### Delete / clear
 
 - ElementEditor **Delete path** or rink menu **Clear path** → `clearEventPath` + leg repair (**disabled while auto-connect is on** — paths are managed by placement)
+- **Delete element** (⌫ / context menu / ElementEditor) → `deleteEvent` runs `clearPathsTouchingAnchor` before removing the row: every stored leg that starts at or snaps to the deleted anchor is stripped (normalized per-owner storage and legacy multi-leg chains on one event). `repairPathLegs` runs with `harvestInferredLegs: false` so timeline neighbours are **not** auto-connected across the gap.
 
 ### Element drag (outside path session)
 
