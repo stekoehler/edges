@@ -58,13 +58,7 @@
   const programLine = $derived(
     !snapshot.doc
       ? 'No program loaded'
-      : [
-          snapshot.title || 'Untitled program',
-          `${snapshot.eventCount} elements`,
-          snapshot.playbackNowLabel || null,
-        ]
-          .filter(Boolean)
-          .join(' · '),
+      : [snapshot.title || 'Untitled program', `${snapshot.eventCount} elements`].join(' · '),
   )
 
   function persist(nextSlots: RinksidePaneId[], nextWeights?: number[]) {

@@ -1650,6 +1650,8 @@
         bind:loading={libraryLoading}
         onOpenSample={onOpenSample}
         onOpenProgram={onLibraryOpenProgram}
+        onNewProgram={onNewProgram}
+        onOpenEdges={onOpen}
         onContinue={onLibraryContinue}
         onRelocate={onLibraryRelocate}
         onRemoveRecent={onLibraryRemoveRecent}

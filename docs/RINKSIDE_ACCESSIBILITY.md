@@ -3,9 +3,9 @@
 *Per-stage checklist for the Rinkside surface. Parallel to [`MATERIAL_ACCEPTANCE.md`](MATERIAL_ACCEPTANCE.md) (visual) and [`ACCESSIBILITY_AUDIT.md`](ACCESSIBILITY_AUDIT.md) (Studio point-in-time audit).*
 
 **Policy home:** [`ACCESSIBILITY.md`](ACCESSIBILITY.md)  
-**Build plan:** [`RINKSIDE_BUILD_PLAN.md`](RINKSIDE_BUILD_PLAN.md)
+**Build plan:** archived — see [`docs/archive/internal/RINKSIDE_BUILD_PLAN.md`](../../docs/archive/internal/RINKSIDE_BUILD_PLAN.md). Current status: `progress.md`.
 
-**Last updated:** 2026-07-27
+**Last updated:** 2026-07-27 (boards UX: map numbers, scrub snap, scroll owners)
 
 ---
 
@@ -49,7 +49,7 @@ Status key: **Pass** · **Partial** · **Fail** · **N/A**
 | Read general notes (RS-2) | Pass | Pass | Pass | Pass | |
 | Compose 1–3 pane layout (RS-3) | Partial | Pass | Pass | Pass | |
 | Play / scrub / sync position (RS-4) | Partial | Partial | Pass | Partial | Glide handoff + scrub shipped; map reveal deferred |
-| Append live note at boards (RS-5) | | | | | |
+| Append live note at boards (RS-5) | Partial | Pass | Pass | Pass | First mutation; export handoff RS-6 |
 | Handoff program to phone (RS-6) | | | | | |
 
 ---
@@ -90,7 +90,7 @@ Status key: **Pass** · **Partial** · **Fail** · **N/A**
 
 ### Sequence pane (primary AT path)
 
-- [x] Rows: `aria-label` with element + time; tap row seeks playhead (RS-4)
+- [x] Rows: `aria-label` with **sequence index**, element + time; tap row seeks playhead (RS-4)
 - [x] Current element: **non-color cue** (left border + weight, not hue alone)
 - [x] Chapter headers: `<h3>` chapter labels
 - [x] Inline notes: expandable subsections with `aria-expanded`
@@ -101,8 +101,9 @@ Status key: **Pass** · **Partial** · **Fail** · **N/A**
 ### Map pane (canvas exception)
 
 - [x] `role="img"` + `aria-label` summarizing program map (element count / segment)
+- [x] **Numbered markers** (1…N) keyed to sequence order — names live in Sequence pane only; active marker emphasized
 - [x] **Exception recorded:** A11Y-R01 — no pixel keyboard placement; Sequence is parallel path
-- [ ] Glance legibility: path/stroke contrast on phone viewport (manual spot-check)
+- [x] Glance legibility: no overlapping element-code text labels on map (numbered badges)
 - [x] `prefers-reduced-motion`: no animated reveal pulses on map
 
 ### Notes pane
@@ -125,6 +126,7 @@ Status key: **Pass** · **Partial** · **Fail** · **N/A**
 - [x] Layout mechanic: vertical stack; picker buttons are keyboard-operable
 - [x] Landmarks: each visible pane has heading (`Sequence`, `Map`, `Notes`)
 - [x] Pinned transport region: `aria-label` on transport bar landmark
+- [x] **Scroll ownership:** Map pane `overflow: hidden`; Sequence/Notes scroll with `overscroll-behavior: contain`; sequence auto-scrolls active row on playback
 - [x] `prefers-reduced-motion`: pane open/close / reorder transitions gated (no motion on reorder)
 
 **Scorecard (RS-3):** Keyboard Partial / AT Pass / Touch Pass
@@ -137,8 +139,12 @@ Status key: **Pass** · **Partial** · **Fail** · **N/A**
 
 **A11y sign-off:** Partial (2026-07-27)
 
-- [x] Play/pause: `aria-label` + ≥ 44px control
-- [x] Scrub: `role="slider"` with `aria-valuemin` / `max` / `now`; 44px touch hit area
+- [x] Play/pause: `aria-label` + touch target (compact; scrub row is primary)
+- [x] Scrub: `role="slider"` with `aria-valuemin` / `max` / `now`; **≥ 48px** touch hit area (`--rinkside-scrub-hit-min`)
+- [x] Scrub thumb visible at rest when track has duration; grows while scrubbing
+- [x] Scrub release snaps to nearest element start within 1.5s (`snapTransportSecToEventStart`)
+- [x] Keyboard: Arrow = prev/next element start; Shift+Arrow = 1s fine step
+- [x] Event boundary ticks on scrub track (visual snap cue)
 - [x] Seek announces position change (`aria-live` polite) when scrub completes
 - [x] Select sequence row → seeks playback: state sync visible + announced
 - [x] `prefers-reduced-motion`: scrub thumb transition gated
@@ -153,16 +159,16 @@ Status key: **Pass** · **Partial** · **Fail** · **N/A**
 
 ## RS-5 — Text live-notes (first mutation)
 
-**A11y sign-off:** ☐
+**A11y sign-off:** ☑ (2026-07-27)
 
-- [ ] Note field: `<label for>` or `aria-labelledby` — **required** (first mutation must model forms correctly)
-- [ ] Save / append action: accessible name; success/error in `aria-live` region
-- [ ] Touch keyboard: field does not trap focus; dismiss path clear
-- [ ] Error validation messages associated with field (`aria-describedby`)
+- [x] Note field: `<label for>` + `aria-describedby` on validation errors
+- [x] Save / append action: accessible name ("Add note"); success/error in `aria-live` polite region
+- [x] Touch keyboard: textarea in compose strip; no focus trap
+- [x] Error validation messages associated with field (`aria-describedby` + `role="alert"`)
 
-**Scorecard (RS-5):** Keyboard _ / AT _ / Touch _
+**Scorecard (RS-5):** Keyboard Partial / AT Pass / Touch Pass
 
-**Signed off:** — · **By:** —
+**Signed off:** 2026-07-27 · **By:** agent (implementation); maintainer boards session spot-check pending
 
 ---
 

@@ -155,7 +155,7 @@ All paths route through [`documentStorage`](storage/browser.ts) and [`lifecycle.
 
 Pure projections on `ProgramDocument | null` (no store imports; R4-safe):
 
-`getProgramEvents`, `getProgramAnnotations`, `getProgramChapters`, `getProgramContext`, `getProgramTitle`, `getProgramNotes`, `getProgramMusicDuration`, `getSortedEvents`, `getChapterizedSequence`, `findEventAtPlayhead`, `findGlideContextAtPlayhead`, `buildPlaybackNowLabel`, `getMapPaths`
+`getProgramEvents`, `getProgramAnnotations`, `getProgramChapters`, `getProgramContext`, `getProgramTitle`, `getProgramNotes`, `getProgramMusicDuration`, `getSortedEvents`, `getChapterizedSequence`, `findEventAtPlayhead`, `findGlideContextAtPlayhead`, `buildPlaybackNowLabel`, `getBoardsLiveNotes`, `isBoardsLiveNote`, `getMapPaths`
 
 ### `document/subscribe.ts`
 
@@ -202,6 +202,10 @@ Reactive playback: subscribe via `subscribe.ts` + `transportStore.currentTime`, 
 ### `document/domains/transportControl.ts`
 
 AGPL playback seam — `seekTransport`, `toggleTransportPlayback`, `registerTransportAudioElement`, `handleTransportTimeUpdate`. Used by Studio and Rinkside; commercial shell must not call `currentTime.set` directly (CI).
+
+### `document/domains/boardsNotesControl.ts`
+
+RS-5 boards live-notes seam — `appendBoardsNote` only (append-only). Roles `boards_general` / `boards_timed` on `annotations[]`. Commercial Rinkside imports this module, not `annotationStore` or `document/mutations`.
 
 ### `document/domains/placementStore.ts`
 

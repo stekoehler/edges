@@ -20,6 +20,7 @@ html.rinkside-root #app {
 
 .rinkside-app {
   --rinkside-row-min-height: max(44px, calc(var(--control-height-input) * 1.55));
+  --rinkside-scrub-hit-min: max(48px, var(--rinkside-row-min-height));
   --rinkside-seq-code-size: clamp(1rem, 4.2vw, 1.125rem);
   --rinkside-seq-time-size: var(--type-sm);
   --rinkside-pane-gap: var(--space-2);
@@ -250,15 +251,26 @@ html.rinkside-root #app {
 }
 
 .rinkside-pane-body {
+  min-height: 0;
+}
+
+.rinkside-pane-body--scroll {
   overflow: auto;
   -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+}
+
+.rinkside-pane-body--fixed {
+  overflow: hidden;
+  touch-action: none;
 }
 
 /* ── Transport ── */
 .rinkside-transport-wrap {
   flex-shrink: 0;
   z-index: 20;
-  padding: var(--space-2) var(--space-3) calc(var(--space-2) + env(safe-area-inset-bottom, 0px));
+  padding: var(--space-1) var(--space-3) calc(var(--space-1) + env(safe-area-inset-bottom, 0px));
   background: color-mix(in oklab, var(--surface-glass-faint, var(--ice)) 88%, transparent);
   backdrop-filter: var(--material-pane-backdrop, blur(10px) saturate(1.06));
   -webkit-backdrop-filter: var(--material-pane-backdrop, blur(10px) saturate(1.06));

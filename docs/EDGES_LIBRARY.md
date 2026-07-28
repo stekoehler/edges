@@ -19,7 +19,7 @@ Safari/Firefox: recents-only (no vault folder picker).
 
 | Zone | Contents |
 |------|----------|
-| **Top bar (library mode)** | `EDGES` · **LIBRARY** \| vault path · Choose folder / Rescan · **New program** · **Open .edges…** · File ▾ · Settings |
+| **Top bar (library mode)** | `EDGES` · **LIBRARY** \| vault path · Choose folder / Rescan · **New program** · File ▾ · Settings |
 | **Left rail** | Skater filter (All + per-skater counts); session profile card → Settings → Data |
 | **Center** | Program list grouped by skater (or flat when a skater filter is active); shares Studio **void + dot grid** field via `studio-field` on the launch shell |
 | **Right** | Preview pane — forecast, compliance summary, sticky **Open** (hidden &lt;960px width) |

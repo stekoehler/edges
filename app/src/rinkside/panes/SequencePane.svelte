@@ -1,10 +1,16 @@
 <script lang="ts">
+  import { onMount } from 'svelte'
   import { seekTransport } from '../../lib/document/domains/transportControl'
-  import { getAnnotationsForEvent } from '../../lib/document/read'
+  import {
+    getInlineEventNotes,
+    sequenceRowTier,
+  } from '../../lib/document/read'
   import { formatTimecodeSec } from '../../lib/studio/transportTime'
-  import type { ProgramEvent } from '../../lib/types'
+  import type { ProgramChapter, ProgramEvent } from '../../lib/types'
+  import SequenceRowGlyph from '../components/SequenceRowGlyph.svelte'
   import type { PaneSlotLayout } from '../layout/paneSlotLayout'
   import type { RinksideProjectionSnapshot } from '../projection'
+  import { rinksideGlyphSpecForEvent } from '../rinksideGlyphs'
   import RinksidePaneFrame from '../RinksidePaneFrame.svelte'
 
   interface Props {
@@ -15,9 +21,45 @@
   let { snapshot, layout }: Props = $props()
 
   let expandedNotes = $state<Record<string, boolean>>({})
+  let rowRefs = $state<Record<string, HTMLDivElement | undefined>>({})
+  let reduceMotion = $state(false)
+  let expandedChapters = $state<Record<string, boolean>>({})
+  let manualChapterToggles = $state(false)
+
+  onMount(() => {
+    reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  })
+
+  const currentChapterId = $derived(snapshot.sessionScope.chapter?.id ?? null)
+  const windowEventIdSet = $derived(new Set(snapshot.sessionScope.windowEventIds))
+
+  $effect(() => {
+    if (manualChapterToggles || snapshot.sessionScope.kind !== 'chapter') return
+    const id = currentChapterId
+    if (id) {
+      expandedChapters = { ...expandedChapters, [id]: true }
+      return
+    }
+    if (snapshot.chapterizedSequence.unchaptered.length) {
+      expandedChapters = { ...expandedChapters, '__unchaptered__': true }
+    }
+  })
 
   function toggleNotes(eventId: string) {
     expandedNotes = { ...expandedNotes, [eventId]: !expandedNotes[eventId] }
+  }
+
+  function toggleChapter(chapterId: string) {
+    manualChapterToggles = true
+    expandedChapters = { ...expandedChapters, [chapterId]: !expandedChapters[chapterId] }
+  }
+
+  function chapterExpanded(chapterId: string): boolean {
+    return expandedChapters[chapterId] ?? chapterId === currentChapterId
+  }
+
+  function rowIndex(event: ProgramEvent): number | null {
+    return snapshot.sequenceOrderIndex.get(event.id) ?? null
   }
 
   function rowLabel(event: ProgramEvent): string {
@@ -31,24 +73,12 @@
     return label
   }
 
-  function durationLabel(event: ProgramEvent): string | null {
-    const durationSec = event.time.durationSec
-    if (durationSec == null || durationSec <= 0) return null
-    return `${durationSec.toFixed(1)}s`
+  function rowAriaLabel(event: ProgramEvent): string {
+    const index = rowIndex(event)
+    const label = rowLabel(event)
+    const time = formatTimecodeSec(event.time.startSec)
+    return index != null ? `${index}. ${label} at ${time}` : `${label} at ${time}`
   }
-
-  function kindStripeVar(event: ProgramEvent): string {
-    if (event.kind === 'transition') return 'var(--path)'
-    if (event.kind === 'step') return 'var(--step)'
-    if (event.kind === 'choreo' || event.kind === 'pose' || event.kind === 'theatrical') {
-      return 'var(--spin)'
-    }
-    const type = event.element?.type ?? ''
-    if (type.includes('spin')) return 'var(--spin)'
-    if (type.includes('step')) return 'var(--step)'
-    return 'var(--jump)'
-  }
-
 
   type RowPlaybackState = 'active' | 'glide-from' | 'glide-to' | 'glide-to-strong' | null
 
@@ -66,16 +96,54 @@
   function seekToEvent(event: ProgramEvent) {
     seekTransport(event.time.startSec)
   }
+
+  function scrollTargetEventId(): string | null {
+    return snapshot.sessionScope.focusEventId
+  }
+
+  function showEventInList(event: ProgramEvent): boolean {
+    if (snapshot.sessionScope.kind === 'window') {
+      return windowEventIdSet.has(event.id)
+    }
+    return true
+  }
+
+  function windowRangeLabel(): string | null {
+    if (snapshot.sessionScope.kind !== 'window' || !snapshot.sessionScope.windowEventIds.length) {
+      return null
+    }
+    const indices = snapshot.sessionScope.windowEventIds
+      .map((id) => snapshot.sequenceOrderIndex.get(id))
+      .filter((n): n is number => n != null)
+    if (!indices.length) return null
+    const start = Math.min(...indices)
+    const end = Math.max(...indices)
+    return `Elements ${start}–${end} of ${snapshot.eventCount}`
+  }
+
+  $effect(() => {
+    const targetId = scrollTargetEventId()
+    if (!targetId) return
+    const row = rowRefs[targetId]
+    if (!row) return
+    row.scrollIntoView({ block: 'nearest', behavior: reduceMotion ? 'auto' : 'smooth' })
+  })
 </script>
 
 {#snippet eventBlock(event: ProgramEvent)}
-  {@const notes = getAnnotationsForEvent(snapshot.doc, event.id)}
+  {@const inlineNotes = getInlineEventNotes(snapshot.doc, event.id)}
+  {@const noteCount = inlineNotes.studio.length + inlineNotes.boards.length}
   {@const sublabel = secondaryLabel(event)}
-  {@const duration = durationLabel(event)}
   {@const playbackState = rowPlaybackState(event)}
+  {@const index = rowIndex(event)}
+  {@const tier = sequenceRowTier(event)}
+  {@const glyphSpec = rinksideGlyphSpecForEvent(event)}
   <div class="seq-block" role="listitem">
     <div
       class="seq-row"
+      class:scored={tier === 'scored'}
+      class:connecting={tier === 'connecting'}
+      bind:this={rowRefs[event.id]}
       class:active={playbackState === 'active'}
       class:glide-from={playbackState === 'glide-from'}
       class:glide-to={playbackState === 'glide-to'}
@@ -85,41 +153,63 @@
       <button
         type="button"
         class="seq-hit"
-        aria-label={`${rowLabel(event)} at ${formatTimecodeSec(event.time.startSec)}`}
+        aria-label={rowAriaLabel(event)}
         onclick={() => seekToEvent(event)}
       >
+        {#if index != null}
+          <span class="seq-index data" aria-hidden="true">{index}</span>
+        {/if}
+        <SequenceRowGlyph spec={glyphSpec} recessive={tier === 'connecting'} />
         <span class="time data">{formatTimecodeSec(event.time.startSec)}</span>
-        <span class="kind" style:--kind-stripe={kindStripeVar(event)} aria-hidden="true"></span>
         <span class="code">{rowLabel(event)}</span>
         {#if sublabel}
           <span class="sublabel">{sublabel}</span>
         {/if}
       </button>
-      <span class="meta">
-        {#if duration}
-          <span class="duration data">{duration}</span>
-        {/if}
-        {#if notes.length}
-          <button
-            type="button"
-            class="notes-badge"
-            aria-expanded={expandedNotes[event.id] ?? false}
-            aria-label={`${expandedNotes[event.id] ? 'Hide' : 'Show'} ${notes.length} note${notes.length === 1 ? '' : 's'}`}
-            onclick={() => toggleNotes(event.id)}
-          >
-            {notes.length}
-          </button>
-        {/if}
-      </span>
+      {#if noteCount}
+        <button
+          type="button"
+          class="notes-badge"
+          aria-expanded={expandedNotes[event.id] ?? false}
+          aria-label={`${expandedNotes[event.id] ? 'Hide' : 'Show'} ${noteCount} note${noteCount === 1 ? '' : 's'}`}
+          onclick={() => toggleNotes(event.id)}
+        >
+          {noteCount}
+        </button>
+      {/if}
     </div>
-    {#if notes.length && expandedNotes[event.id]}
+    {#if noteCount && expandedNotes[event.id]}
       <ul class="inline-notes">
-        {#each notes as note (note.id)}
-          <li>{note.body}</li>
+        {#each inlineNotes.studio as note (note.id)}
+          <li class="note-studio">
+            <span class="note-tag">Program</span>
+            <span>{note.body}</span>
+          </li>
+        {/each}
+        {#each inlineNotes.boards as note (note.id)}
+          <li class="note-boards">
+            <span class="note-tag">Session</span>
+            <span>{note.body}</span>
+          </li>
         {/each}
       </ul>
     {/if}
   </div>
+{/snippet}
+
+{#snippet chapterHeader(chapter: ProgramChapter, eventCount: number)}
+  {@const expanded = chapterExpanded(chapter.id)}
+  {@const current = chapter.id === currentChapterId}
+  <button
+    type="button"
+    class="chapter-toggle"
+    class:current
+    aria-expanded={expanded}
+    onclick={() => toggleChapter(chapter.id)}
+  >
+    <span class="chapter-name">{chapter.label}</span>
+    <span class="chapter-meta data">{eventCount} elements{current ? ' · now' : ''}</span>
+  </button>
 {/snippet}
 
 <RinksidePaneFrame title="Sequence" paneId="sequence" {layout}>
@@ -129,18 +219,53 @@
     <p class="empty">No elements in this program.</p>
   {:else}
     <div class="sequence-list" role="list" aria-label="Program sequence">
-      {#each snapshot.chapterizedSequence.chapters as bucket (bucket.chapter.id)}
-        <h3 class="chapter-label">{bucket.chapter.label}</h3>
-        {#each bucket.events as event (event.id)}
-          {@render eventBlock(event)}
-        {/each}
-      {/each}
-      {#if snapshot.chapterizedSequence.chapters.length && snapshot.chapterizedSequence.unchaptered.length}
-        <h3 class="chapter-label">Other</h3>
+      {#if windowRangeLabel()}
+        <p class="scope-hint data">{windowRangeLabel()}</p>
       {/if}
-      {#each snapshot.chapterizedSequence.unchaptered as event (event.id)}
-        {@render eventBlock(event)}
-      {/each}
+      {#if snapshot.sessionScope.kind === 'chapter'}
+        {#each snapshot.chapterizedSequence.chapters as bucket (bucket.chapter.id)}
+          {@render chapterHeader(bucket.chapter, bucket.events.length)}
+          {#if chapterExpanded(bucket.chapter.id)}
+            {#each bucket.events as event (event.id)}
+              {@render eventBlock(event)}
+            {/each}
+          {/if}
+        {/each}
+        {#if snapshot.chapterizedSequence.chapters.length && snapshot.chapterizedSequence.unchaptered.length}
+          {@const otherId = '__unchaptered__'}
+          <button
+            type="button"
+            class="chapter-toggle"
+            aria-expanded={chapterExpanded(otherId)}
+            onclick={() => toggleChapter(otherId)}
+          >
+            <span class="chapter-name">Other</span>
+            <span class="chapter-meta data">{snapshot.chapterizedSequence.unchaptered.length} elements</span>
+          </button>
+          {#if chapterExpanded(otherId)}
+            {#each snapshot.chapterizedSequence.unchaptered as event (event.id)}
+              {@render eventBlock(event)}
+            {/each}
+          {/if}
+        {/if}
+      {:else}
+        {#each snapshot.chapterizedSequence.chapters as bucket (bucket.chapter.id)}
+          <h3 class="chapter-label">{bucket.chapter.label}</h3>
+          {#each bucket.events as event (event.id)}
+            {#if showEventInList(event)}
+              {@render eventBlock(event)}
+            {/if}
+          {/each}
+        {/each}
+        {#if snapshot.chapterizedSequence.chapters.length && snapshot.chapterizedSequence.unchaptered.length}
+          <h3 class="chapter-label">Other</h3>
+        {/if}
+        {#each snapshot.chapterizedSequence.unchaptered as event (event.id)}
+          {#if showEventInList(event)}
+            {@render eventBlock(event)}
+          {/if}
+        {/each}
+      {/if}
     </div>
   {/if}
 </RinksidePaneFrame>
@@ -150,6 +275,12 @@
     margin: var(--space-3);
     color: var(--edge);
     font-size: var(--type-sm);
+  }
+  .scope-hint {
+    margin: 0;
+    padding: var(--space-2) var(--space-3) var(--space-1);
+    font-size: var(--type-caption);
+    color: var(--edge);
   }
   .sequence-list {
     display: flex;
@@ -169,6 +300,40 @@
     background: color-mix(in oklab, var(--ice-deep, var(--ice)) 92%, transparent);
     border-bottom: 1px solid color-mix(in oklab, var(--frost, var(--ink)) 25%, transparent);
   }
+  .chapter-toggle {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+    width: 100%;
+    margin: 0;
+    padding: var(--space-2) var(--space-3);
+    border: none;
+    border-bottom: 1px solid color-mix(in oklab, var(--frost, var(--ink)) 25%, transparent);
+    background: color-mix(in oklab, var(--ice-deep, var(--ice)) 92%, transparent);
+    color: var(--edge);
+    font: inherit;
+    font-size: var(--type-caption);
+    font-weight: 650;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    text-align: left;
+    cursor: pointer;
+    touch-action: manipulation;
+    position: sticky;
+    top: 0;
+    z-index: 1;
+  }
+  .chapter-toggle.current {
+    color: var(--ink);
+    background: color-mix(in oklab, var(--accent) 8%, var(--ice-deep, var(--ice)));
+  }
+  .chapter-meta {
+    font-weight: 500;
+    text-transform: none;
+    letter-spacing: 0;
+    white-space: nowrap;
+  }
   .seq-block {
     border-bottom: 1px solid color-mix(in oklab, var(--frost, var(--ink)) 22%, transparent);
   }
@@ -180,6 +345,19 @@
     min-height: var(--rinkside-row-min-height);
     padding: var(--space-2) var(--space-3);
     border-left: 4px solid transparent;
+  }
+  .seq-row.connecting {
+    opacity: 0.72;
+  }
+  .seq-row.connecting .code {
+    font-size: var(--type-sm);
+    font-weight: 500;
+    color: var(--edge);
+  }
+  .seq-row.scored .code {
+    font-size: var(--rinkside-seq-code-size);
+    font-weight: 650;
+    color: var(--ink);
   }
   .seq-hit {
     flex: 1 1 auto;
@@ -219,6 +397,18 @@
     font-weight: 700;
     color: var(--ink);
   }
+  .seq-index {
+    flex: 0 0 1.5rem;
+    font-size: var(--type-caption);
+    font-weight: 700;
+    color: var(--edge);
+    font-variant-numeric: tabular-nums;
+    font-family: var(--font-data, inherit);
+    text-align: center;
+  }
+  .seq-row.active .seq-index {
+    color: var(--accent);
+  }
   .time {
     flex: 0 0 4.25rem;
     font-size: var(--rinkside-seq-time-size);
@@ -227,18 +417,9 @@
     font-family: var(--font-data, inherit);
     white-space: nowrap;
   }
-  .kind {
-    flex: 0 0 0.35rem;
-    align-self: stretch;
-    min-height: 1.25rem;
-    border-radius: 999px;
-    background: var(--kind-stripe, var(--edge));
-    opacity: 0.85;
-  }
   .code {
-    flex: 0 1 auto;
+    flex: 1 1 auto;
     min-width: 0;
-    font-size: var(--rinkside-seq-code-size);
     letter-spacing: 0.03em;
     line-height: 1.2;
     white-space: nowrap;
@@ -260,21 +441,8 @@
     margin: 0 0.35em;
     opacity: 0.65;
   }
-  .meta {
-    display: flex;
-    align-items: center;
-    justify-content: flex-end;
-    gap: var(--space-2);
-    flex-shrink: 0;
-  }
-  .duration {
-    font-size: var(--type-caption);
-    color: var(--edge);
-    font-variant-numeric: tabular-nums;
-    font-family: var(--font-data, inherit);
-    white-space: nowrap;
-  }
   .notes-badge {
+    flex-shrink: 0;
     min-width: 1.75rem;
     min-height: 1.75rem;
     padding: 0 var(--space-1);
@@ -286,20 +454,52 @@
     font-weight: 650;
     font-variant-numeric: tabular-nums;
     cursor: pointer;
+    touch-action: manipulation;
   }
   .inline-notes {
     margin: 0;
     padding: 0 var(--space-3) var(--space-2)
-      calc(var(--space-3) + 4.25rem + 0.5rem + var(--space-2));
+      calc(var(--space-3) + 1.5rem + 1.5rem + 4.25rem + var(--space-2) * 3);
     font-size: var(--type-sm);
     color: var(--edge);
+    list-style: none;
   }
   .inline-notes li {
+    display: flex;
+    gap: var(--space-2);
+    align-items: baseline;
     margin-bottom: var(--space-1);
+  }
+  .note-tag {
+    flex-shrink: 0;
+    font-size: var(--type-caption);
+    font-weight: 650;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--edge);
+  }
+  .note-boards .note-tag {
+    color: var(--accent);
   }
   @media (prefers-reduced-motion: no-preference) {
     .seq-row {
       transition: background 120ms ease, border-color 120ms ease;
+    }
+    .inline-notes {
+      animation: notes-in 140ms ease;
+    }
+  }
+  @keyframes notes-in {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .inline-notes {
+      animation: none;
     }
   }
 </style>

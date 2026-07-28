@@ -20,6 +20,8 @@
   interface Props {
     onOpenSample: () => void
     onOpenProgram: (row: LibraryProgramRef) => void
+    onNewProgram: () => void
+    onOpenEdges: () => void
     onContinue: (documentId: string) => void
     onRelocate: (row: LibraryProgramRef) => void
     onRemoveRecent: (documentId: string) => void
@@ -33,6 +35,8 @@
   let {
     onOpenSample,
     onOpenProgram,
+    onNewProgram,
+    onOpenEdges,
     onContinue,
     onRelocate,
     onRemoveRecent,
@@ -203,14 +207,18 @@
         {/if}
         {#if !programs.length}
           <div class="empty">
-            <p class="empty-title">Your programs will appear here</p>
+            <p class="empty-title">Plan and share figure skating programs</p>
             <p class="empty-lead">
-              {#if documentStorage.fsaaAvailable()}
-                Create a new program, open a received `.edges` file, or choose your vault folder from the header.
-              {:else}
-                Create a new program or open a received `.edges` file.
-              {/if}
+              EDGES is a choreography planning canvas. Programs are `.edges` files you keep on your
+              device — send one to another coach and they open it here.
             </p>
+            <div class="empty-actions">
+              <button type="button" class="btn-primary" onclick={onNewProgram}>New program</button>
+              <button type="button" class="btn-secondary" onclick={onOpenEdges}>Open .edges…</button>
+            </div>
+            {#if documentStorage.fsaaAvailable()}
+              <p class="empty-hint">Or choose your vault folder from the header to scan for programs.</p>
+            {/if}
           </div>
         {:else if skaterFilter !== undefined}
         <ul class="program-list">
@@ -434,7 +442,7 @@
     margin: 0 0 6px;
     font-size: var(--type-lg);
     font-weight: 600;
-    color: var(--ink);
+    color: var(--text);
     line-height: 1.25;
   }
   .continue-meta {
@@ -498,7 +506,7 @@
     display: block;
     font-size: var(--type-md-plus);
     font-weight: 600;
-    color: var(--ink);
+    color: var(--text);
   }
   .row-sub {
     display: block;
@@ -517,14 +525,44 @@
     padding: 2px 8px;
     border-radius: 999px;
     border: 1px solid var(--border-frost);
-    background: var(--surface-base);
+    background: var(--surface-frost);
+    color: var(--text);
   }
-  .chip.compliance[data-status='pass'] { border-color: var(--semantic-success-border, #06c167); }
-  .chip.compliance[data-status='fail'] { border-color: var(--semantic-error-border, #f83446); }
-  .chip.compliance[data-status='deferred'] { border-color: var(--border-frost-strong); font-style: italic; }
+  .chip.muted-chip {
+    color: var(--edge);
+  }
+  .chip.compliance[data-status='pass'] {
+    border-color: var(--border-success);
+  }
+  .chip.compliance[data-status='warn'] {
+    border-color: var(--border-warn);
+  }
+  .chip.compliance[data-status='fail'] {
+    border-color: var(--border-error);
+  }
+  .chip.compliance[data-status='deferred'] {
+    border-color: var(--border-frost-strong);
+    color: var(--edge);
+    font-style: italic;
+  }
   .chip.unsaved {
-    border-color: var(--semantic-warning-border, #e65300);
-    color: var(--ink);
+    border-color: var(--border-warn);
+    color: var(--text);
+  }
+  .chip.durability[data-kind='file_saved'] {
+    border-color: var(--border-success-subtle);
+  }
+  .chip.durability[data-kind='file_missing'] {
+    border-color: var(--border-error);
+    color: var(--status-error);
+  }
+  .chip.durability[data-kind='file_permission_needed'],
+  .chip.durability[data-kind='file_unsaved'] {
+    border-color: var(--border-warn-subtle);
+    color: var(--warn);
+  }
+  .chip.durability[data-kind='recovery_only'] {
+    color: var(--edge);
   }
   .detail-pane {
     min-height: 0;
@@ -549,6 +587,7 @@
     margin: 0;
     font-size: var(--type-md-plus);
     font-weight: 600;
+    color: var(--text);
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -569,6 +608,7 @@
     margin-top: 12px;
     padding: 12px;
     border-radius: var(--control-radius);
+    color: var(--text);
   }
   .section-label {
     font-size: var(--type-caption);
@@ -584,16 +624,35 @@
   .tss-value {
     font-size: calc(24px * var(--ui-scale, 1));
     font-weight: 600;
+    color: var(--text);
   }
   .equation {
     font-size: var(--type-md);
     color: var(--edge);
     margin: 0;
   }
+  .compliance-status {
+    margin: 4px 0 0;
+    color: var(--text);
+  }
+  .compliance-status[data-status='pass'] {
+    color: var(--status-success-text);
+  }
+  .compliance-status[data-status='warn'] {
+    color: var(--warn);
+  }
+  .compliance-status[data-status='fail'] {
+    color: var(--status-error);
+  }
+  .compliance-status[data-status='deferred'] {
+    color: var(--edge);
+    font-style: italic;
+  }
   .findings {
     margin: 8px 0;
     padding-left: 18px;
     font-size: var(--type-md);
+    color: var(--text);
   }
   .hint,
   .muted {
@@ -614,6 +673,7 @@
     font-family: inherit;
     cursor: pointer;
     border-radius: var(--control-radius);
+    color: var(--text);
   }
   .btn-primary {
     background: var(--surface-accent-emphasis);
@@ -633,9 +693,23 @@
   .empty-title {
     font-size: var(--type-lg);
     margin: 0 0 8px;
+    color: var(--text);
   }
   .empty-lead {
     color: var(--edge);
+    max-width: 400px;
+    margin: 0 auto 20px;
+  }
+  .empty-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    justify-content: center;
+    margin-bottom: 12px;
+  }
+  .empty-hint {
+    color: var(--edge);
+    font-size: var(--type-sm);
     max-width: 400px;
     margin: 0 auto;
   }
@@ -651,6 +725,23 @@
     text-decoration: underline;
     cursor: pointer;
     font-family: inherit;
+    font-size: var(--type-md);
+  }
+  .sample-link:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+  .vault-prompt h2 {
+    margin: 0 0 8px;
+    font-size: var(--type-lg);
+    font-weight: 600;
+    color: var(--text);
+  }
+  .vault-prompt p {
+    margin: 0;
+    font-size: var(--type-md);
+    line-height: 1.45;
+    color: var(--edge);
   }
   .vault-prompt-stage {
     position: fixed;

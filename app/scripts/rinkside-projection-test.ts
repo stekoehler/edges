@@ -5,13 +5,16 @@
 
 import {
   buildPlaybackNowLabel,
+  buildSequenceOrderIndex,
   findEventAtPlayhead,
   findGlideContextAtPlayhead,
   getChapterizedSequence,
   getMapPaths,
   getProgramNotes,
   getSortedEvents,
+  sequenceRowTier,
 } from '../src/lib/document/read'
+import { snapshotRinksideProjection } from '../src/rinkside/projection'
 import type { ProgramDocument } from '../src/lib/types'
 import { execSync } from 'node:child_process'
 import path from 'node:path'
@@ -58,6 +61,10 @@ const fixture: ProgramDocument = {
 check('notes projection', getProgramNotes(fixture) === 'Boards handoff note')
 check('sorted events', getSortedEvents(fixture).map((e) => e.id).join(',') === 'e1,e2')
 
+const orderIndex = buildSequenceOrderIndex(fixture)
+check('sequence index e1', orderIndex.get('e1') === 1)
+check('sequence index e2', orderIndex.get('e2') === 2)
+
 const chapterized = getChapterizedSequence(fixture)
 check('chapter count', chapterized.chapters.length === 2)
 check('ch1 event', chapterized.chapters[0]?.events[0]?.id === 'e1')
@@ -83,6 +90,13 @@ check('glide late label', buildPlaybackNowLabel(null, glideLate) === 'now: → S
 check('hold label', buildPlaybackNowLabel(findEventAtPlayhead(fixture, 12), null) === 'now: 3Lz')
 
 check('map paths', getMapPaths(fixture).length === 1 && getMapPaths(fixture)[0]?.id === 'e1')
+
+const snap = snapshotRinksideProjection(fixture, 12)
+check('snapshot boards notes empty', snap.boardsLiveNotes.length === 0)
+check('snapshot includes handoff notes', snap.notes === 'Boards handoff note')
+check('snapshot sequence index', snap.sequenceOrderIndex.get('e1') === 1)
+check('snapshot session scope chapter', snap.sessionScope.kind === 'chapter')
+check('sequence row tier scored', sequenceRowTier(fixture.events[0]!) === 'scored')
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 try {

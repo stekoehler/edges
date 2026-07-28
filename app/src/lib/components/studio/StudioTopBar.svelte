@@ -106,7 +106,6 @@
         {/if}
       {/if}
       <button type="button" class="chrome-btn chrome-btn-primary" onclick={onNewProgram}>New program</button>
-      <button type="button" class="chrome-btn" onclick={onOpen}>Open .edges…</button>
       <ProgramMenu
         hasDoc={false}
         {onNewProgram}
@@ -272,7 +271,7 @@
     cursor: pointer;
     border-radius: var(--control-radius);
     background: var(--surface-input-overlay);
-    color: var(--ink);
+    color: var(--text);
     white-space: nowrap;
   }
   .chrome-btn:hover:not(:disabled) {
@@ -286,6 +285,7 @@
   .chrome-btn-primary {
     background: var(--surface-accent-emphasis);
     border-color: var(--active-accent-border);
+    color: var(--text);
     font-weight: 600;
   }
   .icon-btn {

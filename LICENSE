@@ -1,0 +1,34 @@
+EDGES — Figure skating choreography planning
+
+Copyright (C) 2026 Stefan Koehler
+
+SPDX-License-Identifier: AGPL-3.0-or-later
+
+This program is free software: you can redistribute it and/or modify it under
+the terms of the GNU Affero General Public License as published by the Free
+Software Foundation, either version 3 of the License, or (at your option) any
+later version.
+
+EDGES is distributed in the hope that it will be useful, but WITHOUT ANY
+WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A
+PARTICULAR PURPOSE. See the GNU Affero General Public License for more details.
+
+You should have received a copy of the GNU Affero General Public License along
+with EDGES. If not, see https://www.gnu.org/licenses/agpl-3.0.html
+
+---
+
+Commercial licensing
+
+The AGPL applies to the open-source distribution of EDGES (Studio AGPL core and
+shared engine). Separate commercial terms may be available for uses not
+compatible with AGPL, including the Rinkside boards surface. Contact the
+copyright holder for commercial licensing inquiries.
+
+---
+
+Third-party components
+
+See THIRD_PARTY_NOTICES for attribution requirements for bundled fonts and
+dependencies. See docs/DEPENDENCY_LICENSE_INVENTORY.md for the full dependency
+license audit.

@@ -1,0 +1,80 @@
+EDGES — Third-Party Notices
+
+This file lists third-party software and assets included in the EDGES web application
+(Studio and Rinkside bundles). For the full dependency license inventory see
+docs/DEPENDENCY_LICENSE_INVENTORY.md.
+
+================================================================================
+Nunito Sans (SIL Open Font License 1.1)
+================================================================================
+
+Copyright (c) The Nunito Sans Project Authors (https://github.com/googlefonts/nunito)
+
+Self-hosted font files in app/public/fonts/ and app/dist/fonts/ after build.
+
+This Font Software is licensed under the SIL Open Font License, Version 1.1.
+This license is copied below, and is also available with a FAQ at:
+http://scripts.sil.org/OFL
+
+--------------------------------------------------------------------------------
+SIL OPEN FONT LICENSE Version 1.1 - 26 February 2007
+--------------------------------------------------------------------------------
+
+PREAMBLE
+The goals of the Open Font License (OFL) are to stimulate worldwide
+development of collaborative font projects, to support the font creation
+efforts of academic and linguistic communities, and to provide a free and
+open framework in which fonts may be shared and improved in partnership
+with others.
+
+The OFL allows the licensed fonts to be used, studied, modified and
+redistributed freely as long as they are not sold by themselves. The
+fonts, including any derivative works, can be bundled, embedded,
+redistributed and/or sold with any software provided that any reserved
+names are not used by derivative works. The fonts and derivatives,
+however, cannot be released under any other type of license. The
+requirement for fonts to remain under this license does not apply
+to any document created using the fonts or their derivatives.
+
+PERMITTED USE
+You may use, copy, merge, publish, distribute, sublicense, and/or sell
+copies of the Font Software, and permit persons to whom the Font Software
+is furnished to do so, subject to the conditions above.
+
+DISCLAIMER
+THE FONT SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO ANY WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.
+IN NO EVENT SHALL THE COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR
+OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE,
+ARISING FROM, OUT OF OR IN CONNECTION WITH THE FONT SOFTWARE OR THE USE
+OR OTHER DEALINGS IN THE FONT SOFTWARE.
+
+================================================================================
+Google Material Symbols (Apache License 2.0)
+================================================================================
+
+SVG path data inlined in app/src/lib/studio/materialSymbols.ts.
+Source: https://github.com/google/material-design-icons
+License: Apache License 2.0 — attribution appreciated but not required.
+
+================================================================================
+npm production dependencies (MIT / BSD / 0BSD)
+================================================================================
+
+Bundled into app/dist/ via Vite. Full list with versions in
+docs/DEPENDENCY_LICENSE_INVENTORY.md.
+
+Direct runtime dependencies:
+  ajv — MIT
+  ajv-formats — MIT
+  fflate — MIT
+  web-audio-beat-detector — MIT
+
+Notable transitive licenses:
+  fast-uri — BSD-3-Clause
+  tslib — 0BSD
+
+All other production transitive packages in the bundle tree are MIT-licensed.
+
+================================================================================

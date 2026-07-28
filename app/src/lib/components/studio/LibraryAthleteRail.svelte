@@ -112,11 +112,11 @@
   }
   .rail-item:hover {
     background: var(--surface-glass-faint);
-    color: var(--ink);
+    color: var(--text);
   }
   .rail-item.active {
     background: var(--hover-accent-row);
-    color: var(--ink);
+    color: var(--text);
     font-weight: 600;
   }
   .rail-item-label {
@@ -147,7 +147,7 @@
     margin: 0 0 4px;
     font-size: var(--type-md-plus);
     font-weight: 600;
-    color: var(--ink);
+    color: var(--text);
   }
   .session-name.muted {
     font-weight: 500;

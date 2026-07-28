@@ -54,7 +54,7 @@ Those rules span the **same dimensions** the ISU base profile already expresses 
 sequences, element counts) — plus **element-level** allow/block lists. Coaches need a **flexible rule
 builder**, not a growing menu of bespoke chips.
 
-The Uber reference (exceptions + constraint rows + priority) is useful as a **pattern**, not a product
+The reference pattern (exceptions + constraint rows + priority) is useful as a **pattern**, not a product
 to copy. EDGES rules are about **figure skating program structure**, not driver traits.
 
 ---
@@ -102,7 +102,7 @@ WHEN [any triple in program]
 THEN Block · Jumps · row 4 (all quads)
 ```
 
-### 3.1 Three-level hierarchy (Uber-inspired, domain-shaped)
+### 3.1 Three-level hierarchy (exception-hierarchy pattern, domain-shaped)
 
 ```text
 Custom profile

@@ -9,7 +9,16 @@
     toggleTransportPlayback,
   } from '../lib/document/domains/transportControl'
   import { isPlaying } from '../lib/document/domains/transportStore'
+  import {
+    findEventAtPlayhead,
+    getProgramChapters,
+    getSortedEvents,
+    programEventLabel,
+    snapTransportSecToBoundaries,
+    stepTransportToAdjacentEventStart,
+  } from '../lib/document/read'
   import { formatTransportTime } from '../lib/studio/transportTime'
+  import { sortChapters } from '../lib/studio/chapters'
   import type { RinksideProjectionSnapshot } from './projection'
 
   interface Props {
@@ -29,10 +38,25 @@
   const duration = $derived(snapshot.doc?.music.durationSec ?? 0)
   const hasAudio = $derived(Boolean(audioSrc))
   const displaySec = $derived(scrubPreviewSec ?? snapshot.playheadSec)
-  const trackLabel = $derived(
-    snapshot.doc?.music.sourceLabel?.trim() || (hasAudio ? 'Attached track' : 'No music attached'),
-  )
   const progressPct = $derived(duration > 0 ? Math.min(100, (displaySec / duration) * 100) : 0)
+  const eventTicks = $derived(
+    duration > 0 && snapshot.doc
+      ? getSortedEvents(snapshot.doc).map((event) => ({
+          id: event.id,
+          pct: (event.time.startSec / duration) * 100,
+          kind: 'element' as const,
+        }))
+      : [],
+  )
+  const chapterTicks = $derived(
+    duration > 0 && snapshot.doc
+      ? sortChapters(getProgramChapters(snapshot.doc)).map((chapter) => ({
+          id: chapter.id,
+          pct: (chapter.startSec / duration) * 100,
+          kind: 'chapter' as const,
+        }))
+      : [],
+  )
 
   onMount(() => {
     const unsubAudio = audioUrl.subscribe((value) => {
@@ -58,8 +82,14 @@
     return ratio * duration
   }
 
-  function announceSeek(sec: number) {
-    seekAnnouncement = `Position ${formatTransportTime(sec)}`
+  function announceSeek(sec: number, snapped = false) {
+    const event = findEventAtPlayhead(snapshot.doc, sec)
+    const position = formatTransportTime(sec)
+    if (event && snapped) {
+      seekAnnouncement = `Position ${position}, ${programEventLabel(event)}`
+      return
+    }
+    seekAnnouncement = `Position ${position}`
   }
 
   function onScrubPointerDown(event: PointerEvent) {
@@ -81,21 +111,28 @@
   function onScrubPointerUp(event: PointerEvent) {
     if (!scrubbing || !scrubTrack) return
     scrubbing = false
+    const raw = secFromClientX(event.clientX)
+    const snapped = snapTransportSecToBoundaries(snapshot.doc, raw)
+    seekTransport(snapped)
     scrubPreviewSec = null
     scrubTrack.releasePointerCapture(event.pointerId)
+    announceSeek(snapped, true)
   }
 
   function onScrubKeydown(event: KeyboardEvent) {
     if (!duration) return
-    const step = event.shiftKey ? 5 : 1
     if (event.key === 'ArrowLeft' || event.key === 'ArrowDown') {
       event.preventDefault()
-      const sec = seekTransport(Math.max(0, snapshot.playheadSec - step))
-      announceSeek(sec)
+      const sec = event.shiftKey
+        ? seekTransport(Math.max(0, snapshot.playheadSec - 1))
+        : seekTransport(stepTransportToAdjacentEventStart(snapshot.doc, snapshot.playheadSec, -1))
+      announceSeek(sec, !event.shiftKey)
     } else if (event.key === 'ArrowRight' || event.key === 'ArrowUp') {
       event.preventDefault()
-      const sec = seekTransport(Math.min(duration, snapshot.playheadSec + step))
-      announceSeek(sec)
+      const sec = event.shiftKey
+        ? seekTransport(Math.min(duration, snapshot.playheadSec + 1))
+        : seekTransport(stepTransportToAdjacentEventStart(snapshot.doc, snapshot.playheadSec, 1))
+      announceSeek(sec, !event.shiftKey)
     } else if (event.key === 'Home') {
       event.preventDefault()
       announceSeek(seekTransport(0))
@@ -127,19 +164,10 @@
       <span class="timecode data" aria-live="polite">
         {formatTransportTime(displaySec)} / {formatTransportTime(duration)}
       </span>
-      <span class="track-label">{trackLabel}</span>
     </div>
   </div>
 
-  <div
-    class="scrub-hit"
-    class:scrubbing
-    bind:this={scrubTrack}
-    onpointerdown={onScrubPointerDown}
-    onpointermove={onScrubPointerMove}
-    onpointerup={onScrubPointerUp}
-    onpointercancel={onScrubPointerUp}
-  >
+  <div class="scrub-hit" class:scrubbing class:has-duration={duration > 0}>
     <div
       class="scrub-track"
       role="slider"
@@ -149,8 +177,19 @@
       aria-valuemax={duration}
       aria-valuenow={displaySec}
       aria-disabled={duration <= 0}
+      bind:this={scrubTrack}
+      onpointerdown={onScrubPointerDown}
+      onpointermove={onScrubPointerMove}
+      onpointerup={onScrubPointerUp}
+      onpointercancel={onScrubPointerUp}
       onkeydown={onScrubKeydown}
     >
+      {#each chapterTicks as tick (tick.id)}
+        <span class="scrub-tick scrub-tick--chapter" style:left="{tick.pct}%" aria-hidden="true"></span>
+      {/each}
+      {#each eventTicks as tick (tick.id)}
+        <span class="scrub-tick" style:left="{tick.pct}%" aria-hidden="true"></span>
+      {/each}
       <div class="scrub-fill" style:width="{progressPct}%"></div>
       <div class="scrub-thumb" style:left="{progressPct}%"></div>
     </div>
@@ -179,19 +218,23 @@
   .rinkside-transport {
     display: flex;
     flex-direction: column;
-    gap: var(--space-2);
+    gap: var(--space-1);
     width: 100%;
   }
   .transport-top {
     display: flex;
     align-items: center;
     gap: var(--space-2);
-    min-height: var(--rinkside-row-min-height);
+    min-height: 0;
   }
   .play-btn {
     flex-shrink: 0;
-    width: var(--rinkside-row-min-height);
-    height: var(--rinkside-row-min-height);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2rem;
+    height: 2rem;
+    padding: 0;
     border-radius: 999px;
     border: 1px solid color-mix(in oklab, var(--accent) 35%, var(--ink));
     background: color-mix(in oklab, var(--accent) 14%, var(--ice));
@@ -200,6 +243,15 @@
     line-height: 1;
     cursor: pointer;
     touch-action: manipulation;
+  }
+  .play-btn span {
+    display: block;
+    transform: translateX(1px);
+  }
+  .play-btn.playing span {
+    transform: none;
+    font-size: 0.75rem;
+    letter-spacing: -0.12em;
   }
   .play-btn.playing {
     background: color-mix(in oklab, var(--accent) 22%, var(--ice));
@@ -220,18 +272,11 @@
     font-variant-numeric: tabular-nums;
     font-weight: 600;
   }
-  .track-label {
-    font-size: var(--type-caption);
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    color: var(--edge);
-  }
   .scrub-hit {
-    min-height: var(--rinkside-row-min-height);
+    min-height: var(--rinkside-scrub-hit-min, 3rem);
     display: flex;
     align-items: center;
-    padding: 0 var(--space-1);
+    padding: var(--space-1) var(--space-1);
     touch-action: none;
     cursor: pointer;
   }
@@ -243,9 +288,25 @@
     background: color-mix(in oklab, var(--ink) 10%, var(--ice));
     overflow: visible;
     outline: none;
+    touch-action: none;
+    cursor: pointer;
   }
   .scrub-track:focus-visible {
     box-shadow: 0 0 0 2px var(--focus-ring-color, var(--accent));
+  }
+  .scrub-tick {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 1px;
+    margin-left: -0.5px;
+    background: color-mix(in oklab, var(--ink) 22%, transparent);
+    pointer-events: none;
+  }
+  .scrub-tick--chapter {
+    width: 2px;
+    margin-left: -1px;
+    background: color-mix(in oklab, var(--accent) 35%, transparent);
   }
   .scrub-fill {
     height: 100%;
@@ -261,25 +322,31 @@
   .scrub-thumb {
     position: absolute;
     top: 50%;
-    width: 16px;
-    height: 16px;
-    margin-left: -8px;
+    width: 20px;
+    height: 20px;
+    margin-left: -10px;
     transform: translateY(-50%);
     border-radius: 999px;
     background: var(--surface-scrub-handle, var(--accent));
     border: 2px solid color-mix(in oklab, var(--ice) 70%, var(--accent));
-    box-shadow: 0 1px 4px color-mix(in oklab, var(--ink) 18%, transparent);
+    box-shadow: 0 2px 6px color-mix(in oklab, var(--ink) 20%, transparent);
     pointer-events: none;
     opacity: 0;
-    transition: opacity 120ms ease;
+    transition: opacity 120ms ease, width 120ms ease, height 120ms ease, margin-left 120ms ease;
+  }
+  .scrub-hit.has-duration .scrub-thumb {
+    opacity: 1;
   }
   .scrub-hit.scrubbing .scrub-thumb,
   .scrub-hit:hover .scrub-thumb,
   .scrub-track:focus-visible .scrub-thumb {
     opacity: 1;
+    width: 22px;
+    height: 22px;
+    margin-left: -11px;
   }
   .scrub-hit.scrubbing .scrub-track {
-    height: 10px;
+    height: 12px;
   }
   .sr-only {
     position: absolute;

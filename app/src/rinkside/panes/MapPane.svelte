@@ -1,14 +1,13 @@
 <script lang="ts">
   import RinkGlyphMarker from '../../lib/components/studio/RinkGlyphMarker.svelte'
-  import { getSortedEvents } from '../../lib/document/read'
   import {
-    glyphGlow,
-    glyphOutlineColorFromSelection,
-    glyphOutlineEnabled,
-    glyphOutlineSelection,
-    glyphOverrides,
-    glyphScale,
-  } from '../../lib/preferences/glyphPrefs'
+    eventInChapter,
+    getChapterRinkBounds,
+    getRinkBoundsForEvents,
+    getSequenceWindowEvents,
+    getSortedEvents,
+    rinkBoundsToViewBox,
+  } from '../../lib/document/read'
   import { pathToSvgD, toSvg } from '../../lib/rink/coords'
   import {
     rinkSheetLayout,
@@ -16,18 +15,18 @@
     RINK_SHEET_COLORS,
   } from '../../lib/rink/rinkSheetInViewBox'
   import { BLUE_LINE_OFFSET_M } from '../../lib/rink/sheet-geometry'
-  import { resolveGlyphSpec } from '../../lib/studio/glyphRegistry'
-  import { glyphLayoutMetrics } from '../../lib/studio/glyphs'
   import {
     eventMarkerPos,
-    markerGlyphForEvent,
     showEventOnRink,
   } from '../../lib/studio/placement'
-  import { loadStudioConfig } from '../../lib/studio/studioConfig'
-  import { uiScaleMultiplier } from '../../lib/studio/uiScale'
   import type { ProgramEvent } from '../../lib/types'
   import type { PaneSlotLayout } from '../layout/paneSlotLayout'
   import type { RinksideProjectionSnapshot } from '../projection'
+  import {
+    RINKSIDE_GLYPH_SCALE,
+    RINKSIDE_GLYPH_UI_SCALE,
+    rinksideGlyphSpecForEvent,
+  } from '../rinksideGlyphs'
   import RinksidePaneFrame from '../RinksidePaneFrame.svelte'
 
   interface Props {
@@ -39,7 +38,8 @@
 
   const SVG_W = 360
   const SVG_H = 180
-  const markerUiScale = uiScaleMultiplier(loadStudioConfig().uiScale ?? 'default')
+
+  let mapZoom = $state<'scoped' | 'full'>('scoped')
 
   const sheet = $derived(rinkSheetLayout(SVG_W, SVG_H))
   const board = $derived({
@@ -56,39 +56,97 @@
       : [],
   )
 
+  const scopedEventIds = $derived.by(() => {
+    const scope = snapshot.sessionScope
+    if (scope.kind === 'chapter' && scope.chapter && snapshot.doc) {
+      return new Set(
+        getSortedEvents(snapshot.doc)
+          .filter((event) => eventInChapter(event, scope.chapter!))
+          .map((event) => event.id),
+      )
+    }
+    if (scope.kind === 'window') {
+      return new Set(scope.windowEventIds)
+    }
+    return new Set(rinkEvents.map((event) => event.id))
+  })
+
+  const scopedBounds = $derived.by(() => {
+    if (!snapshot.doc || mapZoom === 'full') return null
+    const scope = snapshot.sessionScope
+    if (scope.kind === 'chapter' && scope.chapter) {
+      return getChapterRinkBounds(snapshot.doc, scope.chapter)
+    }
+    if (scope.kind === 'window' && scope.focusEventId) {
+      const events = getSequenceWindowEvents(snapshot.doc, scope.focusEventId)
+      return getRinkBoundsForEvents(events)
+    }
+    return null
+  })
+
+  const viewBox = $derived(
+    scopedBounds ? rinkBoundsToViewBox(scopedBounds, SVG_W, SVG_H) : `0 0 ${SVG_W} ${SVG_H}`,
+  )
+
   const summary = $derived(
     snapshot.mapPaths.length
       ? `Program map with ${snapshot.mapPaths.length} paths and ${rinkEvents.length} markers`
       : 'Empty program map',
   )
 
-  function markerLabel(event: ProgramEvent): string {
-    const glyph = markerGlyphForEvent(event)
-    if (glyph === 'pose') return event.label ?? 'pose'
-    if (glyph === 'expressive') {
-      return event.element?.code ?? event.label ?? event.beat?.intent?.split('.').pop() ?? 'beat'
-    }
-    return event.element?.code ?? event.label ?? event.kind
-  }
-
   function pathForEvent(event: ProgramEvent): string | null {
     return pathToSvgD(event, SVG_W, SVG_H)
+  }
+
+  function markerIndex(event: ProgramEvent): number | null {
+    return snapshot.sequenceOrderIndex.get(event.id) ?? null
+  }
+
+  function badgeLayout(sx: number, sy: number, active: boolean) {
+    const radius = active ? 9 : 7
+    const bx = sx + 10
+    const by = sy - 12
+    return { bx, by, radius, fontSize: active ? 10 : 9 }
+  }
+
+  function inScope(eventId: string): boolean {
+    return scopedEventIds.has(eventId)
   }
 
   const centerLine = $derived(rinkVerticalLine(0, SVG_W, SVG_H))
   const quarterLines = $derived([-BLUE_LINE_OFFSET_M, BLUE_LINE_OFFSET_M] as const)
 </script>
 
-<RinksidePaneFrame title="Map" paneId="map" {layout}>
+<RinksidePaneFrame title="Map" paneId="map" {layout} scroll="none">
   {#if !snapshot.doc}
     <p class="empty">Load a program to see the rink map.</p>
   {:else if !snapshot.mapPaths.length && !rinkEvents.length}
     <p class="empty">No paths or markers on this program.</p>
   {:else}
     <div class="map-void">
+      <div class="map-toolbar">
+        <button
+          type="button"
+          class="zoom-btn"
+          class:active={mapZoom === 'scoped'}
+          aria-pressed={mapZoom === 'scoped'}
+          onclick={() => (mapZoom = 'scoped')}
+        >
+          Passage
+        </button>
+        <button
+          type="button"
+          class="zoom-btn"
+          class:active={mapZoom === 'full'}
+          aria-pressed={mapZoom === 'full'}
+          onclick={() => (mapZoom = 'full')}
+        >
+          Full rink
+        </button>
+      </div>
       <svg
         class="rink-svg"
-        viewBox="0 0 {SVG_W} {SVG_H}"
+        viewBox={viewBox}
         role="img"
         aria-label={summary}
         preserveAspectRatio="xMidYMid meet"
@@ -136,15 +194,16 @@
           {#if event}
             {@const d = pathForEvent(event)}
             {@const active = snapshot.activeEvent?.id === path.id}
+            {@const scoped = inScope(path.id)}
             {#if d}
               <path
                 {d}
                 fill="none"
                 stroke={active ? 'var(--ink)' : 'var(--accent-teal)'}
-                stroke-width={active ? 2.6 : 1.8}
+                stroke-width={active ? 2.6 : scoped ? 1.8 : 1.2}
                 stroke-linecap="round"
                 stroke-linejoin="round"
-                opacity={active ? 0.95 : 0.72}
+                opacity={active ? 0.95 : scoped ? 0.72 : 0.22}
               />
             {/if}
           {/if}
@@ -154,33 +213,62 @@
           {@const pos = eventMarkerPos(event)}
           {#if pos}
             {@const { sx, sy } = toSvg(pos.x, pos.y, SVG_W, SVG_H)}
-            {@const glyph = markerGlyphForEvent(event)}
-            {@const spec = resolveGlyphSpec(glyph, $glyphOverrides)}
-            {@const labelMetrics = glyphLayoutMetrics(false, $glyphScale, markerUiScale)}
+            {@const spec = rinksideGlyphSpecForEvent(event)}
             {@const active = snapshot.activeEvent?.id === event.id}
-            <g class="rink-marker" opacity={active ? 1 : 0.88}>
-              <RinkGlyphMarker
-                {spec}
-                x={sx}
-                y={sy}
-                scale={$glyphScale}
-                uiScale={markerUiScale}
-                glow={$glyphGlow}
-                outline={glyphOutlineEnabled($glyphOutlineSelection)}
-                outlineColor={glyphOutlineColorFromSelection($glyphOutlineSelection)}
-                selected={active}
-              />
-              <text
-                x={sx + labelMetrics.labelOffsetX}
-                y={sy + labelMetrics.labelOffsetY}
-                font-size={labelMetrics.labelFont}
-                font-weight="600"
-                fill="var(--blade)"
-                font-family="Nunito Sans, system-ui, sans-serif"
-              >
-                {markerLabel(event)}
-              </text>
-            </g>
+            {@const scoped = inScope(event.id)}
+            {@const index = markerIndex(event)}
+            {#if index != null}
+              {@const badge = badgeLayout(sx, sy, active)}
+              <g class="rink-marker" class:active class:ghost={!scoped} opacity={active ? 1 : scoped ? 0.88 : 0.28}>
+                <RinkGlyphMarker
+                  {spec}
+                  x={sx}
+                  y={sy}
+                  scale={RINKSIDE_GLYPH_SCALE}
+                  uiScale={RINKSIDE_GLYPH_UI_SCALE}
+                  glow={false}
+                  outline={active}
+                  selected={active}
+                  variant={scoped ? 'marker' : 'ghost'}
+                />
+                {#if active}
+                  <circle
+                    class="marker-badge-ring"
+                    cx={badge.bx}
+                    cy={badge.by}
+                    r={badge.radius + 2}
+                    fill="none"
+                    stroke="var(--accent)"
+                    stroke-width="1.5"
+                  />
+                {/if}
+                <circle
+                  class="marker-badge"
+                  class:active
+                  cx={badge.bx}
+                  cy={badge.by}
+                  r={badge.radius}
+                  fill={active ? 'var(--accent)' : 'var(--ice-deep, var(--ice))'}
+                  stroke={active ? 'var(--accent)' : 'var(--blade)'}
+                  stroke-width="1.2"
+                  opacity={scoped ? 1 : 0.55}
+                />
+                <text
+                  class="marker-badge-label"
+                  x={badge.bx}
+                  y={badge.by}
+                  text-anchor="middle"
+                  dominant-baseline="central"
+                  font-size={badge.fontSize}
+                  font-weight="700"
+                  fill={active ? 'var(--ice)' : 'var(--ink)'}
+                  font-family="var(--font-data, Nunito Sans, system-ui, sans-serif)"
+                  opacity={scoped ? 1 : 0.55}
+                >
+                  {index}
+                </text>
+              </g>
+            {/if}
           {/if}
         {/each}
       </svg>
@@ -198,15 +286,43 @@
     height: 100%;
     min-height: 100px;
     display: flex;
-    align-items: stretch;
-    justify-content: center;
+    flex-direction: column;
     padding: var(--space-1);
     background: transparent;
   }
+  .map-toolbar {
+    display: flex;
+    gap: var(--space-1);
+    justify-content: flex-end;
+    padding: 0 var(--space-1) var(--space-1);
+  }
+  .zoom-btn {
+    min-height: 2rem;
+    padding: 0 var(--space-2);
+    border-radius: 999px;
+    border: 1px solid color-mix(in oklab, var(--ink) 14%, transparent);
+    background: color-mix(in oklab, var(--ice-deep, var(--ice)) 90%, transparent);
+    color: var(--edge);
+    font: inherit;
+    font-size: var(--type-caption);
+    font-weight: 600;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+  .zoom-btn.active {
+    color: var(--accent);
+    border-color: color-mix(in oklab, var(--accent) 40%, transparent);
+    background: color-mix(in oklab, var(--accent) 10%, transparent);
+  }
   .rink-svg {
+    flex: 1;
     width: 100%;
-    height: 100%;
+    min-height: 0;
     display: block;
     filter: var(--rink-surface-filter, none);
+  }
+  .marker-badge-label {
+    pointer-events: none;
+    font-variant-numeric: tabular-nums;
   }
 </style>

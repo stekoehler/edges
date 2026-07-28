@@ -106,6 +106,17 @@ def main() -> int:
     else:
         print("[OK]: manifest")
 
+    code |= run_cmd("license inventory", ["uv", "run", "python", "scripts/license_inventory.py"])
+
+    notices = ROOT / "THIRD_PARTY_NOTICES"
+    license_file = ROOT / "LICENSE"
+    if not notices.is_file():
+        print("[ERROR]: missing THIRD_PARTY_NOTICES")
+        code |= 1
+    if not license_file.is_file():
+        print("[ERROR]: missing LICENSE")
+        code |= 1
+
     for label, errs in [
         ("engine modularity", scan_engine_modularity()),
         ("document modularity", scan_document_modularity()),
@@ -443,6 +454,11 @@ def main() -> int:
     code |= run_cmd(
         "rinkside layout prefs ts",
         ["npx", "vite-node", "scripts/rinkside-layout-prefs-test.ts"],
+        cwd=ROOT / "app",
+    )
+    code |= run_cmd(
+        "rinkside boards notes ts",
+        ["npx", "vite-node", "scripts/rinkside-boards-notes-test.ts"],
         cwd=ROOT / "app",
     )
     code |= run_cmd(

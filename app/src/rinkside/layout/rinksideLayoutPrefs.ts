@@ -28,8 +28,8 @@ function defaultWeightForPane(id: RinksidePaneId): number {
 
 export function defaultSlotWeights(slots: RinksidePaneId[]): number[] {
   if (slots.length === 1) return [1]
-  if (slots.length === 2) return [1.65, 1]
-  return [1.15, 0.72, 0.48]
+  if (slots.length === 2) return [1.8, 1]
+  return [1.2, 0.72, 0.48]
 }
 
 function normalizeWeights(slots: RinksidePaneId[], weights: unknown): number[] {

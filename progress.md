@@ -1,6 +1,6 @@
 # EDGES — Project Status Tracker
 
-*Last updated: 2026-07-27 — Rinkside phone shell + RS-4 playback (partial).*
+*Last updated: 2026-07-27 — Rinkside Session Shape (Stage A + B).*
 
 ## North Star
 
@@ -15,9 +15,93 @@
 3. ~~**Governance gate before any import**~~ — shipped (`provenance.consent`, v1 attestation gate)
 4. ~~**Optimizer-in-UI**~~ — shipped
 5. ~~**Music pipeline (desktop)**~~ — M1–M4 shipped; M5 swap deferred
-6. **Rinkside** — RS-0 through RS-3 + RS-4 partial shipped; RS-5 live-notes next
+6. **Rinkside** — Session Shape shipped (Stage A+B); RS-6 handoff next
 
 *Last updated: 2026-07-27*
+
+## 2026-07-27 — Pre-deploy package prep (work machine)
+
+**Why** — Execute [EDGES_PREDEPLOY_PACKAGE](docs/EDGES_PREDEPLOY_PACKAGE%20(1).md) gates that can run before personal-hardware G1 rewrite and Netlify deploy.
+
+**What shipped**
+- **G2** — `scripts/license_inventory.py`, `docs/DEPENDENCY_LICENSE_INVENTORY.md`, `THIRD_PARTY_NOTICES`, `LICENSE`
+- **G3** — `docs/PRIVACY.md` publishable egress statement; source maps off documented
+- **G4** — CSP + security headers in `netlify.toml`
+- **§4** — `docs/INDEX.md`; stale handoff/plan/report docs → `docs/archive/internal/`; README cold-start fixed
+- **F2** — Library empty-state primary CTAs (New program / Open .edges…)
+- **F3** — `docs/coach/` three English coach docs
+- **G1 prep** — `scripts/g1_rewrite_identity.sh` (do not run on work machine)
+- **Home** — `docs/HOME_DEPLOY_CHECKLIST.md` (G1 + D4 + F1 + coach launch)
+- **Leaks** — `config/local.env.example` removed; `.cursor/rules/project.mdc.example` generalized
+
+**Guarantee** — `license_inventory`, `npm run check`, `npm run build` green. Full `ci_gate` has pre-existing test failures unrelated to this package.
+
+**Next** — At home: run G1 script, private GitHub + Netlify, D4 smoke; Stefan: F1 complete demo program before coach #1. `config/local.env.example` removed from repo (no committed env template).
+
+## 2026-07-27 — Rinkside Session Shape (Stage A + B)
+
+**Why** — Panes were document-shaped (flat 26-row list, full-rink map, triple “now” state). Coaching is rep-shaped: work a passage, repeat, run through. This package makes pane *contents* session-shaped without touching the composable 1–3 pane layout.
+
+### Prerequisite audit (Q1–Q7)
+
+| Q | Finding |
+|---|---------|
+| **Q1** | **Chapters are first-class** on `ProgramDocument.chapters[]` and projected via `getChapterizedSequence` / `getProgramChapters` in `read.ts` — not a Studio-only view. |
+| **Q2** | **Zero chapters is valid** — sample fixture has none; `getChapterizedSequence` returns all events in `unchaptered`. B3 windowed fallback implemented. |
+| **Q3** | Element type available via `markerGlyphForEvent` / `sequenceRowTier` in read seam (re-exported). Sequence now uses same glyph vocabulary as Map. |
+| **Q4** | Map **was** importing Studio `glyphPrefs`; now uses **fixed** `rinksideGlyphs.ts` (canonical specs, scale 1). Coach glyph prefs not inherited until export/import exists. |
+| **Q5** | RS-5 writes via **`boardsNotesControl.ts`** → `updateProgram` (dedicated seam, not `mutations.ts` barrel). Rinkside reads `meta.notes` + `getAnnotationsForEvent` / `getInlineEventNotes` (studio vs session provenance). |
+| **Q6** | **`scan_rinkside_imports.py`** landed with `--self-test` fail-closed probe; green on this build. Note composer does not import `mutations.ts`. |
+| **Q7** | Bundled sample: **12 events / 160s**, no chapters, spread across timeline. A 2:37 program with clustered map is likely **incomplete choreography**, not a tuning target. Transport ticks = **element start times**; thicker ticks = **chapter starts** (after Stage B snap). |
+
+**A5 header measurement:** pane header ≈ **60px** (`max(44px, 34px)` min-height + 16px padding) on a **844px** portrait viewport → **~7.1%** of viewport height. Under 10% threshold — **× moved to … menu; headers not thinned further.**
+
+**What shipped — Stage A**
+- **A1** — Sequence row glyphs + typographic tier (`scored` vs `connecting`) via `sequenceRowTier` + `SequenceRowGlyph`
+- **A2** — Per-element duration column removed; start timestamp kept
+- **A3** — `now:` removed from app header; Notes timed hint only in Timestamped mode (functional attach label)
+- **A4** — Inline notes on Sequence rows with Program vs Session provenance tags; Notes pane stays session/general
+- **A5** — Per-pane **Remove** in … menu; reorder arrows kept
+- **A6** — Filename removed from transport; scrub hit area `--rinkside-scrub-hit-min` (48px+); snap via `snapTransportSecToBoundaries` (elements + chapters)
+
+**What shipped — Stage B**
+- **B1** — Sequence defaults to **chapter scope**: current chapter expanded, others collapsed (toggle)
+- **B2** — Map **Passage / Full rink** zoom; ghost out-of-scope geometry; **numbered markers kept** (global index)
+- **B3** — No chapters → **windowed sequence** (focus ±5) + matching map scope
+
+**Guarantee** — `npm run check`, `rinkside-projection-test`, `rinkside-transport-snap-test`, `scan_rinkside_imports.py` green.
+
+**Stage A made redundant by B** — Chapter collapse supersedes flat list scrolling for chaptered programs; window mode supersedes it when chapters absent. Header thinning skipped per measurement.
+
+**Next** — RS-6 handoff; phone verification of map zoom on dense complete program.
+
+## 2026-07-27 — Rinkside boards UX (map numbers, scrubber, scroll)
+
+**Why** — External review: map labels collided into noise at arm's length; scrub was the thinnest target despite being the core interaction; nested pane scroll fought touch gestures.
+
+**What shipped**
+- **Map** — Numbered markers (1…N) keyed to `buildSequenceOrderIndex`; text element codes removed; active badge emphasized; Sequence pane shows matching index column
+- **Scrubber** — Taller hit area (`--rinkside-scrub-hit-min`), always-visible thumb, event boundary ticks, release snap to element start (`snapTransportSecToEventStart`), coarse keyboard step (`stepTransportToAdjacentEventStart`)
+- **Scroll** — Map pane `overflow: hidden`; Sequence/Notes use `overscroll-behavior: contain` + `touch-action: pan-y`; sequence follows active/glide row via `scrollIntoView`; default 2-pane weights bias sequence height
+
+**Guarantee** — `npm run check`, `rinkside-projection-test`, `rinkside-transport-snap-test`, `scan_rinkside_imports.py` green.
+
+**Next** — RS-6 handoff; RS-4 map reveal parity optional.
+
+## 2026-07-27 — Rinkside RS-5 live-notes (General / Timestamped)
+
+**Why** — Coaches at the boards need to capture quick session notes without Studio. This is the deliberate first mutation crossing the read-only boundary: append-only, coach chooses note type at save time.
+
+**What shipped**
+- **Mutation seam** — `boardsNotesControl.ts`: `appendBoardsNote({ kind, body, atSec?, eventId? })`; roles `boards_general` / `boards_timed` on `annotations[]`
+- **Read helpers** — `getBoardsLiveNotes`, `isBoardsLiveNote`, `boardsNoteEventLabel` in `read.ts`; timestamped notes with `eventId` surface in sequence inline pills
+- **Notes pane** — Program notes (`meta.notes`) read-only; session list; compose strip with General | Timestamped chips, labeled field, `aria-live` feedback
+- **Projection** — `boardsLiveNotes` on `RinksideProjectionSnapshot`
+- **CI** — `rinkside-boards-notes-test.ts`; `scan_rinkside_imports` forbids `addAnnotation` / `updateAnnotation` / `deleteAnnotation` in commercial shell
+
+**Guarantee** — `npm run check`, `rinkside-boards-notes-test`, `rinkside-projection-test`, `scan_rinkside_imports.py` green.
+
+**Next** — RS-6 handoff (phone export / QR); RS-4 map reveal parity optional; Studio UI for `boards_general` list.
 
 ## 2026-07-27 — Rinkside phone shell polish + RS-4 playback (partial)
 

@@ -21,10 +21,5 @@ alwaysApply: true
   (gitignored): `DSW_BASE`, `DSW_SNAPSHOT_PYTHON`, `DSW_TZ`.
 
 ## Sensitivity / git
-- <e.g. internal Uber gitolite remote + default branch `master`; PII blacklist patterns; keep
-  `samples/*.csv` local and gitignored>.
-
-## Design-language note for fraud/high-PII repos (e.g. Solomon)
-# Remote: gitolite@code.uber.internal:not-production/<repo>; default branch `master` (hooks
-#   reject pushes to `main`). Never `git add -A`. Never commit *.csv, *.pkl, *.zip, /fr/,
-#   /licenses/, /id/, *.log, .env, keys. Sterilise notebooks (0 embedded outputs) before staging.
+- <e.g. PII blacklist patterns; keep `samples/*.csv` local and gitignored>.
+- Use a personal git identity for public repos; set repo-local `user.name` / `user.email`.

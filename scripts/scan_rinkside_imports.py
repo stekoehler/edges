@@ -34,6 +34,9 @@ FORBIDDEN_PATTERNS = [
     (re.compile(r"\bbeginSpatialEdit\s*\("), "calls beginSpatialEdit directly"),
     (re.compile(r"\bapplyDocumentUndo\s*\("), "calls applyDocumentUndo directly"),
     (re.compile(r"\bapplyDocumentRedo\s*\("), "calls applyDocumentRedo directly"),
+    (re.compile(r"\baddAnnotation\s*\("), "calls addAnnotation directly"),
+    (re.compile(r"\bupdateAnnotation\s*\("), "calls updateAnnotation directly"),
+    (re.compile(r"\bdeleteAnnotation\s*\("), "calls deleteAnnotation directly"),
 ]
 
 # AGPL core must not import commercial Rinkside modules.

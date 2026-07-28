@@ -10,7 +10,7 @@
 
 **Audit (2026-07-26):** Gap analysis and findings register — [`ACCESSIBILITY_AUDIT.md`](ACCESSIBILITY_AUDIT.md). Studio remediation (A11y-A–E) in progress per phased program below.
 
-**Rinkside sign-off:** Per-stage checklists and journey scorecard — [`RINKSIDE_ACCESSIBILITY.md`](RINKSIDE_ACCESSIBILITY.md). Required before any RS stage is marked done in [`RINKSIDE_BUILD_PLAN.md`](RINKSIDE_BUILD_PLAN.md).
+**Rinkside sign-off:** Per-stage checklists and journey scorecard — [`RINKSIDE_ACCESSIBILITY.md`](RINKSIDE_ACCESSIBILITY.md). Current RS status: [`progress.md`](../progress.md).
 
 ---
 

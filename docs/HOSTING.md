@@ -68,6 +68,12 @@ Preview deploys on PR; production on `main`.
 
 `netlify.toml` sets `base = "app"` (monorepo build directory) and `publish = "dist"` → output is `app/dist/`.
 
+**SPA 404 tradeoff:** the catch-all redirect returns `index.html` with 200 for unknown paths — standard SPA pattern. Hashed asset URLs that do not exist may still get HTML; verify critical `/assets/*` paths after deploy.
+
+**Security headers:** CSP and related headers in `netlify.toml` enforce near-zero egress after load (see `docs/PRIVACY.md`).
+
+**Home deploy:** [`docs/HOME_DEPLOY_CHECKLIST.md`](HOME_DEPLOY_CHECKLIST.md) — G1 rewrite, D4 smoke on live URL.
+
 ### Smoke checklist (root-domain deploy)
 
 1. `cd app && npm ci && npm run build`
