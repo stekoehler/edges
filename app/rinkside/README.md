@@ -19,3 +19,11 @@ Rinkside is EDGES's paid boards surface — a separate bundle from Studio (AGPL)
 New commercial modules use header: `/** @commercial Rinkside surface — see app/rinkside/README.md */`
 
 See `docs/archive/internal/RINKSIDE_BUILD_PLAN.md` (archived) and `progress.md` for build status.
+
+## Phone / PWA session
+
+- **Open** — file picker or bundled sample via `loadDevProgram.ts` → AGPL `lifecycle.openEdgesFile`.
+- **Persist** — `rinksideSession.ts` wires Studio recovery autosave (IndexedDB workspace) + `edges.rinkside.session.v1` in localStorage (document id + playhead). Restores automatically on boot; flushes on tab hide / phone lock.
+- **iOS file picker** — `rinksideFilePick.ts` uses MIME-only `accept` (`application/zip,application/octet-stream`); validates `.edges` after pick.
+- **LAN dev (HTTP)** — `lib/crypto/sha256.ts` falls back to pure JS when `crypto.subtle` is unavailable (insecure context). Production HTTPS uses Web Crypto.
+- **Menus** — `RinksideMenuPanel.svelte` portals `⋯` dropdowns to `document.body` so they are not clipped by pane `overflow: hidden`.

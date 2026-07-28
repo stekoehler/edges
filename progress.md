@@ -1,6 +1,37 @@
 # EDGES — Project Status Tracker
 
-*Last updated: 2026-07-27 — Rinkside Session Shape (Stage A + B).*
+*Last updated: 2026-07-28 — Rinkside iOS phone hardening (shipped).*
+
+## 2026-07-28 — Rinkside iOS phone hardening (LAN dev + PWA)
+
+**Why** — Real phone testing over `http://192.168.x.x` exposed three blockers: `.edges` unpack crashed (`crypto.subtle` unavailable in insecure contexts), `⋯` menus clipped under panes, and loaded programs vanished on reload / tab kill after lock-unlock.
+
+**What shipped**
+- **`lib/crypto/sha256.ts`** — Web Crypto when available; pure-JS SHA-256 fallback for HTTP LAN dev; wired through `edges.ts` / `audioMeta.ts`
+- **`rinksideFilePick.ts`** — MIME-only `accept` strings so iOS Safari does not grey out `.edges`; post-pick extension validation
+- **`RinksideWelcome.svelte`** — empty-state welcome with Open / Try sample; header Open program; transport hidden until loaded
+- **`RinksideMenuPanel.svelte`** — portaled `⋯` menus (`position: fixed`, z-index 5000) for shell + pane headers; slight touch-density tweak
+- **`rinksideSession.ts`** — `initAutosave` + IndexedDB workspace flush on `pagehide` / `visibilitychange`; localStorage last-session prefs; **restore on boot** + playhead resume
+- **CI** — `sha256-test.ts`, `rinkside-file-pick-test.ts`, `rinkside-session-test.ts`; `flushPendingWorkspaceAutosave()` exported from recovery cache
+
+**Guarantee** — `npm run check`, sha256 / rinkside-file-pick / rinkside-session tests, `scan_rinkside_imports.py` green.
+
+**Next** — Manual iPhone spot-check: open program → reload → lock/unlock; confirm `⋯` menus clear all panes. Production HTTPS uses native SubtleCrypto path.
+
+## 2026-07-28 — Coach handoff one-pager PDF (export projection v1)
+
+**Why** — Coaches who won't open software still need a glanceable handoff; `.edges` stays the faithful artifact.
+
+**What shipped**
+- **`coachHandoffSheet.ts`** — per-chapter sequence rows + scoped rink map SVG (Studio glyphs, optional path arrows, cropped viewBox)
+- **`coachHandoffPdf.ts`** — portrait A4 via `jspdf` + `svg2pdf.js` (dynamic import); table left / rink right linked panes
+- **Layout** — 55mm wrapped table, ~130mm rink; `paneH = max(tableH, 45mm)`; short chapters **pack on one page**
+- **Studio** — File menu: direction-arrows toggle + **Download handoff sheet (PDF)**
+- **CI** — `coach-handoff-sheet-test.ts`; docs `EXPORT_PROJECTIONS.md`, `SEND_A_PROGRAM.md`
+
+**Guarantee** — `npm run check`, `coach-handoff-sheet-test` green.
+
+**Next** — Manual PDF spot-check on a multi-chapter program with paths.
 
 ## North Star
 
@@ -16,8 +47,6 @@
 4. ~~**Optimizer-in-UI**~~ — shipped
 5. ~~**Music pipeline (desktop)**~~ — M1–M4 shipped; M5 swap deferred
 6. **Rinkside** — Session Shape shipped (Stage A+B); RS-6 handoff next
-
-*Last updated: 2026-07-27*
 
 ## 2026-07-27 — Pre-deploy package prep (work machine)
 

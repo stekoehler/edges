@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { Snippet } from 'svelte'
   import type { PaneSlotLayout } from './layout/paneSlotLayout'
+  import RinksideMenuPanel from './RinksideMenuPanel.svelte'
 
   interface Props {
     title: string
@@ -13,6 +14,7 @@
   let { title, paneId, layout, scroll = 'vertical', children }: Props = $props()
 
   let menuOpen = $state(false)
+  let menuTrigger: HTMLButtonElement | undefined = $state()
 
   function toggleMenu(event: MouseEvent) {
     event.stopPropagation()
@@ -28,8 +30,6 @@
     layout.onRemove()
   }
 </script>
-
-<svelte:window onclick={closeMenu} />
 
 <section class="rinkside-pane pane" data-pane={paneId} aria-labelledby={`rinkside-pane-${paneId}`}>
   <header class="header material-shell-pane-header" data-surface="paneHeader">
@@ -57,6 +57,7 @@
         <button
           type="button"
           class="pane-layout-btn pane-layout-btn--menu"
+          bind:this={menuTrigger}
           aria-expanded={menuOpen}
           aria-haspopup="menu"
           aria-label="{title} pane options"
@@ -64,19 +65,17 @@
         >
           ⋯
         </button>
-        {#if menuOpen}
-          <div class="pane-menu-panel" role="menu" onclick={(e) => e.stopPropagation()}>
-            <button
-              type="button"
-              class="pane-menu-item"
-              role="menuitem"
-              disabled={!layout.canRemove}
-              onclick={removePane}
-            >
-              Remove pane
-            </button>
-          </div>
-        {/if}
+        <RinksideMenuPanel open={menuOpen} triggerEl={menuTrigger} onClose={closeMenu}>
+          <button
+            type="button"
+            class="pane-menu-item"
+            role="menuitem"
+            disabled={!layout.canRemove}
+            onclick={removePane}
+          >
+            Remove pane
+          </button>
+        </RinksideMenuPanel>
       </div>
     </div>
   </header>
@@ -97,18 +96,6 @@
   .pane-layout-btn--menu {
     font-size: 1.1rem;
     letter-spacing: 0.08em;
-  }
-  .pane-menu-panel {
-    position: absolute;
-    right: 0;
-    top: calc(100% + 4px);
-    z-index: 12;
-    min-width: 10rem;
-    padding: var(--space-1);
-    border-radius: var(--control-radius);
-    background: var(--ice-deep, var(--ice));
-    border: 1px solid color-mix(in oklab, var(--ink) 14%, transparent);
-    box-shadow: 0 8px 20px color-mix(in oklab, var(--ink) 14%, transparent);
   }
   .pane-menu-item {
     width: 100%;

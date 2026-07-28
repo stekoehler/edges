@@ -84,11 +84,7 @@ export function durationFromAudioUrl(url: string): Promise<number> {
   })
 }
 
-export async function sha256HexBytes(data: ArrayBuffer | Uint8Array): Promise<string> {
-  const buf = data instanceof Uint8Array ? data : new Uint8Array(data)
-  const digest = await crypto.subtle.digest('SHA-256', buf)
-  return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, '0')).join('')
-}
+export { sha256HexBytes } from '../crypto/sha256'
 
 export function audioRefFromDigest(digest: string): string {
   return `sha256:${digest}`

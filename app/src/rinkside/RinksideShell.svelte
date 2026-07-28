@@ -14,7 +14,13 @@
   import NotesPane from './panes/NotesPane.svelte'
   import SequencePane from './panes/SequencePane.svelte'
   import type { RinksideProjectionSnapshot } from './projection'
+  import RinksideMenuPanel from './RinksideMenuPanel.svelte'
   import RinksideTransportStub from './RinksideTransportStub.svelte'
+  import RinksideWelcome from './RinksideWelcome.svelte'
+  import {
+    RINKSIDE_APPEARANCE_FILE_ACCEPT,
+    RINKSIDE_PROGRAM_FILE_ACCEPT,
+  } from './rinksideFilePick'
 
   interface Props {
     snapshot: RinksideProjectionSnapshot
@@ -49,11 +55,13 @@
   let addPaneOpen = $state(false)
   let fileInput: HTMLInputElement | undefined = $state()
   let appearanceInput: HTMLInputElement | undefined = $state()
-  let menuRoot: HTMLDivElement | undefined = $state()
-  let addMenuRoot: HTMLDivElement | undefined = $state()
+  let menuTrigger: HTMLButtonElement | undefined = $state()
+  let addMenuTrigger: HTMLButtonElement | undefined = $state()
   let slotsStack: HTMLDivElement | undefined = $state()
 
   const addable = $derived(availablePanesToAdd(slots))
+
+  const hasProgram = $derived(Boolean(snapshot.doc))
 
   const programLine = $derived(
     !snapshot.doc
@@ -172,20 +180,11 @@
     addPaneOpen = false
   }
 
-  function onWindowClick(event: MouseEvent) {
-    if (menuOpen && menuRoot && !menuRoot.contains(event.target as Node)) menuOpen = false
-    if (addPaneOpen && addMenuRoot && !addMenuRoot.contains(event.target as Node)) {
-      addPaneOpen = false
-    }
-  }
-
   async function runSample() {
     closeMenu()
-    onOpenSample?.()
+    await onOpenSample?.()
   }
 </script>
-
-<svelte:window onclick={onWindowClick} />
 
 <div class="rinkside-device-shell">
   <div class="rinkside-app">
@@ -199,11 +198,22 @@
         <p class="rinkside-program-line data" title={programLine}>{programLine}</p>
       </div>
       <div class="rinkside-header-tools">
-        {#if addable.length}
-          <div class="rinkside-menu" bind:this={addMenuRoot}>
+        {#if !hasProgram}
+          <button
+            type="button"
+            class="rinkside-btn rinkside-btn--open"
+            disabled={loadBusy}
+            onclick={openProgramFile}
+          >
+            {loadBusy ? 'Opening…' : 'Open program'}
+          </button>
+        {/if}
+        {#if hasProgram && addable.length}
+          <div class="rinkside-menu">
             <button
               type="button"
               class="rinkside-btn rinkside-btn--icon rinkside-btn--add"
+              bind:this={addMenuTrigger}
               aria-expanded={addPaneOpen}
               aria-haspopup="menu"
               aria-label="Add pane"
@@ -211,56 +221,60 @@
             >
               +
             </button>
-            {#if addPaneOpen}
-              <!-- svelte-ignore a11y_no_static_element_interactions a11y_click_events_have_key_events -->
-              <div class="rinkside-menu-panel" role="menu" onclick={(e) => e.stopPropagation()}>
-                {#each addable as id (id)}
-                  <button
-                    type="button"
-                    class="rinkside-btn"
-                    role="menuitem"
-                    onclick={() => addPaneAndClose(id)}
-                  >
-                    {paneLabel(id)}
-                  </button>
-                {/each}
-              </div>
-            {/if}
+            <RinksideMenuPanel open={addPaneOpen} triggerEl={addMenuTrigger} onClose={closeAddPaneMenu}>
+              {#each addable as id (id)}
+                <button
+                  type="button"
+                  class="rinkside-btn"
+                  role="menuitem"
+                  onclick={() => addPaneAndClose(id)}
+                >
+                  {paneLabel(id)}
+                </button>
+              {/each}
+            </RinksideMenuPanel>
           </div>
         {/if}
-        <div class="rinkside-menu" bind:this={menuRoot}>
+        <div class="rinkside-menu">
           <button
             type="button"
             class="rinkside-btn rinkside-btn--icon"
+            bind:this={menuTrigger}
             aria-expanded={menuOpen}
-            aria-label="Program and settings menu"
+            aria-label="More options"
             onclick={toggleMenu}
           >
             ⋯
           </button>
-          {#if menuOpen}
-            <!-- svelte-ignore a11y_no_static_element_interactions a11y_click_events_have_key_events -->
-            <div class="rinkside-menu-panel" role="menu" onclick={(e) => e.stopPropagation()}>
+          <RinksideMenuPanel open={menuOpen} triggerEl={menuTrigger} onClose={closeMenu}>
+            <button type="button" class="rinkside-btn" disabled={loadBusy} role="menuitem" onclick={() => { closeMenu(); openProgramFile() }}>
+              Open program…
+            </button>
+            {#if hasProgram}
               <button type="button" class="rinkside-btn" disabled={loadBusy} role="menuitem" onclick={runSample}>
                 Open sample
               </button>
-              <button type="button" class="rinkside-btn" disabled={loadBusy} role="menuitem" onclick={() => { closeMenu(); openProgramFile() }}>
-                Open file…
-              </button>
-              <button type="button" class="rinkside-btn" disabled={loadBusy} role="menuitem" onclick={() => { closeMenu(); openAppearanceFile() }}>
-                Import theme…
-              </button>
-            </div>
-          {/if}
+            {/if}
+            <button type="button" class="rinkside-btn" disabled={loadBusy} role="menuitem" onclick={() => { closeMenu(); openAppearanceFile() }}>
+              Import display settings…
+            </button>
+          </RinksideMenuPanel>
         </div>
       </div>
     </header>
 
-    {#if showAppearanceBanner}
-      <div class="rinkside-banner" role="status">
-        <p>Import coach settings from Studio to match your desk appearance.</p>
-        <button type="button" class="rinkside-btn" onclick={openAppearanceFile}>Import…</button>
-        <button type="button" class="rinkside-btn rinkside-btn--icon" onclick={() => onDismissAppearanceBanner?.()} aria-label="Dismiss">
+    {#if showAppearanceBanner && hasProgram}
+      <div class="rinkside-banner rinkside-banner--subtle" role="status">
+        <p>Optional: import display settings from a settings file.</p>
+        <button type="button" class="rinkside-btn rinkside-btn--subtle" onclick={openAppearanceFile}>
+          Import…
+        </button>
+        <button
+          type="button"
+          class="rinkside-btn rinkside-btn--icon rinkside-btn--subtle"
+          onclick={() => onDismissAppearanceBanner?.()}
+          aria-label="Dismiss"
+        >
           ×
         </button>
       </div>
@@ -270,40 +284,46 @@
       <p class="load-error" role="alert">{loadError}</p>
     {/if}
 
-    <div class="rinkside-slots-wrap" bind:this={slotsStack}>
-      <main class="rinkside-slots" aria-label="Program panes" data-slot-count={slots.length}>
-        {#each slots as paneId, index (paneId)}
-          {@const layout = layoutFor(index, paneId)}
-          <div class={slotClass(paneId)} style:flex="{slotWeights[index]} 1 0">
-            {#if paneId === 'sequence'}
-              <SequencePane {snapshot} {layout} />
-            {:else if paneId === 'map'}
-              <MapPane {snapshot} {layout} />
-            {:else if paneId === 'notes'}
-              <NotesPane {snapshot} {layout} />
+    <div class="rinkside-slots-wrap" class:rinkside-slots-wrap--welcome={!hasProgram} bind:this={slotsStack}>
+      {#if hasProgram}
+        <main class="rinkside-slots" aria-label="Program panes" data-slot-count={slots.length}>
+          {#each slots as paneId, index (paneId)}
+            {@const layout = layoutFor(index, paneId)}
+            <div class={slotClass(paneId)} style:flex="{slotWeights[index]} 1 0">
+              {#if paneId === 'sequence'}
+                <SequencePane {snapshot} {layout} />
+              {:else if paneId === 'map'}
+                <MapPane {snapshot} {layout} />
+              {:else if paneId === 'notes'}
+                <NotesPane {snapshot} {layout} />
+              {/if}
+            </div>
+            {#if index < slots.length - 1}
+              <div
+                class="pane-splitter"
+                role="separator"
+                aria-orientation="horizontal"
+                aria-label="Resize panes"
+                onpointerdown={(event) => startSplitDrag(index, event)}
+              ></div>
             {/if}
-          </div>
-          {#if index < slots.length - 1}
-            <div
-              class="pane-splitter"
-              role="separator"
-              aria-orientation="horizontal"
-              aria-label="Resize panes"
-              onpointerdown={(event) => startSplitDrag(index, event)}
-            ></div>
-          {/if}
-        {/each}
-      </main>
+          {/each}
+        </main>
+      {:else}
+        <RinksideWelcome {loadBusy} onOpenProgram={openProgramFile} onOpenSample={runSample} />
+      {/if}
     </div>
 
-    <div class="rinkside-transport-wrap">
-      <RinksideTransportStub {snapshot} />
-    </div>
+    {#if hasProgram}
+      <div class="rinkside-transport-wrap">
+        <RinksideTransportStub {snapshot} />
+      </div>
+    {/if}
 
     <input
       bind:this={fileInput}
       type="file"
-      accept=".edges,application/zip"
+      accept={RINKSIDE_PROGRAM_FILE_ACCEPT}
       hidden
       aria-label="Choose program file"
       onchange={onFileSelected}
@@ -311,7 +331,7 @@
     <input
       bind:this={appearanceInput}
       type="file"
-      accept=".json,.edges-settings,application/json"
+      accept={RINKSIDE_APPEARANCE_FILE_ACCEPT}
       hidden
       aria-label="Choose coach settings or appearance file"
       onchange={onAppearanceFileSelected}

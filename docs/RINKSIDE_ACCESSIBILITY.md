@@ -122,7 +122,8 @@ Status key: **Pass** · **Partial** · **Fail** · **N/A**
 
 **A11y sign-off:** ☑
 
-- [x] Pane picker / layout controls: labeled, ≥ 44px touch targets (`+` header menu + per-pane ↑ ↓ ×)
+- [x] Pane picker / layout controls: labeled, ≥ 44px touch targets (`+` header menu + per-pane ↑ ↓ …)
+- [x] `⋯` menus portaled to `document.body` (not clipped by pane header `overflow: hidden`)
 - [x] Layout mechanic: vertical stack; picker buttons are keyboard-operable
 - [x] Landmarks: each visible pane has heading (`Sequence`, `Map`, `Notes`)
 - [x] Pinned transport region: `aria-label` on transport bar landmark

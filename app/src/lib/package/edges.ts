@@ -1,6 +1,7 @@
 import { unzipSync, zipSync } from 'fflate'
 
 import { cacheAudioBlob, loadCachedAudio, loadWorkspaceSnapshot } from '../document/storage/recoveryCache'
+import { sha256HexBytes } from '../crypto/sha256'
 import { musicAssetPath } from '../music/audioMeta'
 import type { AthleteProfile } from '../types-athlete'
 import type { LoadedPackage, PackageManifest, ProgramDocument } from '../types'
@@ -45,11 +46,6 @@ export interface PackOptions {
   /** When false, omit athlete.json (Share default). Direct pack defaults true when profile provided. */
   embedAthlete?: boolean
   athleteProfile?: AthleteProfile | null
-}
-
-async function sha256Hex(data: Uint8Array): Promise<string> {
-  const digest = await crypto.subtle.digest('SHA-256', data)
-  return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, '0')).join('')
 }
 
 function resolvePackOptions(
@@ -135,7 +131,7 @@ export async function packProgram(
     }
     const audio = options.audioBytes
     const mime = options.audioMime ?? 'audio/wav'
-    const digest = await sha256Hex(audio)
+    const digest = await sha256HexBytes(audio)
     const assetPath = musicAssetPath(mime)
     programOut.music = { ...programOut.music, audioRef: `sha256:${digest}` }
     assets.push({
@@ -146,7 +142,7 @@ export async function packProgram(
     })
     files[assetPath] = audio
   } else if (options.audioBytes) {
-    const digest = await sha256Hex(options.audioBytes)
+    const digest = await sha256HexBytes(options.audioBytes)
     programOut.music = { ...programOut.music, audioRef: `sha256:${digest}` }
   }
 
@@ -201,7 +197,7 @@ export async function unpackPackage(data: Uint8Array): Promise<LoadedPackage> {
   const music = findMusicAsset(manifest, files)
   if (music) {
     const { asset, raw } = music
-    const actual = await sha256Hex(raw)
+    const actual = await sha256HexBytes(raw)
     if (asset.sha256 && actual !== asset.sha256) {
       throw new Error(`hash mismatch for ${asset.filename}`)
     }
@@ -211,7 +207,7 @@ export async function unpackPackage(data: Uint8Array): Promise<LoadedPackage> {
   const audioRef = normalized.program.music?.audioRef ?? ''
   if (audioRef.startsWith('sha256:') && audioBlob) {
     const buf = new Uint8Array(await audioBlob.arrayBuffer())
-    const actual = await sha256Hex(buf)
+    const actual = await sha256HexBytes(buf)
     if (actual !== audioRef.slice(7)) throw new Error('program.music.audioRef mismatch')
   }
 
@@ -238,7 +234,7 @@ export async function resolveLoadedPackageAudio(pkg: LoadedPackage): Promise<Loa
   const cached = await loadCachedAudio(audioRef)
   if (cached) {
     const buf = new Uint8Array(await cached.arrayBuffer())
-    const actual = await sha256Hex(buf)
+    const actual = await sha256HexBytes(buf)
     if (actual !== audioRef.slice(7)) {
       throw new Error('cached audio does not match program.music.audioRef')
     }
@@ -251,7 +247,7 @@ export async function resolveLoadedPackageAudio(pkg: LoadedPackage): Promise<Loa
     if (ws?.audio?.byteLength) {
       const mime = ws.audioMime ?? 'audio/wav'
       const blob = new Blob([ws.audio], { type: mime })
-      const actual = await sha256Hex(new Uint8Array(ws.audio))
+      const actual = await sha256HexBytes(new Uint8Array(ws.audio))
       if (actual === audioRef.slice(7)) {
         await cacheAudioBlob(audioRef, blob, mime, ws.sourceLabel)
         return { ...pkg, audioBlob: blob, musicMissing: false }

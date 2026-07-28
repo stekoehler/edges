@@ -7,21 +7,44 @@
   } from '../src/rinkside/loadCoachAppearance'
   import { loadEdgesFile, loadSampleProgram } from '../src/rinkside/loadDevProgram'
   import {
+    validateAppearanceFile,
+    validateProgramFile,
+  } from '../src/rinkside/rinksideFilePick'
+  import {
     createRinksideProjection,
     type RinksideProjectionSnapshot,
   } from '../src/rinkside/projection'
+  import {
+    initRinksideSessionPersistence,
+    restoreRinksideSessionOnBoot,
+  } from '../src/rinkside/rinksideSession'
   import RinksideShell from '../src/rinkside/RinksideShell.svelte'
 
   let snapshot = $state<RinksideProjectionSnapshot | null>(null)
   let loadBusy = $state(false)
   let loadError = $state<string | null>(null)
-  let showAppearanceBanner = $state(!hasImportedCoachAppearance())
+  let showAppearanceBanner = $state(false)
 
   const projection = createRinksideProjection()
 
-  onMount(() => projection.subscribe((value) => {
-    snapshot = value
-  }))
+  onMount(() => {
+    const stopPersistence = initRinksideSessionPersistence()
+    const unsub = projection.subscribe((value) => {
+      snapshot = value
+      if (value.doc && !hasImportedCoachAppearance()) {
+        showAppearanceBanner = true
+      }
+    })
+
+    void restoreRinksideSessionOnBoot().catch(() => {
+      /* no recovery snapshot — welcome screen */
+    })
+
+    return () => {
+      unsub()
+      stopPersistence()
+    }
+  })
 
   async function onOpenSample() {
     loadBusy = true
@@ -40,6 +63,11 @@
     const file = input.files?.[0]
     input.value = ''
     if (!file) return
+    const validationError = validateProgramFile(file)
+    if (validationError) {
+      loadError = validationError
+      return
+    }
     loadBusy = true
     loadError = null
     try {
@@ -56,6 +84,11 @@
     const file = input.files?.[0]
     input.value = ''
     if (!file) return
+    const validationError = validateAppearanceFile(file)
+    if (validationError) {
+      loadError = validationError
+      return
+    }
     loadBusy = true
     loadError = null
     try {

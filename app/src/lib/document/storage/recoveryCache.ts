@@ -336,6 +336,15 @@ export function scheduleWorkingAutosave(
   }, WORKING_DEBOUNCE_MS)
 }
 
+/** Flush any debounced workspace autosave immediately (e.g. before tab hide). */
+export async function flushPendingWorkspaceAutosave(): Promise<void> {
+  if (workingTimer) {
+    clearTimeout(workingTimer)
+    workingTimer = null
+  }
+  await flushWorking()
+}
+
 export function scheduleVersionAutosave(program: ProgramDocument, label = 'Auto-save') {
   pendingVersion = { program: structuredClone(program), label }
   if (versionTimer) clearTimeout(versionTimer)
