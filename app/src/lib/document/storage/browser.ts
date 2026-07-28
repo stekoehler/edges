@@ -13,6 +13,7 @@ import {
   loadCachedAudio,
   loadProgramVersion,
   loadWorkspaceSnapshot,
+  discardProgramRecovery,
 } from './recoveryCache'
 import { createOrchestratedAutosave } from './orchestratedAutosave'
 import {
@@ -106,4 +107,9 @@ export const documentStorage: DocumentStorage = {
   pickVaultDirectory,
   recordRecentOpen: recordProgramOpened,
   removeLibraryRecent: removeRecent,
+  async removeLibraryProgram(documentId: string): Promise<void> {
+    await removeRecent(documentId)
+    await discardProgramRecovery(documentId)
+    await clearFileBinding(documentId)
+  },
 }

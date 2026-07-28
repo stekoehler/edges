@@ -427,6 +427,11 @@ def main() -> int:
         cwd=ROOT / "app",
     )
     code |= run_cmd(
+        "library demo ts",
+        ["npx", "vite-node", "scripts/library-demo-test.ts"],
+        cwd=ROOT / "app",
+    )
+    code |= run_cmd(
         "library forecast ts",
         ["npx", "vite-node", "scripts/library-forecast-test.ts"],
         cwd=ROOT / "app",
@@ -459,6 +464,11 @@ def main() -> int:
     code |= run_cmd(
         "rinkside boards notes ts",
         ["npx", "vite-node", "scripts/rinkside-boards-notes-test.ts"],
+        cwd=ROOT / "app",
+    )
+    code |= run_cmd(
+        "coach handoff sheet ts",
+        ["npx", "vite-node", "scripts/coach-handoff-sheet-test.ts"],
         cwd=ROOT / "app",
     )
     code |= run_cmd(

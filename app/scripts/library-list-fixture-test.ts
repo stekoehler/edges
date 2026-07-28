@@ -8,6 +8,7 @@ import { resolve } from 'node:path'
 
 import { libraryDurabilityForRow } from '../src/lib/document/library/libraryDurability'
 import { groupBySkater, mergeLibraryEntries } from '../src/lib/document/library/recentsIndex'
+import { listVaultDepartedPrograms } from '../src/lib/document/library/libraryList'
 import { markStaleLibraryRows } from '../src/lib/document/library/staleRows'
 import type { LibraryProgramRef } from '../src/lib/document/library/types'
 import { _setTestFileBindings, _resetFileBindingsDbForTests } from '../src/lib/document/storage/fileBindings'
@@ -133,6 +134,21 @@ check(
 check(
   'vault row merges lastOpenedAt',
   (merged.find((r) => r.documentId === 'a1000001-0001-4001-8001-000000000001')?.lastOpenedAt ?? 0) === 900,
+)
+
+const departed = listVaultDepartedPrograms(
+  new Set([
+    'a1000001-0001-4001-8001-000000000001',
+    'f6000001-0001-4001-8001-000000000001',
+  ]),
+  new Set(vaultRows.map((r) => r.documentId)),
+  merged,
+)
+check('vault departed skips programs still in folder', !departed.includes('a1000001-0001-4001-8001-000000000001'))
+check('vault departed includes moved recents-only row', departed.includes('f6000001-0001-4001-8001-000000000001'))
+check(
+  'vault departed ignores empty previous scan',
+  listVaultDepartedPrograms(new Set(), new Set(vaultRows.map((r) => r.documentId)), merged).length === 0,
 )
 
 const groups = groupBySkater(merged)

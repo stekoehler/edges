@@ -1,0 +1,144 @@
+/**
+ * Coach handoff one-pager PDF — sheet + map SVG + PDF smoke.
+ * Run: npx vite-node scripts/coach-handoff-sheet-test.ts
+ */
+
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
+
+import { buildSequenceOrderIndex } from '../src/lib/document/read'
+import {
+  buildCoachHandoffSheet,
+  buildHandoffMapSvg,
+  buildHandoffSequenceRows,
+  computeChapterMapViewBox,
+  HANDOFF_MAP_SVG_HEIGHT,
+  HANDOFF_MAP_SVG_WIDTH,
+  handoffPdfFilename,
+} from '../src/lib/export/coachHandoffSheet'
+import {
+  buildCoachHandoffPdfBlob,
+  layoutHandoffSequence,
+  measureRows,
+} from '../src/lib/export/coachHandoffPdf'
+import { rinkSheetLayout } from '../src/lib/rink/rinkSheetInViewBox'
+import type { ProgramDocument } from '../src/lib/types'
+
+const fixturePath = resolve(import.meta.dirname, '../../data/fixtures/example.junior-ladies-sp.json')
+
+let failed = 0
+
+function check(label: string, cond: boolean) {
+  if (!cond) {
+    console.error(`[FAIL]: ${label}`)
+    failed++
+  }
+}
+
+async function main() {
+  const doc = JSON.parse(readFileSync(fixturePath, 'utf-8')) as ProgramDocument
+  const rows = buildHandoffSequenceRows(doc)
+  check('sequence has events', rows.length === doc.events.length)
+
+  const sheet = buildCoachHandoffSheet(doc, { showPathDirectionMarkers: false, athleteLabel: 'Test Athlete' })
+  check('title present', sheet.title.length > 0)
+  check('athlete label', sheet.athleteLabel === 'Test Athlete')
+  check('has sections', sheet.sections.length > 0)
+  check('section has map', sheet.sections[0].mapSvg.startsWith('<svg'))
+  check('section has viewBox', sheet.sections[0].mapViewBox.width > 0)
+  check('section rows', sheet.sections[0].rows.length > 0)
+  check('filename slug', handoffPdfFilename('Test Program').endsWith('-handoff.pdf'))
+
+  const orderIndex = buildSequenceOrderIndex(doc)
+  const events = doc.events
+  const withArrows = buildHandoffMapSvg(events, { showPathDirectionMarkers: true }, orderIndex)
+  const withoutArrows = buildHandoffMapSvg(events, { showPathDirectionMarkers: false }, orderIndex)
+  const arrowPath = 'M -4.5 0 L 4 -3.2'
+  if (doc.events.some((e) => e.path?.length || e.pathCurve)) {
+    check('paths in svg', sheet.sections[0].mapSvg.includes('path d='))
+    check('arrows toggle adds chevrons', withArrows.svg.includes(arrowPath))
+    check('arrows off fewer chevrons', !withoutArrows.svg.includes(arrowPath))
+  }
+  check('map badges for elements', sheet.sections[0].mapBadges.length > 0)
+
+  const sheetLayout = rinkSheetLayout(HANDOFF_MAP_SVG_WIDTH, HANDOFF_MAP_SVG_HEIGHT)
+  const fullViewBox = {
+    minX: 0,
+    minY: 0,
+    width: HANDOFF_MAP_SVG_WIDTH,
+    height: HANDOFF_MAP_SVG_HEIGHT,
+  }
+  const cropped = computeChapterMapViewBox(events.slice(0, 3), orderIndex, sheetLayout, HANDOFF_MAP_SVG_WIDTH, HANDOFF_MAP_SVG_HEIGHT)
+  check('crop tighter than full rink', cropped.width < fullViewBox.width || cropped.height < fullViewBox.height)
+
+  const longRow = measureRows([
+    {
+      kind: 'event',
+      index: 1,
+      timeLabel: '0:00',
+      code: 'Spread eagle (inside) with extended label',
+      eventId: 'x',
+    },
+  ])
+  const shortRow = measureRows([{ kind: 'event', index: 2, timeLabel: '0:01', code: '2Lo', eventId: 'y' }])
+  check('wrap increases row height', longRow[0].lines.length > 1 && longRow[0].heightMm > shortRow[0].heightMm)
+
+  const layout = layoutHandoffSequence(sheet)
+  check('layout has pages', layout.pages.length > 0)
+  const firstBlock = layout.pages[0].blocks[0]
+  check('first page has blocks', layout.pages[0].blocks.length > 0)
+  check('first block has rows', firstBlock.measuredRows.length > 0)
+  check('linked pane height', firstBlock.paneH >= firstBlock.tableH)
+  check('min pane when short table', firstBlock.paneH >= 45 || firstBlock.tableH >= 45)
+  check('page numbers set', layout.pages[0].totalPages === layout.pages.length)
+
+  const multiChapterPath = resolve(import.meta.dirname, '../../data/fixtures/scratch.coach-built.json')
+  const multiDoc = JSON.parse(readFileSync(multiChapterPath, 'utf-8')) as ProgramDocument
+  if ((multiDoc.chapters?.length ?? 0) >= 2) {
+    const multiSheet = buildCoachHandoffSheet(multiDoc, { showPathDirectionMarkers: false })
+    const multiLayout = layoutHandoffSequence(multiSheet)
+    const blocksOnFirst = multiLayout.pages[0]?.blocks.length ?? 0
+    if (multiSheet.sections.length >= 2 && multiSheet.sections.every((s) => s.rows.length <= 8)) {
+      check('short chapters pack on one page', blocksOnFirst >= 2)
+    }
+  }
+
+  const tinySection = (label: string, count: number): typeof sheet.sections[0] => ({
+    label,
+    rows: Array.from({ length: count }, (_, i) => ({
+      kind: 'event' as const,
+      index: i + 1,
+      timeLabel: `0:${String(i).padStart(2, '0')}`,
+      code: 'Step',
+      eventId: `tiny-${label}-${i}`,
+    })),
+    mapSvg: sheet.sections[0].mapSvg,
+    mapBadges: sheet.sections[0].mapBadges.slice(0, count),
+    mapViewBox: sheet.sections[0].mapViewBox,
+  })
+  const packedSheet = {
+    ...sheet,
+    sections: [tinySection('Alpha', 3), tinySection('Beta', 3)],
+  }
+  const packedLayout = layoutHandoffSequence(packedSheet)
+  check('two short chapters share a page', packedLayout.pages.length === 1 && packedLayout.pages[0].blocks.length >= 2)
+
+  if (typeof DOMParser !== 'undefined') {
+    const blob = await buildCoachHandoffPdfBlob(layout)
+    check('pdf blob size', blob.size > 800)
+    check('pdf mime', blob.type === 'application/pdf' || blob.type === '')
+  } else {
+    console.log('[SKIP]: PDF blob test — DOMParser unavailable in this runtime')
+  }
+
+  if (failed) {
+    console.error(`[ERROR]: ${failed} coach-handoff test(s) failed`)
+    process.exit(1)
+  }
+  console.log('[SUCCESS]: coach-handoff-sheet-test passed')
+}
+
+main().catch((err) => {
+  console.error('[ERROR]:', err)
+  process.exit(1)
+})

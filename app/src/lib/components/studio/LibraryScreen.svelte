@@ -14,18 +14,19 @@
   import { dismissVaultPrompt, wasVaultPromptDismissed } from '../../document/library/libraryPrefs'
   import type { LibraryContinueSession } from '../../document/library/types'
   import { formatVersionWhen } from '../../studio/documentAutosave'
+  import { athleteProfile } from '../../store'
+  import { resolveComplianceCategory } from '../../studio/ageGroupResolver'
+  import { openSettings } from '../../studio/settingsShell'
   import LibraryAthleteRail from './LibraryAthleteRail.svelte'
   import MenuButton from './MenuButton.svelte'
 
   interface Props {
-    onOpenSample: () => void
     onOpenProgram: (row: LibraryProgramRef) => void
     onNewProgram: () => void
     onOpenEdges: () => void
     onContinue: (documentId: string) => void
     onRelocate: (row: LibraryProgramRef) => void
-    onRemoveRecent: (documentId: string) => void
-    sampleBusy?: boolean
+    onRemoveFromLibrary: (documentId: string) => void
     vaultName?: string | null
     scanSkipped?: number
     scanning?: boolean
@@ -33,14 +34,12 @@
   }
 
   let {
-    onOpenSample,
     onOpenProgram,
     onNewProgram,
     onOpenEdges,
     onContinue,
     onRelocate,
-    onRemoveRecent,
-    sampleBusy = false,
+    onRemoveFromLibrary,
     vaultName = $bindable(null),
     scanSkipped = $bindable(0),
     scanning = $bindable(false),
@@ -58,7 +57,9 @@
   let skaterFilter = $state<string | undefined>(undefined)
 
   const selected = $derived(programs.find((p) => p.documentId === selectedId) ?? null)
-  const groups = $derived(groupBySkater(programs))
+  const demoPrograms = $derived(programs.filter((p) => p.isDemoSample))
+  const coachPrograms = $derived(programs.filter((p) => !p.isDemoSample))
+  const groups = $derived(groupBySkater(coachPrograms))
   const sortedGroupKeys = $derived(
     [...groups.keys()].sort((a, b) => {
       if (!a) return 1
@@ -72,6 +73,22 @@
   const filteredRows = $derived(
     skaterFilter === undefined ? [] : (groups.get(skaterFilter) ?? []),
   )
+
+  const hasCoachPrograms = $derived(coachPrograms.length > 0)
+
+  const deskCategory = $derived(resolveComplianceCategory($athleteProfile))
+
+  const manifestSkaterNote = $derived.by(() => {
+    if (!selected) return null
+    const fileSkater = selected.skater?.trim()
+    const deskLabel = $athleteProfile?.label?.trim()
+    if (!fileSkater) return null
+    if (!deskLabel) return `This file lists ${fileSkater}.`
+    if (fileSkater !== deskLabel) {
+      return `This file lists ${fileSkater}. PCS preview uses ${deskLabel}.`
+    }
+    return null
+  })
 
   export async function refreshLibrary(options?: { requestVaultPermission?: boolean }) {
     loading = true
@@ -205,8 +222,8 @@
             </button>
           </section>
         {/if}
-        {#if !programs.length}
-          <div class="empty">
+        {#if !hasCoachPrograms}
+          <div class="empty onboarding-empty">
             <p class="empty-title">Plan and share figure skating programs</p>
             <p class="empty-lead">
               EDGES is a choreography planning canvas. Programs are `.edges` files you keep on your
@@ -220,7 +237,55 @@
               <p class="empty-hint">Or choose your vault folder from the header to scan for programs.</p>
             {/if}
           </div>
-        {:else if skaterFilter !== undefined}
+        {/if}
+        {#if programs.length}
+        {#if demoPrograms.length}
+          <ul class="program-list demo-list">
+            {#each demoPrograms as row (row.documentId)}
+              {@const dur = durabilityById[row.documentId]}
+              <li>
+                <div
+                  class="row glass-card glass-bounded demo-row"
+                  class:selected={selectedId === row.documentId}
+                  role="button"
+                  tabindex="0"
+                  onclick={() => selectRow(row)}
+                  ondblclick={() => onRowDblClick(row)}
+                  onkeydown={(e) => e.key === 'Enter' && selectRow(row)}
+                >
+                  <div class="row-main">
+                    <span class="row-title">{row.title ?? row.displayName.replace(/\.edges$/i, '')}</span>
+                    <span class="row-sub data">Bundled demo program — not your athlete's file</span>
+                    <div class="badges">
+                      <span class="chip demo">Demo</span>
+                      <span class="chip ruleset">{rulesetChipLabel(row)}</span>
+                      {#if row.library?.tss != null}
+                        <span class="chip tss data">TSS {formatDecimal(row.library.tss)}</span>
+                      {:else}
+                        <span class="chip muted-chip">TSS —</span>
+                      {/if}
+                      <span class="chip compliance" data-status={row.library?.complianceStatus ?? 'unknown'}>
+                        {complianceBadgeLabel(row.library?.complianceStatus)}
+                      </span>
+                      {#if dur}
+                        <span class="chip durability" data-kind={dur.kind}>{dur.label}</span>
+                      {/if}
+                    </div>
+                  </div>
+                  {#snippet demoRowMenu()}
+                    <button type="button" class="menu-item" onclick={() => onOpenProgram(row)}>Open</button>
+                    <button type="button" class="menu-item" onclick={() => navigator.clipboard?.writeText(row.displayName)}>Show filename</button>
+                    <button type="button" class="menu-item danger" onclick={() => onRemoveFromLibrary(row.documentId)}>
+                      Remove from library
+                    </button>
+                  {/snippet}
+                  <MenuButton label="Program actions" menu={demoRowMenu} />
+                </div>
+              </li>
+            {/each}
+          </ul>
+        {/if}
+        {#if skaterFilter !== undefined}
         <ul class="program-list">
           {#each filteredRows as row (row.documentId)}
             {@const dur = durabilityById[row.documentId]}
@@ -262,7 +327,9 @@
                     <button type="button" class="menu-item" onclick={() => onRelocate(row)}>Choose file…</button>
                   {/if}
                   <button type="button" class="menu-item" onclick={() => navigator.clipboard?.writeText(row.displayName)}>Show filename</button>
-                  <button type="button" class="menu-item" onclick={() => onRemoveRecent(row.documentId)}>Remove from recents</button>
+                  <button type="button" class="menu-item danger" onclick={() => onRemoveFromLibrary(row.documentId)}>
+                    Remove from library
+                  </button>
                 {/snippet}
                 <MenuButton label="Program actions" menu={rowMenu} />
               </div>
@@ -313,7 +380,9 @@
                       <button type="button" class="menu-item" onclick={() => onRelocate(row)}>Choose file…</button>
                     {/if}
                     <button type="button" class="menu-item" onclick={() => navigator.clipboard?.writeText(row.displayName)}>Show filename</button>
-                    <button type="button" class="menu-item" onclick={() => onRemoveRecent(row.documentId)}>Remove from recents</button>
+                    <button type="button" class="menu-item danger" onclick={() => onRemoveFromLibrary(row.documentId)}>
+                      Remove from library
+                    </button>
                   {/snippet}
                   <MenuButton label="Program actions" menu={rowMenu} />
                 </div>
@@ -321,6 +390,7 @@
             {/each}
           </ul>
         {/each}
+        {/if}
         {/if}
       {/if}
     </section>
@@ -335,6 +405,33 @@
             <p class="detail-sub data">{subtitle(selected)}</p>
             <p class="detail-file data">{selected.displayName}</p>
 
+            <section class="desk-defaults" aria-label="Preview defaults">
+              <div class="desk-defaults-head">
+                <p class="section-label">Preview defaults</p>
+                <button type="button" class="inline-btn desk-change" onclick={() => openSettings('data')}>
+                  Change…
+                </button>
+              </div>
+              <p class="desk-defaults-hint">
+                PCS estimates and new programs use your local athlete profile. Skater names on each file are separate.
+              </p>
+              {#if $athleteProfile}
+                <p class="desk-name">{$athleteProfile.label}</p>
+                <p class="desk-meta data">
+                  {#if deskCategory}{deskCategory}{/if}
+                  {#if $athleteProfile.age != null}
+                    {#if deskCategory} · {/if}{$athleteProfile.age} yrs
+                  {/if}
+                </p>
+              {:else}
+                <p class="muted">No profile loaded — forecasts show dashes until you set defaults in Settings.</p>
+              {/if}
+              {#if manifestSkaterNote}
+                <p class="desk-file-note data">{manifestSkaterNote}</p>
+              {/if}
+              <p class="desk-footnote">Level and roster: Settings → Data, or Context → Athlete after you open a program.</p>
+            </section>
+
             <section class="detail-card glass-card">
               <p class="section-label">Forecast</p>
               {#if selected.library?.tss != null}
@@ -343,7 +440,7 @@
                   TES {formatDecimal(selected.library.tes ?? 0)} + PCS {formatDecimal(selected.library.pcs ?? 0)} = TSS {formatDecimal(selected.library.tss)}
                 </p>
               {:else}
-                <p class="muted">Open this program to refresh the score forecast.</p>
+                <p class="muted">No score on file — open the program or set preview defaults above to refresh.</p>
               {/if}
             </section>
 
@@ -373,12 +470,6 @@
       </aside>
     {/if}
   </div>
-
-  <footer class="library-footer">
-    <button type="button" class="sample-link" disabled={sampleBusy} onclick={onOpenSample}>
-      {sampleBusy ? 'Loading sample…' : 'Open sample program'}
-    </button>
-  </footer>
 </div>
 
 {#if vaultPromptOpen}
@@ -480,6 +571,20 @@
     display: flex;
     flex-direction: column;
     gap: 6px;
+  }
+  .demo-list {
+    margin-bottom: 12px;
+  }
+  .demo-row {
+    border-color: color-mix(in oklch, var(--accent) 28%, var(--border-frost));
+  }
+  .chip.demo {
+    border-color: color-mix(in oklch, var(--accent) 45%, transparent);
+    color: var(--accent);
+    font-weight: 600;
+  }
+  .onboarding-empty {
+    margin-bottom: 16px;
   }
   .row {
     display: flex;
@@ -604,6 +709,56 @@
     font-size: var(--type-md);
     color: var(--edge);
   }
+  .desk-defaults {
+    margin-top: 4px;
+    padding: 12px;
+    border-radius: var(--control-radius);
+    border: 1px solid var(--border-frost-chip);
+    background: var(--surface-glass-faint);
+  }
+  .desk-defaults-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 6px;
+  }
+  .desk-defaults-head .section-label {
+    margin: 0;
+  }
+  .desk-change {
+    flex-shrink: 0;
+    font-size: var(--type-caption);
+  }
+  .desk-defaults-hint {
+    margin: 0 0 10px;
+    font-size: var(--type-caption);
+    line-height: 1.45;
+    color: var(--edge);
+  }
+  .desk-name {
+    margin: 0 0 2px;
+    font-size: var(--type-md-plus);
+    font-weight: 600;
+    color: var(--text);
+  }
+  .desk-meta {
+    margin: 0;
+    font-size: var(--type-md);
+    color: var(--edge);
+  }
+  .desk-file-note {
+    margin: 10px 0 0;
+    font-size: var(--type-caption);
+    line-height: 1.45;
+    color: var(--text);
+  }
+  .desk-footnote {
+    margin: 10px 0 0;
+    font-size: var(--type-caption);
+    line-height: 1.45;
+    color: var(--edge);
+  }
   .detail-card {
     margin-top: 12px;
     padding: 12px;
@@ -712,24 +867,6 @@
     font-size: var(--type-sm);
     max-width: 400px;
     margin: 0 auto;
-  }
-  .library-footer {
-    padding: 12px 20px 20px;
-    text-align: center;
-    flex-shrink: 0;
-  }
-  .sample-link {
-    border: none;
-    background: none;
-    color: var(--accent);
-    text-decoration: underline;
-    cursor: pointer;
-    font-family: inherit;
-    font-size: var(--type-md);
-  }
-  .sample-link:disabled {
-    opacity: 0.45;
-    cursor: not-allowed;
   }
   .vault-prompt h2 {
     margin: 0 0 8px;

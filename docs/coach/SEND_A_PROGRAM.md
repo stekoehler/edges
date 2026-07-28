@@ -21,9 +21,24 @@ Use whatever you already use to share files with coaches:
 - Google Drive, iCloud, Dropbox, club shared folder
 - USB stick at the boards
 
-EDGES does not host your program. The `.edges` file is the artifact.
+EDGES does not host your program. The `.edges` file is the faithful artifact.
 
-## Receiver opens it
+## PDF handoff sheet (no software required)
+
+If the other coach will not install or open EDGES:
+
+1. In Studio, open **File → Download handoff sheet (PDF)**.
+2. Optional: toggle **Direction arrows on paths** (on by default) to show glide direction on the map.
+3. Send the PDF like any other document (email, AirDrop, print at the boards).
+
+The PDF is a **portrait document**: EDGES header, athlete and program name, then **per-chapter sections**
+(chapter title and time range). Short chapters **share a page** when they fit; a chapter only continues on the
+next page when its table is too tall for the remaining space. Each section has a **linked pane** — sequence
+table on the left (55mm, wrapped element names), chapter rink map on the right (~130mm). Table and rink share
+the same height; short chapters use a minimum pane height with a cropped map zoom. Footer on every page:
+`EDGES | Athlete` left, page number right. It is lossy — use `.edges` when the receiver can open EDGES.
+
+## Receiver opens `.edges` (full fidelity)
 
 1. Open EDGES in a browser (the deployed app URL).
 2. On the Library screen, click **Open .edges…** (or use the menu).

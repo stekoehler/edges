@@ -53,11 +53,21 @@ projections they need. An exported PNG/SVG alone would be a dead, lossy snapshot
 - Decide the **visual channel vocabulary** (which color/shape/thickness means what) as a small
   spec — it should itself be data (a "render theme"), so federations/coaches can localize it.
 
+## Coach handoff sheet v1 (shipped 2026-07-28)
+
+First concrete projection export — **portrait PDF** with **per-chapter linked panes** (table left, rink right) for coaches who will not open software.
+
+| Keeps | Drops |
+|-------|-------|
+| Per-chapter table (#, time, element) + scoped rink map (cropped viewBox) | Compliance, TSS, music timeline |
+| Studio glyphs + path direction chevrons; linked pane heights | Interactive scrub, glyph prefs |
+| Global sequence numbers; page footer; short chapters **pack on one page** | Annotations, athlete in file, cover page |
+
+**Not a replacement for `.edges`** — lossy derivative. Implementation: `app/src/lib/export/coachHandoffSheet.ts`, Studio **File → Download handoff sheet (PDF)**.
+
+---
+
 ## Status / where this sits
-- **FILED as a first-class design problem for the EXPORT/RENDERER surface** (roadmap surface #2).
-- **NOT on the critical path now.** It can be fully designed on paper against program-map templates
-  without foreclosing engine or schema decisions.
-- **The biggest blocker remains the path primitive** (cubic Bézier, schema v0.4) — it hardens
-  permanently the moment the planner canvas draws an edge, so it comes first. The projection system
-  is designed later, when we build export, and benefits from being deferred (more real templates,
-  clearer rendering needs).
+- **Coach handoff sheet v1** shipped (see above).
+- **Further projections** (timeline strip, compliance sheet, body-channel lane) remain filed.
+- Path primitive (Bézier) is shipped; projection system can extend from the same read seam.

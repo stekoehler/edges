@@ -16,7 +16,10 @@ data/fixtures/library-vault/
 data/outputs/library-vault/
 
 # Internal reference CSVs (unrelated template carryover — keep local)
-archive/
+archive/*.csv
+
+# Library synthetic program packs (.edges QA corpus)
+archive/test_programs/
 
 # Python
 .venv/

@@ -71,6 +71,10 @@ Direct runtime dependencies:
   fflate — MIT
   web-audio-beat-detector — MIT
 
+Export-only (dynamic import on coach handoff PDF — not on initial page load):
+  jspdf — MIT
+  svg2pdf.js — MIT
+
 Notable transitive licenses:
   fast-uri — BSD-3-Clause
   tslib — 0BSD

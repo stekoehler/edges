@@ -1,7 +1,4 @@
 <script lang="ts">
-  import { athleteProfile } from '../../store'
-  import { resolveComplianceCategory } from '../../studio/ageGroupResolver'
-  import { openSettings } from '../../studio/settingsShell'
   import type { LibraryProgramRef } from '../../document/library/types'
 
   interface Props {
@@ -13,8 +10,6 @@
   }
 
   let { groupKeys, groups, filterKey, onFilter }: Props = $props()
-
-  const sessionCategory = $derived(resolveComplianceCategory($athleteProfile))
 
   function skaterLabel(key: string): string {
     return key.trim() || 'Unassigned'
@@ -31,8 +26,8 @@
   }
 </script>
 
-<nav class="athlete-rail glass-card" aria-label="Skater filter">
-  <p class="rail-label">Skaters</p>
+<nav class="athlete-rail glass-card" aria-label="Programs by skater">
+  <p class="rail-label">Programs by skater</p>
   <button
     type="button"
     class="rail-item"
@@ -53,26 +48,6 @@
       <span class="rail-item-count data">{countFor(key)}</span>
     </button>
   {/each}
-
-  <div class="rail-divider" role="separator"></div>
-
-  <p class="rail-label">Session profile</p>
-  <div class="session-card">
-    {#if $athleteProfile}
-      <p class="session-name">{$athleteProfile.label}</p>
-      <p class="session-meta data">
-        {#if sessionCategory}{sessionCategory}{/if}
-        {#if $athleteProfile.age != null}
-          {#if sessionCategory} · {/if}{$athleteProfile.age} yrs
-        {/if}
-      </p>
-    {:else}
-      <p class="session-name muted">No profile loaded</p>
-    {/if}
-    <button type="button" class="session-edit" onclick={() => openSettings('data')}>
-      Edit profile…
-    </button>
-  </div>
 </nav>
 
 <style>
@@ -130,43 +105,5 @@
     font-size: var(--type-caption);
     color: var(--edge);
     opacity: 0.85;
-  }
-  .rail-divider {
-    height: 1px;
-    margin: 10px 8px;
-    background: var(--border-frost-chip);
-  }
-  .session-card {
-    margin: 0 6px 6px;
-    padding: 10px 10px 8px;
-    border-radius: var(--control-radius);
-    border: 1px solid var(--border-frost);
-    background: var(--surface-input-overlay);
-  }
-  .session-name {
-    margin: 0 0 4px;
-    font-size: var(--type-md-plus);
-    font-weight: 600;
-    color: var(--text);
-  }
-  .session-name.muted {
-    font-weight: 500;
-    color: var(--edge);
-  }
-  .session-meta {
-    margin: 0 0 8px;
-    font-size: var(--type-md);
-    color: var(--edge);
-  }
-  .session-edit {
-    border: none;
-    background: none;
-    padding: 0;
-    font: inherit;
-    font-size: var(--type-md);
-    color: var(--accent);
-    cursor: pointer;
-    text-decoration: underline;
-    text-underline-offset: 2px;
   }
 </style>

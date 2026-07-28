@@ -10,6 +10,7 @@ Coach-facing program list shown at launch and via **File → Library…**. Repla
 - **Recents** for files opened outside the vault; merged and deduped by `documentId`.
 - **Recovery-only** rows appear when autosave has a working copy but no file binding.
 - **Continue** card at top of the program list — resumes the **last worked-on** program in this browser (newest recovery cache entry). Does not imply unsaved work.
+- **Demo row** — bundled sample program at the top when the library is empty or on first visit (`Sample — Junior Ladies SP (demo)`). Opens the public demo fixture; **Remove from library** dismisses it.
 - **Stale file** rows use the existing relocate flow (“Can’t find your file”).
 - **Returning to the library** checkpoints the open program (same safety as File → Open).
 
@@ -20,9 +21,9 @@ Safari/Firefox: recents-only (no vault folder picker).
 | Zone | Contents |
 |------|----------|
 | **Top bar (library mode)** | `EDGES` · **LIBRARY** \| vault path · Choose folder / Rescan · **New program** · File ▾ · Settings |
-| **Left rail** | Skater filter (All + per-skater counts); session profile card → Settings → Data |
+| **Left rail** | Programs by skater filter (All + per-skater counts) |
 | **Center** | Program list grouped by skater (or flat when a skater filter is active); shares Studio **void + dot grid** field via `studio-field` on the launch shell |
-| **Right** | Preview pane — forecast, compliance summary, sticky **Open** (hidden &lt;960px width) |
+| **Right** | Preview pane — preview defaults, forecast, compliance summary, sticky **Open** (hidden &lt;960px width) |
 
 Studio chrome (Undo, Edit, program title) is hidden in library mode. Primary actions stay in the header.
 
@@ -71,6 +72,14 @@ When a program was saved to file but the `.edges` file was moved or deleted outs
 
 Vault-scanned rows are never marked stale from binding probes — the folder scan is authoritative.
 
+## Preview defaults (desk profile)
+
+The preview pane shows **Preview defaults** — your local athlete profile on this device (PCS estimates, new-program suggestions). It is **not** the skater name on the selected `.edges` file (that comes from each file’s manifest). When they differ, the preview notes both. **Change…** opens Settings → Data; level and roster also live under Context → Athlete after you open a program.
+
+## Remove from library
+
+Program actions → **Remove from library** drops the row from this browser’s library list: recents entry, file binding, and browser recovery copy (IndexedDB). It does **not** delete the `.edges` file on disk. Use after moving programs out of your vault folder or to clear stale **Recovery only** / **File not found** rows.
+
 ## Vault QA corpus
 
 Synthetic vault for realistic library testing (13 packed programs + 1 manual recovery-only case).
@@ -100,7 +109,8 @@ Output: `data/outputs/library-vault/` (gitignored). Bind that folder in the libr
 9. Remove from recents → row remains if still in vault; disappears if vault-only recent.
 10. Narrow window (&lt;960px) → preview pane hides; rail collapses (&lt;720px).
 11. Add a new `.edges` to the vault folder → **Rescan** picks it up.
-12. Log any UI/copy issues for follow-up.
+12. Move a vault program out of the folder → **Rescan** updates the list; use Program actions → **Remove from library** to drop stale rows.
+13. Log any UI/copy issues for follow-up.
 
 ## Manual smoke checklist
 
@@ -108,7 +118,7 @@ Output: `data/outputs/library-vault/` (gitignored). Bind that folder in the libr
 2. Chromium: bind vault folder; programs from folder appear grouped by skater.
 3. Open a program → Studio; File → Library… returns to list with checkpoint.
 4. Remove a bound file in Finder → relocate from library row menu.
-5. Context menu: Open, Choose file…, Show filename, Remove from recents.
+5. Context menu: Open, Choose file…, Show filename, **Remove from library**.
 
 ## Code map
 
@@ -118,6 +128,8 @@ Output: `data/outputs/library-vault/` (gitignored). Bind that folder in the libr
 | Athlete rail | `app/src/lib/components/studio/LibraryAthleteRail.svelte` |
 | Library top bar | `app/src/lib/components/studio/StudioTopBar.svelte` (`libraryMode`) |
 | List merge | `app/src/lib/document/library/libraryList.ts` |
+| Demo row | `app/src/lib/document/library/libraryDemo.ts` |
+| Remove from library | `documentStorage.removeLibraryProgram` · Program actions menu |
 | Continue row | `app/src/lib/document/library/libraryContinue.ts` |
 | Forecast overlay | `app/src/lib/document/library/libraryForecast.ts` · `app/src/lib/studio/athleteProfileForProgram.ts` |
 | Stale rows | `app/src/lib/document/library/staleRows.ts` |

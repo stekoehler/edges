@@ -113,4 +113,6 @@ export interface DocumentStorage {
   pickVaultDirectory(): Promise<FileSystemDirectoryHandle | null>
   recordRecentOpen(record: import('../library/types').RecentRecord): Promise<void>
   removeLibraryRecent(documentId: string): Promise<void>
+  /** Drop recents entry, browser recovery copy, and file binding for a library row. */
+  removeLibraryProgram(documentId: string): Promise<void>
 }

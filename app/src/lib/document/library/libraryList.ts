@@ -4,6 +4,7 @@
 
 import { listRecoveryPrograms } from '../storage/recoveryCache'
 import { pickContinueSession } from './libraryContinue'
+import { injectLibraryDemoRow } from './libraryDemo'
 import { overlayRecoveryForecasts } from './libraryForecast'
 import { loadRecentRecords, mergeLibraryEntries } from './recentsIndex'
 import { markStaleLibraryRows } from './staleRows'
@@ -14,6 +15,9 @@ export interface LibraryListResult {
   programs: LibraryProgramRef[]
   vaultDisplayName: string | null
   scanSkipped: number
+  /** False when vault is bound but read permission was not granted (not an empty folder). */
+  vaultScanAccessible: boolean
+  vaultDocumentIds: Set<string>
   recoveryIds: Set<string>
   /** Recovery rows with edits since last file save — separate from Continue. */
   dirtyRecoveryIds: Set<string>
@@ -23,6 +27,17 @@ export interface LibraryListResult {
 export interface LibraryListOptions {
   /** User-gesture only — re-authorize vault read before scan (Rescan button). */
   requestVaultPermission?: boolean
+}
+
+/** Programs that left the vault folder but still appear in the merged library list. */
+export function listVaultDepartedPrograms(
+  previousVaultIds: Set<string>,
+  currentVaultIds: Set<string>,
+  programs: LibraryProgramRef[],
+): string[] {
+  if (!previousVaultIds.size) return []
+  const inList = new Set(programs.map((p) => p.documentId))
+  return [...previousVaultIds].filter((id) => !currentVaultIds.has(id) && inList.has(id))
 }
 
 export async function buildLibraryList(
@@ -48,6 +63,7 @@ export async function buildLibraryList(
   let vaultRows: LibraryProgramRef[] = []
   let scanSkipped = 0
   let vaultDisplayName: string | null = null
+  let vaultScanAccessible = false
 
   const vault = await getVaultBinding()
   if (vault) {
@@ -57,18 +73,23 @@ export async function buildLibraryList(
     })
     vaultRows = scan.rows
     scanSkipped = scan.skipped
+    vaultScanAccessible = scan.accessible
   }
 
-  const programs = await markStaleLibraryRows(
+  const vaultDocumentIds = new Set(vaultRows.map((row) => row.documentId))
+  const mergedPrograms = await markStaleLibraryRows(
     mergeLibraryEntries(vaultRows, recents),
-    new Set(vaultRows.map((row) => row.documentId)),
+    vaultDocumentIds,
   )
+  const programs = injectLibraryDemoRow(mergedPrograms)
   await overlayRecoveryForecasts(programs, recovery)
   const dirtyRecoveryIds = new Set(recovery.filter((r) => r.dirty).map((r) => r.documentId))
   return {
     programs,
     vaultDisplayName,
     scanSkipped,
+    vaultScanAccessible,
+    vaultDocumentIds,
     recoveryIds,
     dirtyRecoveryIds,
     continueSession: pickContinueSession(recovery, programs),

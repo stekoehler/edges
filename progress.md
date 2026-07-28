@@ -1,6 +1,22 @@
 # EDGES — Project Status Tracker
 
-*Last updated: 2026-07-28 — Rinkside iOS phone hardening (shipped).*
+*Last updated: 2026-07-28 — Library polish + coach handoff PDF export.*
+
+## 2026-07-28 — Coach handoff PDF + library polish (shipped)
+
+**Why** — Coaches need a glanceable PDF handoff; library needed clearer desk-profile vs file-skater separation, stale-row cleanup, and a proper demo entry point.
+
+**What shipped**
+- **Coach handoff PDF** — portrait per-chapter linked panes; short chapters pack on one page; Studio File → Download handoff sheet (`jspdf`, `svg2pdf.js`); CI `coach-handoff-sheet-test`
+- **Library preview defaults** — moved from left rail to preview pane; **Programs by skater** filter only
+- **Remove from library** — Program actions clears recents, recovery cache, and file binding (not the `.edges` file on disk)
+- **Demo row** — **Sample — Junior Ladies SP (demo)** pinned on empty library or first visit; footer sample link removed
+- **Docs** — `EXPORT_PROJECTIONS.md`, `SEND_A_PROGRAM.md`, `EDGES_LIBRARY.md`
+- **`.gitignore`** — `archive/test_programs/` for local QA packs
+
+**Guarantee** — `npm run check`, `library-demo-test`, `library-list-fixture-test`, `coach-handoff-sheet-test` green.
+
+**Next** — Manual PDF spot-check on a multi-chapter program with paths.
 
 ## 2026-07-28 — Rinkside iOS phone hardening (LAN dev + PWA)
 
@@ -17,21 +33,6 @@
 **Guarantee** — `npm run check`, sha256 / rinkside-file-pick / rinkside-session tests, `scan_rinkside_imports.py` green.
 
 **Next** — Manual iPhone spot-check: open program → reload → lock/unlock; confirm `⋯` menus clear all panes. Production HTTPS uses native SubtleCrypto path.
-
-## 2026-07-28 — Coach handoff one-pager PDF (export projection v1)
-
-**Why** — Coaches who won't open software still need a glanceable handoff; `.edges` stays the faithful artifact.
-
-**What shipped**
-- **`coachHandoffSheet.ts`** — per-chapter sequence rows + scoped rink map SVG (Studio glyphs, optional path arrows, cropped viewBox)
-- **`coachHandoffPdf.ts`** — portrait A4 via `jspdf` + `svg2pdf.js` (dynamic import); table left / rink right linked panes
-- **Layout** — 55mm wrapped table, ~130mm rink; `paneH = max(tableH, 45mm)`; short chapters **pack on one page**
-- **Studio** — File menu: direction-arrows toggle + **Download handoff sheet (PDF)**
-- **CI** — `coach-handoff-sheet-test.ts`; docs `EXPORT_PROJECTIONS.md`, `SEND_A_PROGRAM.md`
-
-**Guarantee** — `npm run check`, `coach-handoff-sheet-test` green.
-
-**Next** — Manual PDF spot-check on a multi-chapter program with paths.
 
 ## North Star
 

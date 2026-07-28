@@ -18,7 +18,7 @@
 
 ## Production npm (direct + transitive)
 
-17 packages in the runtime tree (4 direct deps).
+17 packages in the runtime tree (4 direct deps). **Coach handoff PDF** (`jspdf`, `svg2pdf.js`) loads via dynamic import on export — MIT, not on initial page load path.
 
 | Package | Version | License | Notes |
 |---------|---------|---------|-------|
@@ -39,6 +39,8 @@
 | web-audio-beat-detector-broker | 5.0.15 | MIT | Transitive |
 | web-audio-beat-detector-worker | 6.0.14 | MIT | Transitive |
 | worker-factory | 7.0.50 | MIT | Transitive |
+
+**Export-only (dynamic import on PDF handoff):** `jspdf`, `svg2pdf.js`, and transitive MIT deps (`pako`, `svgpath`, `iobuffer`, etc.).
 
 **Flagged:** none.
 

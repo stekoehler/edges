@@ -38,6 +38,7 @@ async function main() {
   const bootScan = await scanVaultDirectory(vault.handle)
   check('boot scan skips requestPermission', !vault.wasRequested())
   check('boot scan returns empty when prompt', bootScan.rows.length === 0)
+  check('boot scan not accessible when prompt', !bootScan.accessible)
 
   vault.reset()
   await scanVaultDirectory(vault.handle, { requestPermission: true })

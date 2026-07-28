@@ -29,6 +29,11 @@
   import SettingsShell from './lib/components/studio/SettingsShell.svelte'
   import VersionHistoryPanel from './lib/components/studio/VersionHistoryPanel.svelte'
   import ConfirmDialog from './lib/components/studio/ConfirmDialog.svelte'
+  import {
+    dismissLibraryDemo,
+    LIBRARY_DEMO_DOCUMENT_ID,
+    markLibraryIntroSeen,
+  } from './lib/document/library/libraryDemo'
   import { documentStorage } from './lib/document/storage/browser'
   import {
     fileWriteConsentIfNeeded,
@@ -241,7 +246,6 @@
   let clearProgramElementCount = $state(0)
   /** Blocks late workspace snapshot from clobbering an explicit New/Open during boot. */
   let bootUserAction = $state(false)
-  let sampleBusy = $state(false)
   let scrubbing = $state(false)
   let spaceArmedForPlay = $state(false)
   let musicWarn = $state<string | null>(null)
@@ -997,6 +1001,15 @@
     bootUserAction = true
     try {
       await enterStudioWithHandoff(libraryHandoffLabel(row), async () => {
+        if (row.isDemoSample) {
+          const pkg = await openSampleProgram({ checkpointBefore: get(program) })
+          onExportStatus(null)
+          await recordLibraryRecent(pkg, row.displayName)
+          dismissLibraryDemo()
+          markLibraryIntroSeen()
+          await ensureAthleteProfile()
+          return
+        }
         const result = await openLibraryProgramRow(row)
         if (!result) return
         onExportStatus(null)
@@ -1013,8 +1026,14 @@
     fileSaveConsent = relocatePrompt(row.documentId, row.displayName)
   }
 
-  async function onLibraryRemoveRecent(documentId: string) {
-    await documentStorage.removeLibraryRecent(documentId)
+  async function onLibraryRemoveFromLibrary(documentId: string) {
+    if (documentId === LIBRARY_DEMO_DOCUMENT_ID) {
+      dismissLibraryDemo()
+      markLibraryIntroSeen()
+      await libraryScreen?.refreshLibrary()
+      return
+    }
+    await documentStorage.removeLibraryProgram(documentId)
     await libraryScreen?.refreshLibrary()
   }
 
@@ -1110,23 +1129,6 @@
         pkg,
         binding?.displayName ?? documentStorage.exportFilename(pkg.program.meta?.title),
       )
-    }
-  }
-
-  async function onOpenSample() {
-    bootUserAction = true
-    sampleBusy = true
-    try {
-      await enterStudioWithHandoff('Sample program', async () => {
-        const pkg = await openSampleProgram({ checkpointBefore: get(program) })
-        onExportStatus(null)
-        await recordLibraryRecent(pkg, 'Sample program')
-        await ensureAthleteProfile()
-      })
-    } catch (err) {
-      onExportStatus(err instanceof Error ? err.message : 'Sample load failed', 'error')
-    } finally {
-      sampleBusy = false
     }
   }
 
@@ -1648,14 +1650,12 @@
         bind:scanSkipped={libraryScanSkipped}
         bind:scanning={libraryScanning}
         bind:loading={libraryLoading}
-        onOpenSample={onOpenSample}
         onOpenProgram={onLibraryOpenProgram}
         onNewProgram={onNewProgram}
         onOpenEdges={onOpen}
         onContinue={onLibraryContinue}
         onRelocate={onLibraryRelocate}
-        onRemoveRecent={onLibraryRemoveRecent}
-        {sampleBusy}
+        onRemoveFromLibrary={onLibraryRemoveFromLibrary}
       />
     </main>
   {/if}

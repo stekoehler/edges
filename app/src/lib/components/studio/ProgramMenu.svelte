@@ -3,6 +3,7 @@
   import { get } from 'svelte/store'
   import MenuButton from './MenuButton.svelte'
   import { loaded, program, athleteProfile } from '../../store'
+  import { downloadCoachHandoffPdf } from '../../export/coachHandoffPrint'
   import { revokeShareDownloadUrl, runShareExport } from '../../studio/shareExport'
 
   interface Props {
@@ -22,6 +23,8 @@
   let downloadName = $state('program.edges')
   let includeMusic = $state(false)
   let includeAthlete = $state(false)
+  let handoffArrows = $state(true)
+  let handoffBusy = $state(false)
   /** Options used for the current ready export — download stale when toggles diverge. */
   let exportedIncludeMusic = $state(false)
   let exportedIncludeAthlete = $state(false)
@@ -67,6 +70,27 @@
   onDestroy(() => {
     revokeShareDownloadUrl(downloadUrl)
   })
+
+  async function onHandoffPdfClick() {
+    const doc = get(program)
+    if (!doc || handoffBusy) return
+    handoffBusy = true
+    setStatus('Preparing handoff sheet…', 'info')
+    try {
+      const profile = get(athleteProfile)
+      const athleteLabel = profile?.label?.trim() || 'Athlete'
+      const result = await downloadCoachHandoffPdf(doc, {
+        showPathDirectionMarkers: handoffArrows,
+        athleteLabel,
+      })
+      setStatus(`Downloaded ${result.filename}`, 'info')
+      window.setTimeout(() => setStatus(null, 'info'), 5000)
+    } catch (err) {
+      setStatus(err instanceof Error ? err.message : 'Handoff PDF failed', 'error')
+    } finally {
+      handoffBusy = false
+    }
+  }
 
   async function onShareClick() {
     if (phase === 'preparing') return
@@ -138,6 +162,26 @@
         </span>
         <span class="toggle-label">Include athlete</span>
       </div>
+      <div class="toggle-row" class:disabled={!hasDoc}>
+        <span class="switch">
+          <input
+            type="checkbox"
+            bind:checked={handoffArrows}
+            disabled={!hasDoc}
+            title="Show direction chevrons on paths in the handoff map"
+          />
+          <span class="switch-track"></span>
+        </span>
+        <span class="toggle-label">Direction arrows on paths</span>
+      </div>
+      <button
+        type="button"
+        class="share-btn"
+        disabled={!hasDoc || handoffBusy}
+        onclick={onHandoffPdfClick}
+      >
+        {handoffBusy ? 'Preparing…' : 'Download handoff sheet (PDF)'}
+      </button>
       <button
         type="button"
         class="share-btn"

@@ -102,15 +102,15 @@ export async function pickVaultDirectory(): Promise<FileSystemDirectoryHandle | 
 export async function scanVaultDirectory(
   handle: FileSystemDirectoryHandle,
   options?: VaultScanOptions,
-): Promise<{ rows: LibraryProgramRef[]; skipped: number }> {
+): Promise<{ rows: LibraryProgramRef[]; skipped: number; accessible: boolean }> {
   if (_testScanResults) {
-    return { rows: _testScanResults, skipped: 0 }
+    return { rows: _testScanResults, skipped: 0, accessible: true }
   }
 
   const canRead = await vaultDirectoryReadAccess(handle, {
     request: options?.requestPermission,
   })
-  if (!canRead) return { rows: [], skipped: 0 }
+  if (!canRead) return { rows: [], skipped: 0, accessible: false }
 
   const rows: LibraryProgramRef[] = []
   let skipped = 0
@@ -147,7 +147,7 @@ export async function scanVaultDirectory(
     }
   }
 
-  return { rows, skipped }
+  return { rows, skipped, accessible: true }
 }
 
 /** Resolve a vault file by name from the bound folder (no picker). */

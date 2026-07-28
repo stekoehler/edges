@@ -18,6 +18,8 @@ export interface LibraryProgramRef {
   manifestCreatedUtc?: string
   /** Session-only handle from vault scan — not persisted. */
   fileHandle?: FileSystemFileHandle
+  /** Bundled sample — opens via loadSampleProgramPackage, not file binding. */
+  isDemoSample?: boolean
 }
 
 export interface RecentRecord {
