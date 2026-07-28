@@ -3,8 +3,10 @@
   import RinkIceGrid from './RinkIceGrid.svelte'
   import IceCoverageHeatmap from './IceCoverageHeatmap.svelte'
   import ProgramMap from './ProgramMap.svelte'
+  import RinkHockeyMarkers from './RinkHockeyMarkers.svelte'
   import RinkSheet from './RinkSheet.svelte'
   import { activeChapter, programDesignSpeedMps, program, studioConfig } from '../../store'
+  import { resolveRinkMarkings } from '../../rink/rinkMarkings'
   import { canvasRinkScale } from '../../studio/canvasView'
   import { computeIceCoverage } from '../../studio/iceCoverage'
   import type { ProgramChapter, ProgramDocument } from '../../types'
@@ -32,6 +34,8 @@
   let speedMps = $state(5.5)
   let showHeatmap = $state(false)
   let liveDoc = $state<ProgramDocument | null>(null)
+  let rinkLinePreset = $state<'isu_quarter' | 'iihf' | 'nhl_scaled'>('isu_quarter')
+  let showHockeyMarkers = $state(false)
 
   canvasRinkScale.subscribe((v) => {
     rinkScale = v
@@ -44,6 +48,8 @@
   })
   studioConfig.subscribe((v) => {
     showHeatmap = v.showIceCoverageHeatmap
+    rinkLinePreset = v.rinkLinePreset
+    showHockeyMarkers = v.showHockeyMarkers
   })
   program.subscribe((v) => {
     liveDoc = v
@@ -56,12 +62,14 @@
       ? computeIceCoverage(liveDoc.events, { speedMps })
       : null,
   )
+  const rinkMarkings = $derived(resolveRinkMarkings(rinkLinePreset, showHockeyMarkers))
 </script>
 
 <div class="rink-stack">
   <div class="rink-origin" style="width:{widthPx}px;height:{heightPx}px">
     <CanvasCrossGrid />
-    <RinkSheet scale={rinkScale} />
+    <RinkSheet scale={rinkScale} blueLineOffsetM={rinkMarkings.blueLineOffsetM} />
+    <RinkHockeyMarkers markings={rinkMarkings} scale={rinkScale} />
     <RinkIceGrid />
     {#if coverage?.heatmap}
       <IceCoverageHeatmap heatmap={coverage.heatmap} scale={rinkScale} />

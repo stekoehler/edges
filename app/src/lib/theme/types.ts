@@ -24,6 +24,8 @@ export interface ThemeRink {
   boards: string
   center: string
   quarter: string
+  goal: string
+  faceoff: string
 }
 
 export type ThemeMode = 'light' | 'dark'

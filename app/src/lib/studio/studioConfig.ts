@@ -5,6 +5,11 @@ import { writable } from 'svelte/store'
 import { loadCoachPrefsDocument, writeCoachPrefsStudio } from '../preferences/coachPrefs'
 import type { UiScale } from './uiScale'
 import {
+  isRinkLinePreset,
+  normalizeRinkPrefs,
+  type RinkLinePreset,
+} from '../rink/rinkMarkings'
+import {
   RINK_MARKER_ZOOM_COUPLING_DEFAULT,
   snapRinkMarkerZoomCoupling,
 } from './rinkMarkerZoom'
@@ -25,6 +30,10 @@ export interface StudioConfig {
   showElementNumbering: boolean
   /** Progressive chapter rings on element markers (when program has 2+ chapters). */
   showChapterMarkerColors: boolean
+  /** Transverse line placement — ISU quarter vs hockey presets. */
+  rinkLinePreset: RinkLinePreset
+  /** Goal lines + face-off circles (IIHF/NHL presets only). */
+  showHockeyMarkers: boolean
   /** Quantize timeline placement to nearest beat from beatMap. */
   snapToBeat: boolean
   /** Overlay bar/beat grid on the music waveform lane. */
@@ -64,6 +73,8 @@ export const DEFAULT_STUDIO_CONFIG: StudioConfig = {
   rinkMarkerZoomCoupling: RINK_MARKER_ZOOM_COUPLING_DEFAULT,
   showElementNumbering: true,
   showChapterMarkerColors: true,
+  rinkLinePreset: 'isu_quarter',
+  showHockeyMarkers: false,
   snapToBeat: false,
   showBeatGrid: false,
   paneLayoutMode: 'floating',
@@ -86,8 +97,14 @@ export function normalizeStudioConfig(config: StudioConfig): StudioConfig {
     coupling = legacy.scaleMarkersWithRinkZoom ? 0.5 : RINK_MARKER_ZOOM_COUPLING_DEFAULT
   }
   const { scaleMarkersWithRinkZoom: _legacy, ...rest } = legacy
+  const rinkPrefs = normalizeRinkPrefs(
+    isRinkLinePreset(rest.rinkLinePreset) ? rest.rinkLinePreset : 'isu_quarter',
+    rest.showHockeyMarkers ?? false,
+  )
   return {
     ...rest,
+    rinkLinePreset: rinkPrefs.preset,
+    showHockeyMarkers: rinkPrefs.showHockeyMarkers,
     rinkMarkerZoomCoupling: snapRinkMarkerZoomCoupling(coupling ?? RINK_MARKER_ZOOM_COUPLING_DEFAULT),
   }
 }

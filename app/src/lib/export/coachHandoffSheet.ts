@@ -12,9 +12,10 @@ import { pathToSvgD, toSvg } from '../rink/coords'
 import {
   rinkSheetLayout,
   rinkVerticalLine,
+  renderHockeyMarkingsSvg,
   type RinkSheetLayout,
 } from '../rink/rinkSheetInViewBox'
-import { BLUE_LINE_OFFSET_M } from '../rink/sheet-geometry'
+import { resolveRinkMarkings, type RinkLinePreset } from '../rink/rinkMarkings'
 import { eventMarkerPos, showEventOnRink } from '../studio/placement'
 import { pathDirectionMarkersForEvent } from '../studio/pathDirectionMarkers'
 import { markerGlyphForEvent } from '../studio/placement'
@@ -32,6 +33,10 @@ export interface CoachHandoffOptions {
   showPathDirectionMarkers: boolean
   /** Athlete display label (local profile — not in `.edges`). */
   athleteLabel?: string
+  /** Transverse line placement — defaults to coach studio prefs when omitted. */
+  rinkLinePreset?: RinkLinePreset
+  /** Goal lines + face-off circles — defaults to coach studio prefs when omitted. */
+  showHockeyMarkers?: boolean
 }
 
 export interface HandoffMapBadge {
@@ -97,6 +102,8 @@ export const HANDOFF_PRINT = {
   boards: '#3d4a57',
   center: '#c62828',
   quarter: '#1e5bb8',
+  goal: '#c62828',
+  faceoff: '#1e5bb8',
   path: '#2a7a78',
   pathGlow: '#8fd4cc',
   markerFill: '#ffffff',
@@ -238,6 +245,13 @@ export function computeChapterMapViewBox(
   return { minX, minY, width, height }
 }
 
+function resolveHandoffMarkings(options: CoachHandoffOptions) {
+  return resolveRinkMarkings(
+    options.rinkLinePreset ?? 'isu_quarter',
+    options.showHockeyMarkers ?? false,
+  )
+}
+
 export function buildHandoffMapSvg(
   events: ProgramEvent[],
   options: CoachHandoffOptions,
@@ -255,8 +269,9 @@ export function buildHandoffMapSvg(
     height: sheet.h - sheet.line,
     rx: Math.max(0, sheet.corner - sheet.line / 2),
   }
-  const centerLine = rinkVerticalLine(0, width, height)
-  const quarterLines = [-BLUE_LINE_OFFSET_M, BLUE_LINE_OFFSET_M] as const
+  const centerLine = rinkVerticalLine(0, width, height, 'marking')
+  const markings = resolveHandoffMarkings(options)
+  const quarterLines = [-markings.blueLineOffsetM, markings.blueLineOffsetM] as const
   const badges: HandoffMapBadge[] = []
 
   const parts: string[] = []
@@ -274,13 +289,19 @@ export function buildHandoffMapSvg(
   )
 
   for (const xm of quarterLines) {
-    const line = rinkVerticalLine(xm, width, height)
+    const line = rinkVerticalLine(xm, width, height, 'marking')
     parts.push(
       `<line x1="${line.x1}" y1="${line.y1}" x2="${line.x2}" y2="${line.y2}" stroke="${HANDOFF_PRINT.quarter}" stroke-width="${sheet.line}" opacity="0.85"/>`,
     )
   }
   parts.push(
     `<line x1="${centerLine.x1}" y1="${centerLine.y1}" x2="${centerLine.x2}" y2="${centerLine.y2}" stroke="${HANDOFF_PRINT.center}" stroke-width="${sheet.line}"/>`,
+  )
+  parts.push(
+    ...renderHockeyMarkingsSvg(markings, width, height, sheet.line, {
+      goal: HANDOFF_PRINT.goal,
+      faceoff: HANDOFF_PRINT.faceoff,
+    }),
   )
 
   for (const event of events) {

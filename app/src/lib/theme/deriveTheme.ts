@@ -166,6 +166,8 @@ export function deriveRink(
     boards: palette['300'],
     center: `rgba(${annRgb}, 0.55)`,
     quarter: `rgba(${elementsRgb}, 0.5)`,
+    goal: `rgba(${annRgb}, 0.5)`,
+    faceoff: `rgba(${elementsRgb}, 0.5)`,
   }
 }
 

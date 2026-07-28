@@ -1,23 +1,35 @@
 <script lang="ts">
   import {
-    BLUE_LINE_OFFSET_M,
     RINK_BOARDS_VAR,
     RINK_CENTER_VAR,
     RINK_QUARTER_VAR,
     rinkPx,
     toSheetPx,
+    verticalLineMarkingExtents,
   } from '../../rink/sheet-geometry'
 
   interface Props {
     scale?: number
+    blueLineOffsetM: number
   }
 
-  let { scale = 14 }: Props = $props()
+  let { scale = 14, blueLineOffsetM }: Props = $props()
 
   const px = $derived(rinkPx(scale))
+  const blueNegY = $derived(markingLineY(-blueLineOffsetM))
+  const bluePosY = $derived(markingLineY(blueLineOffsetM))
+  const centerY = $derived(markingLineY(0))
 
   function mx(m: number) {
     return toSheetPx(m, 0, scale).x
+  }
+
+  function markingLineY(xm: number) {
+    const { ymin, ymax } = verticalLineMarkingExtents(xm)
+    return {
+      y1: toSheetPx(xm, ymax, scale).y,
+      y2: toSheetPx(xm, ymin, scale).y,
+    }
   }
 </script>
 
@@ -41,22 +53,29 @@
     stroke-width={px.line}
   />
   <line
-    x1={mx(-BLUE_LINE_OFFSET_M)}
-    y1="0"
-    x2={mx(-BLUE_LINE_OFFSET_M)}
-    y2={px.h}
+    x1={mx(-blueLineOffsetM)}
+    y1={blueNegY.y1}
+    x2={mx(-blueLineOffsetM)}
+    y2={blueNegY.y2}
     stroke={RINK_QUARTER_VAR}
     stroke-width={px.line}
   />
   <line
-    x1={mx(BLUE_LINE_OFFSET_M)}
-    y1="0"
-    x2={mx(BLUE_LINE_OFFSET_M)}
-    y2={px.h}
+    x1={mx(blueLineOffsetM)}
+    y1={bluePosY.y1}
+    x2={mx(blueLineOffsetM)}
+    y2={bluePosY.y2}
     stroke={RINK_QUARTER_VAR}
     stroke-width={px.line}
   />
-  <line x1={mx(0)} y1="0" x2={mx(0)} y2={px.h} stroke={RINK_CENTER_VAR} stroke-width={px.line} />
+  <line
+    x1={mx(0)}
+    y1={centerY.y1}
+    x2={mx(0)}
+    y2={centerY.y2}
+    stroke={RINK_CENTER_VAR}
+    stroke-width={px.line}
+  />
 </svg>
 
 <style>

@@ -19,6 +19,12 @@
     RINK_MARKER_ZOOM_COUPLING_MIN,
     RINK_MARKER_ZOOM_COUPLING_STEP,
   } from '../../studio/rinkMarkerZoom'
+  import {
+    hockeyMarkersAvailable,
+    RINK_LINE_PRESETS,
+    rinkLinePresetLabel,
+    type RinkLinePreset,
+  } from '../../rink/rinkMarkings'
   import { studioShortcuts } from '../../preferences/shortcutPrefs'
   import './settingsForm.css'
 
@@ -32,6 +38,8 @@
     rinkMarkerZoomCoupling: RINK_MARKER_ZOOM_COUPLING_DEFAULT,
     showElementNumbering: false,
     showChapterMarkerColors: true,
+    rinkLinePreset: 'isu_quarter' as RinkLinePreset,
+    showHockeyMarkers: false,
     autoPathOnPlacement: true,
     autoSavePaths: true,
     autoRefitPathGlide: true,
@@ -53,6 +61,8 @@
       rinkMarkerZoomCoupling: v.rinkMarkerZoomCoupling,
       showElementNumbering: v.showElementNumbering,
       showChapterMarkerColors: v.showChapterMarkerColors,
+      rinkLinePreset: v.rinkLinePreset,
+      showHockeyMarkers: v.showHockeyMarkers,
       autoPathOnPlacement: v.autoPathOnPlacement,
       autoSavePaths: v.autoSavePaths,
       autoRefitPathGlide: v.autoRefitPathGlide,
@@ -63,6 +73,16 @@
   const stretchFloorsActive = $derived(personalizationAllowed('STRETCH_FLOORS', profile))
   const planningAtDefaults = $derived(athletePlanningAtDefaults(profile))
   const rippleHoldLabel = $derived(formatKeyCode(rippleHoldCode))
+  const hockeyMarkersEnabled = $derived(hockeyMarkersAvailable(studioPrefs.rinkLinePreset))
+
+  function onRinkLinePresetChange(event: Event) {
+    const value = (event.currentTarget as HTMLSelectElement).value as RinkLinePreset
+    if (value === 'isu_quarter') {
+      setStudioConfig({ rinkLinePreset: value, showHockeyMarkers: false })
+      return
+    }
+    setStudioConfig({ rinkLinePreset: value })
+  }
 
   function onMinStretchChange(value: number) {
     if (!profile || !stretchFloorsActive) return
@@ -134,7 +154,31 @@
     </SettingsSection>
 
     <SettingsSection title="Rink settings">
+      <div class="settings-control-grid zoom-coupling-grid">
+        <div class="settings-control-cell settings-control-cell--full">
+          <span class="settings-control-label">Blue line placement</span>
+          <select
+            class="ui-select"
+            value={studioPrefs.rinkLinePreset}
+            aria-label="Blue line placement"
+            onchange={onRinkLinePresetChange}
+          >
+            {#each RINK_LINE_PRESETS as preset (preset)}
+              <option value={preset}>{rinkLinePresetLabel(preset)}</option>
+            {/each}
+          </select>
+        </div>
+      </div>
       <div class="settings-toggle-stack">
+        <SettingsToggleRow
+          label="Hockey markers"
+          checked={studioPrefs.showHockeyMarkers}
+          disabled={!hockeyMarkersEnabled}
+          footnote={hockeyMarkersEnabled
+            ? 'Goal lines, center circle, and four end-zone face-off circles. Overlay only — does not change program coordinates or compliance.'
+            : 'Switch to IIHF or NHL preset to show hockey markings.'}
+          onchange={(checked) => setStudioConfig({ showHockeyMarkers: checked })}
+        />
         <SettingsToggleRow
           label="Show path markers"
           checked={studioPrefs.showPathDirectionMarkers}

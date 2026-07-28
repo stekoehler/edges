@@ -2,7 +2,7 @@
   import { onDestroy } from 'svelte'
   import { get } from 'svelte/store'
   import MenuButton from './MenuButton.svelte'
-  import { loaded, program, athleteProfile } from '../../store'
+  import { loaded, program, athleteProfile, studioConfig } from '../../store'
   import { downloadCoachHandoffPdf } from '../../export/coachHandoffPrint'
   import { revokeShareDownloadUrl, runShareExport } from '../../studio/shareExport'
 
@@ -78,10 +78,13 @@
     setStatus('Preparing handoff sheet…', 'info')
     try {
       const profile = get(athleteProfile)
+      const prefs = get(studioConfig)
       const athleteLabel = profile?.label?.trim() || 'Athlete'
       const result = await downloadCoachHandoffPdf(doc, {
         showPathDirectionMarkers: handoffArrows,
         athleteLabel,
+        rinkLinePreset: prefs.rinkLinePreset,
+        showHockeyMarkers: prefs.showHockeyMarkers,
       })
       setStatus(`Downloaded ${result.filename}`, 'info')
       window.setTimeout(() => setStatus(null, 'info'), 5000)

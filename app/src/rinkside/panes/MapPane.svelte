@@ -10,11 +10,13 @@
   } from '../../lib/document/read'
   import { pathToSvgD, toSvg } from '../../lib/rink/coords'
   import {
+    rinkMarkingClipRectFromSheet,
     rinkSheetLayout,
     rinkVerticalLine,
     RINK_SHEET_COLORS,
   } from '../../lib/rink/rinkSheetInViewBox'
-  import { BLUE_LINE_OFFSET_M } from '../../lib/rink/sheet-geometry'
+  import { resolveRinkMarkings } from '../../lib/rink/rinkMarkings'
+  import { studioConfig } from '../../lib/store'
   import {
     eventMarkerPos,
     showEventOnRink,
@@ -40,8 +42,18 @@
   const SVG_H = 180
 
   let mapZoom = $state<'scoped' | 'full'>('scoped')
+  let rinkLinePreset = $state<'isu_quarter' | 'iihf' | 'nhl_scaled'>('isu_quarter')
+  let showHockeyMarkers = $state(false)
+
+  studioConfig.subscribe((v) => {
+    rinkLinePreset = v.rinkLinePreset
+    showHockeyMarkers = v.showHockeyMarkers
+  })
+
+  const rinkMarkings = $derived(resolveRinkMarkings(rinkLinePreset, showHockeyMarkers))
 
   const sheet = $derived(rinkSheetLayout(SVG_W, SVG_H))
+  const hockeyClipRect = $derived(rinkMarkingClipRectFromSheet(sheet))
   const board = $derived({
     x: sheet.ox + sheet.line / 2,
     y: sheet.oy + sheet.line / 2,
@@ -109,12 +121,24 @@
     return { bx, by, radius, fontSize: active ? 10 : 9 }
   }
 
+  function circleAt(cx: number, cy: number, radiusM: number) {
+    const center = toSvg(cx, cy, SVG_W, SVG_H)
+    const edge = toSvg(cx + radiusM, cy, SVG_W, SVG_H)
+    return {
+      cx: center.sx,
+      cy: center.sy,
+      r: Math.abs(edge.sx - center.sx),
+    }
+  }
+
   function inScope(eventId: string): boolean {
     return scopedEventIds.has(eventId)
   }
 
-  const centerLine = $derived(rinkVerticalLine(0, SVG_W, SVG_H))
-  const quarterLines = $derived([-BLUE_LINE_OFFSET_M, BLUE_LINE_OFFSET_M] as const)
+  const centerLine = $derived(rinkVerticalLine(0, SVG_W, SVG_H, 'marking'))
+  const quarterLines = $derived(
+    [-rinkMarkings.blueLineOffsetM, rinkMarkings.blueLineOffsetM] as const,
+  )
 </script>
 
 <RinksidePaneFrame title="Map" paneId="map" {layout} scroll="none">
@@ -170,7 +194,7 @@
           stroke-width={sheet.line}
         />
         {#each quarterLines as xm (xm)}
-          {@const line = rinkVerticalLine(xm, SVG_W, SVG_H)}
+          {@const line = rinkVerticalLine(xm, SVG_W, SVG_H, 'marking')}
           <line
             x1={line.x1}
             y1={line.y1}
@@ -188,6 +212,64 @@
           stroke={RINK_SHEET_COLORS.center}
           stroke-width={sheet.line}
         />
+
+        {#if rinkMarkings.showHockeyOverlay && rinkMarkings.goalLineOffsetM != null}
+          <defs>
+            <clipPath id="rink-hockey-clip-map">
+              <rect
+                x={hockeyClipRect.x}
+                y={hockeyClipRect.y}
+                width={hockeyClipRect.width}
+                height={hockeyClipRect.height}
+                rx={hockeyClipRect.rx}
+              />
+            </clipPath>
+          </defs>
+          <g clip-path="url(#rink-hockey-clip-map)">
+            {#each [-rinkMarkings.goalLineOffsetM, rinkMarkings.goalLineOffsetM] as xm (xm)}
+              {@const goalLine = rinkVerticalLine(xm, SVG_W, SVG_H, 'marking')}
+              <line
+                x1={goalLine.x1}
+                y1={goalLine.y1}
+                x2={goalLine.x2}
+                y2={goalLine.y2}
+                stroke={RINK_SHEET_COLORS.goal}
+                stroke-width={sheet.line}
+                opacity="0.85"
+              />
+            {/each}
+            {#if rinkMarkings.centerCircleRadiusM != null}
+              {@const centerCircle = circleAt(0, 0, rinkMarkings.centerCircleRadiusM)}
+              {@const centerDot = circleAt(0, 0, rinkMarkings.faceOffDotRadiusM)}
+              <circle
+                cx={centerCircle.cx}
+                cy={centerCircle.cy}
+                r={centerCircle.r}
+                fill="none"
+                stroke={RINK_SHEET_COLORS.faceoff}
+                stroke-width={sheet.line}
+                opacity="0.5"
+              />
+              <circle cx={centerDot.cx} cy={centerDot.cy} r={centerDot.r} fill={RINK_SHEET_COLORS.faceoff} />
+            {/if}
+            {#if rinkMarkings.endZoneCircleRadiusM != null}
+              {#each rinkMarkings.endZoneCircleCenters as center (center.x + ',' + center.y)}
+                {@const endCircle = circleAt(center.x, center.y, rinkMarkings.endZoneCircleRadiusM)}
+                {@const endDot = circleAt(center.x, center.y, rinkMarkings.faceOffDotRadiusM)}
+                <circle
+                  cx={endCircle.cx}
+                  cy={endCircle.cy}
+                  r={endCircle.r}
+                  fill="none"
+                  stroke={RINK_SHEET_COLORS.goal}
+                  stroke-width={sheet.line}
+                  opacity="0.5"
+                />
+                <circle cx={endDot.cx} cy={endDot.cy} r={endDot.r} fill={RINK_SHEET_COLORS.goal} />
+              {/each}
+            {/if}
+          </g>
+        {/if}
 
         {#each snapshot.mapPaths as path (path.id)}
           {@const event = snapshot.doc?.events.find((e) => e.id === path.id)}

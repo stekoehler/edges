@@ -182,6 +182,8 @@
   --ring-teal: rgba(0, 199, 190, 0.25);
   --rink-boards: #d8e4f3;
   --rink-center: rgba(255, 59, 48, 0.55);
+  --rink-faceoff: rgba(50, 173, 230, 0.5);
+  --rink-goal: rgba(255, 59, 48, 0.5);
   --rink-quarter: rgba(50, 173, 230, 0.5);
   --rink-surface-filter: drop-shadow(0 12px 40px rgba(28, 28, 30, 0.1)) drop-shadow(0 2px 8px rgba(28, 28, 30, 0.05));
   --scrim-rgb: 254, 254, 253;

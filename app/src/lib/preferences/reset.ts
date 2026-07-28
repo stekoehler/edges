@@ -38,6 +38,8 @@ export function studioSectionAtDefaults(current = get(studioConfig)): boolean {
     current.rinkMarkerZoomCoupling === d.rinkMarkerZoomCoupling &&
     current.showElementNumbering === d.showElementNumbering &&
     current.showChapterMarkerColors === d.showChapterMarkerColors &&
+    current.rinkLinePreset === d.rinkLinePreset &&
+    current.showHockeyMarkers === d.showHockeyMarkers &&
     current.autoPathOnPlacement === d.autoPathOnPlacement &&
     current.autoSavePaths === d.autoSavePaths &&
     current.autoRefitPathGlide === d.autoRefitPathGlide &&

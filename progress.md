@@ -1,6 +1,23 @@
 # EDGES — Project Status Tracker
 
-*Last updated: 2026-07-28 — Library polish + coach handoff PDF export.*
+*Last updated: 2026-07-28 — Rink line presets + hockey markers overlay.*
+
+## 2026-07-28 — Rink line presets + hockey markers (shipped)
+
+**Why** — Coaches asked whether blue lines matched hockey geometry; needed optional hockey markings (goal lines, face-off circles) without changing the ISU figure-skating sheet model.
+
+**What shipped**
+- **Clarification** — shipped blue lines are ISU quarter lines at ±15 m, not hockey blue lines (IIHF ~±6 m on 60×30 m)
+- **Blue line placement** — Config → Personalization → Rink settings preset: ISU quarter / IIHF / NHL scaled
+- **Hockey markers toggle** — goal lines + center circle + four end-zone face-off circles (stroke + center dot); enabled only on IIHF/NHL presets; auto-clears when switching back to ISU
+- **Line geometry** — `verticalLineRinkExtents` clips to rounded sheet boundary; `verticalLineMarkingExtents` ends lines flush with board inner edge (board stroke width only); hockey overlay clip-path matches
+- **Parity** — Studio canvas, Rinkside map, and coach-handoff PDF follow coach-local `studioConfig` prefs
+- **Theme** — `--rink-goal` and `--rink-faceoff` tokens for overlay colors
+- **CI** — `rink-markings-test.ts`; handoff test covers hockey overlay SVG + clip
+
+**Guarantee** — `rink-markings-test`, `coach-handoff-sheet-test`, `npm run check` green.
+
+**Next** — None for this slice; optional later: `rink.standard` document field, goal creases, custom blue-line offset stepper.
 
 ## 2026-07-28 — Coach handoff PDF + library polish (shipped)
 

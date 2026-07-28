@@ -237,6 +237,11 @@ def main() -> int:
         cwd=ROOT / "app",
     )
     code |= run_cmd(
+        "rink markings ts",
+        ["npx", "vite-node", "scripts/rink-markings-test.ts"],
+        cwd=ROOT / "app",
+    )
+    code |= run_cmd(
         "dock layout ts",
         ["npx", "vite-node", "scripts/dock-layout-test.ts"],
         cwd=ROOT / "app",

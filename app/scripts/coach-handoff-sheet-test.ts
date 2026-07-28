@@ -61,6 +61,15 @@ async function main() {
   }
   check('map badges for elements', sheet.sections[0].mapBadges.length > 0)
 
+  const hockeyMap = buildHandoffMapSvg(
+    events,
+    { showPathDirectionMarkers: false, rinkLinePreset: 'iihf', showHockeyMarkers: true },
+    orderIndex,
+  )
+  check('hockey handoff has goal lines', hockeyMap.svg.includes('stroke="#c62828"'))
+  check('hockey handoff has face-off circles', (hockeyMap.svg.match(/<circle/g) ?? []).length >= 5)
+  check('hockey handoff clips to rink edge', hockeyMap.svg.includes('clipPath id="rink-hockey-clip"'))
+
   const sheetLayout = rinkSheetLayout(HANDOFF_MAP_SVG_WIDTH, HANDOFF_MAP_SVG_HEIGHT)
   const fullViewBox = {
     minX: 0,

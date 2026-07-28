@@ -395,6 +395,8 @@ export function buildTheme(input: ThemeInput): ThemeOutput {
     '--rink-boards': rink.boards,
     '--rink-center': rink.center,
     '--rink-quarter': rink.quarter,
+    '--rink-goal': rink.goal,
+    '--rink-faceoff': rink.faceoff,
     '--rink-surface-filter': buildRinkSurfaceFilter(inkRgb, rinkGlowStrength),
     '--track-ruler': trackLanes.ruler?.color ?? '#4a6278',
     '--track-elements': trackLanes.elements?.color ?? '#3d7dd6',

@@ -10,6 +10,36 @@ export const MARKING_LINE_WIDTH_M = 0.3
 export const BLUE_LINE_OFFSET_M = 15
 export const CROSS_INTERVAL_M = 5
 
+/**
+ * Y extent (rink meters) for a vertical line at `xm` clipped to the rounded sheet boundary.
+ * Long axis = x, short axis = y.
+ */
+export function verticalLineRinkExtents(xm: number): { ymin: number; ymax: number } {
+  const halfLength = RINK_LENGTH_M / 2
+  const halfWidth = RINK_WIDTH_M / 2
+  const r = CORNER_RADIUS_M
+  const ax = Math.abs(xm)
+
+  if (ax <= halfLength - r) {
+    return { ymin: -halfWidth, ymax: halfWidth }
+  }
+  if (ax >= halfLength) {
+    return { ymin: 0, ymax: 0 }
+  }
+
+  const dx = ax - (halfLength - r)
+  const dy = Math.sqrt(r * r - dx * dx)
+  const straight = halfWidth - r
+  return { ymin: -(straight + dy), ymax: straight + dy }
+}
+
+/** Vertical line ends at the board inner edge (flush with boards stroke). */
+export function verticalLineMarkingExtents(xm: number): { ymin: number; ymax: number } {
+  const edge = verticalLineRinkExtents(xm)
+  const ymax = Math.max(0, edge.ymax - MARKING_LINE_WIDTH_M)
+  return { ymin: -ymax, ymax }
+}
+
 /** Rink line colors — CSS variables resolved in RinkSheet. */
 export const RINK_CENTER_VAR = 'var(--rink-center)'
 export const RINK_QUARTER_VAR = 'var(--rink-quarter)'
