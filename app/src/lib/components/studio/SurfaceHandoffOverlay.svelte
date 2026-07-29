@@ -1,4 +1,8 @@
 <script lang="ts">
+  import {
+    WORDMARK_TRACE_D,
+    WORDMARK_TRACE_VIEWBOX,
+  } from '../../brand/wordmarkTracePath'
   import type { SurfaceHandoffDirection } from '../../studio/surfaceHandoff'
 
   interface Props {
@@ -14,24 +18,31 @@
   aria-hidden="true"
 >
   <div class="handoff-veil"></div>
-  <svg class="handoff-blade" viewBox="0 0 800 200" preserveAspectRatio="none" aria-hidden="true">
+  <svg
+    class="handoff-blade"
+    viewBox={WORDMARK_TRACE_VIEWBOX}
+    preserveAspectRatio="xMidYMid meet"
+    aria-hidden="true"
+  >
     <path
       class="handoff-path"
-      d="M -40 150 C 120 40, 280 120, 420 70 S 620 30, 840 90"
+      d={WORDMARK_TRACE_D}
       fill="none"
       stroke="currentColor"
-      stroke-width="2"
+      stroke-width="2.5"
       stroke-linecap="round"
+      stroke-linejoin="round"
       pathLength="1"
     />
     <path
       class="handoff-path handoff-path--echo"
-      d="M -40 150 C 120 40, 280 120, 420 70 S 620 30, 840 90"
+      d={WORDMARK_TRACE_D}
       fill="none"
       stroke="currentColor"
-      stroke-width="6"
+      stroke-width="7"
       stroke-linecap="round"
-      opacity="0.18"
+      stroke-linejoin="round"
+      opacity="0.16"
       pathLength="1"
     />
   </svg>
@@ -60,12 +71,12 @@
       color-mix(in oklch, var(--canvas-void) 72%, transparent);
     backdrop-filter: blur(10px) saturate(1.05);
     -webkit-backdrop-filter: blur(10px) saturate(1.05);
-    animation: handoff-veil-out 0.62s cubic-bezier(0.22, 1, 0.36, 1) 0.34s forwards;
+    animation: handoff-veil-out 0.72s cubic-bezier(0.22, 1, 0.36, 1) 0.48s forwards;
   }
   .handoff.to-library .handoff-veil {
     animation-name: handoff-veil-in;
     animation-delay: 0s;
-    animation-duration: 0.24s;
+    animation-duration: 0.28s;
   }
   .handoff-blade {
     position: relative;
@@ -73,25 +84,24 @@
     width: min(92vw, 920px);
     height: auto;
     color: var(--ink);
-    opacity: 0.88;
-    filter: drop-shadow(0 0 12px color-mix(in oklch, var(--accent) 35%, transparent));
+    opacity: 0.9;
+    filter: drop-shadow(0 0 14px color-mix(in oklch, var(--accent) 38%, transparent));
   }
   .handoff.to-library .handoff-blade {
-    transform: scaleX(-1);
-    opacity: 0.65;
+    opacity: 0.78;
   }
   .handoff-path {
     stroke-dasharray: 1;
     stroke-dashoffset: 1;
-    animation: handoff-draw 0.58s cubic-bezier(0.33, 1, 0.38, 1) 0.06s forwards;
+    animation: handoff-draw 0.92s cubic-bezier(0.33, 1, 0.38, 1) 0.08s forwards;
   }
   .handoff-path--echo {
-    animation-duration: 0.72s;
-    animation-delay: 0.02s;
+    animation-duration: 1.08s;
+    animation-delay: 0.04s;
   }
   .handoff.to-library .handoff-path {
     animation-direction: reverse;
-    animation-duration: 0.42s;
+    animation-duration: 0.72s;
   }
   @keyframes handoff-draw {
     to {

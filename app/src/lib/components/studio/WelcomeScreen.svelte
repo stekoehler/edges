@@ -1,4 +1,6 @@
 <script lang="ts">
+  import EdgesWordmark from '../brand/EdgesWordmark.svelte'
+
   interface Props {
     onNewProgram: () => void
     onOpen: () => void
@@ -10,7 +12,7 @@
 </script>
 
 <div class="welcome">
-  <h1>EDGES</h1>
+  <EdgesWordmark height={36} />
   <p>Start a new program or open an existing package.</p>
   <div class="actions">
     <button type="button" class="primary" onclick={onNewProgram}>New program</button>
@@ -31,12 +33,6 @@
     gap: 12px;
     padding: 48px 24px;
     text-align: center;
-  }
-  h1 {
-    font-weight: 500;
-    letter-spacing: 3px;
-    font-size: var(--type-display);
-    margin: 0;
   }
   p {
     margin: 0;

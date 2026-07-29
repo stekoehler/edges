@@ -59,16 +59,9 @@ html.rinkside-root #app {
 
 .rinkside-brand {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   gap: var(--space-1);
   margin-bottom: 2px;
-}
-
-.brand-mark {
-  font-size: var(--type-lg);
-  font-weight: 500;
-  letter-spacing: 2.5px;
-  color: var(--ink);
 }
 
 .brand-divider {

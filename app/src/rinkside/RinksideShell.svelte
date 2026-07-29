@@ -16,6 +16,7 @@
   import type { RinksideProjectionSnapshot } from './projection'
   import RinksideMenuPanel from './RinksideMenuPanel.svelte'
   import RinksideTransportStub from './RinksideTransportStub.svelte'
+  import EdgesWordmark from '../lib/components/brand/EdgesWordmark.svelte'
   import RinksideWelcome from './RinksideWelcome.svelte'
   import {
     RINKSIDE_APPEARANCE_FILE_ACCEPT,
@@ -190,9 +191,9 @@
   <div class="rinkside-app">
     <header class="rinkside-header material-shell-chrome" data-surface="chrome">
       <div class="rinkside-title-block">
-        <div class="rinkside-brand" aria-hidden="true">
-          <span class="brand-mark">EDGES</span>
-          <span class="brand-divider">·</span>
+        <div class="rinkside-brand">
+          <EdgesWordmark height={20} />
+          <span class="brand-divider" aria-hidden="true">·</span>
           <span class="brand-surface">Rinkside</span>
         </div>
         <p class="rinkside-program-line data" title={programLine}>{programLine}</p>

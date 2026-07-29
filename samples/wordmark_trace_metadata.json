@@ -1,0 +1,20 @@
+{
+  "pointCount": 2085,
+  "simplifiedCount": 120,
+  "pathLength": 2325.973360537599,
+  "start": [
+    2.0,
+    158.0
+  ],
+  "end": [
+    996.0,
+    128.0
+  ],
+  "metrics": {
+    "mean": 0.0,
+    "max": 0.0,
+    "p95": 0.0,
+    "coverage": 0.9427184466019417
+  },
+  "pass": true
+}

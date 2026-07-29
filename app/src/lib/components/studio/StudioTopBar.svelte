@@ -2,6 +2,7 @@
   import type { Snippet } from 'svelte'
   import { documentStorage } from '../../document/storage/browser'
   import { headerGlint } from '../../studio/headerGlintAction'
+  import EdgesWordmark from '../brand/EdgesWordmark.svelte'
   import EditMenu from './EditMenu.svelte'
   import MaterialSymbol from './MaterialSymbol.svelte'
   import ProgramMenu from './ProgramMenu.svelte'
@@ -77,7 +78,7 @@
 >
   {#if libraryMode}
     <div class="library-leading">
-      <div class="brand">EDGES</div>
+      <EdgesWordmark />
       <div class="library-context data">
         <span class="library-title">Library</span>
         <span class="library-sep" aria-hidden="true">|</span>
@@ -126,7 +127,7 @@
       </button>
     </div>
   {:else}
-    <div class="brand">EDGES</div>
+    <EdgesWordmark />
     <div class="file data">
       {@render context()}
     </div>
@@ -191,12 +192,6 @@
     gap: 16px;
     min-width: 0;
     flex-shrink: 1;
-  }
-  .brand {
-    font-weight: 500;
-    letter-spacing: 2.5px;
-    font-size: var(--type-lg);
-    flex-shrink: 0;
   }
   .file {
     color: var(--edge);

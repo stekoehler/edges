@@ -1,6 +1,21 @@
 # EDGES — Project Status Tracker
 
-*Last updated: 2026-07-28 — Rink line presets + hockey markers overlay.*
+*Last updated: 2026-07-28 — Brand wordmark + handoff trace (auto path interim).*
+
+## 2026-07-28 — Brand wordmark + handoff trace (shipped, path TBD)
+
+**Why** — Replace sans **EDGES** chrome with Stefan's handwritten wordmark; Library↔Studio handoff should trace that mark like a blade path (continuous stroke from the left `e`), not a placeholder curve.
+
+**What shipped**
+- **Chrome wordmarks** — tight-crop PNGs in `app/public/brand/` (1000×280); `EdgesWordmark.svelte` in Studio top bar, Rinkside header, Welcome screen; dark/light swap via `studioTheme.prefs.mode`
+- **Handoff overlay** — `SurfaceHandoffOverlay.svelte` uses `stroke-dashoffset` reveal on `wordmarkTracePath.ts`; timing `~0.92s` draw, `HANDOFF_MIN_MS` 960
+- **Trace factory** — `scripts/trace_wordmark_path.py` (centerline skeleton → Bézier → QA); review at `app/public/brand/wordmark-trace-review.svg` and `wordmark-trace-review-animation.html`
+- **Sources** — `samples/edges_wordmark_*_tight.png` (+ loose variants); `samples/wordmark_trace_metadata.json` from last auto run
+- **CI** — `surface-handoff-test.ts`; uv deps: pillow, numpy, scikit-image, networkx
+
+**Guarantee** — `npm run check`, `surface-handoff-test` green.
+
+**Open — path tracing (manual)** — Auto centerline trace passes numeric QA but is **not good enough visually** (junction/order artifacts on the `g` loop and elsewhere). Stefan will hand-trace or edit the path. When a manual `d` is ready: replace `WORDMARK_TRACE_D` in `app/src/lib/brand/wordmarkTracePath.ts` (or add `samples/wordmark_trace_manual.json` and teach the script to import it), re-run `surface-handoff-test`, eyeball review HTML. Favicon still placeholder.
 
 ## 2026-07-28 — Rink line presets + hockey markers (shipped)
 

@@ -27,7 +27,9 @@ Safari/Firefox: recents-only (no vault folder picker).
 
 Studio chrome (Undo, Edit, program title) is hidden in library mode. Primary actions stay in the header.
 
-**Library ↔ Studio:** opening a program plays a short **blade-trace handoff** (frosted veil + curved stroke) while Studio surfaces ease in underneath. **File → Library…** reverses it. Respects `prefers-reduced-motion`.
+**Library ↔ Studio:** opening a program plays a short **blade-trace handoff** — the EDGES wordmark centerline draws on over a frosted veil while Studio surfaces ease in underneath. **File → Library…** reverses it. Respects `prefers-reduced-motion`.
+
+**Handoff path (maintainer):** stroke data lives in `app/src/lib/brand/wordmarkTracePath.ts`. Auto trace (`scripts/trace_wordmark_path.py`) is a starting point only; hand-edited `d` is expected. Preview at `app/public/brand/wordmark-trace-review-animation.html` before shipping path changes.
 
 ## Row badges
 
