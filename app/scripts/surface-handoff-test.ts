@@ -5,11 +5,10 @@ import {
   studioSurfaceIn,
 } from '../src/lib/studio/surfaceHandoff'
 import {
-  WORDMARK_TRACE_D,
-  WORDMARK_TRACE_PATH_LENGTH,
-  WORDMARK_TRACE_QA,
-  WORDMARK_TRACE_VIEWBOX,
-} from '../src/lib/brand/wordmarkTracePath'
+  WORDMARK_HANDOFF_BRANCHES,
+  WORDMARK_HANDOFF_SOURCE,
+  WORDMARK_HANDOFF_VIEWBOX,
+} from '../src/lib/brand/wordmarkHandoffPaths'
 
 function check(cond: boolean, msg: string) {
   if (!cond) throw new Error(msg)
@@ -20,16 +19,10 @@ const cfg = studioSurfaceIn({} as Element)
 check(typeof cfg.duration === 'number' && cfg.duration > 0, 'studioSurfaceIn has positive duration')
 check(HANDOFF_MIN_MS >= 900, 'handoff min duration covers wordmark draw')
 
-check(WORDMARK_TRACE_D.startsWith('M '), 'wordmark trace path starts with moveto')
-check(WORDMARK_TRACE_D.includes('C '), 'wordmark trace path has cubic segments')
-check(WORDMARK_TRACE_PATH_LENGTH > 1500, 'wordmark trace path length plausible')
-check(WORDMARK_TRACE_VIEWBOX === '0 0 1000 280', 'wordmark trace viewBox matches brand asset')
-check(WORDMARK_TRACE_QA.skeletonCoverage >= 0.85, 'wordmark trace skeleton coverage gate')
-check(WORDMARK_TRACE_QA.meanDistancePx <= 2, 'wordmark trace mean distance gate')
-
-const startMatch = WORDMARK_TRACE_D.match(/^M\s+([\d.]+)\s+([\d.]+)/)
-check(Boolean(startMatch), 'wordmark trace has parseable start')
-const startX = Number(startMatch![1])
-check(startX < 1000 * 0.12, 'wordmark trace starts at left entry')
+check(WORDMARK_HANDOFF_VIEWBOX === '-3.3142 -0.9837 6.5290 2.2964', 'handoff viewBox matches paths.svg')
+check(WORDMARK_HANDOFF_BRANCHES.length === 1, 'handoff is single continuous stroke')
+check(WORDMARK_HANDOFF_SOURCE === 'samples/paths.svg', 'handoff source documented')
+check(WORDMARK_HANDOFF_BRANCHES.every((b) => b.d.startsWith('M ')), 'each branch starts with moveto')
+check(WORDMARK_HANDOFF_BRANCHES[0].branch === 0, 'branches sorted by id')
 
 console.log('[SUCCESS]: surface-handoff-test passed')

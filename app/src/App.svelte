@@ -1410,7 +1410,7 @@
   </ConfirmDialog>
 
   {#if surfaceHandoff}
-    <SurfaceHandoffOverlay direction={surfaceHandoff.direction} />
+    <SurfaceHandoffOverlay />
   {/if}
 
   {#if doc}

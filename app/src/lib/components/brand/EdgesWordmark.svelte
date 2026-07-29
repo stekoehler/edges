@@ -3,7 +3,7 @@
 
   /** Handwritten EDGES wordmark — `/brand/edges-wordmark-*.png`. */
   interface Props {
-    /** Override height (px). Default: chrome control row height. */
+    /** Override height (px). Default: `--topbar-brand-height` when set, else control row height. */
     height?: number
     class?: string
   }
@@ -38,7 +38,7 @@
     display: block;
     flex-shrink: 0;
     object-fit: contain;
-    height: var(--control-height-button);
+    height: var(--topbar-brand-height, var(--control-height-button));
     width: auto;
     aspect-ratio: 1000 / 280;
   }

@@ -169,10 +169,11 @@
 
 <style>
   .topbar {
+    --topbar-brand-height: calc(var(--control-height-button) + var(--space-3));
     display: flex;
     align-items: center;
     gap: 16px;
-    padding: 10px 18px;
+    padding: calc(6px * var(--ui-scale)) 18px;
     border-bottom: 1px solid var(--border-frost-chip);
     background: var(--surface-glass-veil);
     backdrop-filter: blur(var(--material-chrome-blur)) saturate(var(--material-chrome-saturation));
@@ -183,7 +184,7 @@
     flex-shrink: 0;
   }
   .topbar.library-mode {
-    padding: 10px 18px;
+    padding: calc(6px * var(--ui-scale)) 18px;
     gap: 12px;
   }
   .library-leading {
