@@ -22,7 +22,7 @@ Downstream sizes (crop/scale from master): **180×180** (`apple-touch-icon`), **
 | File | Purpose |
 |------|---------|
 | `edges-e-path.svg` | **Centerline path** — single cubic stroke, opening **e**. Extrude/tube/revolve for glass body. `viewBox="-3.3672 -1.8693 6.7238 3.8324"`. |
-| `background-prism-iridescent.svg` | 1024×1024 **Prism light** iridescent field reference (surface `#f4f4f6` + spectral sheen + prism glow). |
+| `background-prism-iridescent.svg` | 1024×1024 **Prism pane-header** iridescent field (spectral sweep at 128°, boosted for icon pop). Regenerate: `uv run python scripts/export_prism_icon_background.py`. |
 | `background-black.svg` | 1024×1024 solid black reference. |
 | `prism-theme-reference.json` | Material anchors + iridescent params from `showcasePresets.ts` (Prism preset). |
 | `../favicon-reference.svg` | Copy of shipped flat favicon (black ink on white) — **composition/framing reference only**, not the glass target. |

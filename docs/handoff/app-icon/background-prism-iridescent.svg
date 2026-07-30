@@ -1,35 +1,38 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024" role="img" aria-label="Prism iridescent background reference">
   <defs>
-    <linearGradient id="lens-wash" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0%" stop-color="rgba(255,255,255,0.18)"/>
-      <stop offset="6%" stop-color="rgba(225,236,252,0.112)"/>
-      <stop offset="18%" stop-color="rgba(200,218,242,0.050)"/>
-      <stop offset="34%" stop-color="rgba(175,195,220,0.020)"/>
-      <stop offset="64%" stop-color="rgba(175,195,220,0)"/>
+    <linearGradient id="frost-base" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="rgba(255,255,255,0.72)"/>
+      <stop offset="42%" stop-color="rgba(236,240,252,0.55)"/>
+      <stop offset="100%" stop-color="rgba(228,234,248,0.38)"/>
     </linearGradient>
-    <linearGradient id="lens-shade" x1="0" y1="1" x2="0" y2="0">
-      <stop offset="0%" stop-color="rgba(88,108,138,0.09)"/>
-      <stop offset="24%" stop-color="rgba(88,108,138,0)"/>
+    <linearGradient id="spectral-sheen" x1="0.106" y1="0.192" x2="0.894" y2="0.808">
+      <stop offset="0.0%" stop-color="rgba(110,92,230, 0.017)"/>
+      <stop offset="2.0%" stop-color="hsla(343, 92%, 56%, 0.040)"/>
+      <stop offset="18.8%" stop-color="hsla(43, 92%, 56%, 0.164)"/>
+      <stop offset="38.8%" stop-color="hsla(103, 92%, 56%, 0.241)"/>
+      <stop offset="58.8%" stop-color="hsla(163, 92%, 56%, 0.241)"/>
+      <stop offset="78.8%" stop-color="hsla(223, 92%, 56%, 0.164)"/>
+      <stop offset="98.0%" stop-color="hsla(283, 92%, 56%, 0.040)"/>
+      <stop offset="100.0%" stop-color="rgba(110,92,230, 0.023)"/>
     </linearGradient>
-    <linearGradient id="spectral" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="rgba(110,92,230,0.029)"/>
-      <stop offset="20%" stop-color="hsla(0,74%,52%,0.089)"/>
-      <stop offset="40%" stop-color="hsla(60,74%,52%,0.127)"/>
-      <stop offset="60%" stop-color="hsla(120,74%,52%,0.127)"/>
-      <stop offset="80%" stop-color="hsla(240,74%,52%,0.089)"/>
-      <stop offset="100%" stop-color="rgba(110,92,230,0.029)"/>
-    </linearGradient>
-    <radialGradient id="prism-glow" cx="50%" cy="48%" r="72%">
-      <stop offset="0%" stop-color="rgba(255,255,255,0.12)"/>
-      <stop offset="35%" stop-color="rgba(176,210,255,0.08)"/>
-      <stop offset="55%" stop-color="rgba(255,178,220,0.06)"/>
-      <stop offset="75%" stop-color="rgba(168,236,228,0.05)"/>
-      <stop offset="100%" stop-color="rgba(206,186,255,0)"/>
+    <radialGradient id="hot-pool" cx="96%" cy="6%" r="75%">
+      <stop offset="0%" stop-color="rgba(255,255,255,0.259)"/>
+      <stop offset="28%" stop-color="rgba(240,244,255,0.116)"/>
+      <stop offset="72%" stop-color="rgba(240,244,255,0)"/>
+    </radialGradient>
+    <radialGradient id="edge-rose" cx="0%" cy="52%" r="68%">
+      <stop offset="0%" stop-color="rgba(255,168,208,0.165)"/>
+      <stop offset="100%" stop-color="rgba(255,168,208,0)"/>
+    </radialGradient>
+    <radialGradient id="edge-blue" cx="100%" cy="48%" r="68%">
+      <stop offset="0%" stop-color="rgba(148,208,255,0.165)"/>
+      <stop offset="100%" stop-color="rgba(148,208,255,0)"/>
     </radialGradient>
   </defs>
   <rect width="1024" height="1024" fill="#f4f4f6"/>
-  <rect width="1024" height="1024" fill="url(#lens-wash)"/>
-  <rect width="1024" height="1024" fill="url(#lens-shade)"/>
-  <rect width="1024" height="1024" fill="url(#spectral)" style="mix-blend-mode:soft-light"/>
-  <rect width="1024" height="1024" fill="url(#prism-glow)" style="mix-blend-mode:screen"/>
+  <rect width="1024" height="1024" fill="url(#frost-base)"/>
+  <rect width="1024" height="1024" fill="url(#edge-rose)"/>
+  <rect width="1024" height="1024" fill="url(#edge-blue)"/>
+  <rect width="1024" height="1024" fill="url(#spectral-sheen)" style="mix-blend-mode:soft-light"/>
+  <rect width="1024" height="1024" fill="url(#hot-pool)" style="mix-blend-mode:screen"/>
 </svg>
