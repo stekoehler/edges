@@ -1,6 +1,19 @@
 # EDGES — Project Status Tracker
 
-*Last updated: 2026-07-29 — Handoff polish: single stroke, chrome sizing, bidirectional draw.*
+*Last updated: 2026-07-30 — Dedicated favicon-e + app icon renderer handoff.*
+
+## 2026-07-30 — Favicon + app icon renderer handoff
+
+**Why** — Stefan traced a dedicated square opening-**e**; flat favicon approved; glass/ice app icons need a separate renderer pass.
+
+**What shipped**
+- **Favicon** — `samples/favicon-e.svg` → `scripts/generate_favicon.py` → `app/public/favicon.svg` (black on white, width-fill, 2.15px stroke)
+- **Handoff** — `docs/handoff/APP_ICON_RENDERER_HANDOFF.md` + `docs/handoff/app-icon/` (path, Prism iridescent + black backgrounds, theme JSON, renderer prompt)
+- **Decoupled** — favicon generation removed from `import_handoff_paths.py` (handoff animation path unchanged)
+
+**Guarantee** — `generate_favicon.py` runs clean; favicon is pure vector (no external image refs).
+
+**Next** — Renderer agent delivers 1024px glass masters; wire `apple-touch-icon` when PNGs land.
 
 ## 2026-07-29 — Handoff polish + chrome wordmark sizing (shipped)
 
@@ -14,7 +27,7 @@
 
 **Guarantee** — `surface-handoff-test` green; handoff visible both directions in manual check.
 
-**Next** — Favicon still placeholder.
+**Next** — Favicon from `samples/favicon-e.svg`; tweak `STROKE_PX` in `generate_favicon.py` if weight needs adjustment. True stroke taper needs filled outline path (future).
 
 ## 2026-07-28 — Brand wordmark + handoff trace (shipped, path interim)
 

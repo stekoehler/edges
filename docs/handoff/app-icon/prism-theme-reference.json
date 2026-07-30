@@ -1,0 +1,27 @@
+{
+  "presetId": "prism",
+  "mode": "light",
+  "anchors": {
+    "surface": "#f4f4f6",
+    "ink": "#2a2840",
+    "chrome": "#6e5ce6",
+    "elements": "#00a8d4",
+    "path": "#00c9b8"
+  },
+  "material": {
+    "gradient": {
+      "kind": "iridescent",
+      "deltaL": 0.1,
+      "deltaH": 100,
+      "chromaPeak": 0.26,
+      "fresnelBias": 0.64,
+      "stops": 6
+    },
+    "pane": { "kind": "glass" },
+    "blur": 8,
+    "saturation": 1.38,
+    "edgeRim": { "strength": 0.32, "side": "near" },
+    "specular": { "strength": 0.38, "hardness": 0.48 }
+  },
+  "notes": "Source: app/src/lib/theme/showcasePresets.ts (prism + glassLightMaterial). Background SVG approximates pane-body spectral sheen + liquid-glass prism ring."
+}

@@ -29,7 +29,11 @@ Studio chrome (Undo, Edit, program title) is hidden in library mode. Primary act
 
 **Library ↔ Studio:** opening a program plays a short **blade-trace handoff** — the EDGES wordmark centerline draws on over a frosted veil while Studio surfaces ease in underneath. **File → Library…** plays the same draw as Studio appears underneath. Respects `prefers-reduced-motion`.
 
-**Handoff path (maintainer):** stroke data from Stefan's manual trace in `samples/paths.svg` → `app/src/lib/brand/wordmarkHandoffPaths.ts`. Re-import after edits: `uv run python scripts/import_handoff_paths.py`. Preview copy at `app/public/brand/wordmark-handoff-paths.svg`. Auto trace (`scripts/trace_wordmark_path.py` → `wordmarkTracePath.ts`) is kept for reference only.
+**Handoff path (maintainer):** stroke data from Stefan's manual trace in `samples/paths.svg` → `app/src/lib/brand/wordmarkHandoffPaths.ts`. Re-import after edits: `uv run python scripts/import_handoff_paths.py`. Preview at `app/public/brand/wordmark-handoff-paths.svg`. Auto trace (`scripts/trace_wordmark_path.py` → `wordmarkTracePath.ts`) is reference only.
+
+**Favicon (maintainer):** dedicated opening-**e** in `samples/favicon-e.svg` → `uv run python scripts/generate_favicon.py` → `app/public/favicon.svg` (black on white, width-fill crop).
+
+**App icon (glass):** renderer handoff at `docs/handoff/APP_ICON_RENDERER_HANDOFF.md` — assets in `docs/handoff/app-icon/`.
 
 ## Row badges
 

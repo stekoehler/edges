@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024" role="img" aria-label="Prism iridescent background reference">
+  <defs>
+    <!-- Prism light surface + pane lens wash (glassLightMaterial / deriveLiquidGlassPaneLensWash) -->
+    <linearGradient id="lens-wash" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="rgba(255,255,255,0.18)"/>
+      <stop offset="6%" stop-color="rgba(225,236,252,0.112)"/>
+      <stop offset="18%" stop-color="rgba(200,218,242,0.050)"/>
+      <stop offset="34%" stop-color="rgba(175,195,220,0.020)"/>
+      <stop offset="64%" stop-color="rgba(175,195,220,0)"/>
+    </linearGradient>
+    <linearGradient id="lens-shade" x1="0" y1="1" x2="0" y2="0">
+      <stop offset="0%" stop-color="rgba(88,108,138,0.09)"/>
+      <stop offset="24%" stop-color="rgba(88,108,138,0)"/>
+    </linearGradient>
+    <!-- Prism iridescent spectral sheen (pane body, light)  accent chrome #6e5ce6 -->
+    <linearGradient id="spectral" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="rgba(110,92,230,0.029)"/>
+      <stop offset="20%" stop-color="hsla(0,74%,52%,0.089)"/>
+      <stop offset="40%" stop-color="hsla(60,74%,52%,0.127)"/>
+      <stop offset="60%" stop-color="hsla(120,74%,52%,0.127)"/>
+      <stop offset="80%" stop-color="hsla(240,74%,52%,0.089)"/>
+      <stop offset="100%" stop-color="rgba(110,92,230,0.029)"/>
+    </linearGradient>
+    <!-- Liquid-glass prismatic edge ring (deriveLiquidGlassPrismRing, rimH0.32) -->
+    <radialGradient id="prism-glow" cx="50%" cy="48%" r="72%">
+      <stop offset="0%" stop-color="rgba(255,255,255,0.12)"/>
+      <stop offset="35%" stop-color="rgba(176,210,255,0.08)"/>
+      <stop offset="55%" stop-color="rgba(255,178,220,0.06)"/>
+      <stop offset="75%" stop-color="rgba(168,236,228,0.05)"/>
+      <stop offset="100%" stop-color="rgba(206,186,255,0)"/>
+    </radialGradient>
+  </defs>
+  <rect width="1024" height="1024" fill="#f4f4f6"/>
+  <rect width="1024" height="1024" fill="url(#lens-wash)"/>
+  <rect width="1024" height="1024" fill="url(#lens-shade)"/>
+  <rect width="1024" height="1024" fill="url(#spectral)" style="mix-blend-mode:soft-light"/>
+  <rect width="1024" height="1024" fill="url(#prism-glow)" style="mix-blend-mode:screen"/>
+</svg>

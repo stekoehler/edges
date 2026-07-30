@@ -17,14 +17,18 @@ def main() -> None:
     viewbox = re.search(r'viewBox="([^"]+)"', svg)
     if not viewbox:
         raise SystemExit("[ERROR]: viewBox not found in paths.svg")
+    master_vb = viewbox.group(1)
     branches = re.findall(r'data-branch="(\d+)"[^>]*d="([^"]+)"', svg)
     branches = sorted(branches, key=lambda x: int(x[0]))
     if not branches:
-        raise SystemExit("[ERROR]: no path branches found")
+        path_match = re.search(r'<path[^>]*\bd="([^"]+)"', svg)
+        if not path_match:
+            raise SystemExit("[ERROR]: no path branches found")
+        branches = [("0", path_match.group(1))]
 
     lines = [
         "/** Manual handoff stroke branches — imported from samples/paths.svg */",
-        f"export const WORDMARK_HANDOFF_VIEWBOX = '{viewbox.group(1)}' as const",
+        f"export const WORDMARK_HANDOFF_VIEWBOX = '{master_vb}' as const",
         "export const WORDMARK_HANDOFF_BRANCHES = [",
     ]
     for branch, d in branches:
