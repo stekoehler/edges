@@ -432,7 +432,7 @@
               <p class="desk-footnote">Level and roster: Settings → Data, or Context → Athlete after you open a program.</p>
             </section>
 
-            <section class="detail-card glass-card">
+            <section class="detail-card">
               <p class="section-label">Forecast</p>
               {#if selected.library?.tss != null}
                 <p class="tss-line"><span class="tss-label">TSS</span> <span class="tss-value data">{formatDecimal(selected.library.tss)}</span></p>
@@ -444,7 +444,7 @@
               {/if}
             </section>
 
-            <section class="detail-card glass-card">
+            <section class="detail-card">
               <p class="section-label">Compliance</p>
               <p>{rulesetChipLabel(selected)}{#if selected.library?.overlayLabel} · {selected.library.overlayLabel}{/if}</p>
               <p class="compliance-status" data-status={selected.library?.complianceStatus ?? 'unknown'}>
@@ -709,12 +709,16 @@
     font-size: var(--type-md);
     color: var(--edge);
   }
-  .desk-defaults {
-    margin-top: 4px;
+  .desk-defaults,
+  .detail-card {
     padding: 12px;
     border-radius: var(--control-radius);
     border: 1px solid var(--border-frost-chip);
     background: var(--surface-glass-faint);
+    color: var(--text);
+  }
+  .desk-defaults {
+    margin-top: 4px;
   }
   .desk-defaults-head {
     display: flex;
@@ -761,9 +765,6 @@
   }
   .detail-card {
     margin-top: 12px;
-    padding: 12px;
-    border-radius: var(--control-radius);
-    color: var(--text);
   }
   .section-label {
     font-size: var(--type-caption);

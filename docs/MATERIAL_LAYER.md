@@ -112,7 +112,7 @@ static baked header sheen/specular is suppressed — runtime linear sheen on `::
 
 ## Glass card surfaces (library + panes)
 
-`.glass-card` — soft frosted list/card shell: transparent border, `--surface-glass-faint` fill, paneBody sheen + rim. Under **liquidGlass**, optional prismatic edge ring via `::after` (same family as `.pane`). Used on athlete rail, nested detail cards, overlays, and library list rows — **not** on `FloatingPane` (pane shell is driven by pane border strategy below).
+`.glass-card` — soft frosted list/card shell: transparent border, `--surface-glass-faint` fill, paneBody sheen + rim. Under **liquidGlass**, optional prismatic edge ring via `::after` (same family as `.pane`). Used on athlete rail, overlays, and library list/detail shells — **not** on nested inset sections inside the detail pane (those use frost chip border + faint fill only). **Not** on `FloatingPane` (pane shell is driven by pane border strategy below).
 
 `.glass-bounded` — modifier on `.glass-card` for shells that sit on the void and need a readable edge (library program rows, Continue card, detail panel). Uses **`--material-list-border`** / **`--material-list-highlight`** (frost-derived, always visible — not zeroed like pane borders under liquidGlass) plus **`--material-list-rim`** (liquidGlass exterior rim stack; `none` otherwise). Studio panes keep their own `.pane` shell tokens; this is the library/list analogue.
 
