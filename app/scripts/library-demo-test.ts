@@ -8,7 +8,6 @@ import {
   dismissLibraryDemo,
   injectLibraryDemoRow,
   LIBRARY_DEMO_DOCUMENT_ID,
-  markLibraryIntroSeen,
   shouldInjectLibraryDemoRow,
   _resetLibraryDemoPrefsForTests,
 } from '../src/lib/document/library/libraryDemo'
@@ -35,15 +34,13 @@ _resetLibraryDemoPrefsForTests()
 check('demo row is flagged', buildLibraryDemoRow().isDemoSample === true)
 check('empty library injects demo', shouldInjectLibraryDemoRow(0))
 check('inject adds demo row', injectLibraryDemoRow([]).length === 1)
-check('inject strips duplicate demo', injectLibraryDemoRow([buildLibraryDemoRow(), coachRow]).length === 2)
+check('inject strips demo when coach programs exist', injectLibraryDemoRow([buildLibraryDemoRow(), coachRow]).length === 1)
 
 dismissLibraryDemo()
 check('dismiss hides demo', !shouldInjectLibraryDemoRow(0))
 
-_resetLibraryDemoPrefsForTests()
-markLibraryIntroSeen()
-check('intro seen hides demo when programs exist', !shouldInjectLibraryDemoRow(3))
-check('intro seen still allows empty inject', shouldInjectLibraryDemoRow(0))
+check('coach programs hide demo without dismiss', !shouldInjectLibraryDemoRow(3))
+check('single coach program hides demo', !shouldInjectLibraryDemoRow(1))
 
 check('demo document id stable', buildLibraryDemoRow().documentId === LIBRARY_DEMO_DOCUMENT_ID)
 

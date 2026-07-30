@@ -1,5 +1,5 @@
 /**
- * Bundled sample program row for empty / first-visit library.
+ * Bundled sample program row for empty library only.
  */
 
 import type { LibraryProgramRef } from './types'
@@ -90,11 +90,10 @@ export function markLibraryIntroSeen(): void {
   }
 }
 
-/** Show bundled demo row when library is empty or coach has not completed first library visit. */
+/** Show bundled demo row only when the coach has no programs in the library. */
 export function shouldInjectLibraryDemoRow(coachProgramCount: number): boolean {
   if (isLibraryDemoDismissed()) return false
-  if (coachProgramCount === 0) return true
-  return !wasLibraryIntroSeen()
+  return coachProgramCount === 0
 }
 
 export function injectLibraryDemoRow(programs: LibraryProgramRef[]): LibraryProgramRef[] {

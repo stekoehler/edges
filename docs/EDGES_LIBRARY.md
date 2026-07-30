@@ -10,7 +10,7 @@ Coach-facing program list shown at launch and via **File → Library…**. Repla
 - **Recents** for files opened outside the vault; merged and deduped by `documentId`.
 - **Recovery-only** rows appear when autosave has a working copy but no file binding.
 - **Continue** card at top of the program list — resumes the **last worked-on** program in this browser (newest recovery cache entry). Does not imply unsaved work.
-- **Demo row** — bundled sample program at the top when the library is empty or on first visit (`Sample — Junior Ladies SP (demo)`). Opens the public demo fixture; **Remove from library** dismisses it.
+- **Demo row** — bundled sample program at the top when the library has no coach programs (`Sample — Junior Ladies SP (demo)`). Opens the public demo fixture; **Remove from library** dismisses it permanently.
 - **Stale file** rows use the existing relocate flow (“Can’t find your file”).
 - **Returning to the library** checkpoints the open program (same safety as File → Open).
 
