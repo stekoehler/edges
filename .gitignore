@@ -6,6 +6,13 @@ scripts/scheduler/env.local.sh
 *.key
 *.pem
 
+# Personal machine sync (LAN laptop ↔ home — not project tooling)
+scripts/sync-to-home-mac.sh
+scripts/sync-to-*.sh
+
+# App icon renderer handoff — local assets for glass icon work; regenerate/export locally
+docs/handoff/
+
 # Live state / large data (SOT stays on DSW / warehouse)
 outputs/
 data/inputs/
