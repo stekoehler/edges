@@ -136,7 +136,22 @@
             },
             "note": { "type": "string" }
           }
-        }
+        },
+        "layout": {
+          "type": "object",
+          "additionalProperties": true,
+          "properties": {
+            "alternatives": {
+              "type": "array",
+              "items": { "$ref": "#/definitions/jumpLayoutAlternative" }
+            }
+          }
+        },
+        "sequence": { "$ref": "#/definitions/jumpSequenceRule" },
+        "comboLegs": { "$ref": "#/definitions/legCountRange" },
+        "euler": { "$ref": "#/definitions/eulerRule" },
+        "repeatCaps": { "$ref": "#/definitions/jumpRepeatCaps" },
+        "achievementBonus": { "$ref": "#/definitions/achievementBonus" }
       }
     },
     "spins": {
@@ -227,6 +242,99 @@
         "scope": {
           "type": "string",
           "enum": ["acrossSequences"]
+        }
+      }
+    },
+    "legCountRange": {
+      "type": "object",
+      "additionalProperties": true,
+      "properties": {
+        "min": { "type": "integer", "minimum": 1 },
+        "max": { "type": "integer", "minimum": 1 }
+      }
+    },
+    "jumpLayoutAlternative": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": ["combos", "sequences"],
+      "properties": {
+        "combos": { "type": "integer", "minimum": 0 },
+        "sequences": { "type": "integer", "minimum": 0 },
+        "comboWithoutEuler": { "type": "boolean" }
+      }
+    },
+    "jumpSequenceRule": {
+      "type": "object",
+      "additionalProperties": true,
+      "properties": {
+        "legs": { "$ref": "#/definitions/legCountRange" },
+        "axelPositions": {
+          "type": "array",
+          "items": { "type": "integer", "minimum": 1 }
+        },
+        "maxLegsWhenPairedWithThree": { "type": "integer", "minimum": 1 }
+      }
+    },
+    "eulerRule": {
+      "type": "object",
+      "additionalProperties": true,
+      "properties": {
+        "maxPerProgram": { "type": "integer", "minimum": 0 },
+        "excludedFromLegCount": { "type": "boolean" },
+        "forbidInSpCombo": { "type": "boolean" }
+      }
+    },
+    "jumpRepeatCaps": {
+      "type": "object",
+      "additionalProperties": true,
+      "properties": {
+        "maxRotations": { "type": "integer", "minimum": 1 },
+        "forbidQuadruple": { "type": "boolean" },
+        "basicRepeat": {
+          "type": "object",
+          "additionalProperties": true,
+          "properties": {
+            "oneSingle": { "type": "integer", "minimum": 0 },
+            "oneDouble": { "type": "integer", "minimum": 0 }
+          }
+        },
+        "maxPerType": { "type": "integer", "minimum": 1 },
+        "maxExecutionsSameJump": { "type": "integer", "minimum": 1 },
+        "tripleRepeatInMulti": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "achievementBonus": {
+      "type": "object",
+      "additionalProperties": true,
+      "properties": {
+        "maxTotal": { "type": "number", "exclusiveMinimum": 0 },
+        "orderMatters": { "type": "boolean" },
+        "slots": {
+          "type": "array",
+          "items": { "$ref": "#/definitions/achievementBonusSlot" }
+        }
+      }
+    },
+    "achievementBonusSlot": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": ["id"],
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "points": { "type": "number", "exclusiveMinimum": 0 },
+        "maxAwards": { "type": "integer", "minimum": 1 },
+        "distinctBy": { "type": "string", "enum": ["type"] },
+        "match": {
+          "type": "object",
+          "additionalProperties": true,
+          "properties": {
+            "type": {
+              "type": "string",
+              "enum": ["A", "T", "S", "Lo", "F", "Lz", "Eu"]
+            },
+            "rotations": { "type": "integer", "minimum": 1 },
+            "minRotations": { "type": "integer", "minimum": 1 }
+          }
         }
       }
     },

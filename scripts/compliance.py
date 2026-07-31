@@ -149,13 +149,52 @@ def check(
             combos = [
                 e["element"]["code"]
                 for e in els
-                if e["element"]["type"] in ("jump_combo", "jump_sequence")
+                if e["element"]["type"] == "jump_combo"
             ]
             need = combo_spec["count"]
             if len(combos) == need:
-                ok(f"{len(combos)} combination/sequence ({combos}).")
+                ok(f"{len(combos)} combination(s) ({combos}).")
             else:
                 err(f"{len(combos)} combination(s); profile requires {need}.")
+
+    if jp.get("layout"):
+        from compliance_jump_layout import evaluate_jump_layout
+
+        for status, msg in evaluate_jump_layout(doc, profile):
+            if status == "PASS":
+                ok(msg)
+            elif status == "WARN":
+                findings.append(("WARN", msg))
+            else:
+                err(msg)
+
+    from compliance_jump_layout import evaluate_euler_sp_combo
+
+    for status, msg in evaluate_euler_sp_combo(doc, profile):
+        if status == "FAIL":
+            err(msg)
+
+    if jp.get("sequence"):
+        from compliance_jump_sequence import evaluate_jump_sequence
+
+        for status, msg in evaluate_jump_sequence(doc, profile):
+            if status == "PASS":
+                ok(msg)
+            elif status == "WARN":
+                findings.append(("WARN", msg))
+            else:
+                err(msg)
+
+    if jp.get("repeatCaps"):
+        from compliance_jump_repeat_caps import evaluate_jump_repeat_caps
+
+        for status, msg in evaluate_jump_repeat_caps(doc, profile):
+            if status == "PASS":
+                ok(msg)
+            elif status == "WARN":
+                findings.append(("WARN", msg))
+            else:
+                err(msg)
 
     sp = profile.get("spins", {})
     spin_codes = _spin_codes(els)

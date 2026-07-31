@@ -263,6 +263,38 @@ def main() -> int:
         cwd=ROOT / "app",
     )
     code |= run_cmd(
+        "jump layout",
+        ["uv", "run", "python", "scripts/compliance_jump_layout_test.py"],
+    )
+    code |= run_cmd(
+        "jump layout ts",
+        ["npx", "vite-node", "scripts/compliance-jump-layout-test.ts"],
+        cwd=ROOT / "app",
+    )
+    code |= run_cmd(
+        "jump sequence ts",
+        ["npx", "vite-node", "scripts/compliance-jump-sequence-test.ts"],
+        cwd=ROOT / "app",
+    )
+    code |= run_cmd(
+        "jump repeat caps",
+        ["uv", "run", "python", "scripts/compliance_jump_repeat_caps_test.py"],
+    )
+    code |= run_cmd(
+        "jump repeat caps ts",
+        ["npx", "vite-node", "scripts/compliance-jump-repeat-caps-test.ts"],
+        cwd=ROOT / "app",
+    )
+    code |= run_cmd(
+        "achievement bonus",
+        ["uv", "run", "python", "scripts/achievement_bonus_test.py"],
+    )
+    code |= run_cmd(
+        "achievement bonus ts",
+        ["npx", "vite-node", "scripts/achievement-bonus-test.ts"],
+        cwd=ROOT / "app",
+    )
+    code |= run_cmd(
         "canvas grid + pane snap ts",
         ["npx", "vite-node", "scripts/canvas-grid-test.ts"],
         cwd=ROOT / "app",

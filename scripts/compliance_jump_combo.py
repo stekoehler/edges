@@ -2,33 +2,10 @@
 
 from __future__ import annotations
 
-import re
 from typing import Any
 
 from compliance import is_axel, strip_signs
-
-SINGLE_JUMP = re.compile(r"^(\d+)(A|T|S|Lo|F|Lz|Eu)")
-
-
-def parse_single_jump(code: str) -> tuple[int, str] | None:
-    m = SINGLE_JUMP.match(code.strip())
-    if not m:
-        return None
-    return int(m.group(1)), m.group(2)
-
-
-def parse_combo_legs(code: str) -> list[dict[str, Any]]:
-    legs: list[dict[str, Any]] = []
-    for raw in code.replace("+SEQ", "").split("+"):
-        raw = raw.strip()
-        if not raw:
-            continue
-        parsed = parse_single_jump(raw)
-        if not parsed:
-            legs.append({"rotations": 0, "type": "", "raw": raw})
-        else:
-            legs.append({"rotations": parsed[0], "type": parsed[1], "raw": raw})
-    return legs
+from jump_legs import is_combo_element, listed_legs, parse_combo_legs, parse_single_jump
 
 
 def solo_jump_codes(doc: dict[str, Any]) -> list[str]:
@@ -107,7 +84,7 @@ def evaluate_jump_combination(
         e
         for e in doc.get("events", [])
         if e.get("kind") == "element"
-        and e.get("element", {}).get("type") in ("jump_combo", "jump_sequence")
+        and is_combo_element(e.get("element", {}).get("type"), e.get("element", {}).get("code", ""))
     ]
     expected_count = combo_rule.get("count", 0)
     if len(combos) != expected_count:
@@ -117,7 +94,7 @@ def evaluate_jump_combination(
         return findings
 
     code = combos[0]["element"]["code"]
-    legs = [l for l in parse_combo_legs(code) if l["type"]]
+    legs = [l for l in listed_legs(code, exclude_euler=False) if l["type"]]
 
     if combo_rule.get("legs") is not None and len(legs) != combo_rule["legs"]:
         fail(f"Jump combination — expected {combo_rule['legs']} legs; found {len(legs)} in {code}.")

@@ -32,6 +32,45 @@
       ],
       "note": "Comm 2770 \u00a72.4 \u2014 all 6 types in listed jumps"
     },
+    "layout": {
+      "alternatives": [
+        {
+          "combos": 2,
+          "sequences": 0
+        },
+        {
+          "combos": 1,
+          "sequences": 1,
+          "comboWithoutEuler": true
+        }
+      ]
+    },
+    "sequence": {
+      "legs": {
+        "min": 2,
+        "max": 2
+      },
+      "axelPositions": [
+        2
+      ],
+      "maxLegsWhenPairedWithThree": 2
+    },
+    "comboLegs": {
+      "min": 2,
+      "max": 2
+    },
+    "euler": {
+      "maxPerProgram": 1,
+      "excludedFromLegCount": true
+    },
+    "repeatCaps": {
+      "maxRotations": 2,
+      "forbidQuadruple": true,
+      "basicRepeat": {
+        "oneSingle": 1,
+        "oneDouble": 1
+      }
+    },
     "boxBlockingRule": "A jump not satisfying requirements has no value but still blocks an empty jumping box."
   },
   "spins": {

@@ -91,6 +91,95 @@ VARIETY_BONUS = {
     "note": "Comm 2770 §2.4 — all 6 types in listed jumps",
 }
 
+FS_JUMP_LAYOUT = {
+    "alternatives": [
+        {"combos": 2, "sequences": 0},
+        {"combos": 1, "sequences": 1, "comboWithoutEuler": True},
+    ]
+}
+
+FS_EULER = {"maxPerProgram": 1, "excludedFromLegCount": True}
+
+FS_COMBO_LEGS = {"min": 2, "max": 2}
+
+FS_SEQUENCE_BASIC = {
+    "legs": {"min": 2, "max": 2},
+    "axelPositions": [2],
+    "maxLegsWhenPairedWithThree": 2,
+}
+
+FS_SEQUENCE_ADVANCED = {
+    "legs": {"min": 2, "max": 3},
+    "axelPositions": [2, 3],
+    "maxLegsWhenPairedWithThree": 2,
+}
+
+FS_COMBO_LEGS_ADVANCED = {"min": 2, "max": 3}
+
+REPEAT_CAPS_BASIC = {
+    "maxRotations": 2,
+    "forbidQuadruple": True,
+    "basicRepeat": {"oneSingle": 1, "oneDouble": 1},
+}
+
+REPEAT_CAPS_ADVANCED_FS = {
+    "maxRotations": 3,
+    "forbidQuadruple": True,
+    "maxPerType": 2,
+    "maxExecutionsSameJump": 2,
+    "tripleRepeatInMulti": 2,
+}
+
+ADV_ACHIEVEMENT_SP = {
+    "maxTotal": 2,
+    "orderMatters": True,
+    "slots": [
+        {"id": "2a", "match": {"type": "A", "rotations": 2}, "points": 1, "maxAwards": 1},
+        {
+            "id": "triple",
+            "match": {"minRotations": 3},
+            "points": 1,
+            "maxAwards": 1,
+            "distinctBy": "type",
+        },
+    ],
+    "note": "Comm 2770 §2.4 — Advanced Novice SP: +1 2A, +1 triple",
+}
+
+ADV_ACHIEVEMENT_FS = {
+    "maxTotal": 3,
+    "orderMatters": True,
+    "slots": [
+        {"id": "2a", "match": {"type": "A", "rotations": 2}, "points": 1, "maxAwards": 1},
+        {
+            "id": "triple",
+            "match": {"minRotations": 3},
+            "points": 1,
+            "maxAwards": 2,
+            "distinctBy": "type",
+        },
+    ],
+    "note": "Comm 2770 §2.4 — Advanced Novice FS: +1 2A, +2 different triples",
+}
+
+SP_EULER = {"forbidInSpCombo": True}
+
+FS_JUMPS_BASIC = {
+    "layout": FS_JUMP_LAYOUT,
+    "sequence": FS_SEQUENCE_BASIC,
+    "comboLegs": FS_COMBO_LEGS,
+    "euler": FS_EULER,
+    "repeatCaps": REPEAT_CAPS_BASIC,
+}
+
+FS_JUMPS_ADVANCED = {
+    "layout": FS_JUMP_LAYOUT,
+    "sequence": FS_SEQUENCE_ADVANCED,
+    "comboLegs": FS_COMBO_LEGS_ADVANCED,
+    "euler": FS_EULER,
+    "repeatCaps": REPEAT_CAPS_ADVANCED_FS,
+}
+
 BOX_RULE = (
     "A jump not satisfying requirements has no value but still blocks an empty jumping box."
 )
@@ -108,6 +197,7 @@ SINGLES_PACK = [
             "requiredAxel": {"axelType": True},
             "boxes": 5,
             "varietyBonus": VARIETY_BONUS,
+            **FS_JUMPS_BASIC,
         },
         "spins": BASIC_FS_SPINS,
         "sequences": {"stepSequence": {"count": 1}},
@@ -133,6 +223,7 @@ SINGLES_PACK = [
             "requiredAxel": {"axelType": True},
             "boxes": 5,
             "varietyBonus": VARIETY_BONUS,
+            **FS_JUMPS_BASIC,
         },
         "spins": BASIC_FS_SPINS,
         "sequences": {"stepSequence": {"count": 1}},
@@ -159,6 +250,7 @@ SINGLES_PACK = [
             "requiredAxel": {"axelType": True},
             "boxes": 5,
             "varietyBonus": VARIETY_BONUS,
+            **FS_JUMPS_BASIC,
         },
         "spins": INTERMEDIATE_FS_SPINS,
         "sequences": {"stepSequence": {"count": 1}},
@@ -184,6 +276,7 @@ SINGLES_PACK = [
             "requiredAxel": {"axelType": True},
             "boxes": 5,
             "varietyBonus": VARIETY_BONUS,
+            **FS_JUMPS_BASIC,
         },
         "spins": INTERMEDIATE_FS_SPINS,
         "sequences": {"stepSequence": {"count": 1}},
@@ -210,6 +303,8 @@ SINGLES_PACK = [
             "requiredAxel": {"axelType": True},
             "soloNonAxel": {"min": 1},
             "combination": ADVANCED_SP_COMBO,
+            "euler": SP_EULER,
+            "achievementBonus": ADV_ACHIEVEMENT_SP,
             "boxes": 3,
         },
         "spins": ADVANCED_SP_SPINS,
@@ -236,6 +331,8 @@ SINGLES_PACK = [
             "requiredAxel": {"axelType": True},
             "soloNonAxel": {"min": 1},
             "combination": ADVANCED_SP_COMBO,
+            "euler": SP_EULER,
+            "achievementBonus": ADV_ACHIEVEMENT_SP,
             "boxes": 3,
         },
         "spins": ADVANCED_SP_SPINS,
@@ -262,6 +359,8 @@ SINGLES_PACK = [
             "requiredAxel": {"axelType": True},
             "boxes": 5,
             "varietyBonus": VARIETY_BONUS,
+            "achievementBonus": ADV_ACHIEVEMENT_FS,
+            **FS_JUMPS_ADVANCED,
         },
         "spins": ADVANCED_FS_SPINS,
         "sequences": {"choreoSequence": {"count": 1}},
@@ -287,6 +386,8 @@ SINGLES_PACK = [
             "requiredAxel": {"axelType": True},
             "boxes": 5,
             "varietyBonus": VARIETY_BONUS,
+            "achievementBonus": ADV_ACHIEVEMENT_FS,
+            **FS_JUMPS_ADVANCED,
         },
         "spins": ADVANCED_FS_SPINS,
         "sequences": {"choreoSequence": {"count": 1}},

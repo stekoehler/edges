@@ -32,6 +32,14 @@
     if (!progress || progress.missing.length === 0) return null
     return `Variety bonus: ${progress.present.length}/${progress.required.length} types — missing ${progress.missing.join(', ')} (+2.0 available)`
   })
+  const achievementLine = $derived.by(() => {
+    if (forecast.bonuses.achievement > 0) {
+      return `TES includes +${fmt(forecast.bonuses.achievement)} achievement bonus`
+    }
+    const progress = forecast.achievementProgress
+    if (!progress || progress.earned >= progress.maxTotal) return null
+    return `Achievement bonus: +${fmt(progress.earned)}/${fmt(progress.maxTotal)} earned`
+  })
 </script>
 
 <div class="score-forecast">
@@ -63,6 +71,9 @@
   </p>
   {#if varietyLine}
     <p class="variety-meta">{varietyLine}</p>
+  {/if}
+  {#if achievementLine}
+    <p class="variety-meta">{achievementLine}</p>
   {/if}
   <p class="hint">Planned scores — BV + GOE per element; PCS from athlete baseline. No deductions.</p>
 </div>

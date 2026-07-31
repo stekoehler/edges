@@ -13,6 +13,9 @@ import {
 import { checkComplianceOverlay } from './complianceOverlay'
 import { evaluateAgeEligibility } from './compliance/ageEligibility'
 import { evaluateJumpCombination } from './compliance/jumpCombo'
+import { evaluateEulerSpCombo, evaluateJumpLayout } from './compliance/jumpLayout'
+import { evaluateJumpRepeatCaps } from './compliance/jumpRepeatCaps'
+import { evaluateJumpSequence } from './compliance/jumpSequence'
 import { evaluateStepSequenceRequirements } from './compliance/stepSequenceRequirements'
 
 export {
@@ -100,14 +103,25 @@ export function checkCompliance(
       findings.push(...evaluateJumpCombination(doc, resolved))
     } else {
       const combos = els
-        .filter((e) => ['jump_combo', 'jump_sequence'].includes(e.element?.type ?? ''))
+        .filter((e) => e.element?.type === 'jump_combo')
         .map((e) => e.element!.code)
       if (combos.length === jp.combination.count) {
-        ok(`${combos.length} combination/sequence (${JSON.stringify(combos)}).`)
+        ok(`${combos.length} combination(s) (${JSON.stringify(combos)}).`)
       } else {
         err(`${combos.length} combination(s); profile requires ${jp.combination.count}.`)
       }
     }
+  }
+
+  if (jp.layout) {
+    findings.push(...evaluateJumpLayout(doc, resolved))
+  }
+  findings.push(...evaluateEulerSpCombo(doc, resolved))
+  if (jp.sequence) {
+    findings.push(...evaluateJumpSequence(doc, resolved))
+  }
+  if (jp.repeatCaps) {
+    findings.push(...evaluateJumpRepeatCaps(doc, resolved))
   }
 
   const sp = resolved.spins ?? {}

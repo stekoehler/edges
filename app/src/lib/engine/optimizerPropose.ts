@@ -21,6 +21,11 @@ import {
   varietyBonusPoints,
   varietyProgress,
 } from './jumpVarietyBonus'
+import {
+  achievementBonusNote,
+  achievementBonusPoints,
+  achievementProgress,
+} from './jumpAchievementBonus'
 import { elementEv, rosterEntryForCode, type EstimateConfidence, type EvTier } from './evModel'
 import { resolveProfile } from '../data/registry'
 
@@ -175,19 +180,43 @@ function simulateElementSwap(
   return cloned
 }
 
+function bonusDelta(
+  doc: ProgramDocument,
+  swapped: ProgramDocument,
+  requirementsProfile: NonNullable<ReturnType<typeof resolveProfile>>,
+): { delta: number; note?: string } {
+  let delta = 0
+  const notes: string[] = []
+
+  const varietyConfig = requirementsProfile.jumps?.varietyBonus
+  if (varietyConfig) {
+    const before = varietyProgress(doc, requirementsProfile)
+    const after = varietyProgress(swapped, requirementsProfile)
+    delta += varietyBonusPoints(swapped, requirementsProfile) - varietyBonusPoints(doc, requirementsProfile)
+    const note = varietyBonusNote(before, after, varietyConfig.points ?? 0)
+    if (note) notes.push(note)
+  }
+
+  const achievementConfig = requirementsProfile.jumps?.achievementBonus
+  if (achievementConfig) {
+    const before = achievementProgress(doc, requirementsProfile)
+    const after = achievementProgress(swapped, requirementsProfile)
+    delta +=
+      achievementBonusPoints(swapped, requirementsProfile) -
+      achievementBonusPoints(doc, requirementsProfile)
+    const note = achievementBonusNote(before, after)
+    if (note) notes.push(note)
+  }
+
+  return { delta, note: notes.length ? notes.join('; ') : undefined }
+}
+
 function varietyBonusDelta(
   doc: ProgramDocument,
   swapped: ProgramDocument,
   requirementsProfile: NonNullable<ReturnType<typeof resolveProfile>>,
 ): { delta: number; note?: string } {
-  const config = requirementsProfile.jumps?.varietyBonus
-  if (!config) return { delta: 0 }
-  const points = config.points ?? 0
-  const before = varietyProgress(doc, requirementsProfile)
-  const after = varietyProgress(swapped, requirementsProfile)
-  const delta = varietyBonusPoints(swapped, requirementsProfile) - varietyBonusPoints(doc, requirementsProfile)
-  const note = varietyBonusNote(before, after, points)
-  return { delta, note }
+  return bonusDelta(doc, swapped, requirementsProfile)
 }
 
 function physicsForCandidate(

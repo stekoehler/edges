@@ -9,6 +9,11 @@ import {
   varietyProgress,
   type VarietyProgress,
 } from './jumpVarietyBonus'
+import {
+  achievementBonusPoints,
+  achievementProgress,
+  type AchievementProgress,
+} from './jumpAchievementBonus'
 import { resolveProfile, type RequirementsProfile } from '../data/registry'
 
 /** ISU GOE scale factor per element family (Comm 2701). */
@@ -36,8 +41,9 @@ export interface ProgramScoreForecast {
   pcs: number
   tss: number
   elements: ElementScoreLine[]
-  bonuses: { varietyJump: number }
+  bonuses: { varietyJump: number; achievement: number }
   varietyProgress: VarietyProgress | null
+  achievementProgress: AchievementProgress | null
   pcsComponents: {
     composition: number
     presentation: number
@@ -84,7 +90,8 @@ export function scoreProgram(
   const elementTes = Math.round(elements.reduce((sum, line) => sum + line.total, 0) * 100) / 100
   const reqProfile = requirementsProfile ?? resolveProfile(doc)
   const varietyJump = varietyBonusPoints(doc, reqProfile)
-  const tes = Math.round((elementTes + varietyJump) * 100) / 100
+  const achievement = achievementBonusPoints(doc, reqProfile)
+  const tes = Math.round((elementTes + varietyJump + achievement) * 100) / 100
   const pcsBaseline = resolvePcsBaseline(profile ?? null, doc.segment)
   const pcs = plannedPcsTotal(pcsBaseline)
   const tss = Math.round((tes + pcs) * 100) / 100
@@ -94,8 +101,9 @@ export function scoreProgram(
     pcs,
     tss,
     elements,
-    bonuses: { varietyJump },
+    bonuses: { varietyJump, achievement },
     varietyProgress: varietyProgress(doc, reqProfile),
+    achievementProgress: achievementProgress(doc, reqProfile),
     pcsComponents: {
       composition: pcsBaseline.composition,
       presentation: pcsBaseline.presentation,

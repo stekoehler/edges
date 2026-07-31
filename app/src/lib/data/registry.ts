@@ -40,6 +40,44 @@ export interface RequirementsProfile {
       types?: string[]
       note?: string
     }
+    layout?: {
+      alternatives?: {
+        combos: number
+        sequences: number
+        comboWithoutEuler?: boolean
+      }[]
+    }
+    sequence?: {
+      legs?: { min?: number; max?: number }
+      axelPositions?: number[]
+      maxLegsWhenPairedWithThree?: number
+    }
+    comboLegs?: { min?: number; max?: number }
+    euler?: {
+      maxPerProgram?: number
+      excludedFromLegCount?: boolean
+      forbidInSpCombo?: boolean
+    }
+    repeatCaps?: {
+      maxRotations?: number
+      forbidQuadruple?: boolean
+      basicRepeat?: { oneSingle?: number; oneDouble?: number }
+      maxPerType?: number
+      maxExecutionsSameJump?: number
+      tripleRepeatInMulti?: number
+    }
+    achievementBonus?: {
+      maxTotal?: number
+      orderMatters?: boolean
+      slots?: {
+        id: string
+        points?: number
+        maxAwards?: number
+        distinctBy?: 'type'
+        match?: { type?: string; rotations?: number; minRotations?: number }
+      }[]
+      note?: string
+    }
   }
   spins?: {
     count?: number

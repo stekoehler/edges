@@ -4,24 +4,14 @@ import { parseSingleJump } from '../../rosterIntel'
 import type { RequirementsProfile } from '../../data/registry'
 import type { Finding, ProgramDocument } from '../../types'
 import { isAxel, jumpPassElements, soloJumpCodes, stripSigns } from '../complianceHelpers'
+import { isComboElement, listedLegs, parseComboLegs } from '../jumpLegs'
 
 export interface JumpSlots {
   requiredAxel: string | null
   soloNonAxel: string | null
 }
 
-export function parseComboLegs(code: string): { rotations: number; type: string; raw: string }[] {
-  const normalized = code.replace('+SEQ', '')
-  return normalized
-    .split('+')
-    .map((leg) => leg.trim())
-    .filter(Boolean)
-    .map((raw) => {
-      const parsed = parseSingleJump(raw)
-      if (!parsed) return { rotations: 0, type: '', raw }
-      return { rotations: parsed.rotations, type: parsed.type, raw }
-    })
-}
+export { parseComboLegs } from '../jumpLegs'
 
 export function resolveJumpSlots(doc: ProgramDocument, profile: RequirementsProfile): JumpSlots {
   const soloJumps = soloJumpCodes(doc)
@@ -67,7 +57,7 @@ function legMatchesSlot(leg: ReturnType<typeof parseComboLegs>[number], slotCode
 
 function comboElements(doc: ProgramDocument) {
   return jumpPassElements(doc).filter((e) =>
-    ['jump_combo', 'jump_sequence'].includes(e.element?.type ?? ''),
+    isComboElement(e.element?.type, e.element?.code ?? ''),
   )
 }
 
@@ -100,7 +90,7 @@ export function evaluateJumpCombination(
 
   const combo = combos[0]
   const code = combo.element?.code ?? ''
-  const legs = parseComboLegs(code).filter((l) => l.type)
+  const legs = listedLegs(code, false).filter((l) => l.type)
 
   if (comboRule.legs != null && legs.length !== comboRule.legs) {
     fail(`Jump combination — expected ${comboRule.legs} legs; found ${legs.length} in ${code}.`)

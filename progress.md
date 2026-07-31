@@ -1,6 +1,6 @@
 # EDGES — Project Status Tracker
 
-*Last updated: 2026-07-31 — Optimizer advisor chip text on dark panes.*
+*Last updated: 2026-07-31 — Comm 2770 jumps: layout, repeat caps, achievement bonus.*
 
 ## 2026-07-31 — Optimizer advisor chip text color
 

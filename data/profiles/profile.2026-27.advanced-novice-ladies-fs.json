@@ -32,6 +32,70 @@
       ],
       "note": "Comm 2770 \u00a72.4 \u2014 all 6 types in listed jumps"
     },
+    "achievementBonus": {
+      "maxTotal": 3,
+      "orderMatters": true,
+      "slots": [
+        {
+          "id": "2a",
+          "match": {
+            "type": "A",
+            "rotations": 2
+          },
+          "points": 1,
+          "maxAwards": 1
+        },
+        {
+          "id": "triple",
+          "match": {
+            "minRotations": 3
+          },
+          "points": 1,
+          "maxAwards": 2,
+          "distinctBy": "type"
+        }
+      ],
+      "note": "Comm 2770 \u00a72.4 \u2014 Advanced Novice FS: +1 2A, +2 different triples"
+    },
+    "layout": {
+      "alternatives": [
+        {
+          "combos": 2,
+          "sequences": 0
+        },
+        {
+          "combos": 1,
+          "sequences": 1,
+          "comboWithoutEuler": true
+        }
+      ]
+    },
+    "sequence": {
+      "legs": {
+        "min": 2,
+        "max": 3
+      },
+      "axelPositions": [
+        2,
+        3
+      ],
+      "maxLegsWhenPairedWithThree": 2
+    },
+    "comboLegs": {
+      "min": 2,
+      "max": 3
+    },
+    "euler": {
+      "maxPerProgram": 1,
+      "excludedFromLegCount": true
+    },
+    "repeatCaps": {
+      "maxRotations": 3,
+      "forbidQuadruple": true,
+      "maxPerType": 2,
+      "maxExecutionsSameJump": 2,
+      "tripleRepeatInMulti": 2
+    },
     "boxBlockingRule": "A jump not satisfying requirements has no value but still blocks an empty jumping box."
   },
   "spins": {

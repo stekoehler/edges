@@ -43,6 +43,34 @@
       ],
       "note": "2026/27 Advanced Novice SP"
     },
+    "euler": {
+      "forbidInSpCombo": true
+    },
+    "achievementBonus": {
+      "maxTotal": 2,
+      "orderMatters": true,
+      "slots": [
+        {
+          "id": "2a",
+          "match": {
+            "type": "A",
+            "rotations": 2
+          },
+          "points": 1,
+          "maxAwards": 1
+        },
+        {
+          "id": "triple",
+          "match": {
+            "minRotations": 3
+          },
+          "points": 1,
+          "maxAwards": 1,
+          "distinctBy": "type"
+        }
+      ],
+      "note": "Comm 2770 \u00a72.4 \u2014 Advanced Novice SP: +1 2A, +1 triple"
+    },
     "boxes": 3,
     "boxBlockingRule": "A jump not satisfying requirements has no value but still blocks an empty jumping box."
   },

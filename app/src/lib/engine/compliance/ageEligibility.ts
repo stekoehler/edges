@@ -1,10 +1,10 @@
 /** Age eligibility vs requirements profile category — Comm 2770 novice bounds. */
 
 import isuAgeGroups from '@data/catalogues/age-groups.isu.json'
-import type { RequirementsProfile } from '../data/registry'
-import type { AthleteProfile } from '../types-athlete'
+import type { RequirementsProfile } from '../../data/registry'
+import type { AthleteProfile } from '../../types-athlete'
 import { resolveComplianceCategory, type AgeGroupsCatalogue } from '../../studio/ageGroupResolver'
-import type { Finding, ProgramDocument } from '../types'
+import type { Finding, ProgramDocument } from '../../types'
 
 const ISU = isuAgeGroups as AgeGroupsCatalogue
 
