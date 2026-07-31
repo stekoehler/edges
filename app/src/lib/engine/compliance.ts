@@ -10,6 +10,7 @@ import {
   stripSigns,
 } from './complianceHelpers'
 import { checkComplianceOverlay } from './complianceOverlay'
+import { evaluateJumpCombination } from './compliance/jumpCombo'
 
 export {
   isAxel,
@@ -85,13 +86,23 @@ export function checkCompliance(
   }
 
   if (jp.combination?.count !== undefined) {
-    const combos = els
-      .filter((e) => ['jump_combo', 'jump_sequence'].includes(e.element?.type ?? ''))
-      .map((e) => e.element!.code)
-    if (combos.length === jp.combination.count) {
-      ok(`${combos.length} combination/sequence (${JSON.stringify(combos)}).`)
+    const structuredCombo =
+      jp.combination.legs != null ||
+      jp.combination.patterns?.length ||
+      jp.combination.secondJump ||
+      jp.combination.forbidRepeatOf?.length ||
+      jp.combination.forbidTypes?.length
+    if (structuredCombo) {
+      findings.push(...evaluateJumpCombination(doc, resolved))
     } else {
-      err(`${combos.length} combination(s); profile requires ${jp.combination.count}.`)
+      const combos = els
+        .filter((e) => ['jump_combo', 'jump_sequence'].includes(e.element?.type ?? ''))
+        .map((e) => e.element!.code)
+      if (combos.length === jp.combination.count) {
+        ok(`${combos.length} combination/sequence (${JSON.stringify(combos)}).`)
+      } else {
+        err(`${combos.length} combination(s); profile requires ${jp.combination.count}.`)
+      }
     }
   }
 
