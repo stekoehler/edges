@@ -11,6 +11,7 @@ import {
 } from './complianceHelpers'
 import { checkComplianceOverlay } from './complianceOverlay'
 import { evaluateJumpCombination } from './compliance/jumpCombo'
+import { evaluateStepSequenceRequirements } from './compliance/stepSequenceRequirements'
 
 export {
   isAxel,
@@ -127,7 +128,10 @@ export function checkCompliance(
   }
 
   const stepNeed = resolved.sequences?.stepSequence?.count ?? 0
-  if (stepNeed > 0) {
+  const stepRule = resolved.sequences?.stepSequence
+  if (stepRule?.requiredTurnPresets?.length) {
+    findings.push(...evaluateStepSequenceRequirements(doc, resolved))
+  } else if (stepNeed > 0) {
     const steps = els.filter((e) => e.element?.type === 'step_sequence').map((e) => e.element!.code)
     if (steps.length >= stepNeed) ok(`Step sequence present (${JSON.stringify(steps)}).`)
     else err(`Step sequence missing (need ${stepNeed}).`)
