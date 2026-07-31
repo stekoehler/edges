@@ -127,16 +127,31 @@ def check(doc: dict[str, Any], profile: dict[str, Any]) -> list[tuple[str, str]]
 
     combo_spec = jp.get("combination")
     if combo_spec and "count" in combo_spec:
-        combos = [
-            e["element"]["code"]
-            for e in els
-            if e["element"]["type"] in ("jump_combo", "jump_sequence")
-        ]
-        need = combo_spec["count"]
-        if len(combos) == need:
-            ok(f"{len(combos)} combination/sequence ({combos}).")
+        from compliance_jump_combo import evaluate_jump_combination
+
+        structured = any(
+            combo_spec.get(k)
+            for k in ("legs", "patterns", "secondJump", "forbidRepeatOf", "forbidTypes")
+        )
+        if structured:
+            for status, msg in evaluate_jump_combination(doc, profile):
+                if status == "PASS":
+                    ok(msg)
+                elif status == "WARN":
+                    findings.append(("WARN", msg))
+                else:
+                    err(msg)
         else:
-            err(f"{len(combos)} combination(s); profile requires {need}.")
+            combos = [
+                e["element"]["code"]
+                for e in els
+                if e["element"]["type"] in ("jump_combo", "jump_sequence")
+            ]
+            need = combo_spec["count"]
+            if len(combos) == need:
+                ok(f"{len(combos)} combination/sequence ({combos}).")
+            else:
+                err(f"{len(combos)} combination(s); profile requires {need}.")
 
     sp = profile.get("spins", {})
     spin_codes = _spin_codes(els)
