@@ -1,4 +1,9 @@
-# Secrets & personal constants
+# Coach program music — local smoke only (copyright + athlete privacy; never commit)
+samples/*.mp3
+samples/*.m4a
+samples/*.aac
+samples/*.flac
+
 config/local.env
 *.env.local
 scripts/scheduler/env.local.sh

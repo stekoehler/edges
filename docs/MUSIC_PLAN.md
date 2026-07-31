@@ -105,7 +105,7 @@ beatMap). Parity via `ci_gate.py` (`music_pack_test.py` + `music-pack-test.ts`).
 
 ### M1 — Import + hybrid packaging
 - [x] Attach MP3/M4A/WAV → play enabled, real duration in timeline
-- [ ] **Manual smoke:** attach `samples/Lover Girl (Nora's Version).mp3` → ~157s timeline
+- [ ] **Manual smoke:** attach a local MP3 (e.g. under `samples/` — gitignored) → real duration in timeline
 - [x] Autosave restore reunites program + audio (workspace + audio cache by hash)
 - [x] Reference `.edges` < 50KB; embedded includes audio; same `beatMap`/events after unpack
 - [x] `audioRef` mismatch fails loud on unpack

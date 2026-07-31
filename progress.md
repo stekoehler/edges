@@ -1,6 +1,20 @@
 # EDGES — Project Status Tracker
 
-*Last updated: 2026-07-31 — CI gate: studio placeholder audio + Node 22 pin.*
+*Last updated: 2026-07-31 — Untrack coach MP3; G1 script strips it from history.*
+
+## 2026-07-31 — Untrack commercial program music (pre-public)
+
+**Why** — `537bf4a` accidentally committed `samples/Lover Girl (Nora's Version).mp3` (4.8 MB commercial recording, athlete-identifying filename). AGPL public repo cannot redistribute it; name in history is a privacy risk. Not referenced by build or CI.
+
+**What shipped**
+- **Removed from index** — `git rm --cached`; file may stay locally under `samples/` for manual smoke
+- **`.gitignore`** — `samples/*.{mp3,m4a,aac,flac}` (coach music local-only)
+- **`g1_rewrite_identity.sh`** — same `git filter-repo` pass now `--invert-paths` that blob + verifies absence; `G1_OLD_EMAIL` required (no corporate email baked into script); self-grep abort fixed
+- **`MUSIC_PLAN.md`** — manual smoke points at generic local MP3, not named file
+
+**Guarantee** — Current tree no longer tracks the file. **History still contains the blob until G1 runs on personal hardware** — do not push publicly before that pass.
+
+**Next** — Personal Mac: G1 rewrite (email + MP3 strip) → private push.
 
 ## 2026-07-31 — CI gate green (placeholder audio + rink viewport test)
 
