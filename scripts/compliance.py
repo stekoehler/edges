@@ -71,7 +71,11 @@ def _match_spin_codes(codes: list[str], matcher: dict[str, Any]) -> bool:
     raise ValueError(f"Unknown spin matcher op: {op!r}")
 
 
-def check(doc: dict[str, Any], profile: dict[str, Any]) -> list[tuple[str, str]]:
+def check(
+    doc: dict[str, Any],
+    profile: dict[str, Any],
+    athlete: dict[str, Any] | None = None,
+) -> list[tuple[str, str]]:
     findings: list[tuple[str, str]] = []
 
     def ok(msg: str) -> None:
@@ -233,6 +237,16 @@ def check(doc: dict[str, Any], profile: dict[str, Any]) -> list[tuple[str, str]]
     overlay = (doc.get("ruleset") or {}).get("overlay")
     if overlay:
         findings.extend(check_overlay(doc, overlay))
+
+    from age_eligibility import evaluate_age_eligibility
+
+    for status, msg in evaluate_age_eligibility(doc, profile, athlete):
+        if status == "PASS":
+            ok(msg)
+        elif status == "WARN":
+            findings.append(("WARN", msg))
+        else:
+            err(msg)
 
     return findings
 
