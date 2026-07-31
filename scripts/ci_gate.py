@@ -236,6 +236,15 @@ def main() -> int:
         cwd=ROOT / "app",
     )
     code |= run_cmd(
+        "jump combo",
+        ["uv", "run", "python", "scripts/compliance_jump_combo_test.py"],
+    )
+    code |= run_cmd(
+        "jump combo ts",
+        ["npx", "vite-node", "scripts/compliance-jump-combo-test.ts"],
+        cwd=ROOT / "app",
+    )
+    code |= run_cmd(
         "canvas grid + pane snap ts",
         ["npx", "vite-node", "scripts/canvas-grid-test.ts"],
         cwd=ROOT / "app",
