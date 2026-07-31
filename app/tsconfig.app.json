@@ -26,5 +26,11 @@
     "src/**/*.svelte",
     "rinkside/**/*.ts",
     "rinkside/**/*.svelte"
-  ]
+  ],
+  /**
+   * Generated validator source is machine-emitted and ships its own .d.ts,
+   * which is what importers resolve against. checkJs would otherwise typecheck
+   * 128KB of generated code.
+   */
+  "exclude": ["src/**/*.generated.js"]
 }

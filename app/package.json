@@ -9,7 +9,8 @@
     "preview": "vite preview",
     "check": "svelte-check --tsconfig ./tsconfig.app.json && tsc -p tsconfig.node.json",
     "parity": "vite-node scripts/parity.ts",
-    "theme:build": "vite-node scripts/theme-build.ts"
+    "theme:build": "vite-node scripts/theme-build.ts",
+    "schema:build": "node scripts/build-schema-validator.mjs"
   },
   "dependencies": {
     "ajv": "^8.17.1",

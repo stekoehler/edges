@@ -1,18 +1,21 @@
 /**
  * Runtime program document validation against choreo.schema.json (warn-and-open).
+ *
+ * The validator is precompiled at build time (see
+ * app/scripts/build-schema-validator.mjs). Compiling with Ajv at runtime calls
+ * `new Function`, which the deployed CSP (`script-src 'self'`) rejects — and
+ * because that ran at module top level it white-screened the app before first
+ * render. The precompiled module needs no eval.
  */
 
-import Ajv2020 from 'ajv/dist/2020.js'
 import type { ErrorObject } from 'ajv'
-import addFormats from 'ajv-formats'
 
-import choreoSchema from '@data/schema/choreo.schema.json'
+import { validate } from './choreoValidator.generated.js'
 import type { ProgramDocument } from '../types'
 
-const ajv = new Ajv2020({ allErrors: true, strict: false })
-addFormats(ajv)
+type CompiledValidator = ((doc: unknown) => boolean) & { errors?: ErrorObject[] | null }
 
-const validate = ajv.compile(choreoSchema)
+const validateDocument = validate as CompiledValidator
 
 function formatAjvError(err: ErrorObject): string {
   const path = err.instancePath || '/'
@@ -22,10 +25,17 @@ function formatAjvError(err: ErrorObject): string {
 
 /** Non-fatal validation warnings — never blocks load. Identical messages collapsed. */
 export function validateProgramDocument(doc: ProgramDocument): string[] {
-  const ok = validate(doc)
-  if (ok) return []
-  const messages = (validate.errors ?? []).map(formatAjvError)
-  return [...new Set(messages)]
+  // Guarded: schema warnings are advisory, so a validator fault must never
+  // propagate into the load path and take the document (or the app) down.
+  try {
+    const ok = validateDocument(doc)
+    if (ok) return []
+    const messages = (validateDocument.errors ?? []).map(formatAjvError)
+    return [...new Set(messages)]
+  } catch (err) {
+    console.error('Program schema validation failed to run', err)
+    return []
+  }
 }
 
 /** Merge schema warnings with existing load warnings. */
