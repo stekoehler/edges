@@ -50,6 +50,11 @@ export interface AgeGroupLevelEntry {
   }
   glideSpeedMps?: number
   isuEquivalent?: string | null
+  eligibility?: {
+    reference?: string
+    seasonRule?: string
+    byGender?: Record<string, { minAge?: number; maxAge?: number }>
+  }
 }
 
 export interface AgeGroupsCatalogue {

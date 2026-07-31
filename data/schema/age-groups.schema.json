@@ -27,7 +27,24 @@
             }
           },
           "glideSpeedMps": { "type": "number" },
-          "isuEquivalent": { "type": ["string", "null"] }
+          "isuEquivalent": { "type": ["string", "null"] },
+          "eligibility": {
+            "type": "object",
+            "properties": {
+              "reference": { "type": "string" },
+              "seasonRule": { "type": "string" },
+              "byGender": {
+                "type": "object",
+                "additionalProperties": {
+                  "type": "object",
+                  "properties": {
+                    "minAge": { "type": "integer", "minimum": 0 },
+                    "maxAge": { "type": "integer", "minimum": 0 }
+                  }
+                }
+              }
+            }
+          }
         }
       }
     }

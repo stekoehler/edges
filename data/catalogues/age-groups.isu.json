@@ -10,6 +10,15 @@
       "label": "Basic Novice",
       "discipline": "singles",
       "typicalAge": "under 14 (before 1 Jul)",
+      "eligibility": {
+        "reference": "ISU Comm 2770 (2026/27)",
+        "seasonRule": "isu-july-1",
+        "byGender": {
+          "ladies": { "maxAge": 13 },
+          "men": { "maxAge": 13 },
+          "pairs": { "maxAge": 13 }
+        }
+      },
       "pcs": { "composition": 4.75, "presentation": 4.5, "skatingSkills": 4.75 },
       "glideSpeedMps": 3.8,
       "isuEquivalent": null
@@ -19,6 +28,15 @@
       "label": "Intermediate Novice",
       "discipline": "singles",
       "typicalAge": "under 16 (before 1 Jul)",
+      "eligibility": {
+        "reference": "ISU Comm 2770 (2026/27)",
+        "seasonRule": "isu-july-1",
+        "byGender": {
+          "ladies": { "maxAge": 15 },
+          "men": { "maxAge": 15 },
+          "pairs": { "maxAge": 15 }
+        }
+      },
       "pcs": { "composition": 5.0, "presentation": 4.75, "skatingSkills": 5.0 },
       "glideSpeedMps": 4.2,
       "isuEquivalent": null
@@ -28,6 +46,15 @@
       "label": "Advanced Novice",
       "discipline": "singles",
       "typicalAge": "10–16 girls / 10–18 boys pairs",
+      "eligibility": {
+        "reference": "ISU Comm 2770 (2026/27)",
+        "seasonRule": "isu-july-1",
+        "byGender": {
+          "ladies": { "minAge": 10, "maxAge": 16 },
+          "men": { "minAge": 10, "maxAge": 18 },
+          "pairs": { "minAge": 10, "maxAge": 18 }
+        }
+      },
       "pcs": { "composition": 5.75, "presentation": 5.5, "skatingSkills": 5.75 },
       "glideSpeedMps": 4.5,
       "isuEquivalent": null
