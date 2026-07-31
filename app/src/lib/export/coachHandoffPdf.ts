@@ -11,6 +11,13 @@ import {
   type HandoffMapViewBox,
 } from './coachHandoffSheet'
 import type { CoachHandoffSheet } from './coachHandoffSheet'
+import {
+  HANDOFF_FOOTER_WORDMARK_H_MM,
+  HANDOFF_HEADER_WORDMARK_H_MM,
+  handoffWordmarkWidthMm,
+  loadHandoffWordmarkImage,
+  type HandoffWordmarkImage,
+} from './handoffBrand'
 
 /** Portrait A4 mm. */
 const PAGE_W = 210
@@ -312,18 +319,24 @@ export function layoutHandoffSequence(sheet: CoachHandoffSheet): LayoutedHandoff
   return { ...sheet, pages }
 }
 
-function drawProgramHeader(doc: jsPDF, athleteLabel: string, programTitle: string) {
+function drawProgramHeader(
+  doc: jsPDF,
+  athleteLabel: string,
+  programTitle: string,
+  wordmark: HandoffWordmarkImage,
+) {
   setFill(doc, HANDOFF_PRINT.accent)
   doc.rect(0, 0, PAGE_W, 2.2, 'F')
 
-  setText(doc, HANDOFF_PRINT.accent)
-  doc.setFont('helvetica', 'bold')
-  doc.setFontSize(11)
-  doc.text('EDGES', MARGIN, MARGIN + 5)
+  const logoH = HANDOFF_HEADER_WORDMARK_H_MM
+  const logoW = handoffWordmarkWidthMm(logoH)
+  const logoY = MARGIN + 0.8
+  doc.addImage(wordmark.dataUrl, wordmark.format, MARGIN, logoY, logoW, logoH)
 
   setText(doc, HANDOFF_PRINT.ink)
+  doc.setFont('helvetica', 'normal')
   doc.setFontSize(10)
-  doc.text(`${athleteLabel}  |  ${programTitle}`, MARGIN, MARGIN + 10)
+  doc.text(`${athleteLabel}  |  ${programTitle}`, MARGIN, MARGIN + HEADER_H - 1.5)
 
   setStroke(doc, HANDOFF_PRINT.accent)
   doc.setLineWidth(0.5)
@@ -400,37 +413,17 @@ function drawSequenceTable(doc: jsPDF, block: LayoutedChapterBlock) {
   doc.roundedRect(TABLE_X, tableTop, TABLE_W, block.tableH, 2, 2, 'S')
 }
 
-function drawMapBadges(
-  doc: jsPDF,
-  badges: HandoffMapBadge[],
-  embed: { x: number; y: number; w: number; h: number },
-  viewBox: HandoffMapViewBox,
-) {
-  const scale = embed.w / viewBox.width
-
-  for (const badge of badges) {
-    const cx = embed.x + (badge.bx - viewBox.minX) * scale
-    const cy = embed.y + (badge.by - viewBox.minY) * scale
-    const r = badge.r * scale
-
-    setFill(doc, HANDOFF_PRINT.badgeFill)
-    doc.circle(cx, cy, r, 'F')
-
-    setText(doc, HANDOFF_PRINT.badgeText)
-    doc.setFont('helvetica', 'bold')
-    doc.setFontSize(badge.order >= 10 ? 5.8 : 6.8)
-    doc.text(String(badge.order), cx, cy + 0.15, { align: 'center' })
-  }
-}
-
-function drawPageFooter(doc: jsPDF, page: LayoutedHandoffPage) {
+function drawPageFooter(doc: jsPDF, page: LayoutedHandoffPage, wordmark: HandoffWordmarkImage) {
   const footerY = PAGE_H - MARGIN + 1
+  const logoH = HANDOFF_FOOTER_WORDMARK_H_MM
+  const logoW = handoffWordmarkWidthMm(logoH)
+  const logoY = footerY - logoH + 0.6
+  doc.addImage(wordmark.dataUrl, wordmark.format, MARGIN, logoY, logoW, logoH)
+
   setText(doc, HANDOFF_PRINT.edge)
   doc.setFont('helvetica', 'normal')
   doc.setFontSize(7)
-
-  const left = `EDGES  |  ${page.athleteLabel}`
-  doc.text(left, MARGIN, footerY)
+  doc.text(`|  ${page.athleteLabel}`, MARGIN + logoW + 2, footerY)
 
   const truncation = page.blocks.find((b) => b.truncationNote)?.truncationNote
   if (truncation) {
@@ -444,6 +437,7 @@ function drawPageFooter(doc: jsPDF, page: LayoutedHandoffPage) {
 
 export async function buildCoachHandoffPdfBlob(layout: LayoutedHandoffSheet): Promise<Blob> {
   const { svg2pdf } = await import('svg2pdf.js')
+  const wordmark = await loadHandoffWordmarkImage()
 
   const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' })
   const parser = new DOMParser()
@@ -456,7 +450,7 @@ export async function buildCoachHandoffPdfBlob(layout: LayoutedHandoffSheet): Pr
     doc.rect(0, 0, PAGE_W, PAGE_H, 'F')
 
     if (page.showProgramHeader) {
-      drawProgramHeader(doc, page.athleteLabel, page.programTitle)
+      drawProgramHeader(doc, page.athleteLabel, page.programTitle, wordmark)
     }
 
     for (const block of page.blocks) {
@@ -477,11 +471,9 @@ export async function buildCoachHandoffPdfBlob(layout: LayoutedHandoffSheet): Pr
         width: block.mapEmbed.w,
         height: block.mapEmbed.h,
       })
-
-      drawMapBadges(doc, block.mapBadges, block.mapEmbed, block.mapViewBox)
     }
 
-    drawPageFooter(doc, page)
+    drawPageFooter(doc, page, wordmark)
   }
 
   return doc.output('blob')

@@ -21,6 +21,7 @@ import {
   layoutHandoffSequence,
   measureRows,
 } from '../src/lib/export/coachHandoffPdf'
+import { loadHandoffWordmarkImage } from '../src/lib/export/handoffBrand'
 import { rinkSheetLayout } from '../src/lib/rink/rinkSheetInViewBox'
 import type { ProgramDocument } from '../src/lib/types'
 
@@ -60,6 +61,7 @@ async function main() {
     check('arrows off fewer chevrons', !withoutArrows.svg.includes(arrowPath))
   }
   check('map badges for elements', sheet.sections[0].mapBadges.length > 0)
+  check('map svg embeds order badges', sheet.sections[0].mapSvg.includes('dominant-baseline="central"'))
 
   const hockeyMap = buildHandoffMapSvg(
     events,
@@ -133,6 +135,8 @@ async function main() {
   check('two short chapters share a page', packedLayout.pages.length === 1 && packedLayout.pages[0].blocks.length >= 2)
 
   if (typeof DOMParser !== 'undefined') {
+    const wordmark = await loadHandoffWordmarkImage()
+    check('wordmark loads', wordmark.dataUrl.startsWith('data:image/png'))
     const blob = await buildCoachHandoffPdfBlob(layout)
     check('pdf blob size', blob.size > 800)
     check('pdf mime', blob.type === 'application/pdf' || blob.type === '')

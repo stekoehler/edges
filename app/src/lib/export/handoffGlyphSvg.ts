@@ -123,7 +123,20 @@ export function handoffGlyphMarkerSvg(
   return parts.join('')
 }
 
-/** Badge anchor in map SVG space (jsPDF draws number for reliable centering). */
+/** Order badge circle + centered number in map SVG space (svg2pdf text anchoring). */
+export function handoffOrderBadgeSvg(
+  bx: number,
+  by: number,
+  r: number,
+  order: number,
+  badgeFill: string,
+  badgeText: string,
+): string {
+  const fontSize = order >= 10 ? r * 1.35 : r * 1.45
+  return `<circle cx="${bx}" cy="${by}" r="${r}" fill="${badgeFill}"/><text x="${bx}" y="${by}" text-anchor="middle" dominant-baseline="central" font-size="${fontSize}" font-weight="700" fill="${badgeText}" font-family="Helvetica,Arial,sans-serif">${order}</text>`
+}
+
+/** Badge anchor in map SVG space. */
 export function handoffOrderBadgeAnchor(
   sx: number,
   sy: number,

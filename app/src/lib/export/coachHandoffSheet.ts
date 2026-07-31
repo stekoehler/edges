@@ -23,6 +23,7 @@ import { resolveGlyphSpec } from '../studio/glyphRegistry'
 import {
   handoffGlyphMarkerSvg,
   handoffOrderBadgeAnchor,
+  handoffOrderBadgeSvg,
   HANDOFF_GLYPH_SCALE,
   HANDOFF_GLYPH_UI_SCALE,
 } from './handoffGlyphSvg'
@@ -347,6 +348,16 @@ export function buildHandoffMapSvg(
     )
     const anchor = handoffOrderBadgeAnchor(sx, sy, n, HANDOFF_GLYPH_SCALE, HANDOFF_GLYPH_UI_SCALE)
     badges.push({ bx: anchor.bx, by: anchor.by, r: anchor.r, order: n })
+    parts.push(
+      handoffOrderBadgeSvg(
+        anchor.bx,
+        anchor.by,
+        anchor.r,
+        n,
+        HANDOFF_PRINT.badgeFill,
+        HANDOFF_PRINT.badgeText,
+      ),
+    )
   }
 
   parts.push('</svg>')

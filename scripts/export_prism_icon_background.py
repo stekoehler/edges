@@ -16,7 +16,7 @@ PANE_HEADER_ANGLE = 128
 
 CHROMA_PEAK = 0.26
 FRESNEL = 0.64
-ICON_BOOST = 2.35
+ICON_BOOST = 2.85
 POINTER_T = 0.44
 POINTER_INFLUENCE = 0.88
 
@@ -45,10 +45,10 @@ def spectral_stops() -> list[tuple[str, float]]:
 
 
 def stop_xml(stops: list[tuple[str, float]]) -> str:
-  lines = []
-  for color, offset in stops:
-    lines.append(f'      <stop offset="{offset * 100:.1f}%" stop-color="{color}"/>')
-  return "\n".join(lines)
+    lines = []
+    for color, offset in stops:
+        lines.append(f'      <stop offset="{offset * 100:.1f}%" stop-color="{color}"/>')
+    return "\n".join(lines)
 
 
 def css_angle_to_svg_line(angle_deg: float) -> tuple[str, str, str, str]:
@@ -69,9 +69,9 @@ def main() -> None:
     svg = f"""<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024" role="img" aria-label="Prism iridescent background reference">
   <defs>
     <linearGradient id="frost-base" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0%" stop-color="rgba(255,255,255,0.72)"/>
-      <stop offset="42%" stop-color="rgba(236,240,252,0.55)"/>
-      <stop offset="100%" stop-color="rgba(228,234,248,0.38)"/>
+      <stop offset="0%" stop-color="rgba(255,255,255,0.61)"/>
+      <stop offset="42%" stop-color="rgba(236,240,252,0.47)"/>
+      <stop offset="100%" stop-color="rgba(228,234,248,0.32)"/>
     </linearGradient>
     <linearGradient id="spectral-sheen" x1="{x1}" y1="{y1}" x2="{x2}" y2="{y2}">
 {spectral}
@@ -94,7 +94,7 @@ def main() -> None:
   <rect width="1024" height="1024" fill="url(#frost-base)"/>
   <rect width="1024" height="1024" fill="url(#edge-rose)"/>
   <rect width="1024" height="1024" fill="url(#edge-blue)"/>
-  <rect width="1024" height="1024" fill="url(#spectral-sheen)" style="mix-blend-mode:soft-light"/>
+  <rect width="1024" height="1024" fill="url(#spectral-sheen)" style="mix-blend-mode:screen"/>
   <rect width="1024" height="1024" fill="url(#hot-pool)" style="mix-blend-mode:screen"/>
 </svg>
 """
