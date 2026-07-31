@@ -40,6 +40,9 @@
     "chorecode.age-groups.deu": "catalogues/age-groups.deu.json",
     "chorecode.age-groups.usfs": "catalogues/age-groups.usfs.json"
   },
+  "compliance": {
+    "chorecode.turn-presets.v1": "compliance/turn-presets.json"
+  },
   "defaults": {
     "sovTableId": "isu.comm2786.sov.2026-27",
     "turnsCatalogueId": "isu.turns.2026-27",

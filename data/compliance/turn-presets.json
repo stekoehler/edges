@@ -1,0 +1,14 @@
+{
+  "presets": {
+    "novice.fo-counter": {
+      "label": "Forward outside counter (2026/27)",
+      "matchCode": "Co",
+      "handbookNote": "Feature 4 — edge-specific FO not verified in v1"
+    },
+    "novice.bo-loop": {
+      "label": "Backward outside loop (2026/27)",
+      "matchCode": "Lo",
+      "handbookNote": "Feature 4 — edge-specific BO not verified in v1"
+    }
+  }
+}
