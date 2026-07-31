@@ -108,7 +108,21 @@ export async function openSampleProgram(options?: {
   return pkg
 }
 
-/** Checkpoint before replacing the document (new program, etc.). */
+export function scoredElementCount(doc: ProgramDocument | null | undefined): number {
+  if (!doc) return 0
+  return doc.events.filter((e) => e.kind === 'element' && e.element).length
+}
+
+/** Suggested `.edges` filename for the next blank program (athlete profile + design inputs). */
+export function suggestedNewProgramFilename(): string {
+  const profile = get(athleteProfile)
+  const blank = withCapturedDesignInputs(
+    createBlankProgram(blankProgramOptionsFromAthlete(profile)),
+    profile,
+  )
+  return documentStorage.exportFilename(blank.meta?.title)
+}
+
 export async function checkpointCurrentProgram(
   program: ProgramDocument | null | undefined,
   label: string,

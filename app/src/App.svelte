@@ -23,6 +23,7 @@
   import TimelineTransportBar from './lib/components/studio/TimelineTransportBar.svelte'
   import TimelineRippleToggle from './lib/components/studio/TimelineRippleToggle.svelte'
   import FileSaveConsentDialog from './lib/components/studio/FileSaveConsentDialog.svelte'
+  import NewProgramDialog from './lib/components/studio/NewProgramDialog.svelte'
   import LibraryScreen from './lib/components/studio/LibraryScreen.svelte'
   import SurfaceHandoffOverlay from './lib/components/studio/SurfaceHandoffOverlay.svelte'
   import MusicBeatPanel from './lib/components/studio/MusicBeatPanel.svelte'
@@ -49,7 +50,9 @@
     restoreFromRecovery,
     returnToLibrary,
     saveBoundFileNow,
+    scoredElementCount,
     skipFileWriteConsent,
+    suggestedNewProgramFilename,
     type FileWriteConsent,
   } from './lib/document/lifecycle'
   import {
@@ -244,6 +247,9 @@
   let clearProgramDiscardRecovery = $state(false)
   let clearProgramSaveToFile = $state(true)
   let clearProgramElementCount = $state(0)
+  let newProgramReplaceOpen = $state(false)
+  let newProgramSaveOpen = $state(false)
+  let newProgramSuggestedName = $state('program.edges')
   /** Blocks late workspace snapshot from clobbering an explicit New/Open during boot. */
   let bootUserAction = $state(false)
   let scrubbing = $state(false)
@@ -1110,17 +1116,41 @@
   async function onNewProgram() {
     bootUserAction = true
     const current = get(program)
-    if (current) {
-      const n = current.events.filter((e) => e.kind === 'element' && e.element).length
-      if (
-        n > 0 &&
-        !window.confirm(
-          'Start a new program? Autosave keeps your work; Versions can recover earlier states.',
-        )
-      ) {
-        return
-      }
+    if (scoredElementCount(current) > 0) {
+      newProgramReplaceOpen = true
+      return
     }
+    await beginNewProgram()
+  }
+
+  function cancelNewProgramReplace() {
+    newProgramReplaceOpen = false
+  }
+
+  async function confirmNewProgramReplace() {
+    newProgramReplaceOpen = false
+    await beginNewProgram()
+  }
+
+  async function beginNewProgram() {
+    if (documentStorage.fsaaAvailable()) {
+      newProgramSuggestedName = suggestedNewProgramFilename()
+      newProgramSaveOpen = true
+      return
+    }
+    await finishNewProgram()
+  }
+
+  function cancelNewProgramSave() {
+    newProgramSaveOpen = false
+  }
+
+  async function confirmNewProgramSave() {
+    newProgramSaveOpen = false
+    await finishNewProgram()
+  }
+
+  async function finishNewProgram() {
     await createNewProgram()
     const pkg = get(loaded)
     if (pkg?.program.documentId) {
@@ -1408,6 +1438,21 @@
       {/if}
     {/snippet}
   </ConfirmDialog>
+  <ConfirmDialog
+    open={newProgramReplaceOpen}
+    title="Start a new program?"
+    message="Autosave keeps your work in this browser; Versions can recover earlier states. The current program will be checkpointed before you continue."
+    confirmLabel="New program"
+    cancelLabel="Cancel"
+    onConfirm={confirmNewProgramReplace}
+    onCancel={cancelNewProgramReplace}
+  />
+  <NewProgramDialog
+    open={newProgramSaveOpen}
+    suggestedFileName={newProgramSuggestedName}
+    onConfirm={confirmNewProgramSave}
+    onCancel={cancelNewProgramSave}
+  />
 
   {#if surfaceHandoff}
     <SurfaceHandoffOverlay />
