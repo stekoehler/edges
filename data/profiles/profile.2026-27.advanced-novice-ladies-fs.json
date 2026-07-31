@@ -20,6 +20,18 @@
       "axelType": true
     },
     "boxes": 5,
+    "varietyBonus": {
+      "points": 2.0,
+      "types": [
+        "A",
+        "T",
+        "S",
+        "Lo",
+        "F",
+        "Lz"
+      ],
+      "note": "Comm 2770 \u00a72.4 \u2014 all 6 types in listed jumps"
+    },
     "boxBlockingRule": "A jump not satisfying requirements has no value but still blocks an empty jumping box."
   },
   "spins": {

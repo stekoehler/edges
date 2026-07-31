@@ -85,6 +85,12 @@ VARIETY_BONUS_NOTE = (
     "Variety jump bonus (Comm 2770 §2.4): +2.0 in FS when all 6 jump types present (valid elements)"
 )
 
+VARIETY_BONUS = {
+    "points": 2.0,
+    "types": ["A", "T", "S", "Lo", "F", "Lz"],
+    "note": "Comm 2770 §2.4 — all 6 types in listed jumps",
+}
+
 BOX_RULE = (
     "A jump not satisfying requirements has no value but still blocks an empty jumping box."
 )
@@ -101,6 +107,7 @@ SINGLES_PACK = [
             "passes": 5,
             "requiredAxel": {"axelType": True},
             "boxes": 5,
+            "varietyBonus": VARIETY_BONUS,
         },
         "spins": BASIC_FS_SPINS,
         "sequences": {"stepSequence": {"count": 1}},
@@ -125,6 +132,7 @@ SINGLES_PACK = [
             "passes": 5,
             "requiredAxel": {"axelType": True},
             "boxes": 5,
+            "varietyBonus": VARIETY_BONUS,
         },
         "spins": BASIC_FS_SPINS,
         "sequences": {"stepSequence": {"count": 1}},
@@ -150,6 +158,7 @@ SINGLES_PACK = [
             "passes": 5,
             "requiredAxel": {"axelType": True},
             "boxes": 5,
+            "varietyBonus": VARIETY_BONUS,
         },
         "spins": INTERMEDIATE_FS_SPINS,
         "sequences": {"stepSequence": {"count": 1}},
@@ -174,6 +183,7 @@ SINGLES_PACK = [
             "passes": 5,
             "requiredAxel": {"axelType": True},
             "boxes": 5,
+            "varietyBonus": VARIETY_BONUS,
         },
         "spins": INTERMEDIATE_FS_SPINS,
         "sequences": {"stepSequence": {"count": 1}},
@@ -251,6 +261,7 @@ SINGLES_PACK = [
             "passes": 5,
             "requiredAxel": {"axelType": True},
             "boxes": 5,
+            "varietyBonus": VARIETY_BONUS,
         },
         "spins": ADVANCED_FS_SPINS,
         "sequences": {"choreoSequence": {"count": 1}},
@@ -275,6 +286,7 @@ SINGLES_PACK = [
             "passes": 5,
             "requiredAxel": {"axelType": True},
             "boxes": 5,
+            "varietyBonus": VARIETY_BONUS,
         },
         "spins": ADVANCED_FS_SPINS,
         "sequences": {"choreoSequence": {"count": 1}},

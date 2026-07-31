@@ -120,6 +120,22 @@
             },
             "note": { "type": "string" }
           }
+        },
+        "varietyBonus": {
+          "type": "object",
+          "additionalProperties": true,
+          "properties": {
+            "points": { "type": "number", "exclusiveMinimum": 0 },
+            "types": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": ["A", "T", "S", "Lo", "F", "Lz"]
+              },
+              "minItems": 1
+            },
+            "note": { "type": "string" }
+          }
         }
       }
     },
