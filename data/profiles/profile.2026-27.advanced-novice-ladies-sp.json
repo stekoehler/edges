@@ -23,7 +23,25 @@
       "min": 1
     },
     "combination": {
-      "count": 1
+      "count": 1,
+      "legs": 2,
+      "patterns": [
+        "double+double",
+        "double+triple"
+      ],
+      "secondJump": {
+        "type": "T",
+        "minRot": 2,
+        "maxRot": 3
+      },
+      "forbidRepeatOf": [
+        "requiredAxel",
+        "soloNonAxel"
+      ],
+      "forbidTypes": [
+        "Eu"
+      ],
+      "note": "2026/27 Advanced Novice SP"
     },
     "boxes": 3,
     "boxBlockingRule": "A jump not satisfying requirements has no value but still blocks an empty jumping box."
@@ -44,7 +62,12 @@
   },
   "sequences": {
     "stepSequence": {
-      "count": 1
+      "count": 1,
+      "requiredTurnPresets": [
+        "novice.fo-counter",
+        "novice.bo-loop"
+      ],
+      "coverage": "allInOne"
     }
   },
   "notPermitted": {

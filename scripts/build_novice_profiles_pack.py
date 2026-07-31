@@ -47,6 +47,22 @@ ADVANCED_SP_SPINS = {
     "requirements": [NOVICE_SPIN_COMBO],
 }
 
+ADVANCED_SP_COMBO = {
+    "count": 1,
+    "legs": 2,
+    "patterns": ["double+double", "double+triple"],
+    "secondJump": {"type": "T", "minRot": 2, "maxRot": 3},
+    "forbidRepeatOf": ["requiredAxel", "soloNonAxel"],
+    "forbidTypes": ["Eu"],
+    "note": "2026/27 Advanced Novice SP",
+}
+
+ADVANCED_SP_STSQ = {
+    "count": 1,
+    "requiredTurnPresets": ["novice.fo-counter", "novice.bo-loop"],
+    "coverage": "allInOne",
+}
+
 ADVANCED_FS_SPINS = {
     "count": 2,
     "distinctAbbrev": True,
@@ -183,11 +199,11 @@ SINGLES_PACK = [
             "passes": 3,
             "requiredAxel": {"axelType": True},
             "soloNonAxel": {"min": 1},
-            "combination": {"count": 1},
+            "combination": ADVANCED_SP_COMBO,
             "boxes": 3,
         },
         "spins": ADVANCED_SP_SPINS,
-        "sequences": {"stepSequence": {"count": 1}},
+        "sequences": {"stepSequence": ADVANCED_SP_STSQ},
         "notPermitted": {"choreoSequence": True},
         "requiredElements": [
             "Axel (single or double)",
@@ -209,11 +225,11 @@ SINGLES_PACK = [
             "passes": 3,
             "requiredAxel": {"axelType": True},
             "soloNonAxel": {"min": 1},
-            "combination": {"count": 1},
+            "combination": ADVANCED_SP_COMBO,
             "boxes": 3,
         },
         "spins": ADVANCED_SP_SPINS,
-        "sequences": {"stepSequence": {"count": 1}},
+        "sequences": {"stepSequence": ADVANCED_SP_STSQ},
         "notPermitted": {"choreoSequence": True},
         "requiredElements": [
             "Axel (single or double)",
