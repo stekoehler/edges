@@ -5,8 +5,8 @@ import {
   visibleRinkPixelCenter,
   visibleRinkPixelRect,
 } from '../src/lib/studio/rinkViewport'
-import { viewPxToRinkMeters } from '../src/lib/studio/canvasView'
-import { defaultDockLayout } from '../src/lib/studio/dockLayout'
+import { rinkCenterPanForCell, RINK_PX_PER_M, viewPxToRinkMeters } from '../src/lib/studio/canvasView'
+import { defaultDockLayout, resolveDockGrid } from '../src/lib/studio/dockLayout'
 import {
   resolveVisibleStagingPosition,
 } from '../src/lib/studio/placement'
@@ -32,11 +32,20 @@ function placed(id: string, x: number, y: number): ProgramEvent {
   }
 }
 
+const studioW = 1200
+const studioH = 800
+const dockState = defaultDockLayout(studioW, studioH)
+const grid = resolveDockGrid(dockState, studioW, studioH)
+const canvasW = Math.max(0, studioW - grid.leftPx - grid.rightPx)
+const canvasH = Math.max(0, grid.mainH - grid.builderPx)
+const rinkScale = RINK_PX_PER_M
+const dockPan = rinkCenterPanForCell(rinkScale, canvasW, canvasH)
+
 const dockLayout = {
   paneLayoutMode: 'docked' as const,
-  studioW: 1200,
-  studioH: 800,
-  dockState: defaultDockLayout(),
+  studioW,
+  studioH,
+  dockState,
   panes: {
     athlete: { x: 16, y: 72, w: 280, h: 460 },
     builder: { x: 312, y: 72, w: 640, h: 108 },
@@ -45,7 +54,11 @@ const dockLayout = {
   },
 }
 
-const dockedCtx = buildRinkViewportContext(dockLayout, { w: 560, h: 420, panX: -420, panY: -147 }, 14)
+const dockedCtx = buildRinkViewportContext(
+  dockLayout,
+  { w: canvasW, h: canvasH, ...dockPan },
+  rinkScale,
+)
 
 const dockRect = visibleRinkPixelRect(dockedCtx)
 assert('docked visible rect uses canvas cell', dockRect != null && dockRect.w > 0 && dockRect.h > 0)

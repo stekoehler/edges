@@ -1,6 +1,21 @@
 # EDGES — Project Status Tracker
 
-*Last updated: 2026-07-31 — Comm 2770 jumps: layout, repeat caps, achievement bonus.*
+*Last updated: 2026-07-31 — CI gate: studio placeholder audio + Node 22 pin.*
+
+## 2026-07-31 — CI gate green (placeholder audio + rink viewport test)
+
+**Why** — `ci_gate` was red at HEAD: `packProgram()` defaulted to embedding audio without bytes; blank programs no longer got in-studio silent WAV for timeline transport; rink viewport test used pre–viewport-aware dock geometry.
+
+**What shipped**
+- **`silentWav.ts`** — in-memory silent WAV for studio only (mirrors Python `make_silent_wav`; never embedded in exports)
+- **`workspaceLoadedPackage` / `resolveLoadedPackageAudio`** — blank programs and cache-miss restores get transport blob; missing bundled music still sets `musicMissing` + notice
+- **`packProgram`** — `embedAudio` defaults to true only when `audioBytes` are present
+- **`rink-viewport-test.ts`** — canvas size/pan derived from `resolveDockGrid` + `rinkCenterPanForCell`
+- **`app/.nvmrc`** — Node 22 (matches Netlify / GitHub Actions)
+
+**Guarantee** — `uv run python scripts/ci_gate.py` passes locally. Export invariant unchanged (`music-audio-resolve-test`: explicit embed without bytes still throws).
+
+**Next** — Personal Mac: commit typecheck WIP (73 files) if not already; rsync; re-run `ci_gate` under Node 22; then G1 identity rewrite (patch script self-grep first).
 
 ## 2026-07-31 — Optimizer advisor chip text color
 

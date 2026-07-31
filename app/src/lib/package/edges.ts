@@ -1,6 +1,7 @@
 import { unzipSync, zipSync } from 'fflate'
 
 import { cacheAudioBlob, loadCachedAudio, loadWorkspaceSnapshot } from '../document/storage/recoveryCache'
+import { silentWavBlob } from '../music/silentWav'
 import { sha256HexBytes } from '../crypto/sha256'
 import { musicAssetPath } from '../music/audioMeta'
 import type { AthleteProfile } from '../types-athlete'
@@ -104,7 +105,7 @@ export async function packProgram(
   exportedByLegacy?: string,
 ): Promise<Uint8Array> {
   const options = resolvePackOptions(audioOrOptions, exportedByLegacy)
-  const embedAudio = options.embedAudio ?? true
+  const embedAudio = options.embedAudio ?? Boolean(options.audioBytes?.length)
   const embedAthlete = options.embedAthlete ?? Boolean(options.athleteProfile)
   const exportedBy = options.exportedBy ?? EXPORTED_BY_APP
   let programOut: ProgramDocument = structuredClone(program)
@@ -255,7 +256,11 @@ export async function resolveLoadedPackageAudio(pkg: LoadedPackage): Promise<Loa
     }
   }
 
-  return { ...pkg, audioBlob: null, musicMissing: true }
+  return {
+    ...pkg,
+    audioBlob: silentWavBlob(pkg.program.music?.durationSec ?? 150),
+    musicMissing: true,
+  }
 }
 
 /** Rehydrate a local autosave snapshot into a LoadedPackage. */
@@ -282,6 +287,17 @@ export async function workspaceLoadedPackage(
       manifest,
       program: programOut,
       audioBlob: new Blob([audio], { type: 'audio/wav' }),
+      warnings,
+    }
+  }
+
+  const audioRef = programOut.music?.audioRef
+  if (!audioRef) {
+    return {
+      manifest,
+      program: programOut,
+      audioBlob: silentWavBlob(programOut.music?.durationSec ?? 150),
+      musicMissing: false,
       warnings,
     }
   }
