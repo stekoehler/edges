@@ -18,7 +18,7 @@ Rinkside is EDGES's paid boards surface — a separate bundle from Studio (AGPL)
 
 New commercial modules use header: `/** @commercial Rinkside surface — see app/rinkside/README.md */`
 
-See `docs/archive/internal/RINKSIDE_BUILD_PLAN.md` (archived) and `progress.md` for build status.
+See `progress.md` for build status (RS stages shipped).
 
 ## Phone / PWA session
 

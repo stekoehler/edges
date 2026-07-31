@@ -55,3 +55,8 @@ docs/shipping-themes/bundles/
 docs/shipping-themes/manifest.json
 docs/shipping-themes/screenshots/*
 !docs/shipping-themes/screenshots/.gitkeep
+
+# Internal handoff/plan/report notes — kept locally, not published.
+# INDEX.md marks these "do not open for forward work"; they were committed by
+# accident in 537bf4a and have no value to anyone reading the public repo.
+docs/archive/internal/

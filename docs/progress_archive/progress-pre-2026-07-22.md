@@ -445,7 +445,7 @@
 **Why:** Nine anchors include `teal`/`depth` that act as a path-draw accent pair, not palette rungs — consolidate before Appearance pickers.
 
 **What shipped:**
-- [`docs/ANCHOR_AUDIT.md`](docs/ANCHOR_AUDIT.md) — usage matrix, token counts, naming debt
+- [`docs/ANCHOR_AUDIT.md`](../ANCHOR_AUDIT.md) — usage matrix, token counts, naming debt
 - `app/scripts/compare-anchor-options.ts` — measures consolidation options
 
 **Result:** **Option D locked** — 6 coach pickers. Two derivation families: **blade** and **annotations**.

@@ -169,7 +169,7 @@
 
 ## 2026-07-27 — Pre-deploy package prep (work machine)
 
-**Why** — Execute [EDGES_PREDEPLOY_PACKAGE](docs/EDGES_PREDEPLOY_PACKAGE%20(1).md) gates that can run before personal-hardware G1 rewrite and Netlify deploy.
+**Why** — Execute [EDGES_PREDEPLOY_PACKAGE](docs/EDGES_PREDEPLOY_PACKAGE.md) gates that can run before personal-hardware G1 rewrite and Netlify deploy.
 
 **What shipped**
 - **G2** — `scripts/license_inventory.py`, `docs/DEPENDENCY_LICENSE_INVENTORY.md`, `THIRD_PARTY_NOTICES`, `LICENSE`

@@ -3,7 +3,7 @@
 *Per-stage checklist for the Rinkside surface. Parallel to [`MATERIAL_ACCEPTANCE.md`](MATERIAL_ACCEPTANCE.md) (visual) and [`ACCESSIBILITY_AUDIT.md`](ACCESSIBILITY_AUDIT.md) (Studio point-in-time audit).*
 
 **Policy home:** [`ACCESSIBILITY.md`](ACCESSIBILITY.md)  
-**Build plan:** archived — see [`docs/archive/internal/RINKSIDE_BUILD_PLAN.md`](../../docs/archive/internal/RINKSIDE_BUILD_PLAN.md). Current status: `progress.md`.
+**Build plan:** archived locally, not published (premise is stale). Current status: `progress.md`.
 
 **Last updated:** 2026-07-27 (boards UX: map numbers, scrub snap, scroll owners)
 

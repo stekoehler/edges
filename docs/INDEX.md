@@ -1,8 +1,9 @@
 # Documentation index
 
-*Status per file: **current** · **stale** · **archive** (moved to `archive/internal/`).*
+*Status per file: **current** · **stale**. Superseded internal notes are archived
+locally and excluded from this repo — see "Archive" at the end.*
 
-Agents and maintainers: read **`progress.md`** first, then this index. Do not open **archive** docs for forward work.
+Agents and maintainers: read **`progress.md`** first, then this index.
 
 ---
 
@@ -22,7 +23,7 @@ Agents and maintainers: read **`progress.md`** first, then this index. Do not op
 
 | Doc | Status | Notes |
 |-----|--------|-------|
-| [EDGES_PREDEPLOY_PACKAGE (1).md](EDGES_PREDEPLOY_PACKAGE%20(1).md) | current | Gates before first public push |
+| [EDGES_PREDEPLOY_PACKAGE.md](EDGES_PREDEPLOY_PACKAGE.md) | current | Gates before first public push |
 | [DEPENDENCY_LICENSE_INVENTORY.md](DEPENDENCY_LICENSE_INVENTORY.md) | current | G2 audit |
 | [PRIVACY.md](PRIVACY.md) | current | G3 egress statement |
 | [HOME_DEPLOY_CHECKLIST.md](HOME_DEPLOY_CHECKLIST.md) | current | G1 + D4 at home |
@@ -66,8 +67,8 @@ Agents and maintainers: read **`progress.md`** first, then this index. Do not op
 | [RINKSIDE_ACCESSIBILITY.md](RINKSIDE_ACCESSIBILITY.md) | current | RS a11y sign-off |
 | [../app/rinkside/README.md](../app/rinkside/README.md) | current | Bundle boundary, licensing |
 
-Rinkside implementation status: see `progress.md` (RS stages shipped). Archived build plan:
-[archive/internal/RINKSIDE_BUILD_PLAN.md](archive/internal/RINKSIDE_BUILD_PLAN.md).
+Rinkside implementation status: see `progress.md` (RS stages shipped). The original build
+plan is archived locally and not published — its opening premise is stale.
 
 ---
 
@@ -83,24 +84,16 @@ Rinkside implementation status: see `progress.md` (RS stages shipped). Archived 
 
 ---
 
-## Archive — internal only (`archive/internal/`)
+## Archive — local only, not published
 
-Do **not** use for cold-start. Historical closure reports and agent seeds.
+Superseded handoff notes, agent seeds and closure reports live in
+`docs/archive/internal/` on the maintainer's machine. They are gitignored and
+deliberately absent from this repo: every one is marked "do not use for
+cold-start", and several state things that are now simply wrong (Rinkside
+"not started", the Library "not shipped").
 
-| Doc | Why archived |
-|-----|--------------|
-| [AGENT_HANDOFF.md](archive/internal/AGENT_HANDOFF.md) | Rinkside "not started" — wrong |
-| [RINKSIDE_BUILD_PLAN.md](archive/internal/RINKSIDE_BUILD_PLAN.md) | Opening premise stale |
-| [DESIGN_HANDOVER.md](archive/internal/DESIGN_HANDOVER.md) | Rinkside "not designed" — wrong |
-| [EDGES_LIBRARY_UI_SEED.md](archive/internal/EDGES_LIBRARY_UI_SEED.md) | Library shipped |
-| [STUDIO_SCHEMA_AUDIT.md](archive/internal/STUDIO_SCHEMA_AUDIT.md) | 2026-07-17 audit |
-| [EDGES_COACH_SETTINGS_EXPORT_SEED.md](archive/internal/EDGES_COACH_SETTINGS_EXPORT_SEED.md) | Handoff seed |
-| [STORAGE_KEYSTONE_REPORT.md](archive/internal/STORAGE_KEYSTONE_REPORT.md) | Closure report |
-| [KEYSTONE_VERIFICATION_REPORT.md](archive/internal/KEYSTONE_VERIFICATION_REPORT.md) | Closure report |
-| [KEYSTONE VERIFICATION.md](archive/internal/KEYSTONE%20VERIFICATION.md) | Work-package prompt |
-| [STORAGE KEYSTONE.md](archive/internal/STORAGE%20KEYSTONE.md) | Work-package prompt |
-| [KEYSTONE_VERIFICATION_MANUAL.md](archive/internal/KEYSTONE_VERIFICATION_MANUAL.md) | Manual checklist |
-| [WP02_REPORT.md](archive/internal/WP02_REPORT.md) | Closure report |
+Nothing in the working tree should link to them. If you are looking for
+historical context, `progress.md` and `docs/progress_archive/` are the record.
 
 ---
 

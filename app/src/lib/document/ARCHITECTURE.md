@@ -248,5 +248,5 @@ New Studio-only UI state?
 
 ## Related docs
 
-- [docs/STORE_REFACTOR.md](../../../docs/STORE_REFACTOR.md) — extraction order
-- [docs/RUNTIME.md](../../../docs/RUNTIME.md) — engine vs document boundary
+- [docs/STORE_REFACTOR.md](../../../../docs/STORE_REFACTOR.md) — extraction order
+- [docs/RUNTIME.md](../../../../docs/RUNTIME.md) — engine vs document boundary
