@@ -4,6 +4,12 @@ import { plannedPcsTotal, resolvePcsBaseline } from '../studio/pcsDefaults'
 import type { AthleteProfile } from '../types-athlete'
 import type { ProgramDocument, ProgramEvent } from '../types'
 import { DEFAULT_PLANNED_GOE, elementValue } from './score'
+import {
+  varietyBonusPoints,
+  varietyProgress,
+  type VarietyProgress,
+} from './jumpVarietyBonus'
+import { resolveProfile, type RequirementsProfile } from '../data/registry'
 
 /** ISU GOE scale factor per element family (Comm 2701). */
 export const GOE_FACTOR_JUMP = 0.5
@@ -30,6 +36,8 @@ export interface ProgramScoreForecast {
   pcs: number
   tss: number
   elements: ElementScoreLine[]
+  bonuses: { varietyJump: number }
+  varietyProgress: VarietyProgress | null
   pcsComponents: {
     composition: number
     presentation: number
@@ -65,6 +73,7 @@ export function elementScoreLine(
 export function scoreProgram(
   doc: ProgramDocument,
   profile?: AthleteProfile | null,
+  requirementsProfile?: RequirementsProfile | null,
 ): ProgramScoreForecast {
   const elements = doc.events
     .filter((e) => e.kind === 'element' && e.element)
@@ -72,7 +81,10 @@ export function scoreProgram(
     .map((e) => elementScoreLine(e, doc))
     .filter((line): line is ElementScoreLine => line != null)
 
-  const tes = Math.round(elements.reduce((sum, line) => sum + line.total, 0) * 100) / 100
+  const elementTes = Math.round(elements.reduce((sum, line) => sum + line.total, 0) * 100) / 100
+  const reqProfile = requirementsProfile ?? resolveProfile(doc)
+  const varietyJump = varietyBonusPoints(doc, reqProfile)
+  const tes = Math.round((elementTes + varietyJump) * 100) / 100
   const pcsBaseline = resolvePcsBaseline(profile ?? null, doc.segment)
   const pcs = plannedPcsTotal(pcsBaseline)
   const tss = Math.round((tes + pcs) * 100) / 100
@@ -82,6 +94,8 @@ export function scoreProgram(
     pcs,
     tss,
     elements,
+    bonuses: { varietyJump },
+    varietyProgress: varietyProgress(doc, reqProfile),
     pcsComponents: {
       composition: pcsBaseline.composition,
       presentation: pcsBaseline.presentation,

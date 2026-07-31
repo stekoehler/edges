@@ -23,6 +23,15 @@
     if (profile?.domesticLevel) return `${profile.domesticLevel} preset`
     return profile?.ageGroup ? `${profile.ageGroup} preset` : 'age preset'
   })
+
+  const varietyLine = $derived.by(() => {
+    if (forecast.bonuses.varietyJump > 0) {
+      return `TES includes +${fmt(forecast.bonuses.varietyJump)} variety jump bonus`
+    }
+    const progress = forecast.varietyProgress
+    if (!progress || progress.missing.length === 0) return null
+    return `Variety bonus: ${progress.present.length}/${progress.required.length} types — missing ${progress.missing.join(', ')} (+2.0 available)`
+  })
 </script>
 
 <div class="score-forecast">
@@ -52,6 +61,9 @@
     {formatDecimal(forecast.pcsComponents.skatingSkills)} × factor
     {formatDecimal(forecast.pcsComponents.segmentFactor)}
   </p>
+  {#if varietyLine}
+    <p class="variety-meta">{varietyLine}</p>
+  {/if}
   <p class="hint">Planned scores — BV + GOE per element; PCS from athlete baseline. No deductions.</p>
 </div>
 
@@ -118,6 +130,13 @@
     margin: 0 0 4px;
     font-size: var(--type-caption);
     color: var(--edge);
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+  }
+  .variety-meta {
+    margin: 0 0 4px;
+    font-size: var(--type-caption);
+    color: var(--accent-teal);
     line-height: 1.35;
     overflow-wrap: anywhere;
   }

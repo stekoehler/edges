@@ -25,7 +25,21 @@ export interface RequirementsProfile {
     boxBlockingRule?: string
     requiredAxel?: { code?: string; axelType?: boolean; note?: string }
     soloNonAxel?: { min?: number; note?: string }
-    combination?: { count: number; allowTwoDoubles?: boolean; note?: string }
+    combination?: {
+      count: number
+      allowTwoDoubles?: boolean
+      legs?: number
+      patterns?: ('double+double' | 'double+triple')[]
+      secondJump?: { type?: string; minRot?: number; maxRot?: number }
+      forbidRepeatOf?: ('requiredAxel' | 'soloNonAxel')[]
+      forbidTypes?: string[]
+      note?: string
+    }
+    varietyBonus?: {
+      points?: number
+      types?: string[]
+      note?: string
+    }
   }
   spins?: {
     count?: number
@@ -38,7 +52,12 @@ export interface RequirementsProfile {
     }[]
   }
   sequences?: {
-    stepSequence?: { count?: number; note?: string }
+    stepSequence?: {
+      count?: number
+      note?: string
+      requiredTurnPresets?: string[]
+      coverage?: 'allInOne' | 'acrossSequences'
+    }
     choreoSequence?: { count?: number; note?: string }
   }
   notPermitted?: { choreoSequence?: boolean; note?: string }
