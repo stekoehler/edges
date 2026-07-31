@@ -245,6 +245,24 @@ def main() -> int:
         cwd=ROOT / "app",
     )
     code |= run_cmd(
+        "stsq requirements",
+        ["uv", "run", "python", "scripts/compliance_stsq_requirements_test.py"],
+    )
+    code |= run_cmd(
+        "stsq requirements ts",
+        ["npx", "vite-node", "scripts/compliance-stsq-requirements-test.ts"],
+        cwd=ROOT / "app",
+    )
+    code |= run_cmd(
+        "age eligibility",
+        ["uv", "run", "python", "scripts/compliance_age_eligibility_test.py"],
+    )
+    code |= run_cmd(
+        "age eligibility ts",
+        ["npx", "vite-node", "scripts/compliance-age-eligibility-test.ts"],
+        cwd=ROOT / "app",
+    )
+    code |= run_cmd(
         "canvas grid + pane snap ts",
         ["npx", "vite-node", "scripts/canvas-grid-test.ts"],
         cwd=ROOT / "app",
