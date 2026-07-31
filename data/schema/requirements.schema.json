@@ -95,6 +95,29 @@
           "properties": {
             "count": { "type": "integer", "minimum": 0 },
             "allowTwoDoubles": { "type": "boolean" },
+            "legs": { "type": "integer", "minimum": 1 },
+            "patterns": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": ["double+double", "double+triple"]
+              }
+            },
+            "secondJump": { "$ref": "#/definitions/secondJumpConstraint" },
+            "forbidRepeatOf": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": ["requiredAxel", "soloNonAxel"]
+              }
+            },
+            "forbidTypes": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": ["A", "T", "S", "Lo", "F", "Lz", "Eu"]
+              }
+            },
             "note": { "type": "string" }
           }
         }
@@ -156,7 +179,39 @@
       "additionalProperties": true,
       "properties": {
         "count": { "type": "integer", "minimum": 0 },
+        "requiredTurnPresets": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "coverage": {
+          "type": "string",
+          "enum": ["allInOne", "acrossSequences"]
+        },
+        "difficultRepeat": { "$ref": "#/definitions/difficultRepeatConstraint" },
         "note": { "type": "string" }
+      }
+    },
+    "secondJumpConstraint": {
+      "type": "object",
+      "additionalProperties": true,
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": ["A", "T", "S", "Lo", "F", "Lz", "Eu"]
+        },
+        "minRot": { "type": "integer", "minimum": 1 },
+        "maxRot": { "type": "integer", "minimum": 1 }
+      }
+    },
+    "difficultRepeatConstraint": {
+      "type": "object",
+      "additionalProperties": true,
+      "properties": {
+        "maxRepeats": { "type": "integer", "minimum": 0 },
+        "scope": {
+          "type": "string",
+          "enum": ["acrossSequences"]
+        }
       }
     },
     "spinRequirement": {
