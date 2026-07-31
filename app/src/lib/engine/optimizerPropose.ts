@@ -16,6 +16,11 @@ import { turnCodesFromCatalogue } from '../studio/turnCandidates'
 import type { AthleteProfile } from '../types-athlete'
 import type { ProgramDocument, ProgramEvent } from '../types'
 import { checkCompliance } from './compliance'
+import {
+  varietyBonusNote,
+  varietyBonusPoints,
+  varietyProgress,
+} from './jumpVarietyBonus'
 import { elementEv, rosterEntryForCode, type EstimateConfidence, type EvTier } from './evModel'
 import { resolveProfile } from '../data/registry'
 
@@ -45,6 +50,8 @@ export interface SlotProposal {
   derivedCode?: string
   /** Human-readable swap line, e.g. "turn 2: Ro→Br". */
   detail?: string
+  /** Variety jump bonus opportunity — scoring hint, not compliance. */
+  bonusNote?: string
 }
 
 function cloneDoc(doc: ProgramDocument): ProgramDocument {
@@ -155,6 +162,32 @@ export function checkSwapCompliance(
 
   if (!newFails.length) return { compliant: true }
   return { compliant: false, note: newFails[0] }
+}
+
+function simulateElementSwap(
+  doc: ProgramDocument,
+  eventId: string,
+  candidateCode: string,
+): ProgramDocument {
+  const cloned = cloneDoc(doc)
+  const target = cloned.events.find((e) => e.id === eventId)
+  if (target?.element) target.element.code = candidateCode
+  return cloned
+}
+
+function varietyBonusDelta(
+  doc: ProgramDocument,
+  swapped: ProgramDocument,
+  requirementsProfile: NonNullable<ReturnType<typeof resolveProfile>>,
+): { delta: number; note?: string } {
+  const config = requirementsProfile.jumps?.varietyBonus
+  if (!config) return { delta: 0 }
+  const points = config.points ?? 0
+  const before = varietyProgress(doc, requirementsProfile)
+  const after = varietyProgress(swapped, requirementsProfile)
+  const delta = varietyBonusPoints(swapped, requirementsProfile) - varietyBonusPoints(doc, requirementsProfile)
+  const note = varietyBonusNote(before, after, points)
+  return { delta, note }
 }
 
 function physicsForCandidate(
@@ -303,6 +336,7 @@ function proposeElementAlternatives(
   profile: AthleteProfile,
   target: ProgramEvent,
 ): SlotProposal[] {
+  const requirementsProfile = resolveProfile(doc)
   const currentCode = target.element!.code
   const prior = priorEventForInsert(doc.events, target.time.startSec)
   const elementType = target.element!.type ?? ''
@@ -321,15 +355,21 @@ function proposeElementAlternatives(
     const { ev, confidence, evTier } = elementEv(code, entry, doc, profile)
     const { compliant, note, deferred } = checkSwapCompliance(doc, target.id, code)
 
+    const swapped = simulateElementSwap(doc, target.id, code)
+    const bonus = requirementsProfile
+      ? varietyBonusDelta(doc, swapped, requirementsProfile)
+      : { delta: 0 as number, note: undefined as string | undefined }
+
     proposals.push({
       code,
-      absoluteEv: Math.round(ev * 100) / 100,
-      deltaEv: Math.round((ev - currentEv) * 100) / 100,
+      absoluteEv: Math.round((ev + bonus.delta) * 100) / 100,
+      deltaEv: Math.round((ev - currentEv + bonus.delta) * 100) / 100,
       confidence,
       evTier,
       compliant,
       ...(deferred ? { complianceDeferred: true } : {}),
       ...(note ? { complianceNote: note } : {}),
+      ...(bonus.note ? { bonusNote: bonus.note } : {}),
       ...(physics.severity ? { physicsSeverity: physics.severity } : {}),
       ...(physics.message ? { physicsMessage: physics.message } : {}),
     })

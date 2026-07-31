@@ -252,6 +252,9 @@
               {/if}
             </span>
           </button>
+          {#if row.bonusNote}
+            <p class="note bonus-note">{row.bonusNote}</p>
+          {/if}
           {#if row.complianceNote && !row.compliant}
             <p class="note fail-note">{row.complianceNote}</p>
           {/if}
@@ -467,6 +470,9 @@
   }
   .fail-note {
     color: var(--status-error);
+  }
+  .bonus-note {
+    color: var(--accent-teal);
   }
   .physics-warn {
     color: var(--status-caution);
