@@ -179,7 +179,17 @@ def check(doc: dict[str, Any], profile: dict[str, Any]) -> list[tuple[str, str]]
             err(f"{label} required but missing.")
 
     step_spec = profile.get("sequences", {}).get("stepSequence", {})
-    if step_spec and step_spec.get("count", 0) > 0:
+    if step_spec and step_spec.get("requiredTurnPresets"):
+        from compliance_step_sequence import evaluate_step_sequence_requirements
+
+        for status, msg in evaluate_step_sequence_requirements(doc, profile):
+            if status == "PASS":
+                ok(msg)
+            elif status == "WARN":
+                findings.append(("WARN", msg))
+            else:
+                err(msg)
+    elif step_spec and step_spec.get("count", 0) > 0:
         need = step_spec["count"]
         steps = [e["element"]["code"] for e in els if e["element"]["type"] == "step_sequence"]
         if len(steps) >= need:
