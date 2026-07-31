@@ -140,12 +140,20 @@ export type ComplianceConstraint =
 
 export type CustomProfileRuleEffect = 'require' | 'forbid' | 'min' | 'max' | 'exact'
 
+export type SpinFeatureFlag = 'flyIn' | 'changeFoot' | 'combo'
+
+export interface SpinFeatureWhen {
+  flyIn?: boolean
+  changeFoot?: boolean
+}
+
 export type CustomProfileRuleScope =
   | 'duration.total'
   | 'jump.axel'
   | 'jump.rotation'
   | 'jump.code'
   | 'spin.features'
+  | 'spin.code'
   | 'element.type'
 
 export interface CustomProfileRuleTarget {
@@ -154,6 +162,10 @@ export interface CustomProfileRuleTarget {
   axelCode?: string
   /** `block` (default) or `allow` for jump.code forbid rules. */
   listMode?: 'block' | 'allow'
+  /** spin.features — omit for legacy all-features (fly-in, change of foot, combo). */
+  features?: SpinFeatureFlag[]
+  /** spin.features — only evaluate spins matching these flags (e.g. forbid fly-in when changeFoot). */
+  when?: SpinFeatureWhen
 }
 
 export interface CustomProfileRule {
@@ -310,7 +322,7 @@ export interface LoadedPackage {
 }
 
 export type FindingStatus = 'PASS' | 'FAIL' | 'WARN'
-export type FindingSource = 'base' | 'overlay'
+export type FindingSource = 'base' | 'overlay' | 'athlete'
 
 export interface Finding {
   status: FindingStatus

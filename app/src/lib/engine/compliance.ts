@@ -1,4 +1,5 @@
 import type { Finding, ProgramDocument } from '../types'
+import type { AthleteProfile } from '../types-athlete'
 import { resolveProfile, type RequirementsProfile } from '../data/registry'
 import { formatDecimal } from '../studio/formatNumber'
 import {
@@ -10,6 +11,7 @@ import {
   stripSigns,
 } from './complianceHelpers'
 import { checkComplianceOverlay } from './complianceOverlay'
+import { evaluateAgeEligibility } from './compliance/ageEligibility'
 import { evaluateJumpCombination } from './compliance/jumpCombo'
 import { evaluateStepSequenceRequirements } from './compliance/stepSequenceRequirements'
 
@@ -25,6 +27,7 @@ export {
 export function checkCompliance(
   doc: ProgramDocument,
   profile?: RequirementsProfile | null,
+  athleteProfile?: AthleteProfile | null,
 ): Finding[] {
   const resolved = profile ?? resolveProfile(doc)
   const findings: Finding[] = []
@@ -162,6 +165,7 @@ export function checkCompliance(
   }
 
   findings.push(...checkComplianceOverlay(doc))
+  findings.push(...evaluateAgeEligibility(doc, resolved, athleteProfile))
   return findings
 }
 

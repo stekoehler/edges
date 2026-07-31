@@ -66,7 +66,13 @@
     }
     return null
   })
-  const findings = $derived(checkCompliance(doc))
+  const linkedAthlete = $derived.by(() => {
+    const id = doc.meta?.athleteId
+    const profile = $athleteProfile
+    if (!id || !profile || profile.athleteId !== id) return null
+    return profile
+  })
+  const findings = $derived(checkCompliance(doc, undefined, linkedAthlete))
   const compliant = $derived(isCompliant(findings))
   const failCount = $derived(findings.filter((f) => f.status === 'FAIL').length)
   const baseFindings = $derived(findings.filter((f) => f.source !== 'overlay'))
