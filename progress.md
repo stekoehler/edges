@@ -1,6 +1,36 @@
 # EDGES — Project Status Tracker
 
-*Last updated: 2026-07-30 — Dedicated favicon-e + app icon renderer handoff.*
+*Last updated: 2026-07-31 — Optimizer advisor chip text on dark panes.*
+
+## 2026-07-31 — Optimizer advisor chip text color
+
+**Why** — Proposal chips in Protocol → Optimizer advisor showed near-black element codes on dark pane surfaces (e.g. `LSp2` unreadable in Prism/dark).
+
+**What shipped**
+- **Global button reset** — `app.css` sets `color: var(--text)` on `button` (inputs already used `--ink`/`--text`; buttons were still on UA `ButtonText`)
+- **Optimizer advisor** — `.proposal` rows explicitly use `--text`; sort active + confidence label aligned to same token
+- **Docs** — `DESIGN_CONTROLS.md` notes button text must not rely on UA defaults
+
+**Guarantee** — Element codes and EV labels on optimizer proposal chips follow theme text on light and dark panes.
+
+**Next** — None for this slice.
+
+## 2026-07-31 — Comm 2770 jumps: Euler/sequence, repeat caps, achievement bonus
+
+**Why** — Forward queue items 1–3 from Comm 2770 gap plan: FS combo/sequence layout + Euler limits, rotation/repeat caps across novice tiers, Advanced Novice achievement bonus in scorer/optimizer.
+
+**What shipped**
+- **Shared parsing** — `jumpLegs.ts` / `jump_legs.py`; `jumpCombo` evaluates combos only (not sequences)
+- **Compliance** — `jumpLayout`, `jumpSequence`, `jumpRepeatCaps` (TS + Python); wired in `compliance.ts` / `compliance.py`
+- **Profiles** — `build_novice_profiles_pack.py` + schema: `layout`, `sequence`, `comboLegs`, `euler`, `repeatCaps` on 6 FS profiles; `achievementBonus` + `euler` on 4 Advanced SP/FS profiles
+- **Scoring** — `jumpAchievementBonus.ts`; `programScore` + `ScoreForecast` + optimizer `bonusDelta`
+- **Tests** — layout, sequence, repeat caps, achievement bonus (TS + Python); registered in `ci_gate.py`
+
+**Guarantee** — Checker-only for sequences (`+SEQ` / `jump_sequence`); achievement bonus assumes clean elements (like variety bonus). Euler foot-change → WARN only.
+
+**Known gap** — Builder still emits `jump_combo` only; FS layout/sequence checks fire when codes/types are set manually or on import.
+
+**Next** — Track F inspector/docs; spin presets; builder sequence UX when ready.
 
 ## 2026-07-30 — Favicon + app icon renderer handoff
 

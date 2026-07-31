@@ -310,7 +310,7 @@
   }
   .sorts button.active {
     background: var(--surface-accent-highlight);
-    color: var(--ink);
+    color: var(--text);
   }
   .locked {
     font-size: var(--type-sm);
@@ -348,7 +348,9 @@
     border: 1px solid var(--border-frost);
     border-radius: var(--control-radius);
     background: var(--surface-input-overlay);
+    color: var(--text);
     cursor: pointer;
+    font-family: inherit;
   }
   .proposal:hover {
     background: var(--hover-accent-row);
@@ -404,7 +406,7 @@
     font-size: var(--type-caption);
     letter-spacing: 0.4px;
     text-transform: uppercase;
-    color: var(--ink);
+    color: var(--text);
   }
   .primary.gain,
   .secondary.gain {

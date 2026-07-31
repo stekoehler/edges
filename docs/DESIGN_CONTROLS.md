@@ -95,6 +95,8 @@ Use `var(--control-radius)` in component CSS — do not hardcode `2–4px` on de
 
 **Destructive outline:** `.btn-error-outline` uses fixed `--status-error` (not warn orange).
 
+**Button text:** Global `button` reset in `app.css` sets `color: var(--text)` (same role as `input` / `select` / `textarea`). Surface-backed chip rows (optimizer proposal buttons, etc.) must not rely on UA `ButtonText` — use `--text` or inherit from a parent that sets it.
+
 ---
 
 ## Phase 0 inventory (classification)

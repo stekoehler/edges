@@ -148,6 +148,7 @@ body {
 
 button {
   font: inherit;
+  color: var(--text);
   cursor: pointer;
 }
 
