@@ -2,7 +2,7 @@
 
 *WP-G follow-on. Companion to `docs/COMPLIANCE_PLAN.md`.*
 
-*Last updated: 2026-07-25 (R2a rule rows + duration shipped)*
+*Last updated: 2026-07-30 (R2b spin shortcuts shipped)*
 
 ---
 
@@ -13,7 +13,8 @@
 | **R0** | **Shipped** | Schema v2, evaluator registry, v1 migration, TS + Python parity, CI tests |
 | **R1** | **Shipped** | Jump mandatory + block shortcut grids |
 | **R2a** | **Shipped** | `CustomProfileRuleRow`, `duration.total` + `graceSec`, Rules section |
-| **R2b–c** | Next | Spin shortcuts, count rows |
+| **R2b** | **Shipped** | Spin shortcuts (F/C pills, combo toggles, type×level block grid) |
+| **R2c** | Next | Count rows (passes, spin count, StSq) |
 | **R3–R5** | Planned | WHEN / exceptions, base diff |
 
 **R1 jump UI (locked):**
@@ -455,5 +456,17 @@ every marginal spin rule is “block USp3”. Reuse the Design spin builder cont
 evaluator; extend targets if we need per-feature forbid rather than all-features-off.
 
 **Not in scope for first R2 slice:** combo-spin construction rules, full spin-match DSL in the builder.
+
+**R2b addition (2026-07-30) — conditional F/C:** ISU novice profiles often require fly-in on one spin but forbid it on
+change-of-foot combos (and vice versa). Custom profiles encode this with `target.when`:
+
+| Coach UI toggle | Rule encoding |
+|-----------------|---------------|
+| No fly-in on change-of-foot spins | `forbid` · `spin.features` · `{ features: ['flyIn'], when: { changeFoot: true } }` |
+| No change of foot on fly-in spins | `forbid` · `spin.features` · `{ features: ['changeFoot'], when: { flyIn: true } }` |
+
+**Base profile gap (known):** bundled ISU profiles still use string `match` (`prefix "F"`, `contains "Co"`) and do not
+verify that a flying spin lacks change of foot — e.g. `FCCoSp4` can satisfy “flying camel required.” Structured
+`spinBuild` matchers on requirements profiles are a follow-on (not R2b).
 
 ---

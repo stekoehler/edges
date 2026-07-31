@@ -3,7 +3,7 @@ import type { Finding } from '../../types'
 import { evaluateElementType } from './evaluators/element'
 import { evaluateDurationTotal } from './evaluators/duration'
 import { evaluateJumpAxel, evaluateJumpCode, evaluateJumpRotation } from './evaluators/jump'
-import { evaluateSpinFeatures } from './evaluators/spin'
+import { evaluateSpinCode, evaluateSpinFeatures } from './evaluators/spin'
 import { overlayUnknownScope } from './findings'
 import { migrateV1Constraints } from './migrateV1'
 
@@ -28,6 +28,8 @@ function evaluateRule(doc: ProgramDocument, rule: CustomProfileRule): Finding[] 
       return evaluateJumpCode(doc, rule)
     case 'spin.features':
       return evaluateSpinFeatures(doc, rule)
+    case 'spin.code':
+      return evaluateSpinCode(doc, rule)
     case 'element.type':
       return evaluateElementType(doc, rule)
     default:

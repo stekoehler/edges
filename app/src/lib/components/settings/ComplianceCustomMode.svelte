@@ -14,11 +14,29 @@
     jumpBlockCodes,
     jumpMandatoryCodes,
     overlayWithRules,
+    setSpinBlockChangeFoot,
+    setSpinBlockCombo,
+    setSpinBlockFlyIn,
+    setSpinNoChangeFootOnFlyIn,
+    setSpinNoFlyInOnChangeFoot,
+    setSpinRequireChangeFoot,
+    setSpinRequireFlyIn,
+    spinBlockChangeFoot,
+    spinBlockCodes,
+    spinBlockCombo,
+    spinBlockFlyIn,
+    spinNoChangeFootOnFlyIn,
+    spinNoFlyInOnChangeFoot,
+    spinRequireChangeFoot,
+    spinRequireFlyIn,
     toggleJumpBlockCode,
     toggleJumpBlockRotation,
     toggleJumpBlockType,
     toggleJumpMandatoryCode,
     toggleJumpMandatoryType,
+    toggleSpinBlockCode,
+    toggleSpinBlockLevel,
+    toggleSpinBlockType,
   } from '../../compliance/customProfileEditor'
   import { createRuleForScope, RULE_ROW_SCOPES } from '../../compliance/ruleRegistry'
   import { program } from '../../store'
@@ -27,6 +45,8 @@
   import CustomProfileRuleRow from './CustomProfileRuleRow.svelte'
   import SettingsCollapsibleSection from './SettingsCollapsibleSection.svelte'
   import JumpComplianceGrid from './JumpComplianceGrid.svelte'
+  import SpinComplianceGrid from './SpinComplianceGrid.svelte'
+  import SpinFeatureShortcuts from './SpinFeatureShortcuts.svelte'
   import SettingsSection from './SettingsSection.svelte'
   import './settingsForm.css'
 
@@ -56,6 +76,22 @@
     [
       mandatoryCodes.length ? `${mandatoryCodes.length} req` : '',
       blockCodes.length ? `${blockCodes.length} blocked` : '',
+    ]
+      .filter(Boolean)
+      .join(' · ') || undefined,
+  )
+  const blockedSpinCodes = $derived(spinBlockCodes(rules))
+  const spinBadge = $derived(
+    [
+      spinRequireFlyIn(rules) || spinRequireChangeFoot(rules) ? 'req' : '',
+      spinBlockFlyIn(rules) ||
+      spinBlockChangeFoot(rules) ||
+      spinBlockCombo(rules) ||
+      spinNoFlyInOnChangeFoot(rules) ||
+      spinNoChangeFootOnFlyIn(rules)
+        ? 'features'
+        : '',
+      blockedSpinCodes.length ? `${blockedSpinCodes.length} blocked` : '',
     ]
       .filter(Boolean)
       .join(' · ') || undefined,
@@ -247,13 +283,71 @@
       </SettingsCollapsibleSection>
 
       <SettingsCollapsibleSection
+        title="Spins"
+        badge={spinBadge}
+        resetKey={selectedId}
+        defaultExpanded={true}
+      >
+        <SettingsCollapsibleSection
+          title="Features"
+          nested
+          resetKey={selectedId}
+          defaultExpanded={true}
+        >
+          <p class="settings-section-lead">
+            F/C pills compile to spin feature rules. Combination toggles cover ISU patterns like “no
+            fly-in on change-of-foot combos.”
+          </p>
+          <SpinFeatureShortcuts
+            requireFlyIn={spinRequireFlyIn(rules)}
+            requireChangeFoot={spinRequireChangeFoot(rules)}
+            blockFlyIn={spinBlockFlyIn(rules)}
+            blockChangeFoot={spinBlockChangeFoot(rules)}
+            blockCombo={spinBlockCombo(rules)}
+            noFlyInOnChangeFoot={spinNoFlyInOnChangeFoot(rules)}
+            noChangeFootOnFlyIn={spinNoChangeFootOnFlyIn(rules)}
+            ontogglerequiref={() =>
+              updateRules((r) => setSpinRequireFlyIn(r, !spinRequireFlyIn(r)))}
+            ontogglerequirec={() =>
+              updateRules((r) => setSpinRequireChangeFoot(r, !spinRequireChangeFoot(r)))}
+            ontoggleblockf={() => updateRules((r) => setSpinBlockFlyIn(r, !spinBlockFlyIn(r)))}
+            ontoggleblockc={() =>
+              updateRules((r) => setSpinBlockChangeFoot(r, !spinBlockChangeFoot(r)))}
+            ontoggleblockcombo={() => updateRules((r) => setSpinBlockCombo(r, !spinBlockCombo(r)))}
+            ontogglenofo={() =>
+              updateRules((r) => setSpinNoFlyInOnChangeFoot(r, !spinNoFlyInOnChangeFoot(r)))}
+            ontogglenocf={() =>
+              updateRules((r) => setSpinNoChangeFootOnFlyIn(r, !spinNoChangeFootOnFlyIn(r)))}
+          />
+        </SettingsCollapsibleSection>
+
+        <SettingsCollapsibleSection
+          title="Block"
+          nested
+          resetKey={selectedId}
+          badge={blockedSpinCodes.length ? String(blockedSpinCodes.length) : undefined}
+          defaultExpanded={true}
+        >
+          <p class="settings-section-lead">
+            Block a spin type and level — applies to all F/C variants of that cell.
+          </p>
+          <SpinComplianceGrid
+            selected={blockedSpinCodes}
+            ontogglecell={(code) => updateRules((r) => toggleSpinBlockCode(r, code))}
+            ontogglerow={(type) => updateRules((r) => toggleSpinBlockType(r, type))}
+            ontogglecol={(level) => updateRules((r) => toggleSpinBlockLevel(r, level))}
+          />
+        </SettingsCollapsibleSection>
+      </SettingsCollapsibleSection>
+
+      <SettingsCollapsibleSection
         title="Rules"
         resetKey={selectedId}
         badge={rowRules.length ? String(rowRules.length) : undefined}
         defaultExpanded={true}
       >
         <p class="settings-section-lead">
-          Sentence rules — duration, spin features, forbidden types. Jump grids above compile separately.
+          Sentence rules — duration, forbidden types. Jump and spin shortcuts above compile separately.
         </p>
         <div class="kind-chips" role="group" aria-label="Add rule">
           {#each RULE_ROW_SCOPES as def (def.id)}

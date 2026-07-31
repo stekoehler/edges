@@ -61,6 +61,7 @@
             "jump.rotation",
             "jump.code",
             "spin.features",
+            "spin.code",
             "element.type"
           ]
         },
@@ -85,7 +86,23 @@
           "items": { "type": "string", "minLength": 1 }
         },
         "axelCode": { "type": "string", "minLength": 1 },
-        "listMode": { "type": "string", "enum": ["block", "allow"] }
+        "listMode": { "type": "string", "enum": ["block", "allow"] },
+        "features": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "enum": ["flyIn", "changeFoot", "combo"]
+          }
+        },
+        "when": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "flyIn": { "type": "boolean" },
+            "changeFoot": { "type": "boolean" }
+          }
+        }
       }
     },
     "constraint": {

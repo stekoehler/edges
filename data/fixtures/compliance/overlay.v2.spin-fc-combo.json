@@ -1,0 +1,21 @@
+{
+  "id": "novice-spin-combo",
+  "label": "Novice spin combo rules",
+  "schemaVersion": 2,
+  "rules": [
+    {
+      "id": "spin-no-f-on-c",
+      "effect": "forbid",
+      "scope": "spin.features",
+      "target": { "features": ["flyIn"], "when": { "changeFoot": true } },
+      "message": "No fly-in on change-of-foot spins"
+    },
+    {
+      "id": "spin-no-c-on-f",
+      "effect": "forbid",
+      "scope": "spin.features",
+      "target": { "features": ["changeFoot"], "when": { "flyIn": true } },
+      "message": "No change of foot on fly-in spins"
+    }
+  ]
+}

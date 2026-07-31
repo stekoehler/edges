@@ -1,0 +1,14 @@
+{
+  "id": "block-lsp3",
+  "label": "Block layback 3",
+  "schemaVersion": 2,
+  "rules": [
+    {
+      "id": "spin-block-codes",
+      "effect": "forbid",
+      "scope": "spin.code",
+      "target": { "codes": ["LSp3"] },
+      "message": "Blocked spins: LSp3"
+    }
+  ]
+}

@@ -125,4 +125,78 @@ assert(
   'duration exact 150±5 fails at 160s (JL SP fixture)',
 )
 
+const spinFcCombo = loadOverlay('overlay.v2.spin-fc-combo.json')
+const flyOnCombo: ProgramDocument = {
+  ...baseDoc,
+  events: [
+    ...baseDoc.events.filter((e) => e.element?.type !== 'spin'),
+    {
+      id: 'bad-combo',
+      kind: 'element',
+      time: { startSec: 50 },
+      element: { code: 'FCCoSp3', type: 'spin' },
+    },
+    {
+      id: 'bad-f-and-c',
+      kind: 'element',
+      time: { startSec: 80 },
+      element: { code: 'FCCSp4', type: 'spin' },
+    },
+  ],
+}
+assert(
+  evaluateCustomProfile(flyOnCombo, spinFcCombo).some(
+    (f) => f.status === 'FAIL' && f.message.includes('FCCoSp3'),
+  ),
+  'no fly-in on C spin fails FCCoSp3',
+)
+assert(
+  evaluateCustomProfile(flyOnCombo, spinFcCombo).some(
+    (f) => f.status === 'FAIL' && f.message.includes('FCCSp4'),
+  ),
+  'no C on F spin fails FCCSp4',
+)
+const okSpins: ProgramDocument = {
+  ...baseDoc,
+  events: [
+    ...baseDoc.events.filter((e) => e.element?.type !== 'spin'),
+    {
+      id: 'fly-only',
+      kind: 'element',
+      time: { startSec: 50 },
+      element: { code: 'FSSp3', type: 'spin' },
+    },
+    {
+      id: 'c-only',
+      kind: 'element',
+      time: { startSec: 80 },
+      element: { code: 'CCoSp3', type: 'spin' },
+    },
+  ],
+}
+assert(
+  !evaluateCustomProfile(okSpins, spinFcCombo).some((f) => f.status === 'FAIL'),
+  'F-only and C-only spins pass combo rules',
+)
+
+const blockLsp = loadOverlay('overlay.v2.block-lsp3.json')
+const withFlsp: ProgramDocument = {
+  ...baseDoc,
+  events: [
+    ...baseDoc.events,
+    {
+      id: 'flsp',
+      kind: 'element',
+      time: { startSec: 99 },
+      element: { code: 'FLSp3', type: 'spin' },
+    },
+  ],
+}
+assert(
+  evaluateCustomProfile(withFlsp, blockLsp).some(
+    (f) => f.status === 'FAIL' && f.message.includes('FLSp3'),
+  ),
+  'blocked LSp3 fails on FLSp3 variant',
+)
+
 process.stdout.write(JSON.stringify({ ok: true }) + '\n')

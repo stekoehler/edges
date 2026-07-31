@@ -5,7 +5,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from compliance import spin_code_has_features
+from compliance import parse_spin_code, spin_code_has_features
 from placement_physics import parse_single_jump
 
 
@@ -190,15 +190,108 @@ def _evaluate_jump_code(doc: dict[str, Any], rule: dict[str, Any]) -> list[tuple
     return findings
 
 
+ALL_SPIN_FEATURES = ("flyIn", "changeFoot", "combo")
+
+
+def _spin_codes(elements: list[dict[str, Any]]) -> list[str]:
+    return [e["element"]["code"] for e in elements if e["element"].get("type") == "spin"]
+
+
+def _spin_has_feature(parsed: dict[str, Any], feature: str) -> bool:
+    if feature == "flyIn":
+        return bool(parsed["flyIn"])
+    if feature == "changeFoot":
+        return bool(parsed["changeFoot"])
+    return parsed["type"] == "CoSp"
+
+
+def _feature_label(feature: str) -> str:
+    if feature == "flyIn":
+        return "fly-in"
+    if feature == "changeFoot":
+        return "change of foot"
+    return "combination spin"
+
+
+def _when_label(when: dict[str, Any] | None) -> str:
+    if when and when.get("changeFoot"):
+        return " on change-of-foot spin"
+    if when and when.get("flyIn"):
+        return " on fly-in spin"
+    return ""
+
+
+def _matches_when(parsed: dict[str, Any], when: dict[str, Any] | None) -> bool:
+    if not when:
+        return True
+    if "flyIn" in when and when["flyIn"] != parsed["flyIn"]:
+        return False
+    if "changeFoot" in when and when["changeFoot"] != parsed["changeFoot"]:
+        return False
+    return True
+
+
+def _spin_base_key(code: str) -> str | None:
+    parsed = parse_spin_code(code)
+    if not parsed:
+        return None
+    return f"{parsed['type']}{parsed['level']}"
+
+
 def _evaluate_spin_features(doc: dict[str, Any], rule: dict[str, Any]) -> list[tuple[str, str]]:
-    label = rule.get("message") or "No spin features allowed"
-    spin_codes = [
-        e["element"]["code"] for e in _scored_elements(doc) if e["element"].get("type") == "spin"
-    ]
-    violating = [c for c in spin_codes if spin_code_has_features(c)]
-    if not violating:
-        return [_ok(f"{label} — all spins comply.")]
-    return [_err(f"{label} — {code} uses spin features.") for code in violating]
+    label = rule.get("message") or "Spin feature rule"
+    target = rule.get("target") or {}
+    features = list(target.get("features") or ALL_SPIN_FEATURES)
+    when = target.get("when")
+    effect = rule.get("effect")
+    parsed_spins: list[tuple[str, dict[str, Any]]] = []
+    for code in _spin_codes(_scored_elements(doc)):
+        parsed = parse_spin_code(code)
+        if parsed:
+            parsed_spins.append((code, parsed))
+
+    if effect == "require":
+        findings: list[tuple[str, str]] = []
+        for feature in features:
+            has_match = any(
+                _matches_when(parsed, when) and _spin_has_feature(parsed, feature)
+                for _, parsed in parsed_spins
+            )
+            if has_match:
+                findings.append(_ok(f"{label} — {_feature_label(feature)} present."))
+            else:
+                findings.append(_err(f"{label} — {_feature_label(feature)} required but missing."))
+        return findings or [_ok(f"{label} — satisfied.")]
+
+    if effect == "forbid":
+        violations: list[str] = []
+        for code, parsed in parsed_spins:
+            if not _matches_when(parsed, when):
+                continue
+            for feature in features:
+                if _spin_has_feature(parsed, feature):
+                    violations.append(f"{code} ({_feature_label(feature)}{_when_label(when)})")
+        if not violations:
+            return [_ok(f"{label} — all spins comply.")]
+        return [_err(f"{label} — {detail}.") for detail in violations]
+
+    return [_err(f"spin.features does not support effect {effect!r}.")]
+
+
+def _evaluate_spin_code(doc: dict[str, Any], rule: dict[str, Any]) -> list[tuple[str, str]]:
+    target = rule.get("target") or {}
+    blocked = set(target.get("codes") or [])
+    if not blocked:
+        return [_err("spin.code rule requires target.codes.")]
+    label = rule.get("message") or f"Blocked spins: {', '.join(sorted(blocked))}"
+    violations: list[str] = []
+    for code in _spin_codes(_scored_elements(doc)):
+        key = _spin_base_key(code)
+        if key and key in blocked:
+            violations.append(code)
+    if not violations:
+        return [_ok(f"{label} — none present.")]
+    return [_err(f"{label} — {code} is blocked.") for code in violations]
 
 
 def _evaluate_element_type(doc: dict[str, Any], rule: dict[str, Any]) -> list[tuple[str, str]]:
@@ -261,6 +354,8 @@ def _evaluate_rule(doc: dict[str, Any], rule: dict[str, Any]) -> list[tuple[str,
         return _evaluate_jump_code(doc, rule)
     if scope == "spin.features":
         return _evaluate_spin_features(doc, rule)
+    if scope == "spin.code":
+        return _evaluate_spin_code(doc, rule)
     if scope == "element.type":
         return _evaluate_element_type(doc, rule)
     return [_err(f"Unknown custom profile rule scope: {scope!r}.")]

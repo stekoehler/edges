@@ -59,6 +59,33 @@ def main() -> int:
         print("[FAIL]: duration 150±5 should fail at 160s")
         return 1
 
+    spin_fc = json.loads((COMPLIANCE / "overlay.v2.spin-fc-combo.json").read_text())
+    fly_on_combo = {
+        **base,
+        "events": [
+            *[e for e in base["events"] if e.get("element", {}).get("type") != "spin"],
+            {
+                "id": "bad",
+                "kind": "element",
+                "time": {"startSec": 50},
+                "element": {"code": "FCCoSp3", "type": "spin"},
+            },
+            {
+                "id": "bad2",
+                "kind": "element",
+                "time": {"startSec": 80},
+                "element": {"code": "FCCSp4", "type": "spin"},
+            },
+        ],
+    }
+    fc_findings = evaluate_custom_profile(fly_on_combo, spin_fc)
+    if not any(s == "FAIL" and "FCCoSp3" in m for s, m in fc_findings):
+        print("[FAIL]: FCCoSp3 should fail no-f-on-c rule")
+        return 1
+    if not any(s == "FAIL" and "FCCSp4" in m for s, m in fc_findings):
+        print("[FAIL]: FCCSp4 should fail no-c-on-f rule")
+        return 1
+
     print(json.dumps({"ok": True}))
     return 0
 
