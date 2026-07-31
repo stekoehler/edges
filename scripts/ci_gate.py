@@ -227,6 +227,15 @@ def main() -> int:
         cwd=ROOT / "app",
     )
     code |= run_cmd(
+        "variety bonus",
+        ["uv", "run", "python", "scripts/variety_bonus_test.py"],
+    )
+    code |= run_cmd(
+        "variety bonus ts",
+        ["npx", "vite-node", "scripts/variety-bonus-test.ts"],
+        cwd=ROOT / "app",
+    )
+    code |= run_cmd(
         "canvas grid + pane snap ts",
         ["npx", "vite-node", "scripts/canvas-grid-test.ts"],
         cwd=ROOT / "app",
