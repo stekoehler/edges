@@ -410,7 +410,8 @@ function snapLegToTarget(
   const dx = toPos.x - last.p3.x
   const dy = toPos.y - last.p3.y
   last.p3 = clampToRink(toPos)
-  last.p2 = clampToRink({ x: last.p2.x + dx, y: last.p2.y + dy })
+  // p2 is a curve-shaping handle, not a physical position — don't clamp it to the rink.
+  last.p2 = { x: last.p2.x + dx, y: last.p2.y + dy }
   return next
 }
 
@@ -704,9 +705,11 @@ export function tangentHandles(
     t1 = chord
   }
 
+  // Handles are curve-shaping math, not physical ice positions — a tangent-consistent handle
+  // near the boards routinely needs to point past the rink edge to shape the curve correctly.
   return {
-    p1: clampToRink({ x: p0.x + t0.x * len, y: p0.y + t0.y * len }),
-    p2: clampToRink({ x: p3.x - t1.x * len, y: p3.y - t1.y * len }),
+    p1: { x: p0.x + t0.x * len, y: p0.y + t0.y * len },
+    p2: { x: p3.x - t1.x * len, y: p3.y - t1.y * len },
   }
 }
 
@@ -905,13 +908,14 @@ function shiftBezierEndpoint(seg: CubicSegment, end: 'p0' | 'p3', newPoint: Poin
     const dx = target.x - seg.p3.x
     const dy = target.y - seg.p3.y
     seg.p3 = target
-    seg.p2 = clampToRink({ x: seg.p2.x + dx, y: seg.p2.y + dy })
+    // p2 is the handle, not a physical position — translate with its anchor, don't clamp it.
+    seg.p2 = { x: seg.p2.x + dx, y: seg.p2.y + dy }
     return
   }
   const dx = target.x - seg.p0.x
   const dy = target.y - seg.p0.y
   seg.p0 = target
-  seg.p1 = clampToRink({ x: seg.p1.x + dx, y: seg.p1.y + dy })
+  seg.p1 = { x: seg.p1.x + dx, y: seg.p1.y + dy }
 }
 
 /** Re-seat only linked endpoints; bend handles move with their anchor, never re-derived. */
@@ -1012,7 +1016,8 @@ export function updateSegmentHandle(
 ): CubicSegment[] {
   if (segIdx < 0 || segIdx >= segments.length) return segments
   const next = segments.map((s) => ({ ...s, p1: { ...s.p1 }, p2: { ...s.p2 } }))
-  next[segIdx][which] = clampToRink(point)
+  // Handles aren't physical positions — unlike p0/p3, no reason to clamp them to the rink.
+  next[segIdx][which] = point
   return next
 }
 
