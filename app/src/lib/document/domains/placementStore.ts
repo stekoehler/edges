@@ -53,7 +53,7 @@ let timelineNoticeTimer: ReturnType<typeof setTimeout> | undefined
 /** Deferred to avoid placementStore ↔ pathSaveEffects import cycle. */
 function refitTailAfterPlacement(eventId: string) {
   void import('../../studio/pathSaveEffects').then(({ tryAutoRefitMovementTail }) => {
-    refitTailAfterPlacement(eventId)
+    tryAutoRefitMovementTail(eventId)
   })
 }
 

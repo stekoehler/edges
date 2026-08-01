@@ -1,6 +1,35 @@
 # EDGES — Project Status Tracker
 
-*Last updated: 2026-08-01 — Two backlog items: height-literal CI guard, import-cycle break.*
+*Last updated: 2026-08-01 — Fix: infinite-recursion hang on element placement.*
+
+## 2026-08-01 — Fix: infinite-recursion hang on element placement
+
+**Why** — Stefan reported the app going fully unresponsive staging a level 2 sit spin at the
+end of a program (large gap before it). Not gap- or spin-specific — investigated the placement,
+duration, physics, and ice-coverage code for a gap-scaling loop first (all clean, bounded) before
+finding the real cause: an unconditional infinite-recursion bug that would freeze on **any**
+element placement.
+
+**What broke** — `placementStore.ts`'s `refitTailAfterPlacement` dynamically imports
+`pathSaveEffects.ts` and was supposed to call the imported `tryAutoRefitMovementTail` — instead
+it called *itself*. Since the module is already loaded after the first `import()`, every
+subsequent call resolves as an already-settled promise, so the `.then` callback re-invokes
+itself as a microtask, forever. Microtasks fully drain before the browser yields to
+rendering/input, so this is a genuine infinite loop with no error, no crash — just frozen.
+Introduced 6 days ago (`264c658d`, 2026-07-25); this was the first placement through that path
+since. Called from all three placement commit sites (`commitPlacementGhost`, both branches of
+`placeElementAt`).
+
+**Fix** — One line: call `tryAutoRefitMovementTail(eventId)` instead of recursing.
+
+**Guarantee** — New `placement-refit-recursion-test.ts`: a static check (not a runtime call —
+microtask-starvation hangs can't be bounded by a same-process timeout, so actually invoking the
+buggy path in a test risks hanging CI rather than failing it cleanly). Proved it has teeth by
+stashing the fix and confirming the test fails against the original bug, then restoring. Full
+`ci_gate` green: 155/155 TS tests, vitest, parity, typecheck, build. Reproduced the exact
+reported scenario live in the browser — level 2 sit spin, large gap, end of program, Fixed
+layout — staged cleanly, forecast recalculated, zero console errors, fully responsive
+afterward.
 
 ## 2026-08-01 — Two backlog items: height-literal CI guard, import-cycle break
 
