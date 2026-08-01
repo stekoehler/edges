@@ -5,6 +5,7 @@ samples/*.aac
 samples/*.flac
 
 config/local.env
+config/hub.env
 *.env.local
 scripts/scheduler/env.local.sh
 .env
