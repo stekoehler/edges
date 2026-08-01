@@ -55,6 +55,10 @@ interface VersionRecord {
   title?: string
 }
 
+/** No callback ever fires if a stale connection (another tab, an old version) wedges the
+ * queue — bound the wait so a first-time load can't hang on "Loading programs…" forever. */
+const OPEN_DB_TIMEOUT_MS = 8000
+
 let dbPromise: Promise<IDBDatabase> | null = null
 let workingTimer: ReturnType<typeof setTimeout> | null = null
 let versionTimer: ReturnType<typeof setTimeout> | null = null
@@ -89,7 +93,20 @@ export function resolveDocumentIdForVersions(
 function openDb(): Promise<IDBDatabase> {
   if (!dbPromise) {
     dbPromise = new Promise((resolve, reject) => {
+      let settled = false
+      const timeoutId = setTimeout(() => {
+        if (settled) return
+        settled = true
+        dbPromise = null // allow a later call to retry rather than staying wedged all session
+        reject(new Error('IndexedDB open timed out — another tab may be holding a stale connection'))
+      }, OPEN_DB_TIMEOUT_MS)
+
       const req = indexedDB.open(DB_NAME, DB_VERSION)
+      req.onblocked = () => {
+        // An older connection (this tab or another) hasn't closed yet — the timeout above
+        // is the actual failover; this just makes the cause visible if someone's watching.
+        console.warn('[edges] IndexedDB open blocked by an existing connection')
+      }
       req.onupgradeneeded = (event) => {
         const db = req.result
         const tx = req.transaction!
@@ -127,8 +144,26 @@ function openDb(): Promise<IDBDatabase> {
           migrateVersionsV2ToV3(tx)
         }
       }
-      req.onsuccess = () => resolve(req.result)
-      req.onerror = () => reject(req.error ?? new Error('IndexedDB open failed'))
+      req.onsuccess = () => {
+        if (settled) return
+        settled = true
+        clearTimeout(timeoutId)
+        const db = req.result
+        // A newer connection (another tab, a deploy bumping DB_VERSION) wants in — close so
+        // it isn't blocked by us, and drop the cache so the next call here reopens fresh.
+        db.onversionchange = () => {
+          db.close()
+          dbPromise = null
+        }
+        resolve(db)
+      }
+      req.onerror = () => {
+        if (settled) return
+        settled = true
+        clearTimeout(timeoutId)
+        dbPromise = null
+        reject(req.error ?? new Error('IndexedDB open failed'))
+      }
     })
   }
   return dbPromise

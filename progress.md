@@ -1,6 +1,46 @@
 # EDGES — Project Status Tracker
 
-*Last updated: 2026-08-01 — Athlete-strip handoff bug batch (PCS, compliance sync, consent, ghost id).*
+*Last updated: 2026-08-01 — D4 smoke test: IndexedDB connection hang fix + narrow-viewport notice.*
+
+## 2026-08-01 — D4 smoke test: IndexedDB connection hang fix + narrow-viewport notice
+
+**Why** — Running D4 (the pre-launch smoke test) against the live URL on a genuinely cleared
+profile found the Library screen stuck on "Loading programs…" forever. Separately, Stefan's own
+phone testing confirmed Studio's pane layout stacks and isn't drag-usable below ~720px (expected —
+Studio is a desk tool, Rinkside is the phone surface — docs/HOSTING.md already says so), but
+nothing told a coach that was intentional rather than broken.
+
+**What shipped**
+- **IndexedDB connection hang, fixed at the root** — `recoveryCache.ts` and `lastKnownGood.ts`
+  each independently opened their own uncoordinated connection to the same `edges-studio`
+  database, with no `onversionchange` handling. Any dangling connection (a second tab, a stale
+  reload) could wedge the whole per-database open queue with zero error and zero timeout —
+  a real unbounded wait, not just a first-run edge case. Fixed: `lastKnownGood.ts` now delegates
+  to `recoveryCache.ts`'s single connection instead of opening its own; added `onversionchange`
+  so a stale connection closes itself instead of blocking newer ones; added an 8s timeout so an
+  unforeseen wedge fails loud with a real error instead of hanging forever
+- **`NarrowViewportNotice.svelte`** — dismissible corner notice below 719px (matches
+  `LibraryScreen.svelte`'s own existing `@media (max-width: 720px)` breakpoint, not a new
+  number), pointing to Rinkside as the phone-appropriate surface. Session-scoped dismiss
+  (`sessionStorage`, mirrors the existing vault-prompt dismiss convention but not permanent —
+  reappears next session, doesn't nag within one). Mounted at the `Root.svelte` level so it
+  shows on Library and Studio both, before a coach ever hits the cramped pane layout; absent
+  from Rinkside entirely, since warning coaches away from the phone surface on the phone surface
+  would be backwards
+
+**Guarantee** — Full `ci_gate` green twice (once per change): 154/154 TS tests, vitest, parity,
+typecheck, build. IndexedDB fix verified by reproducing the actual wedge mechanism live (two
+tabs, deleted the database out from under an open connection) — confirmed hung before the fix,
+resolved in ~15ms after, with the correct first-run empty state showing. Viewport notice driven
+live at a genuine 500px `window.innerWidth`: appears, dismisses, stays dismissed across a reload
+in the same session, absent at normal width, absent on Rinkside.
+
+**D4 status** — 1/2/3/4/5/6/7 covered between automated and Stefan's manual pass (Chrome→Safari
+handoff confirmed, Safari confirmed, throttled fonts not worth chasing). 8 (phone) confirmed
+degraded-but-now-honest with this notice; real drag-on-touch for stacked panes is out of scope —
+Studio was never meant to be touch-first.
+
+**Next** — F1, the demo program — the actual remaining gate before coach #1.
 
 ## 2026-08-01 — Athlete-strip handoff bug batch (PCS, compliance sync, consent, ghost id)
 

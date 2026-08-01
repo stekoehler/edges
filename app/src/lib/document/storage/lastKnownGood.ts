@@ -1,8 +1,9 @@
 /** Last-known-good durable file bytes per documentId — crash recovery for writes. */
 
+import { openEdgesStudioDb } from './recoveryCache'
+
 const LKG_STORE = 'lastKnownGood'
 
-let dbPromise: Promise<IDBDatabase> | null = null
 let _testLkgStore: Map<string, Uint8Array> | null = null
 
 /** Test-only — in-memory LKG instead of IndexedDB. */
@@ -10,15 +11,11 @@ export function _setTestLastKnownGoodStore(store: Map<string, Uint8Array> | null
   _testLkgStore = store
 }
 
+// Shares recoveryCache.ts's single `edges-studio` connection (with its timeout +
+// onversionchange handling) rather than opening a second, uncoordinated one to the same
+// database — two independent openers is exactly what let a stale connection wedge the queue.
 function openDb(): Promise<IDBDatabase> {
-  if (!dbPromise) {
-    dbPromise = new Promise((resolve, reject) => {
-      const req = indexedDB.open('edges-studio', 4)
-      req.onsuccess = () => resolve(req.result)
-      req.onerror = () => reject(req.error ?? new Error('IndexedDB open failed'))
-    })
-  }
-  return dbPromise
+  return openEdgesStudioDb()
 }
 
 export interface LastKnownGoodRecord {
@@ -65,8 +62,9 @@ export async function loadLastKnownGood(documentId: string): Promise<Uint8Array 
   }
 }
 
+/** @deprecated The db connection is now recoveryCache.ts's — reset via
+ * `_resetRecoveryCacheForTests()` there. This only clears the LKG test store. */
 export function _resetLastKnownGoodDbForTests(): void {
-  dbPromise = null
   _testLkgStore = null
 }
 
