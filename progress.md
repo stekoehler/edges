@@ -1,6 +1,33 @@
 # EDGES — Project Status Tracker
 
-*Last updated: 2026-08-01 — Path snap radius unified and made configurable.*
+*Last updated: 2026-08-01 — Rinkside install icon (placeholder pass).*
+
+## 2026-08-01 — Rinkside install icon (placeholder pass)
+
+**Why** — No `manifest.json`, no `apple-touch-icon`; "Add to Home Screen" fell back to a
+generic/screenshot icon. The glass/ice renderer pass (`docs/handoff/APP_ICON_RENDERER_HANDOFF.md`)
+is still open, so this ships a placeholder from the same vector the favicon already uses, per
+Stefan's call: favicon path on white, heavier stroke, good enough for now.
+
+**What shipped**
+- **`scripts/generate_app_icons.py`** — reuses `generate_favicon.py`'s path source; 512-canvas,
+  26.4px stroke (started at 44px, reduced 40% after previewing rounded-corner mockups at real
+  home-screen sizes — 180px/90px — against a dark backdrop), 14% edge margin so OS
+  corner-rounding doesn't clip the glyph tips. Rasterizes via `rsvg-convert` →
+  `app/public/icons/{icon-192,icon-512,apple-touch-icon}.png` + writes
+  `app/public/manifest.rinkside.json`
+- **`rinkside/index.html`** — `<link rel="manifest">`, `apple-touch-icon`, `apple-mobile-web-app-*`
+  meta (Rinkside is the actual install target per `HOSTING.md` §3, not Studio)
+- **`index.html`** (Studio) — `apple-touch-icon` only, so a bookmarked Studio tab also gets a
+  real icon instead of a screenshot
+
+**Guarantee** — `npm run check` clean (0 errors, same 39 pre-existing warnings). Manifest +
+icons fetch 200 with no CSP violations (`img-src 'self' data:` already covers same-origin PNGs).
+Verified live: sample program loaded in Rinkside, full page reload, program still there —
+confirms the manifest addition didn't disturb the existing session-restore path.
+
+**Next** — Swap the PNGs for the glass/ice renderer output when it lands; script stays, only the
+source SVG/stroke params change.
 
 ## 2026-08-01 — Multi-point paths: one snap radius, coach-configurable
 
@@ -625,6 +652,10 @@ No Vitest/Playwright — regression safety is scripted assertion tests in `app/s
 
 ## Ideas / Backlog
 
+- **Studio touch input (stretch)** — pointer events are mouse-first (drag, path-draw, context menu); needs an audit of which interactions have no touch equivalent before scoping.
+- **Studio acceleration curves on path** — path model is currently geometric (Bézier position only); velocity/easing along a leg is a new concept, not a tweak — scope before starting.
+- **Element duration audit** — spins likely under-timed, some expressions possibly over-timed vs an available reference dataset. `durationDefaults.ts` / `durationConstants.ts` / `SettingsElementDurationOverrides.svelte` already carry the override mechanism — this would be a data correction against existing infra, not new plumbing. Needs the reference dataset identified first.
+- Hyperframes video pitch (external deliverable, not app work)
 - Rinkside scaffold (Current Goal #6)
 - WP-G — **G4b** (remaining gold fixtures, Program pending badge, category/gender filters)
 - WP-G — **Rule builder R2a** — rule row UI + duration + grace; then R2b spins (`CUSTOM_PROFILE_RULE_BUILDER.md` §7)
