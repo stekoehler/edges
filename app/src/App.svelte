@@ -209,6 +209,9 @@
   let prevPaneLayoutMode = $state<'docked' | 'floating'>('docked')
   let studioSize = $state({ w: 0, h: 0 })
   let studioLayoutReady = false
+  /** Studio size as of the last resize tick — lets the resize effect compute a delta instead
+   * of just an absolute clamp, so edge-anchored panes (see below) can track the edge. */
+  let lastStudioSize = { w: 0, h: 0 }
   let paneStack = $state<PaneId[]>([...DEFAULT_PANE_STACK])
   let snapGuides = $state<SnapGuide[]>([])
   let undoOk = $state(false)
@@ -806,38 +809,52 @@
   /** Studio mounts inside `{#if doc}` — measure when it appears, not only onMount. */
   $effect(() => {
     if (!studioEl || !doc) return
-    const measure = () => {
-      if (!syncStudioSize()) return
-      if (!studioLayoutReady) {
-        if (paneLayoutMode === 'floating') {
-          panes = applyFloatingMinimized(loadPaneLayout(studioSize.w, studioSize.h), dockState)
-        } else {
-          dockState = loadDockLayout(studioSize.w, studioSize.h)
-        }
-        studioLayoutReady = true
-      } else if (paneLayoutMode === 'floating') {
-        // Floating pane positions are absolute px, resolved once against whatever viewport
-        // existed at load/first-set time — nothing else keeps them on-screen as the studio
-        // workspace resizes. Re-clamp every pane each tick so one flush against an edge
-        // stays flush (not stranded past the new bound) instead of just disappearing.
-        // untrack the read: this effect must react to studioSize/paneLayoutMode changing,
-        // not to its own `panes` write below — reading and writing the same state inside
-        // one effect is exactly what trips Svelte's effect_update_depth_exceeded guard.
-        untrack(() => {
+    // The whole body runs untracked: this effect's only real dependency is studioEl/doc
+    // above (which decide whether it runs at all) — every read below (studioSize, panes,
+    // dockState, paneLayoutMode…) is either written by this same effect or irrelevant to
+    // when it should re-run. Resize ticks come from the ResizeObserver, not from Svelte
+    // reactivity, so tracking any of these would mean this effect re-triggers on its own
+    // writes — exactly what trips Svelte's effect_update_depth_exceeded guard.
+    const measure = () =>
+      untrack(() => {
+        if (!syncStudioSize()) return
+        if (!studioLayoutReady) {
+          if (paneLayoutMode === 'floating') {
+            panes = applyFloatingMinimized(loadPaneLayout(studioSize.w, studioSize.h), dockState)
+          } else {
+            dockState = loadDockLayout(studioSize.w, studioSize.h)
+          }
+          studioLayoutReady = true
+        } else if (paneLayoutMode === 'floating') {
+          // Floating pane positions are absolute px — nothing else keeps them on-screen,
+          // or tracking the bottom/right edge, as the studio workspace resizes.
+          const dw = studioSize.w - lastStudioSize.w
+          const dh = studioSize.h - lastStudioSize.h
           const next = { ...panes }
           let changed = false
           for (const id of Object.keys(next) as PaneId[]) {
-            const clamped = clampPane(next[id], studioSize.w, studioSize.h)
+            let rect = next[id]
+            // timeline/protocol are the edge-hugging panes (see DEFAULT's negative-sentinel
+            // anchors in layout.ts) — shift them with the edge on every resize, not just
+            // when they'd overflow, so growing back out doesn't strand them mid-canvas.
+            if (id === 'protocol' && dw !== 0) rect = { ...rect, x: rect.x + dw }
+            // timeline's DEFAULT width is viewW-derived (fills the bottom bar edge to edge),
+            // not just position-anchored — track width with it or it goes stuck-narrow after
+            // a shrink, same bug as the position one level up.
+            if (id === 'timeline' && (dh !== 0 || dw !== 0)) {
+              rect = { ...rect, y: rect.y + dh, w: rect.w + dw }
+            }
+            const clamped = clampPane(rect, studioSize.w, studioSize.h)
             if (clamped.x !== next[id].x || clamped.y !== next[id].y || clamped.w !== next[id].w || clamped.h !== next[id].h) {
               next[id] = clamped
               changed = true
             }
           }
           if (changed) panes = next
-        })
-      }
-      snapGuides = []
-    }
+        }
+        lastStudioSize = { w: studioSize.w, h: studioSize.h }
+        snapGuides = []
+      })
     measure()
     const ro = new ResizeObserver(measure)
     ro.observe(studioEl)
