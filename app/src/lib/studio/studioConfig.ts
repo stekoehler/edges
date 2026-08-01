@@ -13,6 +13,11 @@ import {
   RINK_MARKER_ZOOM_COUPLING_DEFAULT,
   snapRinkMarkerZoomCoupling,
 } from './rinkMarkerZoom'
+import {
+  PATH_SNAP_RADIUS_DEFAULT_M,
+  setPathSnapRadiusM,
+  snapPathSnapRadius,
+} from './pathSnapRadius'
 export type PaneLayoutMode = 'docked' | 'floating'
 
 export interface StudioConfig {
@@ -48,6 +53,8 @@ export interface StudioConfig {
   autoPathOnPlacement: boolean
   /** Commit path edits when leaving draw mode (Esc still cancels). */
   autoSavePaths: boolean
+  /** How close a drawn point must be to an element anchor to link to it (metres). */
+  pathSnapRadiusM: number
   /** Push the path target later on the timeline when glide needs more gap. */
   autoRefitPathGlide: boolean
   /** Shift later timeline events when an earlier one moves (preserve gaps). */
@@ -82,6 +89,7 @@ export const DEFAULT_STUDIO_CONFIG: StudioConfig = {
   dockPanesManual: false,
   autoPathOnPlacement: true,
   autoSavePaths: true,
+  pathSnapRadiusM: PATH_SNAP_RADIUS_DEFAULT_M,
   autoRefitPathGlide: true,
   rippleTimelineMoves: false,
   showTimelineChapters: true,
@@ -106,6 +114,7 @@ export function normalizeStudioConfig(config: StudioConfig): StudioConfig {
     rinkLinePreset: rinkPrefs.preset,
     showHockeyMarkers: rinkPrefs.showHockeyMarkers,
     rinkMarkerZoomCoupling: snapRinkMarkerZoomCoupling(coupling ?? RINK_MARKER_ZOOM_COUPLING_DEFAULT),
+    pathSnapRadiusM: snapPathSnapRadius(rest.pathSnapRadiusM ?? PATH_SNAP_RADIUS_DEFAULT_M),
   }
 }
 
@@ -123,6 +132,9 @@ function saveStudioConfig(config: StudioConfig) {
 }
 
 export const studioConfig = writable<StudioConfig>(DEFAULT_STUDIO_CONFIG)
+
+/** Push the coach's radius into pathDraw, which stays headless and cannot read a store. */
+studioConfig.subscribe((config) => setPathSnapRadiusM(config.pathSnapRadiusM))
 
 /** Hydrate from coach prefs after module graph loads (avoids coachPrefs init cycle). */
 export function syncStudioConfigFromCoachPrefs(): void {

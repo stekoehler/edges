@@ -20,6 +20,13 @@
     RINK_MARKER_ZOOM_COUPLING_STEP,
   } from '../../studio/rinkMarkerZoom'
   import {
+    formatPathSnapRadius,
+    PATH_SNAP_RADIUS_DEFAULT_M,
+    PATH_SNAP_RADIUS_MAX_M,
+    PATH_SNAP_RADIUS_MIN_M,
+    PATH_SNAP_RADIUS_STEP_M,
+  } from '../../studio/pathSnapRadius'
+  import {
     hockeyMarkersAvailable,
     RINK_LINE_PRESETS,
     rinkLinePresetLabel,
@@ -42,6 +49,7 @@
     showHockeyMarkers: false,
     autoPathOnPlacement: true,
     autoSavePaths: true,
+    pathSnapRadiusM: PATH_SNAP_RADIUS_DEFAULT_M,
     autoRefitPathGlide: true,
     rippleTimelineMoves: false,
   })
@@ -65,6 +73,7 @@
       showHockeyMarkers: v.showHockeyMarkers,
       autoPathOnPlacement: v.autoPathOnPlacement,
       autoSavePaths: v.autoSavePaths,
+      pathSnapRadiusM: v.pathSnapRadiusM,
       autoRefitPathGlide: v.autoRefitPathGlide,
       rippleTimelineMoves: v.rippleTimelineMoves,
     }
@@ -141,6 +150,22 @@
           onchange={(checked) => setStudioConfig({ rippleTimelineMoves: checked })}
         />
       </div>
+      <div class="settings-control-grid zoom-coupling-grid">
+        <div class="settings-control-cell">
+          <span class="settings-control-label">Element snap radius</span>
+          <DecimalStepper
+            value={studioPrefs.pathSnapRadiusM}
+            min={PATH_SNAP_RADIUS_MIN_M}
+            max={PATH_SNAP_RADIUS_MAX_M}
+            step={PATH_SNAP_RADIUS_STEP_M}
+            format={formatPathSnapRadius}
+            editable
+            ariaLabel="Element snap radius"
+            onChange={(value) => setStudioConfig({ pathSnapRadiusM: value })}
+            onManualChange={(value) => setStudioConfig({ pathSnapRadiusM: value })}
+          />
+        </div>
+      </div>
       <p class="settings-footnote">
         Auto-connect draws a straight blade path from the previous element when you stage on ice.
         While auto-connect is on, Clear path is disabled — paths are managed by placement.<br /><br />
@@ -149,7 +174,11 @@
         blocks if that would overlap the next event).<br /><br />
         Hold <strong>{rippleHoldLabel}</strong> while dragging a clip for quick ripple edits, or turn on
         <strong>Always ripple</strong> above to keep ripple on. Ripple shifts everything at or after the
-        moved element by the same amount so gaps stay even.
+        moved element by the same amount so gaps stay even.<br /><br />
+        <strong>Element snap radius</strong> — how close a drawn point must come to an element
+        before the path links to it and the leg ends there. Lower it on dense programs so a
+        transition can route past a nearby element without attaching to it; raise it to make
+        snapping easier to hit. Default 1.4 m.
       </p>
     </SettingsSection>
 

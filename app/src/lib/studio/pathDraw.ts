@@ -6,7 +6,17 @@ import { isCompiledChoreoSequence } from '../engine/choreoSequence'
 import { toSvg } from '../rink/coords'
 import type { CubicSegment, Point, ProgramEvent } from '../types'
 
-export const SNAP_THRESHOLD_M = 1.4
+import {
+  getPathSnapRadiusM,
+  PATH_REPAIR_TOLERANCE_M,
+  PATH_SNAP_RADIUS_DEFAULT_M,
+} from './pathSnapRadius'
+
+/**
+ * @deprecated Shipped default only. Every runtime decision must call
+ * getPathSnapRadiusM() so it follows the coach's configured radius.
+ */
+export const SNAP_THRESHOLD_M = PATH_SNAP_RADIUS_DEFAULT_M
 export const HANDLE_HIT_M = 1.15
 
 export interface SnapAnchor {
@@ -67,7 +77,7 @@ export function pathStartsAtOwner(owner: ProgramEvent, segments: CubicSegment[])
   const startPos = owner.exit?.pos ?? owner.entry?.pos
   if (!startPos) return false
   const p0 = segments[0].p0
-  return Math.hypot(p0.x - startPos.x, p0.y - startPos.y) <= SNAP_THRESHOLD_M * 1.25
+  return Math.hypot(p0.x - startPos.x, p0.y - startPos.y) <= getPathSnapRadiusM()
 }
 
 /** Next event on the movement timeline after fromId (skips StSq/ChSq shells). */
@@ -105,13 +115,15 @@ export function snappedLegTarget(
   fromId: string,
   legSegments: CubicSegment[],
   events: ProgramEvent[],
+  /** Widen only for repairing stored geometry — see PATH_REPAIR_TOLERANCE_M. */
+  toleranceM: number = getPathSnapRadiusM(),
 ): ProgramEvent | null {
   if (!legSegments.length) return null
   const from = events.find((e) => e.id === fromId)
   if (!from) return null
   const synced = resyncPathEndpointPositions(from, legSegments, events)
   const end = synced[synced.length - 1].p3
-  const hit = findEventAtAnchorPos(end, events, fromId, SNAP_THRESHOLD_M * 2)
+  const hit = findEventAtAnchorPos(end, events, fromId, toleranceM)
   return hit && hit.id !== fromId ? hit : null
 }
 
@@ -147,14 +159,10 @@ export function resolvePathLegSource(
   storageOwnerId: string,
   legSegments: CubicSegment[],
   events: ProgramEvent[],
+  toleranceM: number = PATH_REPAIR_TOLERANCE_M,
 ): string {
   if (!legSegments.length) return storageOwnerId
-  const atStart = findEventAtAnchorPos(
-    legSegments[0].p0,
-    events,
-    undefined,
-    SNAP_THRESHOLD_M * 2,
-  )
+  const atStart = findEventAtAnchorPos(legSegments[0].p0, events, undefined, toleranceM)
   return atStart?.id ?? storageOwnerId
 }
 
@@ -163,8 +171,9 @@ export function segmentEndsAtElement(
   seg: CubicSegment,
   ownerId: string,
   events: ProgramEvent[],
+  toleranceM: number = getPathSnapRadiusM(),
 ): ProgramEvent | null {
-  const hit = findEventAtAnchorPos(seg.p3, events, ownerId, SNAP_THRESHOLD_M * 1.25)
+  const hit = findEventAtAnchorPos(seg.p3, events, ownerId, toleranceM)
   return hit && hit.id !== ownerId ? hit : null
 }
 /** Keep segments until the first snap to a different element (allows multi-point curves). */
@@ -172,12 +181,13 @@ export function truncatePathToFirstTarget(
   ownerId: string,
   segments: CubicSegment[],
   events: ProgramEvent[],
+  toleranceM: number = getPathSnapRadiusM(),
 ): CubicSegment[] {
   if (!segments.length) return segments
   const leg: CubicSegment[] = []
   for (const seg of segments) {
     leg.push(seg)
-    const hit = segmentEndsAtElement(seg, ownerId, events)
+    const hit = segmentEndsAtElement(seg, ownerId, events, toleranceM)
     if (hit) return leg
   }
   return segments
@@ -188,23 +198,31 @@ export function splitPathIntoLegs(
   ownerId: string,
   segments: CubicSegment[],
   events: ProgramEvent[],
+  toleranceM: number = getPathSnapRadiusM(),
 ): Map<string, CubicSegment[]> {
   const legs = new Map<string, CubicSegment[]>()
   if (!segments.length) return legs
 
-  let fromId = resolvePathLegSource(ownerId, segments, events)
+  let fromId = resolvePathLegSource(ownerId, segments, events, toleranceM)
   let legSegs: CubicSegment[] = []
 
   for (const seg of segments) {
     legSegs.push(seg)
-    const hit = segmentEndsAtElement(seg, fromId, events)
+    const hit = segmentEndsAtElement(seg, fromId, events, toleranceM)
     if (!hit) continue
     legs.set(fromId, legSegs)
     fromId = hit.id
     legSegs = []
   }
   if (legSegs.length) {
-    const hit = snappedLegTarget(fromId, legSegs, events)
+    // Mid-path boundaries must be a real touch, but the final endpoint of stored
+    // geometry may have drifted off its anchor — recover it more forgivingly.
+    const hit = snappedLegTarget(
+      fromId,
+      legSegs,
+      events,
+      Math.max(toleranceM, PATH_REPAIR_TOLERANCE_M),
+    )
     if (hit && hit.id !== fromId) legs.set(fromId, legSegs)
   }
   return legs
@@ -323,7 +341,7 @@ function hasResolvedLeg(fromId: string, toId: string, events: ProgramEvent[]): b
   }
   const synced = resyncPathEndpointPositions(from, from.pathCurve.segments, events)
   const leg = truncatePathToFirstTarget(fromId, synced, events)
-  return snappedLegTarget(fromId, leg, events)?.id === toId
+  return snappedLegTarget(fromId, leg, events, PATH_REPAIR_TOLERANCE_M)?.id === toId
 }
 
 function findStoredLeg(
@@ -336,7 +354,8 @@ function findStoredLeg(
     const synced = resyncPathEndpointPositions(e, e.pathCurve.segments, events)
     const legs = splitPathIntoLegs(e.id, synced, events)
     for (const [fid, segs] of legs) {
-      if (fid === fromId && snappedLegTarget(fid, segs, events)?.id === toId) return segs
+      if (fid === fromId && snappedLegTarget(fid, segs, events, PATH_REPAIR_TOLERANCE_M)?.id === toId)
+        return segs
     }
   }
   return null
@@ -416,7 +435,7 @@ function assignLegTo(
     const legs = splitPathIntoLegs(e.id, synced, events)
     const orphan = legs.get(fromId)
     if (!orphan) return e
-    const target = snappedLegTarget(fromId, orphan, events)
+    const target = snappedLegTarget(fromId, orphan, events, PATH_REPAIR_TOLERANCE_M)
     if (target?.id !== toId) return e
     legs.delete(fromId)
     const merged = [...legs.values()].flat()
@@ -509,7 +528,7 @@ export function snapToAnchorsWithOwners(
   let best: { d: number; anchor: SnapAnchor } | null = null
   for (const anchor of anchors) {
     const d = Math.hypot(clamped.x - anchor.point.x, clamped.y - anchor.point.y)
-    if (d <= SNAP_THRESHOLD_M && (!best || d < best.d)) best = { d, anchor }
+    if (d <= getPathSnapRadiusM() && (!best || d < best.d)) best = { d, anchor }
   }
   if (!best) return { point: clamped }
   return { point: clampToRink(best.anchor.point), snapped: best.anchor }
@@ -536,7 +555,7 @@ export function findEventAtAnchorPos(
   pos: Point,
   events: ProgramEvent[],
   excludeId?: string,
-  thresholdM = SNAP_THRESHOLD_M,
+  thresholdM = getPathSnapRadiusM(),
 ): ProgramEvent | null {
   let best: { d: number; event: ProgramEvent } | null = null
   for (const e of events) {
@@ -558,7 +577,7 @@ export function lastSnapEventIdInDraft(
 ): string {
   if (!segments.length) return startEventId
   const lastPos = segments[segments.length - 1].p3
-  return findEventAtAnchorPos(lastPos, events, undefined, SNAP_THRESHOLD_M * 1.05)?.id ?? startEventId
+  return findEventAtAnchorPos(lastPos, events, undefined, getPathSnapRadiusM())?.id ?? startEventId
 }
 
 export interface PathDrawAppendInput {
@@ -585,7 +604,7 @@ export function appendPathDrawPoint(
   const lastSeg = session.draftSegments[session.draftSegments.length - 1]
   const legEnd =
     lastSeg != null
-      ? findEventAtAnchorPos(lastSeg.p3, events, drawId, SNAP_THRESHOLD_M * 1.25)
+      ? findEventAtAnchorPos(lastSeg.p3, events, drawId, getPathSnapRadiusM())
       : null
 
   if (legEnd && anchorId && anchorId !== legEnd.id) {
@@ -832,7 +851,7 @@ export function collectPathEndpointLinks(events: ProgramEvent[]): PathEndpointLi
     const startPos = owner.exit?.pos ?? owner.entry?.pos
     const p0AtOwner =
       startPos != null &&
-      Math.hypot(segs[0].p0.x - startPos.x, segs[0].p0.y - startPos.y) <= SNAP_THRESHOLD_M * 1.05
+      Math.hypot(segs[0].p0.x - startPos.x, segs[0].p0.y - startPos.y) <= getPathSnapRadiusM()
 
     if (p0AtOwner) {
       links.push({

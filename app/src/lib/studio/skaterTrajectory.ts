@@ -1,6 +1,7 @@
 /** Live playback position on ice from element anchors + drawn glide paths. */
 
-import { eventsByTime, findEventAtAnchorPos, SNAP_THRESHOLD_M } from './pathDraw'
+import { eventsByTime, findEventAtAnchorPos } from './pathDraw'
+import { PATH_REPAIR_TOLERANCE_M } from './pathSnapRadius'
 import { isCompiledChoreoSequence } from '../engine/choreoSequence'
 import { isCompiledStepSequence } from '../engine/stepSequence'
 import { cubicBezierLengthM, cubicPoint, DEFAULT_GLIDE_SPEED_MPS, pathCurveLengthM } from './pathMetrics'
@@ -39,13 +40,13 @@ export function extractLegSegments(
   let active = false
   for (const seg of segments) {
     if (!active) {
-      const atStart = findEventAtAnchorPos(seg.p0, events, undefined, SNAP_THRESHOLD_M * 2)
+      const atStart = findEventAtAnchorPos(seg.p0, events, undefined, PATH_REPAIR_TOLERANCE_M)
       if (atStart?.id === fromId) active = true
       else if (fromId === toId && leg.length === 0) active = true
     }
     if (!active) continue
     leg.push(seg)
-    const atEnd = findEventAtAnchorPos(seg.p3, events, undefined, SNAP_THRESHOLD_M * 2)
+    const atEnd = findEventAtAnchorPos(seg.p3, events, undefined, PATH_REPAIR_TOLERANCE_M)
     if (atEnd?.id === toId) break
   }
   return leg

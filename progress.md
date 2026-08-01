@@ -1,6 +1,43 @@
 # EDGES — Project Status Tracker
 
-*Last updated: 2026-08-01 — Agent project rules untracked and gitignored (still in history).*
+*Last updated: 2026-08-01 — Path snap radius unified and made configurable.*
+
+## 2026-08-01 — Multi-point paths: one snap radius, coach-configurable
+
+**Why** — Drawing a path between two elements silently lost segments whenever the arc passed
+near an unrelated element. Root cause: one concept — "this point is on that element" — was
+implemented with three different radii. Snapping while drawing used 1.4 m, save-time truncation
+1.75 m, leg-target resolution 2.8 m. Between 1.4 and 2.8 m the canvas showed a free waypoint
+(no snap, no highlight) and the save path then reinterpreted it as an element link, ending the
+leg there and discarding everything after it.
+
+**What shipped**
+- **`pathSnapRadius.ts`** — single source for the authoring radius; clamp + quantize + format.
+  Plain module, no store, so `pathDraw.ts` stays headless (doctrine R3)
+- **`pathDraw.ts` / `skaterTrajectory.ts`** — all 10 hardcoded multipliers replaced by the one
+  radius; `SNAP_THRESHOLD_M` kept as a deprecated alias for the shipped default
+- **`PATH_REPAIR_TOLERANCE_M` (2.8 m, fixed)** — separate, deliberately generous tolerance for
+  re-attaching *stored* geometry whose endpoint has drifted (`repairPathLegs`, playback leg
+  extraction). Not configurable: a drifted endpoint is by definition off its anchor
+- **Mid-path vs trailing** — leg *boundaries* use the coach's radius; only the final leg's target
+  falls back to the repair tolerance. This is what keeps intricate multi-point curves as one leg
+  while still recovering legacy drift
+- **Config → Personalization → Path authoring** — "Element snap radius" `DecimalStepper`,
+  0.4–3.0 m, step 0.1, default 1.4 m, with footnote
+- **`path-snap-radius-test.ts`** — asserts snap, truncate, and link agree at every radius
+
+**Guarantee** — `ci_gate` green under Node 22: **153 TS script tests discovered, 153 passed**,
+vitest, parity, typecheck (0 errors), production build. The new test fails with 10 errors against
+the pre-fix code and passes after. Stepper driven in the browser: 1.4 → 1.6 m, persisted across
+reload, reset to 1.4; no console errors.
+
+**Stored programs unchanged** — scanned all 30 local programs: 1 stored path, 0 points in the
+1.4–2.8 m band. `repairPathLegs` keeps its old tolerance, so legacy drift still recovers — this
+was caught by `path-legs-test` failing mid-change, not assumed.
+
+**Next** — Demo program (checklist F1); D4 eight-point smoke test.
+
+## 2026-08-01 — Agent project rules are local config, not project source
 
 ## 2026-08-01 — Agent project rules are local config, not project source
 
