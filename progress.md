@@ -19,9 +19,16 @@ matching the existing `docs/archive/internal/` precedent.
 **Guarantee** — `git check-ignore` confirms both paths ignored; example still tracked; headless
 probe for a rules-only phrase still returns `YES`.
 
-**Known gap** — **The file remains in 6 historical commits**, including the maintainer section.
-`origin` is private, so it is contained. Removing it needs a `git filter-repo` pass +
-force-push — cheap while private, irreversible once public. Not done; awaiting decision.
+**History stripped** — `git filter-repo --invert-paths --path .cursor/rules/project.mdc` removed
+the file from all 7 commits that carried it; force-pushed to the private `origin`. Verified on a
+**fresh clone of the remote**: 0 occurrences of the path, 0 blobs containing the maintainer
+phrase, 183 commits preserved, `.md.example` template untouched. Mirror backup of pre-strip state
+at `~/edges-backup-preRulesStrip.git`.
+
+**Hazard (unchanged, now doubled)** — every SHA changed again. The second dev machine still holds
+pre-rewrite history; any rsync from it silently restores both the G1-era and the rules-era
+history. This machine is authoritative. `storage-keystone` was rewritten locally but is not on
+the remote.
 
 ## 2026-07-31 — Component test layer + test auto-discovery + project-rules bridge
 
