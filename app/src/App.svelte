@@ -838,12 +838,12 @@
             // anchors in layout.ts) — shift them with the edge on every resize, not just
             // when they'd overflow, so growing back out doesn't strand them mid-canvas.
             if (id === 'protocol' && dw !== 0) rect = { ...rect, x: rect.x + dw }
-            // timeline's DEFAULT width is viewW-derived (fills the bottom bar edge to edge),
-            // not just position-anchored — track width with it or it goes stuck-narrow after
-            // a shrink, same bug as the position one level up.
-            if (id === 'timeline' && (dh !== 0 || dw !== 0)) {
-              rect = { ...rect, y: rect.y + dh, w: rect.w + dw }
-            }
+            if (id === 'timeline' && dh !== 0) rect = { ...rect, y: rect.y + dh }
+            // Deliberately NOT tracking timeline's width live: it feeds TrackTimeline's own
+            // separate ResizeObserver, which redoes its full ruler/tick layout on every
+            // change — expensive enough to jank a live window drag. The clamp below still
+            // shrinks it immediately if it would overflow; it just won't grow back to fill
+            // the edge until the next explicit resize/drag of the pane itself.
             const clamped = clampPane(rect, studioSize.w, studioSize.h)
             if (clamped.x !== next[id].x || clamped.y !== next[id].y || clamped.w !== next[id].w || clamped.h !== next[id].h) {
               next[id] = clamped
