@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { onMount } from 'svelte'
+  import { onMount, untrack } from 'svelte'
   import { get } from 'svelte/store'
   import AthletePane from './lib/components/AthletePane.svelte'
   import BuilderPane from './lib/components/BuilderPane.svelte'
@@ -80,6 +80,7 @@
     formatVersionWhen,
   } from './lib/studio/documentAutosave'
   import {
+    clampPane,
     DEFAULT_PANE_STACK,
     focusPaneStack,
     loadPaneLayout,
@@ -814,6 +815,26 @@
           dockState = loadDockLayout(studioSize.w, studioSize.h)
         }
         studioLayoutReady = true
+      } else if (paneLayoutMode === 'floating') {
+        // Floating pane positions are absolute px, resolved once against whatever viewport
+        // existed at load/first-set time — nothing else keeps them on-screen as the studio
+        // workspace resizes. Re-clamp every pane each tick so one flush against an edge
+        // stays flush (not stranded past the new bound) instead of just disappearing.
+        // untrack the read: this effect must react to studioSize/paneLayoutMode changing,
+        // not to its own `panes` write below — reading and writing the same state inside
+        // one effect is exactly what trips Svelte's effect_update_depth_exceeded guard.
+        untrack(() => {
+          const next = { ...panes }
+          let changed = false
+          for (const id of Object.keys(next) as PaneId[]) {
+            const clamped = clampPane(next[id], studioSize.w, studioSize.h)
+            if (clamped.x !== next[id].x || clamped.y !== next[id].y || clamped.w !== next[id].w || clamped.h !== next[id].h) {
+              next[id] = clamped
+              changed = true
+            }
+          }
+          if (changed) panes = next
+        })
       }
       snapGuides = []
     }

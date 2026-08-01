@@ -36,7 +36,13 @@ export interface SnapGuide {
 
 const DEFAULT: PaneLayout = {
   athlete: { x: 16, y: 72, w: 280, h: 460 },
-  builder: { x: 312, y: -217, w: 640, h: 108 },
+  // y is bottom-anchored (see resolveAnchors) — must clear the timeline's own top edge
+  // (viewH - 233 below) or the two overlap on every fresh open. -260 leaves a real gap
+  // (measured live, not just derived — a banner/chrome offset made the exact arithmetic
+  // unreliable, so this errs generous rather than chasing the last few px on paper).
+  // h matches PANE_MIN_H exactly — anything smaller gets silently grown back down by
+  // clampPane (below), re-introducing the same overlap from the other direction.
+  builder: { x: 312, y: -260, w: 640, h: PANE_MIN_H },
   timeline: { x: 16, y: -1, w: -32, h: 232 },
   protocol: { x: -1, y: 64, w: 360, h: 480 },
 }
@@ -72,7 +78,10 @@ function resolveAnchors(layout: PaneLayout, viewW: number, viewH: number): PaneL
   return out
 }
 
-function clampPane(rect: PaneRect, viewW: number, viewH: number): PaneRect {
+/** Keep a pane's rect within the current viewport bounds — used both by drag/resize snap
+ * and, reactively, to keep floating panes from being stranded off-screen when the studio
+ * workspace itself resizes (App.svelte's ResizeObserver effect). */
+export function clampPane(rect: PaneRect, viewW: number, viewH: number): PaneRect {
   const w = Math.min(Math.max(rect.w, PANE_MIN_W), viewW - PANE_EDGE_MARGIN_PX * 2)
   const h = Math.min(Math.max(rect.h, PANE_MIN_H), viewH - PANE_EDGE_MARGIN_PX * 2)
   const x = Math.max(
