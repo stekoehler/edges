@@ -104,7 +104,6 @@ export {
   duplicateEvent,
   eventClipboard,
   pasteEvent,
-  pasteRinkAnchor,
 } from './document/domains/clipboardStore'
 export {
   attachMusic,
@@ -145,6 +144,7 @@ export {
   openAnnotationMenu,
   openChapterMenu,
   openElementMenu,
+  pasteRinkAnchor,
   rinkMenu,
 } from './document/domains/contextMenuStore'
 export {

@@ -4,7 +4,6 @@ import { writable } from 'svelte/store'
 
 import type { Point } from '../../types'
 import { registerUiReset } from '../resetRegistry'
-import { pasteRinkAnchor } from './clipboardStore'
 import { selectedAnnotationId, selectedId } from './selectionStore'
 
 export type RinkMenuState = {
@@ -30,6 +29,11 @@ export type AnnotationMenuState = {
 
 /** Right-click menu anchor on the rink (viewport coords + rink meters). */
 export const rinkMenu = writable<RinkMenuState | null>(null)
+
+/** Rink position the paste/context menu was opened at — lives here, not clipboardStore,
+ * since it's set by opening the menu, not by anything clipboard-specific (breaks the
+ * contextMenuStore <-> clipboardStore <-> placementStore import cycle, P2-1). */
+export const pasteRinkAnchor = writable<Point>({ x: 0, y: 0 })
 
 /** Right-click menu for timeline chapters. */
 export const chapterMenu = writable<ChapterMenuState | null>(null)

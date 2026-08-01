@@ -4,12 +4,12 @@
  */
 
 import { get } from 'svelte/store'
-import { pasteRinkAnchor } from '../src/lib/document/domains/clipboardStore'
 import {
   annotationMenu,
   chapterMenu,
   closeContextMenus,
   openElementMenu,
+  pasteRinkAnchor,
   rinkMenu,
 } from '../src/lib/document/domains/contextMenuStore'
 

@@ -19,12 +19,10 @@ import { syncProgramIceCoverage } from '../../studio/syncProgramIceCoverage'
 import type { Point, ProgramEvent } from '../../types'
 import { program, updateProgram } from '../core'
 import { activeChapterId } from './chapterUiStore'
-import { rinkMenu } from './contextMenuStore'
+import { pasteRinkAnchor, rinkMenu } from './contextMenuStore'
 import { flashPlacementNotice } from './placementStore'
 import { selectedId } from './selectionStore'
 import { currentTime } from './transportStore'
-
-export const pasteRinkAnchor = writable<Point>({ x: 0, y: 0 })
 
 /** Copied event for paste (deep clone without reusing id). */
 export const eventClipboard = writable<ProgramEvent | null>(null)

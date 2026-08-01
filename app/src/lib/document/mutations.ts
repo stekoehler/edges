@@ -18,8 +18,8 @@ export {
   copyEvent,
   duplicateEvent,
   pasteEvent,
-  pasteRinkAnchor,
 } from './domains/clipboardStore'
+export { pasteRinkAnchor } from './domains/contextMenuStore'
 export {
   clearCanvas,
   clearEventPath,

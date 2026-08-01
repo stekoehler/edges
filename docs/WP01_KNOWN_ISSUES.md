@@ -58,7 +58,7 @@ In-place clears set `selectedId` to null but did not call `clearMovementSelectio
 
 | ID | Issue | Notes |
 |----|-------|-------|
-| P2-1 | Domain import cycles | `contextMenuStore` ↔ `clipboardStore` ↔ `placementStore`. Builds today; R7 in ARCHITECTURE not CI-enforced. |
+| P2-1 | Domain import cycles | **Fixed** 2026-08-01 — `pasteRinkAnchor` moved from `clipboardStore` to `contextMenuStore` (it's context-menu anchor state, not clipboard data); `contextMenuStore` now imports neither `clipboardStore` nor `placementStore`, both depend on it one-way only. |
 | P2-2 | HMR + `registerPackageLoadEffect` | Effects append with no dedup; hot reload may double-fire canvas zoom / transport reset. Dev-only. |
 | P2-3 | `mutations.ts` vs ARCHITECTURE inventory | Barrel omits `syncProgramIceCoverage` (still on `store.ts` from studio). |
 | P2-4 | `path-draw-cancel-test.ts` | Calls `program.set` directly, bypassing `setPackage` / `applySequenceSync`. Weak regression signal. |

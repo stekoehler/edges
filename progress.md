@@ -1,6 +1,32 @@
 # EDGES — Project Status Tracker
 
-*Last updated: 2026-08-01 — D4 smoke test: IndexedDB connection hang fix + narrow-viewport notice.*
+*Last updated: 2026-08-01 — Two backlog items: height-literal CI guard, import-cycle break.*
+
+## 2026-08-01 — Two backlog items: height-literal CI guard, import-cycle break
+
+**Why** — Low-risk, well-scoped technical debt from the backlog, done while Stefan stepped away.
+Both bounded, mechanical, no product/design judgment involved.
+
+**What shipped**
+- **Control tokens Phase 4** (`docs/DESIGN_CONTROLS.md`) — `scripts/height-literals-guard.ts`,
+  same pattern as `color-literals-guard.ts`/`font-size-literals-guard.ts`. Caps hardcoded
+  `height`/`min-height`/`max-height` px literals at today's count (28 across 20 files) so new
+  ones fail CI; existing usage grandfathered, no per-file allowlist needed. Wired into
+  `ci_gate.py`
+- **P2-1 import cycle** (`docs/WP01_KNOWN_ISSUES.md`) — `contextMenuStore` ↔ `clipboardStore` ↔
+  `placementStore` broken by moving `pasteRinkAnchor` from `clipboardStore.ts` to
+  `contextMenuStore.ts`. It's context-menu anchor state (set when a menu opens), not clipboard
+  data — the move is a correctness fix to where the state actually belongs, not just a
+  cycle-breaking trick. `contextMenuStore` now imports neither of the other two; both depend on
+  it one-way only
+
+**Guarantee** — Full `ci_gate` green: 154/154 TS tests, height-literals-guard, vitest, parity,
+typecheck, build. The import-cycle fix broke `context-menu-store-test.ts`'s import path on
+first pass — `npm run check` didn't catch it (scripts/ aren't in svelte-check's scanned set);
+running the actual test scripts did. Fixed and reran the full gate clean. This is the reason
+the gate — not just typecheck — is the real bar for "done" on a refactor.
+
+**Next** — F1, the demo program — still the only real gate to coach #1.
 
 ## 2026-08-01 — D4 smoke test: IndexedDB connection hang fix + narrow-viewport notice
 

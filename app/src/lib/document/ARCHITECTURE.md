@@ -173,7 +173,7 @@ Reactive playback: subscribe via `subscribe.ts` + `transportStore.currentTime`, 
 
 ### `document/domains/contextMenuStore.ts`
 
-`rinkMenu`, `chapterMenu`, `annotationMenu`, `openElementMenu`, `openChapterMenu`, `openAnnotationMenu`
+`rinkMenu`, `chapterMenu`, `annotationMenu`, `pasteRinkAnchor`, `openElementMenu`, `openChapterMenu`, `openAnnotationMenu`
 
 ### `document/domains/placementStore.ts`
 
@@ -189,7 +189,7 @@ Reactive playback: subscribe via `subscribe.ts` + `transportStore.currentTime`, 
 
 ### `document/domains/clipboardStore.ts`
 
-`eventClipboard`, `pasteRinkAnchor`, `copyEvent`, `pasteEvent`, `duplicateEvent`
+`eventClipboard`, `copyEvent`, `pasteEvent`, `duplicateEvent`
 
 ### `document/domains/musicStore.ts`
 

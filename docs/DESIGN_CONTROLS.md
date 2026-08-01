@@ -192,7 +192,7 @@ Do not use `width: 1%` on the first column or `cqi` border-spacing without expli
 | Unify `ProgramSegmentControl` → `.design-segment-control` | Medium | Do not without top-bar visual review |
 | SWEEP Batch 2 “one height everywhere” | **Very high** | Defer — contradicts pane tiers |
 | Extract `.switch` to `app.css` | Low | **Done** (Phase 3) — switch tokens in `app.css` |
-| CI grep for new literal `height: Npx` | Low | Phase 4 — allowlist existing |
+| CI grep for new literal `height: Npx` | Low | **Done** (Phase 4) — `scripts/height-literals-guard.ts`, cap at today's count (28) |
 
 **Verification after Tier A fix:** resize target pane to ~240 / 400 / 600px inline width; confirm
 row controls pixel-align and no clipping.
@@ -203,7 +203,6 @@ row controls pixel-align and no clipping.
 
 - Global select height / Context tier changes
 - Top-bar segment control unification
-- CI literal-height guard (Phase 4)
 - Full SWEEP Batch 2 conformance
 
 See also: `docs/SWEEP_IMPLEMENTATION_PROMPTS.md` (aggressive; use with caution).

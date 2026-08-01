@@ -270,6 +270,11 @@ def main() -> int:
         cwd=ROOT / "app",
     )
     code |= run_cmd(
+        "height literals guard ts",
+        ["npx", "vite-node", "scripts/height-literals-guard.ts"],
+        cwd=ROOT / "app",
+    )
+    code |= run_cmd(
         "requirements profile schema py",
         ["uv", "run", "python", "scripts/validate_requirements_profiles.py"],
     )
