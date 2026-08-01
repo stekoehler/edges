@@ -1,0 +1,13 @@
+{
+  "documentId": "b2000002-0001-4001-8001-000000000001",
+  "meta": {
+    "title": "Placeholder Skater Program",
+    "skater": "[skater]"
+  },
+  "competition": { "season": "2026-27" },
+  "segment": "short",
+  "ruleset": {
+    "id": "isu.singles.2026-27.junior.ladies.sp",
+    "sovTableId": "isu.comm2701.sov.2026-27"
+  }
+}

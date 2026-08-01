@@ -23,8 +23,9 @@ outputs/
 data/inputs/
 data/outputs/
 
-# Library vault QA corpus — generate locally; do not commit fixtures or packed .edges
-data/fixtures/library-vault/
+# Library vault QA corpus — catalog.json + patches/ are committed input fixtures;
+# only the packed .edges output is generated locally and gitignored (data/outputs/
+# already covers it above; kept explicit here for clarity).
 data/outputs/library-vault/
 
 # Internal reference CSVs (unrelated template carryover — keep local)

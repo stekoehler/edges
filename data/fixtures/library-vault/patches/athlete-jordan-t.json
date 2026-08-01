@@ -1,0 +1,30 @@
+{
+  "athleteId": "vault-jordan-t",
+  "label": "Jordan T.",
+  "discipline": "singles",
+  "ageGroup": "junior",
+  "planning": {
+    "glideSpeedPreset": "auto",
+    "defaultSuccessRate": 0.75
+  },
+  "roster": {
+    "jumps": [
+      { "code": "2A", "successRate": 0.95 },
+      { "code": "3T", "successRate": 0.88 }
+    ],
+    "spins": [{ "code": "FSSp4", "successRate": 0.9 }],
+    "steps": [{ "code": "StSq3", "successRate": 0.92 }]
+  },
+  "provenance": {
+    "primarySource": "coach-manual",
+    "consent": {
+      "status": "granted",
+      "attestation": {
+        "attestedBy": "vault-fixture",
+        "statement": "Synthetic vault fixture — no real athlete data",
+        "timestampUtc": "2026-07-26T00:00:00.000Z",
+        "append_only": true
+      }
+    }
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "documentId": "a1000001-0002-4001-8001-000000000002",
+  "meta": {
+    "title": "Alex R. — Free Skate 25/26",
+    "skater": "Alex R."
+  },
+  "competition": { "season": "2025-26" },
+  "segment": "free",
+  "ruleset": {
+    "id": "isu.singles.2026-27.junior.ladies.fs",
+    "sovTableId": "isu.comm2701.sov.2026-27"
+  }
+}

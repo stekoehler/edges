@@ -1,0 +1,111 @@
+{
+  "version": 1,
+  "baseFixture": "../example.junior-ladies-sp.json",
+  "athleteFixture": "../athlete.example.json",
+  "entries": [
+    {
+      "id": "alex-r-sp-2627",
+      "filename": "alex-r-sp-2627.edges",
+      "patch": "patches/alex-r-sp-2627.json",
+      "pack": true,
+      "notes": "Alex R. short program 26/27 — compliance pass baseline"
+    },
+    {
+      "id": "alex-r-fs-2526",
+      "filename": "alex-r-fs-2526.edges",
+      "patch": "patches/alex-r-fs-2526.json",
+      "pack": true,
+      "notes": "Alex R. free skate 25/26 — second season for grouping"
+    },
+    {
+      "id": "jordan-t-sp-2627",
+      "filename": "jordan-t-sp-2627.edges",
+      "patch": "patches/jordan-t-sp-2627.json",
+      "pack": true,
+      "notes": "Jordan T. short 26/27"
+    },
+    {
+      "id": "jordan-t-fs-2526",
+      "filename": "jordan-t-fs-2526.edges",
+      "patch": "patches/jordan-t-fs-2526.json",
+      "pack": true,
+      "notes": "Jordan T. free 25/26"
+    },
+    {
+      "id": "sam-l-sp-2627",
+      "filename": "sam-l-sp-2627.edges",
+      "patch": "patches/sam-l-sp-2627.json",
+      "pack": true,
+      "notes": "Sam L. short 26/27"
+    },
+    {
+      "id": "sam-l-fs-2526",
+      "filename": "sam-l-fs-2526.edges",
+      "patch": "patches/sam-l-fs-2526.json",
+      "pack": true,
+      "notes": "Sam L. free 25/26"
+    },
+    {
+      "id": "unassigned-sp",
+      "filename": "unassigned-sp.edges",
+      "patch": "patches/unassigned-sp.json",
+      "pack": true,
+      "notes": "No skater in manifest — Unassigned group"
+    },
+    {
+      "id": "placeholder-sp",
+      "filename": "placeholder-sp.edges",
+      "patch": "patches/placeholder-sp.json",
+      "pack": true,
+      "notes": "[skater] placeholder sentinel"
+    },
+    {
+      "id": "legacy-sp",
+      "filename": "legacy-sp.edges",
+      "patch": "patches/legacy-sp.json",
+      "pack": true,
+      "legacyManifest": true,
+      "notes": "Packed without manifest.library stamp"
+    },
+    {
+      "id": "compliance-deferred",
+      "filename": "compliance-deferred.edges",
+      "patch": "patches/compliance-deferred.json",
+      "pack": true,
+      "complianceMode": "deferred",
+      "notes": "Elements present but not all placed on ice"
+    },
+    {
+      "id": "compliance-fail",
+      "filename": "compliance-fail.edges",
+      "patch": "patches/compliance-fail.json",
+      "pack": true,
+      "complianceMode": "fail",
+      "notes": "Compliance issues expected"
+    },
+    {
+      "id": "compliance-warn",
+      "filename": "compliance-warn.edges",
+      "patch": "patches/compliance-warn.json",
+      "pack": true,
+      "complianceMode": "warn",
+      "notes": "Compliance review expected"
+    },
+    {
+      "id": "embedded-athlete-sp",
+      "filename": "embedded-athlete-sp.edges",
+      "patch": "patches/embedded-athlete-sp.json",
+      "pack": true,
+      "embedAthlete": true,
+      "athletePatch": "patches/athlete-jordan-t.json",
+      "notes": "Share-style package with athlete.json embedded"
+    },
+    {
+      "id": "recovery-only-manual",
+      "filename": null,
+      "patch": "patches/recovery-only-manual.json",
+      "pack": false,
+      "notes": "IDB-only recovery row — create via manual playbook step 6"
+    }
+  ]
+}
