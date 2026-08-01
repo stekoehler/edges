@@ -27,9 +27,10 @@ Agents and maintainers: read **`progress.md`** first, then this index.
 | [DEPENDENCY_LICENSE_INVENTORY.md](DEPENDENCY_LICENSE_INVENTORY.md) | current | G2 audit |
 | [PRIVACY.md](PRIVACY.md) | current | G3 egress statement |
 | [HOME_DEPLOY_CHECKLIST.md](HOME_DEPLOY_CHECKLIST.md) | current | G1 + D4 at home |
+| [TWO_MACHINE_WORKFLOW.md](TWO_MACHINE_WORKFLOW.md) | current | MacBook ↔ homelab ↔ personal Mac handoff |
 | [../THIRD_PARTY_NOTICES](../THIRD_PARTY_NOTICES) | current | Attribution |
 
-**Pre-push hygiene:** `config/local.env.example` removed (no committed env template); `config/local.env` stays gitignored for local overrides only.
+**Pre-push hygiene:** `config/local.env.example` removed (no committed env template); `config/local.env` and `config/hub.env` stay gitignored for local overrides only.
 | [../LICENSE](../LICENSE) | current | AGPL-3.0 + commercial note |
 
 ---
