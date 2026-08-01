@@ -66,9 +66,6 @@ Repo includes `netlify.toml`. Connect the Git repo in Netlify:
 
 Preview deploys on PR; production on `main`.
 
-**Two-machine dev:** if you edit on a MacBook and merge from a personal Mac, see
-[`TWO_MACHINE_WORKFLOW.md`](TWO_MACHINE_WORKFLOW.md) (homelab `hub` remote + `scripts/handoff_sync.sh`).
-
 `netlify.toml` sets `base = "app"` (monorepo build directory) and `publish = "dist"` → output is `app/dist/`.
 
 **SPA 404 tradeoff:** the catch-all redirect returns `index.html` with 200 for unknown paths — standard SPA pattern. Hashed asset URLs that do not exist may still get HTML; verify critical `/assets/*` paths after deploy.

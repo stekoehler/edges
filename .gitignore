@@ -6,6 +6,7 @@ samples/*.flac
 
 config/local.env
 config/hub.env
+config/hub.env.example
 *.env.local
 scripts/scheduler/env.local.sh
 .env
@@ -69,3 +70,8 @@ docs/shipping-themes/screenshots/*
 # INDEX.md marks these "do not open for forward work"; they were committed by
 # accident in 537bf4a and have no value to anyone reading the public repo.
 docs/archive/internal/
+
+# Two-machine workflow doc — has home-network IP + personal SSH setup details.
+# scripts/handoff_sync.sh stays tracked (both machines need it via the hub repo
+# sync); this doc doesn't.
+docs/TWO_MACHINE_WORKFLOW.md
