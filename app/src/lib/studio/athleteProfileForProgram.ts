@@ -21,5 +21,5 @@ export function resolveAthleteProfileForProgram(
   const athleteId = program?.meta?.athleteId
   const cached = loadAthleteProfileFromStorage()
   if (cached && (!athleteId || cached.athleteId === athleteId)) return cached
-  return cached
+  return null
 }

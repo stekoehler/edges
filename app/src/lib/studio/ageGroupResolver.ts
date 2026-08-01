@@ -6,7 +6,7 @@
 import manifest from '@data/manifest.json'
 import type { AthleteProfile, PcsBaseline } from '../types-athlete'
 import { AGE_GROUP_OPTIONS, type AgeGroup } from '../types-athlete'
-import type { ProgramDocument } from '../types'
+import type { ProgramDocument, ProgramPcsSnapshot } from '../types'
 
 export const JURISDICTION_OPTIONS = [
   'deu',
@@ -72,7 +72,15 @@ export interface PcsComponents {
   skatingSkills: number
 }
 
-export type PcsBaselineSource = 'age-preset' | 'manual' | 'mixed' | 'unset'
+export type PcsBaselineSource =
+  | 'age-preset'
+  | 'manual'
+  | 'mixed'
+  | 'unset'
+  /** Carried forward from a transported snapshot (program.meta.pcs) — no live athlete. */
+  | 'transported'
+  /** No athlete and no transported snapshot — derived from the program's own compliance category. */
+  | 'compliance-default'
 
 export interface ResolvedAthleteLevel {
   jurisdiction: JurisdictionId | null
@@ -174,6 +182,25 @@ function findIsuLevel(levelId: string, discipline: DisciplineTrack): AgeGroupLev
   return findLevel(ISU_CATALOGUE, levelId, discipline)
 }
 
+/** ISU category lookup, independent of a full athlete profile — used for the athlete-less
+ * document fallback (a program's own stored competition.category) as well as by
+ * `resolveAthleteLevel` below. */
+function presetFromIsuCategory(
+  category: string | null | undefined,
+  discipline: DisciplineTrack,
+): ResolvedAthleteLevel | null {
+  if (!category) return null
+  const preset = presetFromLevel(findIsuLevel(category, discipline))
+  return preset ? { ...preset, jurisdiction: 'isu' } : null
+}
+
+/** Discipline track from a document's own `discipline` field (not an athlete profile). */
+function documentDisciplineTrack(doc: ProgramDocument | null | undefined): DisciplineTrack {
+  const d = doc?.discipline
+  if (d === 'pairs' || d === 'ice_dance') return d
+  return 'singles'
+}
+
 function presetFromLevel(entry: AgeGroupLevelEntry | undefined): ResolvedAthleteLevel | null {
   if (!entry?.pcs) return null
   return {
@@ -196,11 +223,8 @@ export function resolveAthleteLevel(profile: AthleteProfile | null): ResolvedAth
 
   // ISU category wins when set (even if domestic level also present).
   if (profile.isuCategory) {
-    const entry = findIsuLevel(profile.isuCategory, discipline)
-    const preset = presetFromLevel(entry)
-    if (preset) {
-      return { ...preset, jurisdiction: 'isu' }
-    }
+    const preset = presetFromIsuCategory(profile.isuCategory, discipline)
+    if (preset) return preset
   }
 
   if (profile.domesticLevel && jurisdiction) {
@@ -300,6 +324,66 @@ export function resolvePcsBaseline(
     levelLabel: preset?.levelLabel ?? null,
     jurisdiction: preset?.jurisdiction ?? null,
     legacyAgeGroup: preset?.legacyAgeGroup ?? null,
+  }
+}
+
+/**
+ * PCS baseline for a program with a live-athlete → transported → compliance-default
+ * fallback chain, so a coach-stripped handoff never collapses PCS to zero. A live
+ * `profile` always wins (most accurate); `doc.meta.pcs` is a snapshot captured at a prior
+ * export/save; the final tier derives a default from the program's own stored
+ * competition category, no athlete involved at all.
+ */
+export function resolveProgramPcsBaseline(
+  doc: ProgramDocument | null,
+  profile: AthleteProfile | null,
+): ResolvedPcsBaseline {
+  const segment = doc?.segment
+  if (profile) {
+    return resolvePcsBaseline(profile, segment)
+  }
+
+  const transported = doc?.meta?.pcs
+  if (transported) {
+    return {
+      composition: transported.composition,
+      presentation: transported.presentation,
+      skatingSkills: transported.skatingSkills,
+      segmentFactor: transported.segmentFactor,
+      source: 'transported',
+      levelId: null,
+      levelLabel: null,
+      jurisdiction: null,
+      legacyAgeGroup: null,
+    }
+  }
+
+  const preset = presetFromIsuCategory(doc?.competition?.category, documentDisciplineTrack(doc))
+  const components = preset?.pcs ?? { composition: 0, presentation: 0, skatingSkills: 0 }
+  return {
+    ...components,
+    segmentFactor: segmentFactorForSegment(segment),
+    source: preset ? 'compliance-default' : 'unset',
+    levelId: preset?.levelId ?? null,
+    levelLabel: preset?.levelLabel ?? null,
+    jurisdiction: preset?.jurisdiction ?? null,
+    legacyAgeGroup: null,
+  }
+}
+
+/** Snapshot the current PCS baseline (from a live athlete) for transport through export. */
+export function capturePcsSnapshot(
+  profile: AthleteProfile,
+  doc: ProgramDocument | null,
+): ProgramPcsSnapshot {
+  const baseline = resolvePcsBaseline(profile, doc?.segment)
+  return {
+    composition: baseline.composition,
+    presentation: baseline.presentation,
+    skatingSkills: baseline.skatingSkills,
+    segmentFactor: baseline.segmentFactor,
+    capturedAtUtc: new Date().toISOString(),
+    sourceAthleteId: profile.athleteId,
   }
 }
 

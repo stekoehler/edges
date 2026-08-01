@@ -37,7 +37,9 @@ const athlete = normalizeAthleteProfile(
 
 const withoutProfile = buildLibraryStamp(program, null)
 const withProfile = buildLibraryStamp(program, athlete)
-check('PCS is zero without athlete profile', withoutProfile.pcs === 0)
+// No athlete profile falls back to the program's own compliance category (junior) rather
+// than collapsing to zero — an athlete-stripped handoff must not show implausible PCS.
+check('PCS falls back to compliance default without athlete profile', (withoutProfile.pcs ?? 0) > 0)
 check('PCS is positive with athlete profile', (withProfile.pcs ?? 0) > 0)
 
 if (failed) {

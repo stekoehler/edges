@@ -12,7 +12,7 @@ export const FEATURE = {
   ICE_COVERAGE: 'construction',
   ROSTER_GREYOUT: 'construction',
   PCS_BASELINE: 'construction',
-  ATHLETE_IDENTITY: 'personalized',
+  ATHLETE_IDENTITY: 'construction',
   ROSTER_REPERTOIRE: 'personalized',
   ROSTER_SUCCESS_RATES: 'personalized',
   OPTIMIZER: 'personalized',

@@ -7,6 +7,8 @@ import { musicAssetPath } from '../music/audioMeta'
 import type { AthleteProfile } from '../types-athlete'
 import type { LoadedPackage, PackageManifest, ProgramDocument } from '../types'
 import { applyAthleteMetaToProgram, ATHLETE_FILENAME } from './athletePack'
+import { capturePcsSnapshot } from '../studio/ageGroupResolver'
+import { resolveAthleteProfileForProgram } from '../studio/athleteProfileForProgram'
 import { buildManifestFromProgram, PROGRAM_FILENAME } from './buildManifest'
 import { EXPORTED_BY_APP, PACKAGE_VERSION } from './formatVersion'
 import { normalizeLoadedProgram } from './normalizeProgram'
@@ -123,6 +125,21 @@ export async function packProgram(
       filename: ATHLETE_FILENAME,
       athleteId: profile.athleteId,
       label: profile.label,
+    }
+  } else if (!options.athleteProfile && programOut.meta?.athleteId) {
+    // No athlete available at all (deliberate strip, not just a local no-embed autosave) —
+    // never leave a dangling reference to one that isn't there.
+    programOut = { ...programOut, meta: { ...programOut.meta, athleteId: undefined } }
+  }
+
+  // PCS forecast transport: snapshot from whichever athlete this coach was actually working
+  // with, even when identity itself isn't embedded (share-strip) — a receiving coach without
+  // that athlete still sees the PCS that was showing at export, not a silent reset to zero.
+  const pcsSource = options.athleteProfile ?? resolveAthleteProfileForProgram(programOut)
+  if (pcsSource) {
+    programOut = {
+      ...programOut,
+      meta: { ...programOut.meta, pcs: capturePcsSnapshot(pcsSource, programOut) },
     }
   }
 

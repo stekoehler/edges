@@ -59,6 +59,37 @@
           "required": [
             "speedMps"
           ]
+        },
+        "pcs": {
+          "type": "object",
+          "description": "PCS forecast snapshot captured from the athlete profile at export/save time — transports through athlete-stripped handoff instead of collapsing to zero. Read-time fallback only; a live athlete profile always wins.",
+          "properties": {
+            "composition": {
+              "type": "number"
+            },
+            "presentation": {
+              "type": "number"
+            },
+            "skatingSkills": {
+              "type": "number"
+            },
+            "segmentFactor": {
+              "type": "number"
+            },
+            "capturedAtUtc": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "sourceAthleteId": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "composition",
+            "presentation",
+            "skatingSkills",
+            "segmentFactor"
+          ]
         }
       }
     },

@@ -153,6 +153,8 @@
     duplicateEvent,
     drawMode,
     isPlaying,
+    cancelPendingCategorySync,
+    confirmPendingCategorySync,
     ensureAthleteProfile,
     moveEventStart,
     resizeEventTime,
@@ -175,8 +177,10 @@
     timelineNotice,
     musicNotice,
     packageNotice,
+    pendingCategorySync,
     undo,
     updateProgram,
+    type PendingCategorySync,
   } from './lib/store'
   import type { ProgramDocument } from './lib/types'
   import { physicsHintClass, type PlacementPhysicsHint } from './lib/studio/placementPhysics'
@@ -221,6 +225,7 @@
   let libraryLoading = $state(true)
   let tabBlocked = $state(false)
   let fileSaveConsent = $state<FileWriteConsent | null>(null)
+  let categorySync = $state<PendingCategorySync | null>(null)
   let fileConsentAuthorizing = $state(false)
   let consentCheckGen = 0
   const dismissedFileConsentIds = loadDismissedOpenConsentIds()
@@ -391,6 +396,9 @@
         fileSaveConsent = consent
       }
     })
+  })
+  pendingCategorySync.subscribe((v) => {
+    categorySync = v
   })
   currentTime.subscribe((v) => {
     time = v
@@ -1452,6 +1460,17 @@
     suggestedFileName={newProgramSuggestedName}
     onConfirm={confirmNewProgramSave}
     onCancel={cancelNewProgramSave}
+  />
+  <ConfirmDialog
+    open={categorySync != null}
+    title="Update compliance profile to match athlete?"
+    message={categorySync
+      ? `${categorySync.athleteLabel}'s level resolves to a different profile than this program is currently using (${categorySync.previousRulesetId} → ${categorySync.resolvedId ?? 'no matching profile'}). Update the program to match?`
+      : ''}
+    confirmLabel="Update profile"
+    cancelLabel="Keep current"
+    onConfirm={confirmPendingCategorySync}
+    onCancel={cancelPendingCategorySync}
   />
 
   {#if surfaceHandoff}

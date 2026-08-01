@@ -65,12 +65,15 @@ export {
 export {
   addRosterEntry,
   athleteProfile,
+  cancelPendingCategorySync,
+  confirmPendingCategorySync,
   cycleRosterEntry,
   disableRosterEntry,
   ensureAthleteProfile,
   glideSpeedMps,
   importAthleteProfile,
   loadAthleteProfile,
+  pendingCategorySync,
   removeRosterEntry,
   setAthleteProfile,
   setRosterLandRate,
@@ -78,6 +81,7 @@ export {
   syncProgramCategoryFromAthlete,
   toggleRosterCode,
   toggleRosterKnown,
+  type PendingCategorySync,
 } from './document/domains/athleteStore'
 export {
   annotationCreateDialog,

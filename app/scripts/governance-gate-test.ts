@@ -74,7 +74,9 @@ assert('import strips consent', !hasPersonalizationConsent(imported))
 assert('construction always allowed', checkFeatureGate('PROGRAM_SCORE', noConsent).allowed)
 assert('design grey-out allowed without consent', personalizationAllowed('ROSTER_GREYOUT', noConsent))
 assert('PCS baseline allowed without consent', personalizationAllowed('PCS_BASELINE', noConsent))
-assert('identity blocked without consent', !personalizationAllowed('ATHLETE_IDENTITY', noConsent))
+// Identity (the athlete's name) is construction, not personalization — consent hard-gates
+// known-elements features (roster, land rates, optimizer), never just knowing whose program it is.
+assert('identity allowed without consent', personalizationAllowed('ATHLETE_IDENTITY', noConsent))
 assert('identity allowed with consent', personalizationAllowed('ATHLETE_IDENTITY', granted))
 assert('repertoire blocked without consent', !personalizationAllowed('ROSTER_REPERTOIRE', noConsent))
 assert('land-rates blocked without consent', !personalizationAllowed('ROSTER_SUCCESS_RATES', noConsent))

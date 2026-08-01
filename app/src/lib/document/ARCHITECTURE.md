@@ -165,7 +165,7 @@ Reactive playback: subscribe via `subscribe.ts` + `transportStore.currentTime`, 
 
 ### `document/domains/athleteStore.ts`
 
-`athleteProfile`, `glideSpeedMps`, `setAthleteProfile`, `loadAthleteProfile`, `syncProgramCategoryFromAthlete`, `toggleRosterCode`, `toggleRosterKnown`, `addRosterEntry`, `disableRosterEntry`, `removeRosterEntry`, `cycleRosterEntry`, `setRosterSuccessRate`, `setRosterLandRate`, `importAthleteProfile`, `ensureAthleteProfile`
+`athleteProfile`, `glideSpeedMps`, `setAthleteProfile`, `loadAthleteProfile`, `syncProgramCategoryFromAthlete`, `pendingCategorySync`, `confirmPendingCategorySync`, `cancelPendingCategorySync`, `toggleRosterCode`, `toggleRosterKnown`, `addRosterEntry`, `disableRosterEntry`, `removeRosterEntry`, `cycleRosterEntry`, `setRosterSuccessRate`, `setRosterLandRate`, `importAthleteProfile`, `ensureAthleteProfile`
 
 ### `document/domains/chapterUiStore.ts`
 

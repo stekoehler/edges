@@ -24,6 +24,7 @@ import {
   syncDocumentRuleset,
 } from '../../studio/rulesetResolver'
 import { normalizeAthleteProfile, normalizeImportedAthleteProfile, type AthleteProfile } from '../../types-athlete'
+import type { ProgramSegment } from '../../types'
 import { program, registerPackageLoadEffect, updateProgram } from '../core'
 
 const ATHLETE_STORAGE_KEY = ATHLETE_PROFILE_STORAGE_KEY
@@ -31,6 +32,26 @@ const ATHLETE_STORAGE_KEY = ATHLETE_PROFILE_STORAGE_KEY
 export const athleteProfile = writable<AthleteProfile | null>(null)
 
 export const glideSpeedMps = derived(athleteProfile, ($p) => resolveGlideSpeedMps($p))
+
+export interface PendingCategorySync {
+  category: string
+  segment: ProgramSegment
+  resolvedId: string | undefined
+  previousRulesetId: string
+  athleteLabel: string
+}
+
+/** Set when applying the athlete's derived category/ruleset would overwrite an already-resolved
+ * compliance profile — surfaced as a confirm dialog (App.svelte) rather than applied silently. */
+export const pendingCategorySync = writable<PendingCategorySync | null>(null)
+
+function applyCategorySync(category: string, segment: ProgramSegment) {
+  updateProgram((d) =>
+    syncDocumentRuleset(
+      applyProgramContextPatch(d, { category, segment, syncDuration: false }),
+    ),
+  )
+}
 
 /** Re-derive competition category + ruleset when skater level axes change (auto mode only). */
 export function syncProgramCategoryFromAthlete() {
@@ -60,27 +81,34 @@ export function syncProgramCategoryFromAthlete() {
     return
   }
 
-  updateProgram((d) =>
-    syncDocumentRuleset(
-      applyProgramContextPatch(d, { category, segment, syncDuration: false }),
-    ),
-  )
+  // Already had a resolved profile and this would change it — ask first, don't clobber.
+  if (doc.ruleset?.id && doc.ruleset.id !== resolvedId) {
+    pendingCategorySync.set({
+      category,
+      segment,
+      resolvedId,
+      previousRulesetId: doc.ruleset.id,
+      athleteLabel: athlete?.label ?? 'this athlete',
+    })
+    return
+  }
+
+  applyCategorySync(category, segment)
+}
+
+export function confirmPendingCategorySync() {
+  const pending = get(pendingCategorySync)
+  if (!pending) return
+  applyCategorySync(pending.category, pending.segment)
+  pendingCategorySync.set(null)
+}
+
+export function cancelPendingCategorySync() {
+  pendingCategorySync.set(null)
 }
 
 export function setAthleteProfile(profile: AthleteProfile) {
-  const current = get(athleteProfile)
-  let next = normalizeAthleteProfile(profile)
-  if (!personalizationAllowed('ATHLETE_IDENTITY', next)) {
-    next = {
-      ...next,
-      label: current?.label ?? 'Unnamed athlete',
-      age: current?.age,
-      ageGroup: current?.ageGroup,
-      club: current?.club,
-      federation: current?.federation,
-      discipline: current?.discipline ?? next.discipline,
-    }
-  }
+  const next = normalizeAthleteProfile(profile)
   athleteProfile.set(next)
   try {
     localStorage.setItem(ATHLETE_STORAGE_KEY, JSON.stringify(next))
@@ -223,8 +251,13 @@ export async function ensureAthleteProfile() {
   return null
 }
 
+/**
+ * A `.edges` file's own embedded athlete is trusted data, not an external import — its
+ * consent status is canonical. `importAthleteProfile` is for genuinely external sources
+ * (standalone athlete-file import, settings import) where the coach must re-attest.
+ */
 registerPackageLoadEffect((pkg) => {
   if (pkg.athleteProfile) {
-    importAthleteProfile(pkg.athleteProfile)
+    setAthleteProfile(normalizeAthleteProfile(pkg.athleteProfile))
   }
 })

@@ -1,6 +1,6 @@
 /** Program score forecast — planned TES (BV + GOE) + PCS → TSS. */
 
-import { plannedPcsTotal, resolvePcsBaseline } from '../studio/pcsDefaults'
+import { plannedPcsTotal, resolveProgramPcsBaseline } from '../studio/pcsDefaults'
 import type { AthleteProfile } from '../types-athlete'
 import type { ProgramDocument, ProgramEvent } from '../types'
 import { DEFAULT_PLANNED_GOE, elementValue } from './score'
@@ -50,7 +50,7 @@ export interface ProgramScoreForecast {
     skatingSkills: number
     segmentFactor: number
   }
-  pcsSource: ReturnType<typeof resolvePcsBaseline>['source']
+  pcsSource: ReturnType<typeof resolveProgramPcsBaseline>['source']
 }
 
 export function elementScoreLine(
@@ -92,7 +92,7 @@ export function scoreProgram(
   const varietyJump = varietyBonusPoints(doc, reqProfile)
   const achievement = achievementBonusPoints(doc, reqProfile)
   const tes = Math.round((elementTes + varietyJump + achievement) * 100) / 100
-  const pcsBaseline = resolvePcsBaseline(profile ?? null, doc.segment)
+  const pcsBaseline = resolveProgramPcsBaseline(doc, profile ?? null)
   const pcs = plannedPcsTotal(pcsBaseline)
   const tss = Math.round((tes + pcs) * 100) / 100
 

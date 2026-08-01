@@ -207,6 +207,22 @@ export interface ProgramDesignInputs {
   sourceAthleteId?: string
 }
 
+/**
+ * PCS forecast snapshot, captured from the athlete profile at export/save time so it
+ * transports through athlete-stripped handoff instead of collapsing to zero. Read-time
+ * fallback only — a live athlete profile always wins when one is attached.
+ */
+export interface ProgramPcsSnapshot {
+  composition: number
+  presentation: number
+  skatingSkills: number
+  segmentFactor: number
+  /** When this snapshot was captured (ISO 8601). */
+  capturedAtUtc?: string
+  /** Athlete profile id it was computed from, if known. */
+  sourceAthleteId?: string
+}
+
 export interface ProgramDocument {
   formatVersion: string
   /** Stable program identity — independent of filename (WP-02). */
@@ -221,6 +237,8 @@ export interface ProgramDocument {
     notes?: string
     /** Design-time skater inputs — snapshot, not live-referenced from athlete profile. */
     designInputs?: ProgramDesignInputs
+    /** PCS forecast snapshot — transports through athlete-stripped handoff. */
+    pcs?: ProgramPcsSnapshot
     analytics?: {
       iceCoverage?: IceCoverageAnalytics
     }

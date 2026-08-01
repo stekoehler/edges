@@ -1,6 +1,52 @@
 # EDGES — Project Status Tracker
 
-*Last updated: 2026-08-01 — Rinkside chapter rail (transport chapter navigation).*
+*Last updated: 2026-08-01 — Athlete-strip handoff bug batch (PCS, compliance sync, consent, ghost id).*
+
+## 2026-08-01 — Athlete-strip handoff bug batch (PCS, compliance sync, consent, ghost id)
+
+**Why** — Smoke-testing D4 found that stripping an athlete for coach-to-coach handoff silently
+broke the program: PCS collapsed to an implausible near-zero number, and — separately —
+reopening a program with the athlete genuinely *included* still showed the wrong name
+("Reference Junior Lady", the bundled demo fixture) instead of the real one. Traced to five
+connected defects in the same athlete-identity/consent subsystem, not one bug.
+
+**What shipped**
+- **Dead id-match fix** (`athleteProfileForProgram.ts`) — the cached-athlete-matches-this-program
+  check had two identical branches; a mismatched cached athlete was always reused regardless
+- **Ghost `meta.athleteId` cleared on strip** (`edges.ts`) — stripping the athlete no longer
+  leaves a dangling id reference; local no-embed autosave (which still resolves a matching
+  profile) is unaffected, so the normal "reopen and it's still linked" case keeps working
+- **PCS transport + compliance-default fallback** (`ageGroupResolver.ts`, `edges.ts`,
+  `programScore.ts`) — PCS is now snapshotted onto `meta.pcs` (additive schema field) from
+  whichever athlete the coach was actually working with at export/save time, *even when
+  identity itself isn't embedded* — so a stripped handoff still shows the number that was
+  showing, not zero. Absent that too, falls back to a default derived from the program's own
+  stored compliance category — never the athlete. Priority: live athlete → transported
+  snapshot → compliance default → unset
+- **Ask-first before overwriting compliance profile** (`athleteStore.ts`, `App.svelte`) — the
+  athlete pane used to silently re-derive and overwrite an already-resolved category/ruleset
+  whenever the active athlete profile changed. Now only fires silently on first-time
+  assignment; an actual change to an existing profile prompts via `ConfirmDialog` first
+- **Consent semantics fixed** — reopening a `.edges` file now trusts its embedded consent
+  status as canonical (`athleteStore.ts` package-load path bypasses the external-import
+  consent-strip, which still applies correctly to genuinely external imports). Separately,
+  `ATHLETE_IDENTITY` moved from `personalized` to `construction` in the feature-gate map — a
+  name was never personalization; consent now hard-gates only known-elements features
+  (roster, land rates, optimizer), matching the governance doctrine's own "gates
+  personalization, not construction" line. This is what fixes the wrong-name bug: the stale
+  fallback that substituted a cached label when consent failed is now unreachable, and removed
+
+**Guarantee** — Full `ci_gate` green: 154/154 TS script tests (new `pcs-athlete-strip-test.ts`
+covers the fallback chain + packProgram round-trip), vitest, parity, typecheck, production
+build. Updated two existing tests whose assertions encoded the old (now-wrong) behavior
+(`governance-gate-test.ts`, `library-forecast-test.ts`) rather than reverting the fix. Verified
+live end-to-end in Studio: exported with athlete included → `meta.pcs` and `meta.skater`
+correct in the raw file; exported with athlete stripped → `athlete.json` absent, `meta.athleteId`
+cleared, `meta.pcs` still present with the same values. One (transient, unrelated) CI flake
+reproduced clean on a second full run with no dev server running concurrently.
+
+**Next** — Demo program (checklist F1); D4 eight-point smoke test (the athlete-strip check that
+found this is now green — resume from there).
 
 ## 2026-08-01 — Rinkside chapter rail (transport chapter navigation)
 
