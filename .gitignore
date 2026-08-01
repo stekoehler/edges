@@ -56,6 +56,13 @@ docs/shipping-themes/manifest.json
 docs/shipping-themes/screenshots/*
 !docs/shipping-themes/screenshots/.gitkeep
 
+# Agent/IDE project rules — local harness config, not project source.
+# Contains working notes about the maintainer; no value to anyone reading the public
+# repo. Create yours from .claude/rules/project.md.example (tracked). The .cursor path
+# is a symlink to the same file so Cursor resolves it too.
+.claude/rules/project.md
+.cursor/rules/project.mdc
+
 # Internal handoff/plan/report notes — kept locally, not published.
 # INDEX.md marks these "do not open for forward work"; they were committed by
 # accident in 537bf4a and have no value to anyone reading the public repo.

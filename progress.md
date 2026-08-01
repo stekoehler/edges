@@ -1,6 +1,64 @@
 # EDGES — Project Status Tracker
 
-*Last updated: 2026-07-31 — Untrack coach MP3; G1 script strips it from history.*
+*Last updated: 2026-08-01 — Agent project rules untracked and gitignored (still in history).*
+
+## 2026-08-01 — Agent project rules are local config, not project source
+
+**Why** — `.claude/rules/project.md` (was `.cursor/rules/project.mdc`) is harness config and
+carries working notes about the maintainer. It has no value to anyone reading the public repo,
+matching the existing `docs/archive/internal/` precedent.
+
+**What shipped**
+- **`.gitignore`** — ignores `.claude/rules/project.md` and the `.cursor/rules/project.mdc` symlink
+- **Untracked** — `git rm --cached`; file stays on disk and still loads
+- **`.claude/rules/project.md.example`** — the tracked template, moved from `.cursor/rules/` so it
+  sits where the real file must go, and renamed `.md` to encode the extension lesson
+- **`CLAUDE.md`** — states the file is gitignored, how to recreate it from the example, and that
+  Claude runs silently ruleless until you do
+
+**Guarantee** — `git check-ignore` confirms both paths ignored; example still tracked; headless
+probe for a rules-only phrase still returns `YES`.
+
+**Known gap** — **The file remains in 6 historical commits**, including the maintainer section.
+`origin` is private, so it is contained. Removing it needs a `git filter-repo` pass +
+force-push — cheap while private, irreversible once public. Not done; awaiting decision.
+
+## 2026-07-31 — Component test layer + test auto-discovery + project-rules bridge
+
+## 2026-07-31 — Component test layer + test auto-discovery + project-rules bridge
+
+**Why** — Three gaps. (1) `CLAUDE.md` imported `.cursor/rules/project.mdc`, but Claude Code
+silently ignores `.mdc` — the project rules had never loaded in any session. (2) TS tests were
+hand-registered in `ci_gate.py` one block at a time; 7 had been missed and ran nowhere.
+(3) No DOM/component layer, so UI fixes could only be verified by hand and never persisted as a
+regression check.
+
+**What shipped**
+- **`.claude/rules/project.md`** — now the real rules file (`git mv` from `.cursor/rules/`);
+  `.cursor/rules/project.mdc` is a symlink to it so Cursor still resolves its expected path.
+  Extension matters: `.claude/rules/` discovery resolves symlinks and then filters on the
+  *target's* extension, so a `.md`-named symlink pointing at `.mdc` also fails silently.
+- **`ci_gate.py`** — 136 hand-registered `vite-node` blocks replaced by `run_ts_script_tests()`,
+  which globs `app/scripts/*-test.ts` (959 → 314 lines). New tests are picked up with no edit;
+  an empty glob is a hard failure. `theme:build` ordering and the 3 non-test guard scripts kept.
+- **Vitest layer** — `vitest@3.2.6` + `happy-dom` + `@testing-library/svelte`; `vitest.config.ts`
+  merges the app vite config (build config untouched) and forces `resolve.conditions: browser`.
+  `vitest-setup.ts` unmounts between tests. Specs are `*.spec.ts` and deliberately do not match
+  the legacy `*-test.ts` glob. `npm test` / `npm run test:watch` added.
+- **`DecimalStepper.spec.ts`** — reference example: mounts a real Svelte 5 component, clicks
+  steppers, asserts disabled-at-min and `readonly` do not fire `onChange`.
+
+**Guarantee** — Full `ci_gate.py` green under Node 22.23.2: **152 TS script tests discovered,
+152 passed**, vitest specs, Python↔TS parity, typecheck (0 errors), and production build all OK.
+The 7 previously-orphaned tests pass. Rules load confirmed by probing a headless session for a
+phrase unique to the rules file (`NO` before, `YES` after). `npm audit` clean.
+
+**Known gap** — Whether Cursor follows the symlinked `.mdc` is unverified (can't test Cursor from
+the CLI). Machine default Node is 26.5.0 and shadows `localStorage`; `app/.nvmrc` pins 22 but no
+nvm/fnm is installed, so the gate still needs Node 22 put on PATH manually.
+
+**Next** — Decide whether component specs are expected for every UI fix or only logic-bearing
+components. Legacy `*-test.ts` scripts can migrate to vitest incrementally, or not at all.
 
 ## 2026-07-31 — Untrack commercial program music (pre-public)
 
