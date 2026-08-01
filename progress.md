@@ -1,6 +1,41 @@
 # EDGES — Project Status Tracker
 
-*Last updated: 2026-08-01 — Rinkside install icon (placeholder pass).*
+*Last updated: 2026-08-01 — Rinkside chapter rail (transport chapter navigation).*
+
+## 2026-08-01 — Rinkside chapter rail (transport chapter navigation)
+
+**Why** — Chapters already rendered as scrubber ticks and collapsible Sequence groups, but the
+only way to jump to one was tapping near its 2px tick (imprecise, the same class of problem the
+boards-UX scrubber pass already fixed once) or scrolling to its header. No dedicated jump control.
+
+**What shipped**
+- **`stepTransportToAdjacentChapterStart`** (`read.ts`) — chapter-level analog of the existing
+  `stepTransportToAdjacentEventStart`, same anchor/clamp structure
+- **Chapter rail in `RinksideTransportStub.svelte`** — `‹ Chapter name ›` inside the existing
+  `.transport-meta` column, under the timecode. Spatially efficient by design: reuses the column
+  Studio already had rather than adding a new row; only appears when the program has chapters
+  (hidden entirely otherwise, matching the windowed-Sequence fallback's own condition). Compact
+  cluster width (`fit-content`, not stretched full-row) so short chapter names don't leave a
+  dead gap before the next button. Buttons sized to the codebase's existing subtle-icon-button
+  floor (2rem, matching `.rinkside-btn--icon.rinkside-btn--subtle`) rather than inventing a
+  smaller one — this app already paid down a touch-target lesson once
+- **Fixed a live bug found while testing this**: `SequencePane.svelte`'s chapter-auto-expand
+  `$effect` both read and wrote `expandedChapters` unconditionally every run — Svelte 5 crashes
+  that pattern (`effect_update_depth_exceeded`) once the loop trips. It's pre-existing (dates to
+  whenever multi-chapter Sequence auto-expand shipped) and was never caught because nothing had
+  driven a real multi-chapter document through a live Sequence pane before — the projection-level
+  test scripts check the data layer, not the Svelte render loop. Stepping to a new chapter is
+  exactly what the rail does, so shipping the rail without this fix would have made every
+  "next chapter" tap on a 2+ chapter program a live crash. Fix: guard the write so the effect
+  only reassigns `expandedChapters` when the value would actually change
+
+**Guarantee** — Full `ci_gate` green: 153/153 TS script tests, vitest, parity, typecheck (0
+errors), production build, exit 0. Verified live: packed a real two-chapter `.edges` fixture,
+loaded it into Rinkside, clicked next/prev repeatedly including clamping at both ends — correct
+chapter jumps, Sequence pane follows (expands the new chapter, collapses the old), zero console
+errors. Reproduced the crash against the pre-fix effect first, confirmed the fix eliminates it.
+
+**Next** — Demo program (checklist F1); D4 eight-point smoke test.
 
 ## 2026-08-01 — Rinkside install icon (placeholder pass)
 

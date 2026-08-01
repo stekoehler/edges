@@ -15,6 +15,7 @@
     getSortedEvents,
     programEventLabel,
     snapTransportSecToBoundaries,
+    stepTransportToAdjacentChapterStart,
     stepTransportToAdjacentEventStart,
   } from '../lib/document/read'
   import { formatTransportTime } from '../lib/studio/transportTime'
@@ -57,6 +58,8 @@
         }))
       : [],
   )
+  const hasChapters = $derived(snapshot.chapterCount > 0)
+  const currentChapterLabel = $derived(snapshot.sessionScope.chapter?.label ?? '')
 
   onMount(() => {
     const unsubAudio = audioUrl.subscribe((value) => {
@@ -145,6 +148,12 @@
   function onTogglePlay() {
     toggleTransportPlayback()
   }
+
+  function stepChapter(delta: -1 | 1) {
+    if (!duration) return
+    const sec = seekTransport(stepTransportToAdjacentChapterStart(snapshot.doc, snapshot.playheadSec, delta))
+    announceSeek(sec, true)
+  }
 </script>
 
 <div class="rinkside-transport" role="region" aria-label="Music transport">
@@ -164,6 +173,29 @@
       <span class="timecode data" aria-live="polite">
         {formatTransportTime(displaySec)} / {formatTransportTime(duration)}
       </span>
+      {#if hasChapters}
+        <div class="chapter-rail" role="group" aria-label="Chapter navigation">
+          <button
+            type="button"
+            class="chapter-step"
+            aria-label="Previous chapter"
+            disabled={!duration}
+            onclick={() => stepChapter(-1)}
+          >
+            <span aria-hidden="true">‹</span>
+          </button>
+          <span class="chapter-name" title={currentChapterLabel}>{currentChapterLabel}</span>
+          <button
+            type="button"
+            class="chapter-step"
+            aria-label="Next chapter"
+            disabled={!duration}
+            onclick={() => stepChapter(1)}
+          >
+            <span aria-hidden="true">›</span>
+          </button>
+        </div>
+      {/if}
     </div>
   </div>
 
@@ -271,6 +303,44 @@
     font-size: var(--type-sm);
     font-variant-numeric: tabular-nums;
     font-weight: 600;
+  }
+  .chapter-rail {
+    display: flex;
+    align-items: center;
+    gap: var(--space-1);
+    width: fit-content;
+    max-width: 100%;
+  }
+  .chapter-step {
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2rem;
+    height: 2rem;
+    padding: 0;
+    border-radius: 999px;
+    border: 1px solid color-mix(in oklab, var(--ink) 16%, transparent);
+    background: color-mix(in oklab, var(--ice-deep, var(--ice)) 90%, transparent);
+    color: var(--accent);
+    font-size: 1.1rem;
+    line-height: 1;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+  .chapter-step:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+  .chapter-name {
+    min-width: 0;
+    max-width: 11rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: var(--type-caption);
+    font-weight: 500;
+    color: var(--edge);
   }
   .scrub-hit {
     min-height: var(--rinkside-scrub-hit-min, 3rem);

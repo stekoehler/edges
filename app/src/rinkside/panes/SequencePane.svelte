@@ -37,10 +37,12 @@
     if (manualChapterToggles || snapshot.sessionScope.kind !== 'chapter') return
     const id = currentChapterId
     if (id) {
-      expandedChapters = { ...expandedChapters, [id]: true }
+      if (!expandedChapters[id]) {
+        expandedChapters = { ...expandedChapters, [id]: true }
+      }
       return
     }
-    if (snapshot.chapterizedSequence.unchaptered.length) {
+    if (snapshot.chapterizedSequence.unchaptered.length && !expandedChapters['__unchaptered__']) {
       expandedChapters = { ...expandedChapters, '__unchaptered__': true }
     }
   })

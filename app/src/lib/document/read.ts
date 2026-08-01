@@ -129,6 +129,30 @@ export function stepTransportToAdjacentEventStart(
   return starts[targetIndex]
 }
 
+/** Previous or next chapter start for the Rinkside transport chapter rail (delta -1 | 1). */
+export function stepTransportToAdjacentChapterStart(
+  doc: ProgramDocument | null,
+  sec: number,
+  delta: -1 | 1,
+): number {
+  const chapters = sortChapters(getProgramChapters(doc))
+  if (!chapters.length) return sec
+
+  let anchorIndex = chapters.findIndex(
+    (chapter) => sec >= chapter.startSec && sec < chapter.endSec,
+  )
+  if (anchorIndex < 0) {
+    anchorIndex = 0
+    for (let i = 0; i < chapters.length; i++) {
+      if (chapters[i].startSec <= sec + 1e-6) anchorIndex = i
+      else break
+    }
+  }
+
+  const targetIndex = Math.max(0, Math.min(chapters.length - 1, anchorIndex + delta))
+  return chapters[targetIndex].startSec
+}
+
 export interface ChapterizedSequence {
   chapters: Array<{ chapter: ProgramChapter; events: ProgramEvent[] }>
   unchaptered: ProgramEvent[]
