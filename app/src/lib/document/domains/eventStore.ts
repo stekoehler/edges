@@ -5,6 +5,7 @@ import { get } from 'svelte/store'
 import { DEFAULT_PLANNED_GOE } from '../../engine/score'
 import { snapSecToBeat } from '../../music/beatMap'
 import {
+  clearOwnOutgoingPath,
   clearPathForAnchor,
   moveEventOnRinkPreservingPaths,
   repairPathLegs,
@@ -292,10 +293,11 @@ export function deleteEvent(id: string) {
   syncProgramIceCoverage()
 }
 
+/** "Delete path" from the UI — only this element's own outgoing leg, never its predecessor's. */
 export function clearEventPath(id: string) {
   updateProgram((doc) => ({
     ...doc,
-    events: repairPathLegs(clearPathForAnchor(doc.events, id), {
+    events: repairPathLegs(clearOwnOutgoingPath(doc.events, id), {
       harvestInferredLegs: get(studioConfig).autoPathOnPlacement,
     }),
   }))

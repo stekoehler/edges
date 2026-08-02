@@ -4,7 +4,7 @@
   import { eventMenuTitle } from '../../studio/eventEditor'
   import { fitContextMenuInViewport } from '../../studio/menuPosition'
   import { studioLayoutContext, type StudioLayoutSnapshot } from '../../studio/studioLayoutContext'
-  import { findPathOwnerEventId } from '../../studio/pathDraw'
+  import { outgoingPathOwnerId } from '../../studio/pathDraw'
   import {
     eventPathMetrics,
     formatPathMetrics,
@@ -185,16 +185,13 @@
   const canPaste = $derived(Boolean(menu && clipboard))
   const pathStat = $derived(target ? eventPathMetrics(target, speedMps) : null)
 
-  const pathOwnerId = $derived(
-    target && doc ? findPathOwnerEventId(target.id, doc.events) : null,
+  // Own outgoing leg only — an incoming leg belongs to whichever earlier element owns it,
+  // not to this one (each element owns the path that follows it).
+  const ownsOutgoingPath = $derived(
+    Boolean(target && doc && outgoingPathOwnerId(target.id, doc.events)),
   )
-
-  const canEditPath = $derived(
-    Boolean(target?.pathCurve?.segments?.length || pathOwnerId),
-  )
-  const hasClearablePath = $derived(
-    Boolean(target?.path?.length || target?.pathCurve?.segments?.length || pathOwnerId),
-  )
+  const canEditPath = $derived(ownsOutgoingPath)
+  const hasClearablePath = $derived(Boolean(target?.path?.length) || ownsOutgoingPath)
   const canClearPath = $derived(hasClearablePath && !autoPathOnPlacement)
   const clearPathTitle = $derived(
     autoPathOnPlacement
@@ -271,9 +268,7 @@
 
   function doClearPath() {
     if (!target || !canClearPath) return
-    const doc = get(program)
-    const ownerId = doc ? (findPathOwnerEventId(target.id, doc.events) ?? target.id) : target.id
-    clearEventPath(ownerId)
+    clearEventPath(target.id)
     close()
   }
 

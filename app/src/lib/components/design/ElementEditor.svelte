@@ -18,7 +18,7 @@
   import { formatDecimal } from '../../studio/formatNumber'
   import { formatGoeSigned, GOE_MAX, GOE_MIN, GOE_STEP, snapGoe } from '../../studio/goeEdit'
   import { turnCodeFromEvent } from '../../engine/stepSequence'
-  import { findPathOwnerEventId } from '../../studio/pathDraw'
+  import { outgoingPathOwnerId } from '../../studio/pathDraw'
   import {
     applyBuilderToSelected,
     armBuilderReplace,
@@ -54,8 +54,9 @@
 
   const programEndSec = $derived(doc.music?.durationSec ?? 300)
 
-  const pathOwnerId = $derived(findPathOwnerEventId(event.id, doc.events))
-  const canEditPath = $derived(Boolean(event.pathCurve?.segments?.length || pathOwnerId))
+  // Own outgoing leg only — an incoming leg belongs to whichever earlier element owns it,
+  // not to this one (each element owns the path that follows it).
+  const canEditPath = $derived(Boolean(outgoingPathOwnerId(event.id, doc.events)))
   let autoPathOnPlacement = $state(true)
   studioConfig.subscribe((cfg) => {
     autoPathOnPlacement = cfg.autoPathOnPlacement
@@ -182,8 +183,7 @@
 
   function deletePath() {
     if (!canDeletePath) return
-    const ownerId = findPathOwnerEventId(event.id, doc.events) ?? event.id
-    clearEventPath(ownerId)
+    clearEventPath(event.id)
   }
 
   function deleteSelected() {
@@ -256,8 +256,9 @@
             step={TIME_STEP}
             format={fmtSec}
             readonly={startReadonly(grammar)}
+            editable
             ariaLabel="Start time"
-            title="Start (seconds)"
+            title="Start (seconds) — click to type a value"
             onChange={onStartChange}
           />
         </div>
@@ -273,8 +274,9 @@
             step={TIME_STEP}
             format={fmtSec}
             readonly={durationReadonly(grammar)}
+            editable
             ariaLabel="Duration"
-            title="Duration (seconds)"
+            title="Duration (seconds) — click to type a value"
             onChange={onDurationChange}
           />
         </div>

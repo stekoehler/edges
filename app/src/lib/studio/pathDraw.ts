@@ -315,6 +315,15 @@ export function clearPathForAnchor(events: ProgramEvent[], eventId: string): Pro
   return clearPathsTouchingAnchor(events, eventId)
 }
 
+/**
+ * Clear only eventId's own outgoing leg — each element owns the path that follows it, so
+ * a "Delete path" on this element must never reach back and remove its predecessor's leg
+ * (that leg belongs to whichever element owns it, not to this one).
+ */
+export function clearOwnOutgoingPath(events: ProgramEvent[], eventId: string): ProgramEvent[] {
+  return events.map((e) => (e.id === eventId ? { ...e, pathCurve: undefined, path: undefined } : e))
+}
+
 const PATH_EVIDENCE_M = 3
 
 function anchorPoint(event: ProgramEvent): Point | null {
