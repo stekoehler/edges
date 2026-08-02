@@ -61,7 +61,7 @@
 
   <SettingsSection
     title="Default clip durations"
-    description="Applied when you place new events. Existing clips keep their stored duration — changing defaults does not rewrite the program."
+    description="Applied when you place new events. Existing clips keep their stored duration — changing defaults does not rewrite the program. Jumps, spins, and turns/steps use a smarter built-in default by type/difficulty first — Element and Step below are the fallback for anything that doesn't match a known type or catalogue code."
   >
     <SettingsFieldGrid perRow={3}>
       <SettingsField label="Element">
