@@ -1,9 +1,10 @@
 /** Program score forecast — planned TES (BV + GOE) + PCS → TSS. */
 
 import { plannedPcsTotal, resolveProgramPcsBaseline } from '../studio/pcsDefaults'
+import { derivedBaseValue } from '../studio/bvDisplay'
 import type { AthleteProfile } from '../types-athlete'
 import type { ProgramDocument, ProgramEvent } from '../types'
-import { DEFAULT_PLANNED_GOE, elementValue } from './score'
+import { DEFAULT_PLANNED_GOE } from './score'
 import {
   varietyBonusPoints,
   varietyProgress,
@@ -59,8 +60,7 @@ export function elementScoreLine(
 ): ElementScoreLine | null {
   if (event.kind !== 'element' || !event.element) return null
   const code = event.element.code
-  const baseValue =
-    event.element.plannedBaseValue ?? elementValue(code, doc) ?? 0
+  const baseValue = derivedBaseValue(code, doc, event.element.plannedBaseValue) ?? 0
   const plannedGoe = event.element.plannedGOE ?? DEFAULT_PLANNED_GOE
   const factor = goeFactorForElementType(event.element.type)
   const goePoints = Math.round(baseValue * factor * plannedGoe * 100) / 100

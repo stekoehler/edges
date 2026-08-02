@@ -44,9 +44,12 @@ def element_score_line(event: dict[str, Any], doc: dict[str, Any]) -> ElementSco
         return None
     el = event["element"]
     code = el["code"]
-    base = el.get("plannedBaseValue")
+    # Catalogue-first: plannedBaseValue is only a fallback for uncatalogued/custom codes.
+    # A stale plannedBaseValue must never shadow a fresh catalogue value (e.g. after a jump
+    # combo is extended, the code changes but an old cached BV can linger on the element).
+    base = element_value(code, doc)
     if base is None:
-        base = element_value(code, doc)
+        base = el.get("plannedBaseValue")
     base = float(base or 0)
     planned_goe = float(el.get("plannedGOE", DEFAULT_PLANNED_GOE))
     factor = goe_factor_for_element_type(el.get("type"))

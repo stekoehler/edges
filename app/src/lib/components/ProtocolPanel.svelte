@@ -2,6 +2,7 @@
   import { checkCompliance, isCompliant } from '../engine/compliance'
   import { customProfileRuleCount } from '../compliance/customProfiles'
   import { elementValue, elementDisplayName } from '../engine/score'
+  import { derivedBaseValue } from '../studio/bvDisplay'
   import { childChoreoMovesForSequence } from '../engine/choreoSequence'
   import { childTurnsForSequence, turnCodeFromEvent } from '../engine/stepSequence'
   import { eventDisplayLabel } from '../data/expressions'
@@ -131,7 +132,7 @@
     elementEvents.forEach((e, i) => {
       const isJump = e.element!.type?.includes('jump')
       const pass = isJump ? ++jp : null
-      const bv = e.element!.plannedBaseValue ?? elementValue(e.element!.code, doc) ?? 0
+      const bv = derivedBaseValue(e.element!.code, doc, e.element!.plannedBaseValue) ?? 0
       const goe = e.element!.plannedGOE
       const stepChildren =
         e.element?.type === 'step_sequence' ? childTurnsForSequence(doc.events, e.id) : []
