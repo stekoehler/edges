@@ -11,7 +11,6 @@ import {
   buildCoachHandoffSheet,
   buildHandoffMapSvg,
   buildHandoffSequenceRows,
-  computeChapterMapViewBox,
   HANDOFF_MAP_SVG_HEIGHT,
   HANDOFF_MAP_SVG_WIDTH,
   handoffPdfFilename,
@@ -22,7 +21,6 @@ import {
   measureRows,
 } from '../src/lib/export/coachHandoffPdf'
 import { loadHandoffWordmarkImage } from '../src/lib/export/handoffBrand'
-import { rinkSheetLayout } from '../src/lib/rink/rinkSheetInViewBox'
 import type { ProgramDocument } from '../src/lib/types'
 
 const fixturePath = resolve(import.meta.dirname, '../../data/fixtures/example.junior-ladies-sp.json')
@@ -61,7 +59,10 @@ async function main() {
     check('arrows off fewer chevrons', !withoutArrows.svg.includes(arrowPath))
   }
   check('map badges for elements', sheet.sections[0].mapBadges.length > 0)
-  check('map svg embeds order badges', sheet.sections[0].mapSvg.includes('dominant-baseline="central"'))
+  // svg2pdf.js does not reliably honor dominant-baseline — text centering is computed manually
+  // instead (see centeredBaselineY in handoffGlyphSvg.ts), so it must not appear in the output.
+  check('map svg does not rely on dominant-baseline', !sheet.sections[0].mapSvg.includes('dominant-baseline'))
+  check('order badge is a white ring, not a solid fill', sheet.sections[0].mapSvg.includes('fill="#ffffff" stroke='))
 
   const hockeyMap = buildHandoffMapSvg(
     events,
@@ -72,15 +73,33 @@ async function main() {
   check('hockey handoff has face-off circles', (hockeyMap.svg.match(/<circle/g) ?? []).length >= 5)
   check('hockey handoff clips to rink edge', hockeyMap.svg.includes('clipPath id="rink-hockey-clip"'))
 
-  const sheetLayout = rinkSheetLayout(HANDOFF_MAP_SVG_WIDTH, HANDOFF_MAP_SVG_HEIGHT)
+  // Every chapter panel must render the same full rink at the same scale — a per-chapter
+  // auto-crop used to shift the rink lines/scale between panels, breaking the coach's sense
+  // of where on the ice each chapter sits.
   const fullViewBox = {
     minX: 0,
     minY: 0,
     width: HANDOFF_MAP_SVG_WIDTH,
     height: HANDOFF_MAP_SVG_HEIGHT,
   }
-  const cropped = computeChapterMapViewBox(events.slice(0, 3), orderIndex, sheetLayout, HANDOFF_MAP_SVG_WIDTH, HANDOFF_MAP_SVG_HEIGHT)
-  check('crop tighter than full rink', cropped.width < fullViewBox.width || cropped.height < fullViewBox.height)
+  const partialChapterMap = buildHandoffMapSvg(events.slice(0, 3), { showPathDirectionMarkers: false }, orderIndex)
+  check(
+    'partial-chapter map still uses the full rink view box',
+    partialChapterMap.viewBox.minX === fullViewBox.minX &&
+      partialChapterMap.viewBox.minY === fullViewBox.minY &&
+      partialChapterMap.viewBox.width === fullViewBox.width &&
+      partialChapterMap.viewBox.height === fullViewBox.height,
+  )
+  check(
+    'every section shares the same view box',
+    sheet.sections.every(
+      (s) =>
+        s.mapViewBox.minX === fullViewBox.minX &&
+        s.mapViewBox.minY === fullViewBox.minY &&
+        s.mapViewBox.width === fullViewBox.width &&
+        s.mapViewBox.height === fullViewBox.height,
+    ),
+  )
 
   const longRow = measureRows([
     {

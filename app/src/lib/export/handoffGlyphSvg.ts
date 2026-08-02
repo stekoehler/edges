@@ -18,8 +18,12 @@ import {
 import type { GlyphSwatchId } from '../studio/glyphRegistry'
 import type { GlyphSpec } from '../studio/glyphRegistry'
 
-/** Print palette for glyphs — mirrors coachHandoffSheet HANDOFF_PRINT. */
-const GLYPH_SWATCH_HEX: Record<GlyphSwatchId, string> = {
+/**
+ * Fallback palette for headless/test contexts with no live DOM — otherwise these colors are
+ * read straight from the coach's actual theme (see resolveLiveSwatchHex below), so the export
+ * always matches whatever's showing in Studio instead of drifting from a second, static palette.
+ */
+const GLYPH_SWATCH_FALLBACK_HEX: Record<GlyphSwatchId, string> = {
   ice: '#ffffff',
   text: '#1c2430',
   neutral: '#5c6b7a',
@@ -30,10 +34,30 @@ const GLYPH_SWATCH_HEX: Record<GlyphSwatchId, string> = {
   tint: '#d4ebe8',
 }
 
+/** Mirrors GLYPH_SWATCHES in studio/glyphRegistry.ts — the same swatch id -> CSS var mapping. */
+const GLYPH_SWATCH_CSS_VAR: Record<GlyphSwatchId, string> = {
+  ice: '--ice-surface',
+  text: '--text',
+  neutral: '--accent-slate',
+  elements: '--jump',
+  path: '--path',
+  annotations: '--accent-coral',
+  chrome: '--accent',
+  tint: '--palette-300',
+}
+
 const INK = '#1c2430'
 
+function resolveLiveSwatchHex(id: GlyphSwatchId): string | null {
+  if (typeof document === 'undefined' || typeof getComputedStyle === 'undefined') return null
+  const value = getComputedStyle(document.documentElement)
+    .getPropertyValue(GLYPH_SWATCH_CSS_VAR[id])
+    .trim()
+  return value || null
+}
+
 export function handoffSwatchHex(id: GlyphSwatchId): string {
-  return GLYPH_SWATCH_HEX[id] ?? INK
+  return resolveLiveSwatchHex(id) ?? GLYPH_SWATCH_FALLBACK_HEX[id] ?? INK
 }
 
 function primitiveSvg(
@@ -74,6 +98,16 @@ function layerSvg(
 export const HANDOFF_GLYPH_SCALE = 1
 export const HANDOFF_GLYPH_UI_SCALE = 1
 
+/**
+ * svg2pdf.js does not reliably honor `dominant-baseline` — text comes out visibly off-center
+ * vertically. Compute the baseline manually instead: a glyph's visual center sits roughly
+ * 0.36×font-size above its alphabetic baseline, so nudge the baseline down by that much to
+ * land the visual center at `centerY`.
+ */
+function centeredBaselineY(centerY: number, fontSizePx: number): number {
+  return centerY + fontSizePx * 0.36
+}
+
 export function handoffGlyphMarkerSvg(
   spec: GlyphSpec,
   x: number,
@@ -92,8 +126,9 @@ export function handoffGlyphMarkerSvg(
   const parts: string[] = []
 
   if (spec.shape === 'none' && spec.symbol) {
+    const ty = centeredBaselineY(y + symbolNudge.dy, symbolSize)
     parts.push(
-      `<text x="${x + symbolNudge.dx}" y="${y + symbolNudge.dy}" text-anchor="middle" dominant-baseline="central" font-size="${symbolSize}" font-weight="700" fill="${symbolFill}" font-family="Helvetica,Arial,sans-serif">${escapeXml(spec.symbol)}</text>`,
+      `<text x="${x + symbolNudge.dx}" y="${ty}" text-anchor="middle" font-size="${symbolSize}" font-weight="700" fill="${symbolFill}" font-family="Helvetica,Arial,sans-serif">${escapeXml(spec.symbol)}</text>`,
     )
     return parts.join('')
   }
@@ -115,25 +150,31 @@ export function handoffGlyphMarkerSvg(
   }
 
   if (spec.symbol) {
+    const ty = centeredBaselineY(y + symbolNudge.dy, symbolSize)
     parts.push(
-      `<text x="${x + symbolNudge.dx}" y="${y + symbolNudge.dy}" text-anchor="middle" dominant-baseline="central" font-size="${symbolSize}" font-weight="700" fill="${symbolFill}" stroke="${symbolStroke.stroke}" stroke-width="${symbolStroke.width}" paint-order="stroke fill" font-family="Helvetica,Arial,sans-serif">${escapeXml(spec.symbol)}</text>`,
+      `<text x="${x + symbolNudge.dx}" y="${ty}" text-anchor="middle" font-size="${symbolSize}" font-weight="700" fill="${symbolFill}" stroke="${symbolStroke.stroke}" stroke-width="${symbolStroke.width}" paint-order="stroke fill" font-family="Helvetica,Arial,sans-serif">${escapeXml(spec.symbol)}</text>`,
     )
   }
 
   return parts.join('')
 }
 
-/** Order badge circle + centered number in map SVG space (svg2pdf text anchoring). */
+/**
+ * Order badge in map SVG space — white disc with a thin accent ring so it reads as a label,
+ * not a solid blob competing with the blade path. Number in ink, manually baseline-centered
+ * (see centeredBaselineY — svg2pdf.js does not honor dominant-baseline).
+ */
 export function handoffOrderBadgeSvg(
   bx: number,
   by: number,
   r: number,
   order: number,
-  badgeFill: string,
-  badgeText: string,
+  ringColor: string,
+  textColor: string,
 ): string {
   const fontSize = order >= 10 ? r * 1.35 : r * 1.45
-  return `<circle cx="${bx}" cy="${by}" r="${r}" fill="${badgeFill}"/><text x="${bx}" y="${by}" text-anchor="middle" dominant-baseline="central" font-size="${fontSize}" font-weight="700" fill="${badgeText}" font-family="Helvetica,Arial,sans-serif">${order}</text>`
+  const ty = centeredBaselineY(by, fontSize)
+  return `<circle cx="${bx}" cy="${by}" r="${r}" fill="#ffffff" stroke="${ringColor}" stroke-width="1"/><text x="${bx}" y="${ty}" text-anchor="middle" font-size="${fontSize}" font-weight="700" fill="${textColor}" font-family="Helvetica,Arial,sans-serif">${order}</text>`
 }
 
 /** Badge anchor in map SVG space. */

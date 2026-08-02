@@ -13,7 +13,6 @@ import {
   rinkSheetLayout,
   rinkVerticalLine,
   renderHockeyMarkingsSvg,
-  type RinkSheetLayout,
 } from '../rink/rinkSheetInViewBox'
 import { resolveRinkMarkings, type RinkLinePreset } from '../rink/rinkMarkings'
 import { eventMarkerPos, showEventOnRink } from '../studio/placement'
@@ -90,14 +89,26 @@ export const HANDOFF_MAP_SVG_HEIGHT = 280
 export const HANDOFF_PATH_STROKE = 1.6
 export const HANDOFF_PATH_OPACITY = 0.88
 
-const MAP_BOUNDS_PAD = 14
+/** Live theme value when a DOM is available (browser export), else the print fallback. */
+function livePrintColor(cssVar: string, fallback: string): string {
+  if (typeof document === 'undefined' || typeof getComputedStyle === 'undefined') return fallback
+  const v = getComputedStyle(document.documentElement).getPropertyValue(cssVar).trim()
+  return v || fallback
+}
 
-/** Studio-adjacent print palette — cool ice field + blade-tracing teal. */
+/**
+ * Studio-adjacent print palette — cool ice field + blade-tracing teal. The accent/path/arrow/
+ * badge-ring colors read live from Studio's --accent-teal (same token ProgramMap draws the
+ * blade path with) so the export always matches what the coach currently sees on screen,
+ * falling back to the fixed teal below only outside a browser (tests, SSR).
+ */
 export const HANDOFF_PRINT = {
   pageBg: '#f2f4f8',
   ink: '#1c2430',
   edge: '#5c6b7a',
-  accent: '#2a7a78',
+  get accent() {
+    return livePrintColor('--accent-teal', '#2a7a78')
+  },
   accentLight: '#d4ebe8',
   ice: '#eef3f8',
   boards: '#3d4a57',
@@ -105,13 +116,19 @@ export const HANDOFF_PRINT = {
   quarter: '#1e5bb8',
   goal: '#c62828',
   faceoff: '#1e5bb8',
-  path: '#2a7a78',
+  get path() {
+    return livePrintColor('--accent-teal', '#2a7a78')
+  },
   pathGlow: '#8fd4cc',
   markerFill: '#ffffff',
   markerStroke: '#2a7a78',
-  badgeFill: '#1c2430',
-  badgeText: '#ffffff',
-  arrow: '#2a7a78',
+  get badgeRing() {
+    return livePrintColor('--accent-teal', '#2a7a78')
+  },
+  badgeText: '#1c2430',
+  get arrow() {
+    return livePrintColor('--accent-teal', '#2a7a78')
+  },
   tableHeader: '#e4eaef',
   tableBorder: '#c8d4de',
   tableStripe: '#f7f9fc',
@@ -167,83 +184,11 @@ export function buildHandoffSequenceRows(doc: ProgramDocument): HandoffEventRow[
   return rows
 }
 
-function collectChapterSvgPoints(
-  events: ProgramEvent[],
-  orderIndex: ReadonlyMap<string, number>,
-  width: number,
-  height: number,
-): { x: number; y: number }[] {
-  const points: { x: number; y: number }[] = []
-
-  for (const event of events) {
-    if (event.path?.length) {
-      for (const p of event.path) {
-        const svg = toSvg(p.x, p.y, width, height)
-        points.push({ x: svg.sx, y: svg.sy })
-      }
-    }
-    if (event.pathCurve?.segments?.length) {
-      for (const seg of event.pathCurve.segments) {
-        for (const pt of [seg.p0, seg.p1, seg.p2, seg.p3]) {
-          const svg = toSvg(pt.x, pt.y, width, height)
-          points.push({ x: svg.sx, y: svg.sy })
-        }
-      }
-    }
-
-    if (!showEventOnRink(event, events)) continue
-    const pos = eventMarkerPos(event)
-    if (!pos) continue
-    const { sx, sy } = toSvg(pos.x, pos.y, width, height)
-    points.push({ x: sx, y: sy })
-
-    const n = orderIndex.get(event.id)
-    if (n == null) continue
-    const anchor = handoffOrderBadgeAnchor(sx, sy, n, HANDOFF_GLYPH_SCALE, HANDOFF_GLYPH_UI_SCALE)
-    points.push({ x: anchor.bx, y: anchor.by })
-    points.push({ x: anchor.bx - anchor.r, y: anchor.by - anchor.r })
-    points.push({ x: anchor.bx + anchor.r, y: anchor.by + anchor.r })
-    points.push({ x: anchor.bx - anchor.r, y: anchor.by + anchor.r })
-    points.push({ x: anchor.bx + anchor.r, y: anchor.by - anchor.r })
-  }
-
-  return points
-}
-
-export function computeChapterMapViewBox(
-  events: ProgramEvent[],
-  orderIndex: ReadonlyMap<string, number>,
-  sheet: RinkSheetLayout,
-  canvasW: number,
-  canvasH: number,
-): HandoffMapViewBox {
-  const full: HandoffMapViewBox = { minX: 0, minY: 0, width: canvasW, height: canvasH }
-  const points = collectChapterSvgPoints(events, orderIndex, canvasW, canvasH)
-  if (!points.length) return full
-
-  let minX = Math.min(...points.map((p) => p.x))
-  let maxX = Math.max(...points.map((p) => p.x))
-  let minY = Math.min(...points.map((p) => p.y))
-  let maxY = Math.max(...points.map((p) => p.y))
-
-  minX -= MAP_BOUNDS_PAD
-  maxX += MAP_BOUNDS_PAD
-  minY -= MAP_BOUNDS_PAD
-  maxY += MAP_BOUNDS_PAD
-
-  const iceMinX = sheet.ox
-  const iceMinY = sheet.oy
-  const iceMaxX = sheet.ox + sheet.w
-  const iceMaxY = sheet.oy + sheet.h
-
-  minX = Math.max(iceMinX, minX)
-  minY = Math.max(iceMinY, minY)
-  maxX = Math.min(iceMaxX, maxX)
-  maxY = Math.min(iceMaxY, maxY)
-
-  const width = Math.max(1, maxX - minX)
-  const height = Math.max(1, maxY - minY)
-  return { minX, minY, width, height }
+/** Full canvas, same for every chapter panel — a per-chapter auto-crop looked "reset" but
+ *  meant the rink lines/scale shifted from panel to panel, breaking the coach's sense of
+ *  where on the ice each chapter sits. */
+function fullMapViewBox(canvasW: number, canvasH: number): HandoffMapViewBox {
+  return { minX: 0, minY: 0, width: canvasW, height: canvasH }
 }
 
 function resolveHandoffMarkings(options: CoachHandoffOptions) {
@@ -261,7 +206,7 @@ export function buildHandoffMapSvg(
   const width = HANDOFF_MAP_SVG_WIDTH
   const height = HANDOFF_MAP_SVG_HEIGHT
   const sheet = rinkSheetLayout(width, height)
-  const viewBox = computeChapterMapViewBox(events, orderIndex, sheet, width, height)
+  const viewBox = fullMapViewBox(width, height)
 
   const board = {
     x: sheet.ox + sheet.line / 2,
@@ -354,7 +299,7 @@ export function buildHandoffMapSvg(
         anchor.by,
         anchor.r,
         n,
-        HANDOFF_PRINT.badgeFill,
+        HANDOFF_PRINT.badgeRing,
         HANDOFF_PRINT.badgeText,
       ),
     )
