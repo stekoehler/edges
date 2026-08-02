@@ -17,6 +17,7 @@ import { evaluateEulerSpCombo, evaluateJumpLayout } from './compliance/jumpLayou
 import { evaluateJumpRepeatCaps } from './compliance/jumpRepeatCaps'
 import { evaluateJumpSequence } from './compliance/jumpSequence'
 import { evaluateStepSequenceRequirements } from './compliance/stepSequenceRequirements'
+import { jumpLegsFromProgram } from './jumpVarietyBonus'
 
 export {
   isAxel,
@@ -75,8 +76,10 @@ export function checkCompliance(
   const soloJumps = soloJumpCodes(doc)
   const reqAxel = jp.requiredAxel
   if (reqAxel?.axelType) {
-    const allJumpCodes = jumpPasses.map((e) => e.element!.code)
-    if (allJumpCodes.some((c) => isAxel(c))) ok('Axel type jump present.')
+    // Check individual jump legs, not raw pass codes — a combo code like "1A+1Eu+2S"
+    // doesn't itself end in "A" even though its first leg is an Axel.
+    const legs = jumpLegsFromProgram(doc)
+    if (legs.some((c) => isAxel(c))) ok('Axel type jump present.')
     else err('Axel type jump required.')
   } else if (reqAxel?.code) {
     const axels = soloJumps.filter(isAxel)

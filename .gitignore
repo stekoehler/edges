@@ -3,6 +3,7 @@ samples/*.mp3
 samples/*.m4a
 samples/*.aac
 samples/*.flac
+samples/*.pdf
 
 config/local.env
 config/hub.env

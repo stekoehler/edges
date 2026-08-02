@@ -5,6 +5,8 @@ from __future__ import annotations
 import re
 from typing import Any
 
+from variety_bonus import jump_legs_from_program
+
 
 def strip_signs(code: str) -> str:
     for s in ("<<", "<", "e", "!", "q"):
@@ -105,8 +107,10 @@ def check(
     solo_jumps = [e["element"]["code"] for e in els if e["element"]["type"] == "jump"]
     req_axel = jp.get("requiredAxel") or {}
     if req_axel.get("axelType"):
-        all_jump_codes = [e["element"]["code"] for e in jump_passes]
-        if any(is_axel(c) for c in all_jump_codes):
+        # Check individual jump legs, not raw pass codes — a combo code like "1A+1Eu+2S"
+        # doesn't itself end in "A" even though its first leg is an Axel.
+        legs = jump_legs_from_program(doc)
+        if any(is_axel(c) for c in legs):
             ok("Axel type jump present.")
         else:
             err("Axel type jump required.")
