@@ -252,3 +252,30 @@ export function chapterMarkerRingMetrics(
     outerRadius: radius + strokeWidth * 0.5,
   }
 }
+
+export interface SelectionRingMetrics {
+  radius: number
+  strokeWidth: number
+}
+
+/**
+ * Selection ring, one step further out than the chapter ring so the two never touch —
+ * pass the chapter ring's outerRadius when this marker has one, else it sits just outside
+ * the glyph itself.
+ */
+export function selectionRingMetrics(
+  scale = GLYPH_SIZE_DEFAULT,
+  ghost = false,
+  uiScale = 1,
+  chapterRingOuterRadius: number | null = null,
+): SelectionRingMetrics {
+  const layout = glyphLayoutMetrics(ghost, scale, uiScale)
+  const s = clampGlyphScale(scale) * uiScale
+  const strokeWidth = 1.75 * s
+  const gap = 0.5 * s
+  const innerEdge = chapterRingOuterRadius ?? layout.radius + 0.5 * s
+  return {
+    radius: innerEdge + gap + strokeWidth * 0.5,
+    strokeWidth,
+  }
+}

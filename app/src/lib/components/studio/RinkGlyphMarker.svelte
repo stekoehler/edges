@@ -7,6 +7,7 @@
     glyphSymbolStroke,
     scaledSymbolNudge,
     scaledSymbolSize,
+    selectionRingMetrics,
   } from '../../studio/glyphs'
   import { glyphSwatchCssVar, GLYPH_OUTLINE_COLOR_DEFAULT, type GlyphSpec, type GlyphSwatchId } from '../../studio/glyphRegistry'
   import GlyphContainerShapeGraphic from './GlyphContainerShapeGraphic.svelte'
@@ -62,6 +63,11 @@
   const chapterRing = $derived(
     chapterRingColor && !ghost ? chapterMarkerRingMetrics(scale, ghost, uiScale) : null,
   )
+  const selectionRing = $derived(
+    selected && !ghost
+      ? selectionRingMetrics(scale, ghost, uiScale, chapterRing?.outerRadius ?? null)
+      : null,
+  )
   const shapeFill = $derived(
     ghost
       ? spec.shape === 'circle'
@@ -86,10 +92,23 @@
       pointer-events="none"
     />
   {/if}
+  {#if selectionRing}
+    <circle
+      cx={x}
+      cy={y}
+      r={selectionRing.radius}
+      class="selection-ring"
+      fill="none"
+      stroke="var(--ink)"
+      stroke-width={selectionRing.strokeWidth}
+      pointer-events="none"
+    />
+  {/if}
   <text
     class={markerClass}
     class:drag-target={interactive || selected}
     class:marker-glow={glow && !ghost}
+    class:marker-selected-glow={selected && !ghost}
     class:path-anchor-marker={pathAnchor}
     x={x + symbolNudge.dx}
     y={y + symbolNudge.dy}
@@ -108,6 +127,7 @@
     class={markerClass}
     class:drag-target={interactive || selected}
     class:marker-glow={glow && !ghost}
+    class:marker-selected-glow={selected && !ghost}
     class:path-anchor-marker={pathAnchor}
   >
     {#if chapterRing}
@@ -119,6 +139,18 @@
         fill="none"
         stroke={chapterRingColor}
         stroke-width={chapterRing.strokeWidth}
+        pointer-events="none"
+      />
+    {/if}
+    {#if selectionRing}
+      <circle
+        cx={x}
+        cy={y}
+        r={selectionRing.radius}
+        class="selection-ring"
+        fill="none"
+        stroke="var(--ink)"
+        stroke-width={selectionRing.strokeWidth}
         pointer-events="none"
       />
     {/if}

@@ -896,8 +896,26 @@
   .map :global(.marker-glow) {
     filter: drop-shadow(0 0 4px rgba(var(--ink-rgb), 0.35));
   }
+  .map :global(.marker-selected-glow) {
+    filter: drop-shadow(0 0 7px rgba(var(--ink-rgb), 0.55));
+  }
   .map :global(.path-anchor-marker) {
     filter: drop-shadow(0 0 6px var(--glow-teal));
+  }
+  .map :global(.selection-ring) {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: selection-ring-in 0.18s ease-out;
+  }
+  @keyframes selection-ring-in {
+    from {
+      opacity: 0;
+      transform: scale(0.82);
+    }
+    to {
+      opacity: 1;
+      transform: scale(1);
+    }
   }
   .map :global(.element-order-ring) {
     fill: var(--ink);
