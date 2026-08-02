@@ -508,13 +508,20 @@ export function collectSnapAnchors(events: ProgramEvent[], excludeId?: string): 
   return collectSnapAnchorsWithOwners(events, excludeId).map((a) => a.point)
 }
 
+/**
+ * `allowedIds`, when given, restricts snap targets to that set — used to keep path drawing
+ * from snapping onto elements hidden by an active chapter filter (they have no marker on the
+ * rink to explain a snap, and the coach can't verify what they'd be connecting to).
+ */
 export function collectSnapAnchorsWithOwners(
   events: ProgramEvent[],
   excludeId?: string,
+  allowedIds?: Set<string>,
 ): SnapAnchor[] {
   const anchors: SnapAnchor[] = []
   for (const e of events) {
     if (e.id === excludeId) continue
+    if (allowedIds && !allowedIds.has(e.id)) continue
     if (isCompiledStepSequence(e, events)) continue
     if (isCompiledChoreoSequence(e, events)) continue
     if (e.entry?.pos) anchors.push({ point: e.entry.pos, eventId: e.id, role: 'entry' })

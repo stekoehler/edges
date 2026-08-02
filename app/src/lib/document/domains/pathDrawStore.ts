@@ -302,7 +302,7 @@ export function undoPathDrawPoint() {
   })
 }
 
-export function draftPathDrawPoint(point: Point) {
+export function draftPathDrawPoint(point: Point, visibleEventIds?: Set<string>) {
   const doc = get(program)
   const initial = get(pathDrawSession)
   if (!doc || !initial) return
@@ -311,7 +311,7 @@ export function draftPathDrawPoint(point: Point) {
   const event = doc.events.find((e) => e.id === session.eventId)
   if (!event) return
 
-  const anchors = collectSnapAnchorsWithOwners(doc.events, session.eventId)
+  const anchors = collectSnapAnchorsWithOwners(doc.events, session.eventId, visibleEventIds)
   const { point: snapped, snapped: anchor } = snapToAnchorsWithOwners(point, anchors)
   const prevOwnerId = session.eventId
   const prevDraft = session.draftSegments
@@ -373,12 +373,13 @@ export function updatePathDrawHandle(
   segIdx: number,
   which: 'p0' | 'p1' | 'p2' | 'p3',
   point: Point,
+  visibleEventIds?: Set<string>,
 ) {
   const doc = get(program)
   pathDrawSession.update((session) => {
     if (!session || !doc) return session
     const owner = doc.events.find((e) => e.id === session.eventId)
-    const anchors = collectSnapAnchorsWithOwners(doc.events, session.eventId)
+    const anchors = collectSnapAnchorsWithOwners(doc.events, session.eventId, visibleEventIds)
     return {
       ...session,
       draftSegments: updateSegmentControl(

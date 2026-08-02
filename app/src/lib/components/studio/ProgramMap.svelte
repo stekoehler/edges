@@ -94,6 +94,10 @@
     visibleEvents.filter((ev) => showEventOnRink(ev, doc.events)),
   )
 
+  /** Elements actually on screen right now — path drawing must not snap to anything else
+   *  (a chapter filter can hide elements; a hidden anchor with no marker reads as a bug). */
+  const visibleEventIds = $derived(new Set(rinkMarkers.map((ev) => ev.id)))
+
   const elementOrderById = $derived.by(() => {
     const ordered = rinkMarkers
       .filter((ev) => ev.kind === 'element')
@@ -297,7 +301,7 @@
         e.preventDefault()
         return
       }
-      draftPathDrawPoint(rink)
+      draftPathDrawPoint(rink, visibleEventIds)
       e.preventDefault()
       return
     }
@@ -343,10 +347,10 @@
     if (drawMode && drawSession && svgEl) {
       const rink = clientToRink(e, svgEl)
       if (handleDrag) {
-        updatePathDrawHandle(handleDrag.segIdx, handleDrag.which, rink)
+        updatePathDrawHandle(handleDrag.segIdx, handleDrag.which, rink, visibleEventIds)
         snapPreview = null
       } else {
-        const anchors = collectSnapAnchorsWithOwners(doc.events, drawSession.eventId)
+        const anchors = collectSnapAnchorsWithOwners(doc.events, drawSession.eventId, visibleEventIds)
         const { point, snapped } = snapToAnchorsWithOwners(rink, anchors)
         snapPreview = snapped ? point : null
       }
