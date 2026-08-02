@@ -877,6 +877,9 @@
     cursor: grab;
     z-index: 2;
     touch-action: none;
+    /* Bezier handles (p1/p2) are unclamped and can sit past the rink edge — the SVG's
+     * default overflow:hidden would clip them there even though they're on-screen. */
+    overflow: visible;
   }
   .map.ghost-active {
     cursor: grab;
