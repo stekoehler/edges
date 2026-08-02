@@ -1,6 +1,6 @@
 # EDGES — Project Status Tracker
 
-*Last updated: 2026-08-01 — Fix: infinite-recursion hang on element placement.*
+*Last updated: 2026-08-02 — Handoff Overview: fixed arrow/glyph collisions, built page 2 (technical appendix).*
 
 ## Ideas / Backlog
 
@@ -16,6 +16,40 @@
   document model (id/role/anchor/body) and is entirely unused in the export.
 - **Coach handoff PDF — grayscale legibility.** Current design leans on teal vs. red/blue for
   differentiation; unverified whether it still reads on a black-and-white rink-side printer.
+
+## 2026-08-02 — Handoff Overview: fixed arrow/glyph collisions, built page 2 (appendix)
+
+**Why** — Stefan flagged jump glyphs looking wrong on the Overview map (the new full-program,
+one-map handoff layout, still gated off by default). Diagnosed before touching code: pulled the
+live document's event positions from IndexedDB, then generated the real map SVG in-browser via
+the app's own dynamic import (Vite serves `.ts` modules directly), and measured exact marker
+coordinates rather than guessing from screenshots.
+
+**What broke** — Not jump-specific, and not caused by the Overview layout's larger embed size (a
+scale-mismatch hypothesis I formed and ruled out — SVG viewBox scaling is uniform, so relative
+proportions hold at any embed size). The real bug: direction-arrow chevrons are placed every 3m
+along each element's own path, with no exclusion near the path's endpoints — so a chevron can
+land almost exactly on top of that element's own glyph when the path length happens to land a
+marker there. On this document it hit two markers; the jump triangle is the one that read as
+visibly broken (similar size/color to the chevron). This is a general bug in the shared marker
+code (`pathDirectionMarkers.ts`), not a Overview-only artifact — it just surfaces more often on
+a full-program map with far more paths overlaid at once.
+
+**Fix** — Skip a direction marker within 1.2m of either endpoint of its own path
+(`ENDPOINT_CLEARANCE_M` in `pathDirectionMarkers.ts`). Verified against the live document:
+collisions went from 2 to 0, only ~10 of 83 markers removed (the ones right at path ends).
+Confirmed visually via a zoomed render — marker "2Lo"'s triangle is now clean and isolated.
+
+**Also shipped: Overview page 2 (technical appendix)** — flat sequence table (#, time, element),
+no diagram, reflowing into 3 columns and wrapping to further landscape pages for long programs.
+Lives entirely in `coachHandoffOverviewPdf.ts` (new `buildAppendixUnits`/`layoutAppendixPages`),
+independent of the mature per-chapter pane layout in `coachHandoffPdf.ts` — same "configuration
+choice, not a replacement" constraint as page 1. Regression-tested in
+`coach-handoff-sheet-test.ts`: every event has exactly one row, chapter headers never strand
+alone at the bottom of a column, all placements stay inside the page grid.
+
+**Guarantee** — `npm run check` clean (0 errors). Full `ci_gate` green. Built the real 2-page PDF
+against the live document in-browser (1.2MB, no exceptions).
 
 ## 2026-08-01 — Fix: infinite-recursion hang on element placement
 

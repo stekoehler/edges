@@ -6,6 +6,13 @@ import { cubicBezierLengthM, cubicPoint } from './pathMetrics'
 /** Spacing between direction markers along a path (meters on ice). */
 export const PATH_DIRECTION_MARKER_SPACING_M = 3
 
+/**
+ * Skip a marker landing this close to either path endpoint — the arrow-spacing math can
+ * coincidentally place one almost exactly on top of the element's own glyph at that end,
+ * where it visually merges with the glyph mark (worst on jump triangles, similar size/color).
+ */
+const ENDPOINT_CLEARANCE_M = 1.2
+
 export interface PathDirectionMarker {
   x: number
   y: number
@@ -55,6 +62,8 @@ function markersFromDensePoints(
   spacingM: number,
 ): PathDirectionMarker[] {
   if (points.length < 2) return []
+  const start = points[0]
+  const end = points[points.length - 1]
   const markers: PathDirectionMarker[] = []
   let walked = 0
   let nextAt = spacingM
@@ -68,11 +77,13 @@ function markersFromDensePoints(
     while (nextAt <= walked) {
       const along = nextAt - segStart
       const t = along / segLen
-      markers.push({
-        x: a.x + (b.x - a.x) * t,
-        y: a.y + (b.y - a.y) * t,
-        angleRad: Math.atan2(b.y - a.y, b.x - a.x),
-      })
+      const x = a.x + (b.x - a.x) * t
+      const y = a.y + (b.y - a.y) * t
+      const nearStart = Math.hypot(x - start.x, y - start.y) < ENDPOINT_CLEARANCE_M
+      const nearEnd = Math.hypot(x - end.x, y - end.y) < ENDPOINT_CLEARANCE_M
+      if (!nearStart && !nearEnd) {
+        markers.push({ x, y, angleRad: Math.atan2(b.y - a.y, b.x - a.x) })
+      }
       nextAt += spacingM
     }
   }

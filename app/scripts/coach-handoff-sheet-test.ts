@@ -21,6 +21,15 @@ import {
   measureRows,
 } from '../src/lib/export/coachHandoffPdf'
 import { loadHandoffWordmarkImage } from '../src/lib/export/handoffBrand'
+import {
+  APPENDIX_BOTTOM,
+  APPENDIX_COL_W,
+  APPENDIX_COLUMNS,
+  APPENDIX_TOP,
+  buildAppendixUnits,
+  buildCoachHandoffOverviewPdfBlob,
+  layoutAppendixPages,
+} from '../src/lib/export/coachHandoffOverviewPdf'
 import type { ProgramDocument } from '../src/lib/types'
 
 const fixturePath = resolve(import.meta.dirname, '../../data/fixtures/example.junior-ladies-sp.json')
@@ -153,12 +162,59 @@ async function main() {
   const packedLayout = layoutHandoffSequence(packedSheet)
   check('two short chapters share a page', packedLayout.pages.length === 1 && packedLayout.pages[0].blocks.length >= 2)
 
+  // Overview layout — page 1 map is covered above via buildHandoffMapSvg; this covers the
+  // page 2+ technical appendix table (flat sequence, no diagram, N-column reflow).
+  const appendixRowCount = (units: ReturnType<typeof buildAppendixUnits>) =>
+    units.filter((u) => u.kind === 'row').length
+  const singleChapterUnits = buildAppendixUnits(doc)
+  check('appendix has a unit per event', appendixRowCount(singleChapterUnits) === doc.events.length)
+
+  const multiChapterUnits = buildAppendixUnits(multiDoc)
+  check(
+    'appendix preserves every event across chapters',
+    appendixRowCount(multiChapterUnits) === multiDoc.events.length,
+  )
+  const chapterHeaderCount = multiChapterUnits.filter((u) => u.kind === 'chapterHeader').length
+  check('appendix has a header per chapter group', chapterHeaderCount >= (multiDoc.chapters?.length ?? 0))
+
+  const appendixPages = layoutAppendixPages(multiChapterUnits)
+  check('appendix layout produces at least one page', appendixPages.length > 0)
+  const allPlacements = appendixPages.flatMap((p) => p.placements)
+  check(
+    'every placement sits within the page column grid',
+    allPlacements.every(
+      (p) =>
+        p.y >= APPENDIX_TOP &&
+        p.y + p.unit.h <= APPENDIX_BOTTOM + 0.01 &&
+        p.x >= 0 &&
+        p.x < APPENDIX_COLUMNS * (APPENDIX_COL_W + 20),
+    ),
+  )
+  check(
+    'no chapter header is stranded as the last unit in its column',
+    appendixPages.every((page) => {
+      const byColumn = new Map<number, typeof page.placements>()
+      for (const placement of page.placements) {
+        const bucket = byColumn.get(placement.x) ?? []
+        bucket.push(placement)
+        byColumn.set(placement.x, bucket)
+      }
+      return Array.from(byColumn.values()).every((col) => col[col.length - 1]?.unit.kind !== 'chapterHeader')
+    }),
+  )
+
   if (typeof DOMParser !== 'undefined') {
     const wordmark = await loadHandoffWordmarkImage()
     check('wordmark loads', wordmark.dataUrl.startsWith('data:image/png'))
     const blob = await buildCoachHandoffPdfBlob(layout)
     check('pdf blob size', blob.size > 800)
     check('pdf mime', blob.type === 'application/pdf' || blob.type === '')
+
+    const overviewBlob = await buildCoachHandoffOverviewPdfBlob(doc, {
+      showPathDirectionMarkers: true,
+      athleteLabel: 'Test Athlete',
+    })
+    check('overview pdf blob size', overviewBlob.size > 800)
   } else {
     console.log('[SKIP]: PDF blob test — DOMParser unavailable in this runtime')
   }
