@@ -145,30 +145,7 @@
     </button>
     <div class="menu-sep" role="separator"></div>
     <div class="menu-block export-block">
-      <div class="toggle-row" class:disabled={!hasDoc || !hasAudio}>
-        <span class="switch">
-          <input
-            type="checkbox"
-            bind:checked={includeMusic}
-            disabled={!hasDoc || !hasAudio}
-            title={hasAudio ? 'Embed audio in shared package' : 'Attach music to enable'}
-          />
-          <span class="switch-track"></span>
-        </span>
-        <span class="toggle-label">Include music</span>
-      </div>
-      <div class="toggle-row" class:disabled={!hasDoc || !hasAthlete}>
-        <span class="switch">
-          <input
-            type="checkbox"
-            bind:checked={includeAthlete}
-            disabled={!hasDoc || !hasAthlete}
-            title={hasAthlete ? 'Embed athlete profile in shared package' : 'Load athlete profile to enable'}
-          />
-          <span class="switch-track"></span>
-        </span>
-        <span class="toggle-label">Include athlete</span>
-      </div>
+      <div class="export-group-label">Handoff sheet (PDF) — for another coach</div>
       <div class="toggle-row" class:disabled={!hasDoc}>
         <span class="switch">
           <input
@@ -201,6 +178,34 @@
       >
         {handoffBusy ? 'Preparing…' : 'Download handoff sheet (PDF)'}
       </button>
+    </div>
+    <div class="menu-sep" role="separator"></div>
+    <div class="menu-block export-block">
+      <div class="export-group-label">Share .edges — for another EDGES user</div>
+      <div class="toggle-row" class:disabled={!hasDoc || !hasAudio}>
+        <span class="switch">
+          <input
+            type="checkbox"
+            bind:checked={includeMusic}
+            disabled={!hasDoc || !hasAudio}
+            title={hasAudio ? 'Embed audio in shared package' : 'Attach music to enable'}
+          />
+          <span class="switch-track"></span>
+        </span>
+        <span class="toggle-label">Include music</span>
+      </div>
+      <div class="toggle-row" class:disabled={!hasDoc || !hasAthlete}>
+        <span class="switch">
+          <input
+            type="checkbox"
+            bind:checked={includeAthlete}
+            disabled={!hasDoc || !hasAthlete}
+            title={hasAthlete ? 'Embed athlete profile in shared package' : 'Load athlete profile to enable'}
+          />
+          <span class="switch-track"></span>
+        </span>
+        <span class="toggle-label">Include athlete</span>
+      </div>
       <button
         type="button"
         class="share-btn"
@@ -243,6 +248,13 @@
 <style>
   .export-block {
     gap: 8px;
+  }
+  .export-group-label {
+    font-size: var(--type-micro);
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+    color: var(--edge);
   }
   .toggle-row {
     display: flex;
