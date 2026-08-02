@@ -20,6 +20,7 @@ import {
   loadHandoffWordmarkImage,
   type HandoffWordmarkImage,
 } from './handoffBrand'
+import { setFill, setStroke, setText } from './pdfColor'
 
 /** Portrait A4 mm. */
 const PAGE_W = 210
@@ -101,30 +102,6 @@ export interface LayoutedHandoffSheet {
 
 const measureDoc = new jsPDF({ unit: 'mm', format: 'a4' })
 measureDoc.setFont('helvetica', 'normal')
-
-function hexRgb(hex: string): [number, number, number] {
-  const h = hex.replace('#', '')
-  return [
-    parseInt(h.slice(0, 2), 16),
-    parseInt(h.slice(2, 4), 16),
-    parseInt(h.slice(4, 6), 16),
-  ]
-}
-
-function setFill(doc: jsPDF, hex: string) {
-  const [r, g, b] = hexRgb(hex)
-  doc.setFillColor(r, g, b)
-}
-
-function setStroke(doc: jsPDF, hex: string) {
-  const [r, g, b] = hexRgb(hex)
-  doc.setDrawColor(r, g, b)
-}
-
-function setText(doc: jsPDF, hex: string) {
-  const [r, g, b] = hexRgb(hex)
-  doc.setTextColor(r, g, b)
-}
 
 function tableHeightForRows(measured: MeasuredHandoffRow[]): number {
   const body = measured.reduce((sum, m) => sum + m.heightMm, 0)

@@ -3,7 +3,7 @@
   import { get } from 'svelte/store'
   import MenuButton from './MenuButton.svelte'
   import { loaded, program, athleteProfile, studioConfig } from '../../store'
-  import { downloadCoachHandoffPdf } from '../../export/coachHandoffPrint'
+  import { downloadCoachHandoffOverviewPdf, downloadCoachHandoffPdf } from '../../export/coachHandoffPrint'
   import { revokeShareDownloadUrl, runShareExport } from '../../studio/shareExport'
 
   interface Props {
@@ -24,6 +24,7 @@
   let includeMusic = $state(false)
   let includeAthlete = $state(false)
   let handoffArrows = $state(true)
+  let handoffOverviewLayout = $state(false)
   let handoffBusy = $state(false)
   /** Options used for the current ready export — download stale when toggles diverge. */
   let exportedIncludeMusic = $state(false)
@@ -80,12 +81,15 @@
       const profile = get(athleteProfile)
       const prefs = get(studioConfig)
       const athleteLabel = profile?.label?.trim() || 'Athlete'
-      const result = await downloadCoachHandoffPdf(doc, {
+      const handoffOptions = {
         showPathDirectionMarkers: handoffArrows,
         athleteLabel,
         rinkLinePreset: prefs.rinkLinePreset,
         showHockeyMarkers: prefs.showHockeyMarkers,
-      })
+      }
+      const result = handoffOverviewLayout
+        ? await downloadCoachHandoffOverviewPdf(doc, handoffOptions)
+        : await downloadCoachHandoffPdf(doc, handoffOptions)
       setStatus(`Downloaded ${result.filename}`, 'info')
       window.setTimeout(() => setStatus(null, 'info'), 5000)
     } catch (err) {
@@ -176,6 +180,18 @@
           <span class="switch-track"></span>
         </span>
         <span class="toggle-label">Direction arrows on paths</span>
+      </div>
+      <div class="toggle-row" class:disabled={!hasDoc}>
+        <span class="switch">
+          <input
+            type="checkbox"
+            bind:checked={handoffOverviewLayout}
+            disabled={!hasDoc}
+            title="One landscape page, one full-program map — no per-chapter tables yet"
+          />
+          <span class="switch-track"></span>
+        </span>
+        <span class="toggle-label">Overview layout (experimental)</span>
       </div>
       <button
         type="button"

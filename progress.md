@@ -2,6 +2,21 @@
 
 *Last updated: 2026-08-01 — Fix: infinite-recursion hang on element placement.*
 
+## Ideas / Backlog
+
+- **Coach handoff PDF — metro-map / route-ribbon layout.** Instead of a literal scaled rink
+  diagram, abstract the sequence into a stylized flowing ribbon (subway-map style) — deliberately
+  distorts spatial position in favor of sequence/label legibility. A bigger swing than the
+  landscape/full-map/appendix direction being tried first; revisit if that direction still feels
+  short. (Raised 2026-08-02, reviewing the handoff sheet redesign.)
+- **Coach handoff PDF — surface scoring/compliance state.** Sheet is purely descriptive today
+  (sequence + position, no BV/TSS/open compliance issues). A compact status strip would let the
+  sheet double as a "what's still unresolved" snapshot, not just a choreography record.
+- **Coach handoff PDF — pull in coach notes/annotations.** `Annotation` already exists in the
+  document model (id/role/anchor/body) and is entirely unused in the export.
+- **Coach handoff PDF — grayscale legibility.** Current design leans on teal vs. red/blue for
+  differentiation; unverified whether it still reads on a black-and-white rink-side printer.
+
 ## 2026-08-01 — Fix: infinite-recursion hang on element placement
 
 **Why** — Stefan reported the app going fully unresponsive staging a level 2 sit spin at the
