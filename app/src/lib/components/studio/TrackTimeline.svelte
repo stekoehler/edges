@@ -108,6 +108,23 @@
     origEnd: number
   } | null>(null)
 
+  let chapterMoveDrag = $state<{
+    id: string
+    laneEl: HTMLElement
+    /** Pointer time minus chapter start — keeps grab point under cursor. */
+    grabOffsetSec: number
+    dur: number
+    startClientX: number
+    startClientY: number
+    /** Past the click-vs-drag threshold — a browser click still fires after pointerup even
+     * on a real drag, so this also tells onChapterClick to skip the active-toggle. */
+    moved: boolean
+  } | null>(null)
+
+  /** Set from chapterMoveDrag.moved right before it's cleared on pointerup, so the click
+   * event that follows (fires after pointerup) knows whether to suppress the toggle. */
+  let suppressNextChapterClick = false
+
   let eventEdgeDrag = $state<{
     id: string
     edge: 'start' | 'end'
@@ -436,7 +453,7 @@
   }
 
   function onLanePointerDown(e: PointerEvent, laneEl: HTMLElement) {
-    if (e.button !== 0 || interaction || chapterDrag || eventEdgeDrag) return
+    if (e.button !== 0 || interaction || chapterDrag || chapterMoveDrag || eventEdgeDrag) return
     const target = e.target as HTMLElement
     if (target.closest('.clip, .chapter-block, .chapter-edge, .clip-edge, .scrub-label')) return
     e.preventDefault()
@@ -453,6 +470,10 @@
 
   function onChapterClick(e: MouseEvent, chapter: ProgramChapter) {
     e.stopPropagation()
+    if (suppressNextChapterClick) {
+      suppressNextChapterClick = false
+      return
+    }
     toggleActiveChapter(chapter.id)
   }
 
@@ -477,6 +498,22 @@
       laneEl,
       origStart: chapter.startSec,
       origEnd: chapter.endSec,
+    }
+    ;(e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId)
+  }
+
+  function startChapterMoveDrag(e: PointerEvent, chapter: ProgramChapter, laneEl: HTMLElement) {
+    if (e.button !== 0) return
+    e.stopPropagation()
+    beginSpatialEdit()
+    chapterMoveDrag = {
+      id: chapter.id,
+      laneEl,
+      grabOffsetSec: secAtPointer(e.clientX, laneEl) - chapter.startSec,
+      dur: chapter.endSec - chapter.startSec,
+      startClientX: e.clientX,
+      startClientY: e.clientY,
+      moved: false,
     }
     ;(e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId)
   }
@@ -613,6 +650,24 @@
   }
 
   function onWindowPointerMove(e: PointerEvent) {
+    if (chapterMoveDrag) {
+      if (!chapterMoveDrag.moved) {
+        const dx = e.clientX - chapterMoveDrag.startClientX
+        const dy = e.clientY - chapterMoveDrag.startClientY
+        if (Math.hypot(dx, dy) < 3) return
+        chapterMoveDrag = { ...chapterMoveDrag, moved: true }
+      }
+      const t = secAtPointer(e.clientX, chapterMoveDrag.laneEl) - chapterMoveDrag.grabOffsetSec
+      const maxStart = Math.max(0, duration - chapterMoveDrag.dur)
+      const nextStart = Math.max(0, Math.min(maxStart, t))
+      updateChapter(
+        chapterMoveDrag.id,
+        { startSec: nextStart, endSec: nextStart + chapterMoveDrag.dur },
+        { recordHistory: false },
+      )
+      return
+    }
+
     if (chapterDrag) {
       const t = secAtPointer(e.clientX, chapterDrag.laneEl)
       if (chapterDrag.edge === 'start') {
@@ -657,6 +712,11 @@
   }
 
   function onWindowPointerUp() {
+    if (chapterMoveDrag) {
+      suppressNextChapterClick = chapterMoveDrag.moved
+      chapterMoveDrag = null
+      return
+    }
     if (chapterDrag) {
       chapterDrag = null
       return
@@ -855,13 +915,16 @@
               <div
                 class="chapter-block"
                 class:active={activeChapterKey === chapter.id}
+                class:grabbing={chapterMoveDrag?.id === chapter.id && chapterMoveDrag.moved}
                 style="left:{secPx(chapter.startSec)}px;width:{Math.max(secPx(chapter.endSec - chapter.startSec), 8)}px"
-                title="{chapter.label} — click to focus · drag edges to resize · right-click to edit"
+                title="{chapter.label} — click to focus · drag to move · drag edges to resize · right-click to edit"
                 role="button"
                 tabindex="0"
                 onclick={(e) => onChapterClick(e, chapter)}
                 oncontextmenu={(e) => onChapterContext(e, chapter)}
                 onkeydown={(e) => e.key === 'Enter' && toggleActiveChapter(chapter.id)}
+                onpointerdown={(e) =>
+                  startChapterMoveDrag(e, chapter, laneViewportEl(e.currentTarget as HTMLElement))}
               >
                 <!-- svelte-ignore a11y_no_static_element_interactions -->
                 <div
@@ -1394,8 +1457,14 @@
     display: flex;
     align-items: center;
     overflow: hidden;
-    cursor: pointer;
+    cursor: grab;
     z-index: 1;
+  }
+  .chapter-block.grabbing {
+    cursor: grabbing;
+    opacity: 0.88;
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-ink-clip);
   }
   .chapter-block.active {
     background: var(--surface-coral-chip);
