@@ -1,6 +1,6 @@
 {
   "$schema": "https://chorecode.org/schema/v1.0/expressions.schema.json",
-  "catalogueVersion": "1.0",
+  "catalogueVersion": "1.1",
   "catalogueId": "chorecode.expressions.core.v1",
   "source": {
     "note": "Seed pack v1 — ISU ChSq exemplars (Comm 2769), figure-skating glossary, USFS Aspire dance-on-ice bridge, fixture body poses, curated theatrical beats.",
@@ -135,6 +135,14 @@
       "authority": "mitf",
       "containers": ["chsq", "show"],
       "durationHintSec": { "min": 2, "max": 8, "default": 3 }
+    },
+    {
+      "id": "choreo.catch_foot_behind",
+      "family": "skating_choreo",
+      "label": "Catch-foot glide (behind head)",
+      "authority": "mitf",
+      "containers": ["chsq", "show"],
+      "durationHintSec": { "min": 2, "max": 6, "default": 3 }
     },
     {
       "id": "choreo.besti_squat",
