@@ -1,6 +1,6 @@
 {
   "$schema": "https://chorecode.org/schema/v1.0/expressions.schema.json",
-  "catalogueVersion": "1.1",
+  "catalogueVersion": "1.2",
   "catalogueId": "chorecode.expressions.core.v1",
   "source": {
     "note": "Seed pack v1 — ISU ChSq exemplars (Comm 2769), figure-skating glossary, USFS Aspire dance-on-ice bridge, fixture body poses, curated theatrical beats.",
@@ -12,6 +12,15 @@
     ]
   },
   "tokens": [
+    {
+      "id": "choreo.spiral.plain",
+      "family": "skating_choreo",
+      "label": "Spiral",
+      "aliases": ["basic spiral", "free leg spiral"],
+      "authority": "isu_named",
+      "containers": ["chsq", "show"],
+      "durationHintSec": { "min": 2, "max": 10, "default": 4 }
+    },
     {
       "id": "choreo.spiral.arabesque",
       "family": "skating_choreo",
@@ -67,6 +76,15 @@
       "id": "choreo.spiral.skid",
       "family": "skating_choreo",
       "label": "Skid spiral",
+      "authority": "mitf",
+      "containers": ["chsq", "show"],
+      "durationHintSec": { "min": 2, "max": 6, "default": 3 }
+    },
+    {
+      "id": "choreo.spiral.catch_foot",
+      "family": "skating_choreo",
+      "label": "Catch-foot spiral",
+      "aliases": ["catch foot spiral"],
       "authority": "mitf",
       "containers": ["chsq", "show"],
       "durationHintSec": { "min": 2, "max": 6, "default": 3 }

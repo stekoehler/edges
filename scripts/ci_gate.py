@@ -283,6 +283,10 @@ def main() -> int:
         ["uv", "run", "python", "scripts/validate_compliance_overlay_schema.py"],
     )
     code |= run_cmd(
+        "expressions catalogue schema py",
+        ["uv", "run", "python", "scripts/validate_expressions_schema.py"],
+    )
+    code |= run_cmd(
         "compliance overlay py",
         ["uv", "run", "python", "scripts/compliance_overlay_test.py"],
     )
