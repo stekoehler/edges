@@ -552,7 +552,7 @@
     {@const reveal = pathRevealAtSec(ev)}
     {@const pathLen =
       ev.pathCurve?.segments?.length ? pathCurveLengthSvg(ev.pathCurve.segments, width, height) : 0}
-    {@const stroke = selected === ev.id ? 'var(--ink)' : 'var(--accent-teal)'}
+    {@const stroke = selected === ev.id ? 'var(--accent)' : 'var(--accent-teal)'}
     {@const strokeW = selected === ev.id ? 2.4 : 1.6}
     {#if d}
       {#if isPlaying && reveal.revealedFraction < 1}
@@ -897,7 +897,7 @@
     filter: drop-shadow(0 0 4px rgba(var(--ink-rgb), 0.35));
   }
   .map :global(.marker-selected-glow) {
-    filter: drop-shadow(0 0 7px rgba(var(--ink-rgb), 0.55));
+    filter: drop-shadow(0 0 7px rgba(var(--accent-rgb), 0.55));
   }
   .map :global(.path-anchor-marker) {
     filter: drop-shadow(0 0 6px var(--glow-teal));

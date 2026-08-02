@@ -99,7 +99,7 @@
       r={selectionRing.radius}
       class="selection-ring"
       fill="none"
-      stroke="var(--ink)"
+      stroke="var(--accent)"
       stroke-width={selectionRing.strokeWidth}
       pointer-events="none"
     />
@@ -149,7 +149,7 @@
         r={selectionRing.radius}
         class="selection-ring"
         fill="none"
-        stroke="var(--ink)"
+        stroke="var(--accent)"
         stroke-width={selectionRing.strokeWidth}
         pointer-events="none"
       />

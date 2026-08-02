@@ -1256,14 +1256,14 @@
     z-index: 4;
   }
   .clip.sel {
-    outline: 2px solid var(--ink);
+    outline: 2px solid var(--accent);
     outline-offset: 1px;
     z-index: 2;
   }
   .clip.movement-sel {
-    outline: 2px dashed var(--ink);
+    outline: 2px dashed var(--accent);
     outline-offset: -1px;
-    box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--ink) 35%, transparent);
+    box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--accent) 35%, transparent);
     z-index: 3;
   }
   .chip.compile {
