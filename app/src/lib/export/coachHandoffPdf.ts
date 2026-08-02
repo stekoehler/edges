@@ -4,6 +4,8 @@
 
 import { jsPDF } from 'jspdf'
 import {
+  HANDOFF_MAP_SVG_HEIGHT,
+  HANDOFF_MAP_SVG_WIDTH,
   HANDOFF_PRINT,
   type HandoffChapterSection,
   type HandoffEventRow,
@@ -46,7 +48,13 @@ const TABLE_HEADER_MM = 6
 const FONT_SIZE_PT = 8
 const MIN_ROW_MM = 4.5
 const LINE_MM = 3.6
-const MIN_PANE_H = 45
+/**
+ * Every map renders at the full column width (MAP_W) — a short chapter used to get a squeezed,
+ * narrower map because the pane only had to be as tall as its (short) table. Floor the pane
+ * height at the map's natural full-width height instead, so the map is never the thing that
+ * shrinks.
+ */
+const MIN_PANE_H = MAP_W / (HANDOFF_MAP_SVG_WIDTH / HANDOFF_MAP_SVG_HEIGHT)
 
 const COL_NUM_CENTER = TABLE_X + 4
 const COL_TIME = TABLE_X + 10

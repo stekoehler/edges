@@ -3,11 +3,16 @@
  */
 
 import {
+  EXPRESSIVE_MARK,
   glyphLayoutMetrics,
   glyphShapeStroke,
   glyphSymbolStroke,
+  JUMP_MARK,
+  POSE_MARK,
   scaledSymbolNudge,
   scaledSymbolSize,
+  SPIN_MARK,
+  STEP_MARK,
 } from '../studio/glyphs'
 import {
   glyphShapeRenderPlan,
@@ -99,6 +104,66 @@ export const HANDOFF_GLYPH_SCALE = 1
 export const HANDOFF_GLYPH_UI_SCALE = 1
 
 /**
+ * The canonical glyph marks (JUMP_MARK ▲, SPIN_MARK ↻, STEP_MARK ●, EXPRESSIVE_MARK ■,
+ * POSE_MARK ▽) are Unicode symbol characters outside jsPDF's standard Helvetica encoding —
+ * svg2pdf.js has no glyph for them and substitutes garbage ("odd characters"). Draw them as
+ * vector shapes instead, matching the same silhouette, so they render correctly in every PDF
+ * viewer regardless of font support. A coach-customized symbol (free text override) falls
+ * through to text rendering below — there's no shape to draw for arbitrary text.
+ */
+function symbolPrimitiveSvg(symbol: string, cx: number, cy: number, sizePx: number, fill: string): string | null {
+  const r = sizePx * 0.38
+  const strokeW = Math.max(0.6, sizePx * 0.1)
+
+  switch (symbol) {
+    case JUMP_MARK: {
+      const h = r * 1.15
+      const w = r * 1.3
+      return `<polygon points="${cx},${cy - h * 0.6} ${cx - w / 2},${cy + h * 0.4} ${cx + w / 2},${cy + h * 0.4}" fill="${fill}"/>`
+    }
+    case STEP_MARK:
+      return `<circle cx="${cx}" cy="${cy}" r="${r * 0.62}" fill="${fill}"/>`
+    case EXPRESSIVE_MARK: {
+      const s = r * 1.05
+      return `<rect x="${cx - s / 2}" y="${cy - s / 2}" width="${s}" height="${s}" fill="${fill}"/>`
+    }
+    case POSE_MARK: {
+      const h = r * 1.15
+      const w = r * 1.3
+      return `<polygon points="${cx - w / 2},${cy - h * 0.4} ${cx + w / 2},${cy - h * 0.4} ${cx},${cy + h * 0.6}" fill="none" stroke="${fill}" stroke-width="${strokeW}"/>`
+    }
+    case SPIN_MARK: {
+      const rad = r * 0.62
+      const toRad = (deg: number) => (deg * Math.PI) / 180
+      const startDeg = -90
+      const endDeg = 195
+      const sx = cx + rad * Math.cos(toRad(startDeg))
+      const sy = cy + rad * Math.sin(toRad(startDeg))
+      const ex = cx + rad * Math.cos(toRad(endDeg))
+      const ey = cy + rad * Math.sin(toRad(endDeg))
+      const preX = cx + rad * Math.cos(toRad(endDeg - 12))
+      const preY = cy + rad * Math.sin(toRad(endDeg - 12))
+      const dx = ex - preX
+      const dy = ey - preY
+      const dLen = Math.hypot(dx, dy) || 1
+      const ux = dx / dLen
+      const uy = dy / dLen
+      const perpX = -uy
+      const perpY = ux
+      const arrowLen = sizePx * 0.24
+      const tipX = ex + ux * arrowLen * 0.6
+      const tipY = ey + uy * arrowLen * 0.6
+      const baseX = ex - ux * arrowLen * 0.4
+      const baseY = ey - uy * arrowLen * 0.4
+      const arrow = `${tipX},${tipY} ${baseX + perpX * arrowLen * 0.5},${baseY + perpY * arrowLen * 0.5} ${baseX - perpX * arrowLen * 0.5},${baseY - perpY * arrowLen * 0.5}`
+      return `<path d="M ${sx} ${sy} A ${rad} ${rad} 0 1 1 ${ex} ${ey}" fill="none" stroke="${fill}" stroke-width="${strokeW}" stroke-linecap="round"/><polygon points="${arrow}" fill="${fill}"/>`
+    }
+    default:
+      return null
+  }
+}
+
+/**
  * svg2pdf.js does not reliably honor `dominant-baseline` — text comes out visibly off-center
  * vertically. Compute the baseline manually instead: a glyph's visual center sits roughly
  * 0.36×font-size above its alphabetic baseline, so nudge the baseline down by that much to
@@ -126,10 +191,17 @@ export function handoffGlyphMarkerSvg(
   const parts: string[] = []
 
   if (spec.shape === 'none' && spec.symbol) {
-    const ty = centeredBaselineY(y + symbolNudge.dy, symbolSize)
-    parts.push(
-      `<text x="${x + symbolNudge.dx}" y="${ty}" text-anchor="middle" font-size="${symbolSize}" font-weight="700" fill="${symbolFill}" font-family="Helvetica,Arial,sans-serif">${escapeXml(spec.symbol)}</text>`,
-    )
+    const sx = x + symbolNudge.dx
+    const sy = y + symbolNudge.dy
+    const vector = symbolPrimitiveSvg(spec.symbol, sx, sy, symbolSize, symbolFill)
+    if (vector) {
+      parts.push(vector)
+    } else {
+      const ty = centeredBaselineY(sy, symbolSize)
+      parts.push(
+        `<text x="${sx}" y="${ty}" text-anchor="middle" font-size="${symbolSize}" font-weight="700" fill="${symbolFill}" font-family="Helvetica,Arial,sans-serif">${escapeXml(spec.symbol)}</text>`,
+      )
+    }
     return parts.join('')
   }
 
@@ -150,10 +222,17 @@ export function handoffGlyphMarkerSvg(
   }
 
   if (spec.symbol) {
-    const ty = centeredBaselineY(y + symbolNudge.dy, symbolSize)
-    parts.push(
-      `<text x="${x + symbolNudge.dx}" y="${ty}" text-anchor="middle" font-size="${symbolSize}" font-weight="700" fill="${symbolFill}" stroke="${symbolStroke.stroke}" stroke-width="${symbolStroke.width}" paint-order="stroke fill" font-family="Helvetica,Arial,sans-serif">${escapeXml(spec.symbol)}</text>`,
-    )
+    const sx = x + symbolNudge.dx
+    const sy = y + symbolNudge.dy
+    const vector = symbolPrimitiveSvg(spec.symbol, sx, sy, symbolSize, symbolFill)
+    if (vector) {
+      parts.push(vector)
+    } else {
+      const ty = centeredBaselineY(sy, symbolSize)
+      parts.push(
+        `<text x="${sx}" y="${ty}" text-anchor="middle" font-size="${symbolSize}" font-weight="700" fill="${symbolFill}" stroke="${symbolStroke.stroke}" stroke-width="${symbolStroke.width}" paint-order="stroke fill" font-family="Helvetica,Arial,sans-serif">${escapeXml(spec.symbol)}</text>`,
+      )
+    }
   }
 
   return parts.join('')
