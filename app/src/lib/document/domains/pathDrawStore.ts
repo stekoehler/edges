@@ -10,6 +10,7 @@ import {
   eventLabel,
   findPathOwnerEventId,
   lastSnapEventIdInDraft,
+  outgoingPathOwnerId,
   resyncPathEndpointPositions,
   resolvePathLegTarget,
   snappedLegTarget,
@@ -115,12 +116,19 @@ function ensurePathDrawSnapshot(
   }
 }
 
+/**
+ * Does this element already have a path of its OWN worth continuing, i.e. an outgoing leg —
+ * not merely an incoming leg some earlier element owns. "DRAW PATH" used to default its
+ * editing-vs-fresh decision off findPathOwnerEventId, which falls back to the incoming owner:
+ * arming an element that already had an incoming leg from elsewhere silently repurposed the
+ * whole draw session onto that upstream owner instead of starting a fresh outgoing draft —
+ * truncatePathToFirstTarget then chopped the newly-drawn points back off at the pre-existing
+ * hop on save, since the leg the user thought they were drawing was never the one being edited.
+ */
 function eventHasCommittedPath(eventId: string, events: ProgramEvent[]): boolean {
-  const ownerId = findPathOwnerEventId(eventId, events) ?? eventId
-  const ev = events.find((e) => e.id === ownerId)
-  return Boolean(
-    (ev?.pathCurve?.segments?.length ?? 0) > 0 || (ev?.path?.length ?? 0) > 0,
-  )
+  const self = events.find((e) => e.id === eventId)
+  if ((self?.path?.length ?? 0) > 0) return true
+  return outgoingPathOwnerId(eventId, events) != null
 }
 
 export function beginPathDrawSession(eventId: string, options?: { edit?: boolean }) {
