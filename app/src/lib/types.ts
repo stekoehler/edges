@@ -34,6 +34,8 @@ export interface ElementSpec {
   plannedBaseValue?: number
   plannedGOE?: number
   passNumber?: number
+  /** Coach override of a step_sequence's auto-derived level (real turns still drive the rest). */
+  levelOverride?: 'B' | '2' | '3' | '4'
 }
 
 export interface ProgramEvent {

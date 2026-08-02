@@ -145,9 +145,14 @@ export function isDerivedEditTarget(doc: ProgramDocument, event: ProgramEvent): 
   return false
 }
 
-/** Turn/move slotted under a compiled sequence — replace would orphan linkage. */
+/**
+ * Choreo move slotted under a compiled choreo sequence — replace would orphan linkage
+ * (the write path in `applyBuilderToSelected` has no resync for a choreo-linked replace).
+ * A step-sequence-linked TURN is fine to replace: it keeps its `stepSequenceRef` and the
+ * container re-derives its level/BV/code automatically on the next `applySequenceSync`.
+ */
 export function isSequenceLinkedChild(event: ProgramEvent): boolean {
-  return Boolean(event.stepSequenceRef || event.choreoSequenceRef)
+  return Boolean(event.choreoSequenceRef)
 }
 
 export function canArmBuilderReplace(doc: ProgramDocument, event: ProgramEvent): boolean {

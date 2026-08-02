@@ -11,13 +11,15 @@
   import {
     identityFieldLabel,
     canArmBuilderReplace,
+    isDerivedEditTarget,
     resolveEditGrammar,
     type EditFieldId,
     type EditGrammar,
   } from '../../studio/designEditGrammar'
   import { formatDecimal } from '../../studio/formatNumber'
   import { formatGoeSigned, GOE_MAX, GOE_MIN, GOE_STEP, snapGoe } from '../../studio/goeEdit'
-  import { turnCodeFromEvent } from '../../engine/stepSequence'
+  import { stepSequenceContainerPatch, turnCodeFromEvent } from '../../engine/stepSequence'
+  import type { StSqLevel } from '../../engine/stepSequence'
   import { outgoingPathOwnerId } from '../../studio/pathDraw'
   import {
     applyBuilderToSelected,
@@ -51,6 +53,29 @@
   const grammar = $derived(resolveEditGrammar(doc, event))
   const cat = resolveExpressionsCatalogue()
   const canReplace = $derived(Boolean(grammar && canArmBuilderReplace(doc, event)))
+
+  const STSQ_LEVELS: StSqLevel[] = ['B', '2', '3', '4']
+  const stsqPatch = $derived(
+    grammar?.domain === 'step_sequence'
+      ? stepSequenceContainerPatch(doc.events, event.id, doc)
+      : null,
+  )
+  const stsqAutoLevel = $derived(stsqPatch?.autoLevel ?? null)
+  const stsqOverride = $derived(event.element?.levelOverride ?? null)
+
+  function setLevelOverride(level: StSqLevel | null) {
+    updateElement(event.id, { levelOverride: level ?? undefined })
+  }
+
+  function replaceDisabledReason(): string {
+    if (isDerivedEditTarget(doc, event)) {
+      return 'Code is derived from its linked turns/moves — edit those instead'
+    }
+    if (event.choreoSequenceRef) {
+      return 'Part of a compiled choreo sequence — edit the sequence instead'
+    }
+    return 'Swap for another element — opens builder tabs'
+  }
 
   const programEndSec = $derived(doc.music?.durationSec ?? 300)
 
@@ -223,6 +248,33 @@
         </div>
       {/if}
 
+      {#if grammar.domain === 'step_sequence'}
+        <div class="field field-level">
+          <span class="label-field">Level</span>
+          <div class="design-segment-control" role="group" aria-label="Step sequence level">
+            <button
+              type="button"
+              class="design-segment-btn"
+              class:active={!stsqOverride}
+              title={stsqAutoLevel ? `From the placed turns: level ${stsqAutoLevel}` : 'From the placed turns'}
+              onclick={() => setLevelOverride(null)}
+            >Auto</button>
+            {#each STSQ_LEVELS as lv (lv)}
+              <button
+                type="button"
+                class="design-segment-btn"
+                class:active={stsqOverride === lv}
+                class:warn={stsqOverride === lv && lv !== stsqAutoLevel}
+                title={lv === stsqAutoLevel
+                  ? `Matches what the turns support`
+                  : `Override — turns currently support level ${stsqAutoLevel ?? 'B'}`}
+                onclick={() => setLevelOverride(lv)}
+              >{lv}</button>
+            {/each}
+          </div>
+        </div>
+      {/if}
+
       {#if fieldActive(grammar, 'bv')}
         <div class="field field-display">
           <span class="label-field">BV</span>
@@ -295,9 +347,7 @@
           type="button"
           class="replace inline-btn"
           disabled={!canReplace}
-          title={canReplace
-            ? 'Swap for another element — opens builder tabs'
-            : 'Part of a compiled sequence — edit children or use turn code swap'}
+          title={replaceDisabledReason()}
           onclick={startReplace}
         >
           Replace
@@ -368,6 +418,13 @@
   }
   .field-stepper {
     flex: 0 0 76px;
+  }
+  .field-level {
+    flex: 0 0 auto;
+  }
+  .field-level .design-segment-btn.warn {
+    color: var(--warn);
+    border-color: var(--warn);
   }
   .field-label {
     flex: 2 1 120px;

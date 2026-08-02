@@ -15,11 +15,13 @@ export interface TurnNotation {
   direction: SkateDirection
 }
 
+export type StSqLevel = 'B' | '2' | '3' | '4'
+
 export interface StSqAssessment {
   difficultCount: number
   difficultTypes: string[]
   bothDirectionTypes: string[]
-  level: 'B' | '2' | '3' | '4'
+  level: StSqLevel
   code: string
 }
 
@@ -136,9 +138,16 @@ export interface StepSequenceContainerPatch {
   durationSec: number
   entry?: SkaterState
   exit?: SkaterState
+  /** What the turns actually support, regardless of `levelOverride` — for the "auto: X" readout. */
+  autoLevel?: StSqAssessment['level']
 }
 
-/** Derive protocol fields for a step_sequence container from its linked turns. */
+/**
+ * Derive protocol fields for a step_sequence container from its linked turns.
+ * A coach-set `levelOverride` (StSq only — ChSq/Cho have no level) replaces the assessed
+ * level in the resulting code/BV; `autoLevel` always carries what the turns really support,
+ * so the UI can show both.
+ */
 export function stepSequenceContainerPatch(
   events: ProgramEvent[],
   containerId: string,
@@ -149,15 +158,18 @@ export function stepSequenceContainerPatch(
 
   const children = childTurnsForSequence(events, containerId)
   const prefix = seqPrefixFromCode(container.element.code)
+  const override = prefix === 'StSq' ? container.element.levelOverride : undefined
 
   if (!children.length) {
-    const fallbackCode = `${prefix}B`
+    const level = override ?? 'B'
+    const fallbackCode = `${prefix}${level}`
     return {
       code: fallbackCode,
       label: fallbackCode,
       plannedBaseValue: elementValue(fallbackCode, doc) ?? undefined,
       startSec: container.time.startSec,
       durationSec: containerDurationSec(container),
+      autoLevel: prefix === 'StSq' ? 'B' : undefined,
     }
   }
 
@@ -169,16 +181,18 @@ export function stepSequenceContainerPatch(
     ...children.map((t) => t.time.startSec + movementChildDurationSec(t)),
   )
   const durationSec = Math.max(1.2, Math.round((spanEnd - spanStart) * 10) / 10)
-  const bv = elementValue(assessment.code, doc) ?? undefined
+  const code = override ? `${prefix}${override}` : assessment.code
+  const bv = elementValue(code, doc) ?? undefined
 
   return {
-    code: assessment.code,
-    label: assessment.code,
+    code,
+    label: code,
     plannedBaseValue: bv,
     startSec: spanStart,
     durationSec,
     entry: children[0].entry,
     exit: children[children.length - 1].exit ?? children[children.length - 1].entry,
+    autoLevel: prefix === 'StSq' ? assessment.level : undefined,
   }
 }
 

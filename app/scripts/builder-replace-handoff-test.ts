@@ -87,8 +87,11 @@ clearBuilderReplace()
 assert.equal(armBuilderReplace('sq'), null)
 assert.equal(get(builderReplaceTargetId), null)
 
-assert.equal(armBuilderReplace('turn1'), null)
-assert.equal(get(builderReplaceTargetId), null)
+// A turn linked into a compiled StSq stays replaceable — it keeps its stepSequenceRef and
+// the container re-derives level/BV/code on the next sync (unlike a container itself, or a
+// choreo-linked move, neither of which can be independently replaced).
+assert.equal(armBuilderReplace('turn1'), 'step')
+assert.equal(get(builderReplaceTargetId), 'turn1')
 
 program.set(derivedDoc)
 clearBuilderReplace()
@@ -97,6 +100,20 @@ const afterChildJump = get(program)!.events.find((e) => e.id === 'turn1')!
 assert.equal(afterChildJump.kind, 'step')
 assert.equal(afterChildJump.stepSequenceRef, 'sq')
 assert.equal(afterChildJump.element?.code, '3Lz<')
+
+// A choreo move linked into a compiled ChSq stays blocked — applyBuilderToSelected has no
+// resync path for a choreo-linked replace (unlike the step case above).
+const choreoMove: ProgramEvent = {
+  id: 'move1',
+  kind: 'choreo',
+  time: { startSec: 0, durationSec: 1 },
+  choreoSequenceRef: 'chsq',
+  expressionId: 'spiral',
+}
+program.set({ formatVersion: '1', events: [choreoMove] })
+clearBuilderReplace()
+assert.equal(armBuilderReplace('move1'), null)
+assert.equal(get(builderReplaceTargetId), null)
 
 program.set({ formatVersion: '1', events: [jumpEvent] })
 clearBuilderReplace()
