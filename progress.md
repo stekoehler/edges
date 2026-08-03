@@ -1,6 +1,9 @@
 # EDGES — Project Status Tracker
 
-*Last updated: 2026-08-03 — extended bug-audit sweep, Tier G (rink geometry) done: 1 boundary bug fixed (not currently reachable via shipped data, but a real latent trap). One tier left (theme/material, cosmetic-only).*
+*Last updated: 2026-08-03 — extended bug-audit sweep CONCLUDED: Tier H (theme/material) done, 1
+cosmetic bug fixed (a whole tier/mode intensity matrix was silently dead code). All 8 tiers of
+the second sweep pass complete: 21 real bugs found and fixed on top of round 1's 9 — 30 total
+today.*
 
 ## Systematic bug-audit — extended sweep, round 2 (started 2026-08-03)
 
@@ -349,9 +352,73 @@ correct letterboxing for extreme aspect ratios).
 files and happen to agree today — latent drift risk if either changes without the other, not a
 bug.
 
-**Next:** Tier H — theme/material pipeline (`lib/theme/*`), cosmetic-only, lowest priority, last
-tier of this sweep. Also `lib/data/registry.ts`/catalogue-loading fail-loud behavior and
-`lib/governance/featureGate.ts` if time permits.
+### Tier H — theme/material pipeline (done — final tier of this sweep)
+
+Explore-agent audit of `lib/theme/*` (OKLCH math, theme derivation, material tier/gradient
+pipeline, palette proposals, persistence/preset matching, visual-effect strategies). **1 bug
+found and fixed:**
+
+1. **The tier/mode sheen-intensity matrix was entirely dead code.** `scaleSheen(stack, peak)`
+   only had two real branches: return unchanged (`peak === 1`) or null out (`peak <= 0`). Every
+   real value in `TIER_MODE_PROFILE`'s sheen matrix (0.55, 0.7, 0.75, 0.95, 1.15, 1.2, 1.25 —
+   never exactly 0 or 1) silently fell through the "return unchanged" branch, so the entire
+   panes-dimmer-than-chrome / dark-brighter-than-light / overlay-dimmer differentiation had zero
+   effect on anything rendered — and the liquid-glass-specific paneHeader/chrome dampening
+   computed right above the call site was thrown away too. The working sibling implementations
+   (`deriveSpecular`/`deriveRim`) already showed the correct pattern: take a `peakScale` param
+   and multiply it directly into the alpha math when generating gradient stops, since a composed
+   multi-stop gradient string can't be rescaled after the fact. Fixed by threading `peakScale`
+   through `GradientStrategy.deriveSheen`/`deriveAccentSheen` the same way, into all three
+   strategies (including `liquidGlassStrategy`, which never had a peak parameter at all) and
+   removing the dead `scaleSheen`. **Purely cosmetic** — sheen looked flatter/less differentiated
+   across tiers and modes than designed; no data or scoring impact.
+
+Fixed, regression-tested (new assertions in `material-layers-test.ts` verifying `peakScale`
+linearly scales the composed alpha), verified via revert/restore. `liquid-glass-test.ts`'s
+lock-hash constants recomputed — they pin the exact composed CSS bundle and legitimately changed
+now that sheen scaling actually works. Full `ci_gate` green.
+
+**Also checked and confirmed clean:** `oklch.ts` (round-trip verified algebraically consistent,
+no NaN on out-of-gamut clamping), `deriveTheme.ts`/`buildTheme.ts` (every dependent token
+recomputed fresh on every anchor/mode change, no stale memoization), `applyTheme.ts` (clears
+runtime overrides before applying a new theme, no leaked custom properties), `materialTiers.ts`
+(no off-by-one in tier gating), `scrim.ts`/`grain.ts` (no divide-by-zero), palette proposal
+generation, theme/preset persistence and matching (correctly scoped by mode, no cross-theme
+leakage).
+
+**Noted, not actioned:** `materialSurfaces.ts`'s `protocol-panel` registry entry has a
+tier/enabled-class mismatch, but the code path that would consume it
+(`SURFACE_CLASS_BINDINGS`/`isMaterialEnabledOn`) is unreferenced dead code anywhere else —
+inert, not reachable. Rink-size constants duplicated across `coords.ts`/`sheet-geometry.ts`
+(Tier G note) — latent drift risk, not a bug.
+
+---
+
+## Extended sweep — closed 2026-08-03
+
+All 8 tiers done. **21 real bugs found and fixed** on top of round 1's 9 — **30 total today**,
+spanning document-core/domain-stores, scoring/compliance math (the highest-stakes tier — 5 bugs,
+all live in shipped competition profiles), custom-rule authoring, packaging, the Rinkside surface,
+the Studio interaction/layout layer, rink geometry, and theme/material. Every fix followed the
+same discipline: Explore-agent research → hand-verify → fix → regression test → revert/restore
+proof → full `ci_gate` → commit. All local commits, nothing pushed to `origin`/`hub`.
+
+**Recurring pattern across tiers, worth remembering:** a jump embedded in a combo not recognized
+the same way a solo jump is ("combo blind spot") surfaced independently **4 times** in 4 different
+files (Tier B ×2, Tier C, Tier F) — the same root-cause shape, never copy-pasted, just the same
+easy mistake made repeatedly wherever combo legs needed the same treatment as solo passes.
+
+**Flagged for Stefan's decision, not fixed (product-scope, not a bug):**
+- Rinkside's "add a note at the boards" (RS-5) has no persistence path back to Studio (RS-6 not
+  built) — a coach sees a success message for a note that's lost on tab close/reload.
+- `docs/COMPLIANCE_PLAN.md`'s documented "pending profile" trust-hint on the Program tab was
+  never built (round 1 finding, still open).
+
+**Not re-verified before the next Netlify push:** this sweep found and fixed real bugs but did
+not re-run a full manual click-through of Studio — the definition-of-done bar for a UI change
+(`master.md`) still applies before shipping. Recommend a final `ci_gate` run plus a spot-check
+of the areas most bugs landed in (jump combos, athlete profile switching, custom compliance
+rules) before pushing.
 
 ## Systematic bug-audit — subsystem sweep, round 1 (started 2026-08-03)
 
