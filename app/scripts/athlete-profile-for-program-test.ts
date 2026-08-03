@@ -10,31 +10,11 @@
  * Run: npx vite-node scripts/athlete-profile-for-program-test.ts
  */
 
+import './testSupport/localStoragePolyfill.mjs'
 import { resolveAthleteProfileForProgram } from '../src/lib/studio/athleteProfileForProgram'
 import { saveAthleteProfileById } from '../src/lib/preferences/athletePrefs'
 import type { AthleteProfile } from '../src/lib/types-athlete'
 import type { ProgramDocument } from '../src/lib/types'
-
-// Node's vite-node runtime has no working localStorage (Node's own built-in throws without
-// --localstorage-file, silently swallowed by athletePrefs.ts's try/catch) — this dictionary is
-// genuinely localStorage-backed, so give the test a real in-memory Storage to round-trip against.
-if (typeof globalThis.localStorage === 'undefined' || !globalThis.localStorage) {
-  const backing = new Map<string, string>()
-  globalThis.localStorage = {
-    getItem: (k: string) => (backing.has(k) ? (backing.get(k) as string) : null),
-    setItem: (k: string, v: string) => {
-      backing.set(k, v)
-    },
-    removeItem: (k: string) => {
-      backing.delete(k)
-    },
-    clear: () => backing.clear(),
-    key: (i: number) => Array.from(backing.keys())[i] ?? null,
-    get length() {
-      return backing.size
-    },
-  } as Storage
-}
 
 let failed = 0
 

@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import os
 import re
 import subprocess
 import sys
@@ -104,11 +105,20 @@ def run_ts_script_tests() -> int:
         print("[ERROR]: no *-test.ts scripts discovered — glob is wrong")
         return 1
     print(f"\n[CI]: typescript script tests ({len(tests)} discovered)")
+    # Node has no working localStorage under vite-node (absent, or a stub missing methods,
+    # depending on version) — preload a real one (happy-dom-backed) so localStorage-backed
+    # persistence modules (preferences/*, athletePrefs.ts, etc.) actually round-trip in tests
+    # instead of silently no-op'ing behind their own try/catch (see testSupport/localStoragePolyfill.mjs).
+    polyfill = app / "scripts" / "testSupport" / "localStoragePolyfill.mjs"
+    env = {
+        **os.environ,
+        "NODE_OPTIONS": f"--import={polyfill.as_posix()} {os.environ.get('NODE_OPTIONS', '')}".strip(),
+    }
     code = 0
     failed: list[str] = []
     for path in tests:
         rel = path.relative_to(app).as_posix()
-        result = subprocess.run(["npx", "vite-node", rel], cwd=app)
+        result = subprocess.run(["npx", "vite-node", rel], cwd=app, env=env)
         if result.returncode != 0:
             failed.append(rel)
             code = 1

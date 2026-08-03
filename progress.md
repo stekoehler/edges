@@ -1,6 +1,6 @@
 # EDGES — Project Status Tracker
 
-*Last updated: 2026-08-03 — fixed a second leak in the same athlete-identity subsystem (library/PCS stamp reading the stale legacy key).*
+*Last updated: 2026-08-03 — ci_gate's TS script tests now run against a real localStorage, closing the blind spot flagged in the athlete-profile-for-program fix above.*
 
 ## Ideas / Backlog
 
@@ -16,6 +16,31 @@
   document model (id/role/anchor/body) and is entirely unused in the export.
 - **Coach handoff PDF — grayscale legibility.** Current design leans on teal vs. red/blue for
   differentiation; unverified whether it still reads on a black-and-white rink-side printer.
+
+## 2026-08-03 — Fixed: ci_gate's TS script tests had no working localStorage
+
+**Why** — Stefan: "let's fix this too" — closing the blind spot flagged in the fix below (every
+localStorage-backed persistence assertion in the suite was likely only exercising in-memory
+Svelte-store state, never a real round-trip).
+
+**Root cause, confirmed by direct check** — under plain `npx vite-node`, `localStorage` is
+undefined outright (not just missing methods); `athletePrefs.ts`'s `try/catch` around every
+read/write silently swallows the resulting error, so `saveAthleteProfileById` + `loadAthleteProfileById`
+round-tripped to `null` every time with zero visible failure. True under both the machine-default
+Node (26.5) and the project-pinned Node 22 — this is a `vite-node` runtime gap, not a Node-version
+issue like [[ci-gate-needs-node-22]] (a real, separate problem, already fixed).
+
+**Fixed** — `app/scripts/testSupport/localStoragePolyfill.mjs`: reuses `happy-dom`'s real Storage
+(already a devDependency for vitest, not hand-rolled) as `globalThis.localStorage` when the
+built-in is missing. `ci_gate.py`'s `run_ts_script_tests()` now preloads it for every script via
+`NODE_OPTIONS=--import=...` — no per-file edits needed across the 156 existing scripts, and any
+future `-test.ts` gets a working `localStorage` for free. `athlete-profile-for-program-test.ts`
+(the test that first surfaced this) now imports the same module directly so it stays
+standalone-runnable too.
+
+**Verified** — Reran the full `ci_gate` with real localStorage wired in: all 156 TS script tests
+still pass — nothing was silently relying on the previous no-op behavior to stay green. `npm run
+check` — 0 errors, same 39 baseline warnings.
 
 ## 2026-08-03 — Fixed: library/PCS stamp resolved athlete from the stale legacy key
 
