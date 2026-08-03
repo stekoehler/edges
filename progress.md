@@ -1,6 +1,6 @@
 # EDGES — Project Status Tracker
 
-*Last updated: 2026-08-03 — ci_gate's TS script tests now run against a real localStorage, closing the blind spot flagged in the athlete-profile-for-program fix above.*
+*Last updated: 2026-08-03 — found and fixed a third instance of the athlete-identity leak, this time in coach-settings import.*
 
 ## Ideas / Backlog
 
@@ -16,6 +16,38 @@
   document model (id/role/anchor/body) and is entirely unused in the export.
 - **Coach handoff PDF — grayscale legibility.** Current design leans on teal vs. red/blue for
   differentiation; unverified whether it still reads on a black-and-white rink-side printer.
+
+## 2026-08-03 — Fixed: coach-settings import could overwrite the open program's athlete
+
+**Why** — Stefan: "hold off [deploying], there might be more we can do locally." Took that as
+license to keep auditing the athlete-identity subsystem for the same leak class rather than stop
+at the two instances already found — and found a third, live, user-facing one.
+
+**Root cause** — `applyAthleteProfileSection()` in `coachLocalSections.ts` (backs the
+`.edges-settings` export/import feature in Settings → Data, a real "move my Studio settings to
+another machine" feature) called `athleteProfile.set(...)`/`importAthleteProfile(...)` directly —
+forcibly overwriting the in-memory active profile, and in the granted-consent branch, explicitly
+*linking* whatever program happened to be open to the imported athlete's id
+(`linkCurrentProgramToAthlete`). A settings import has no idea which program is on screen or
+whether it's even this athlete's — importing a `.edges-settings` bundle from a different
+machine/session while any program was open would silently reattach that program to the wrong
+athlete. Same failure mode as the original incident and the library-stamp bug, third occurrence.
+
+**Fixed** — the athlete-profile section of a settings import now only ever persists into the
+per-athlete-id dictionary (`saveAthleteProfileById`, preserving the existing consent-attestation
+step) — it never touches `program.meta.athleteId` or the in-memory active profile. If a program
+actually linked to that athleteId gets opened later, `athleteStore.ts`'s own resolution picks it
+up normally, same as any other case.
+
+**Verified** — New `coach-settings-athlete-scope-test.ts`: opens a program linked to athlete A,
+imports a settings bundle carrying athlete B, asserts program A's link and the active profile are
+both untouched and athlete B is available in the dictionary for later. Confirmed the test actually
+catches the bug — reverted the fix, reran, got 4/4 failures; reapplied, 4/4 pass. Also strengthened
+`coach-local-sections-test.ts` with a direct dictionary-persistence assertion (its existing
+assertion couldn't previously distinguish "restore worked" from "nothing changed," since it never
+opens a program). Verified live in Studio too: with Nora's real program open, importing a
+fabricated "Intruder" athlete profile via `applyCoachLocalSnapshot` left her program's link and
+active profile completely untouched. Full `ci_gate` green — 157 TS tests.
 
 ## 2026-08-03 — Fixed: ci_gate's TS script tests had no working localStorage
 

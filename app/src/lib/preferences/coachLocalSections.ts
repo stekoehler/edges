@@ -4,7 +4,8 @@
 
 import { get } from 'svelte/store'
 
-import { athleteProfile, importAthleteProfile, setAthleteProfile } from '../document/domains/athleteStore'
+import { athleteProfile } from '../document/domains/athleteStore'
+import { grantConsent } from '../governance/consent'
 import { defaultDockLayout, loadDockLayout, saveDockLayout } from '../studio/dockLayout'
 import type { PaneLayout } from '../studio/layout'
 import {
@@ -38,7 +39,7 @@ import {
   type ElementDurationOverrides,
 } from '../studio/durationConstants'
 import { GLYPH_GLOW_DEFAULT, GLYPH_SIZE_DEFAULT, clampGlyphScale } from '../studio/glyphs'
-import { ATHLETE_PROFILE_STORAGE_KEY } from './athletePrefs'
+import { saveAthleteProfileById } from './athletePrefs'
 import {
   loadCoachPrefsDocument,
   saveCoachPrefsDocument,
@@ -133,21 +134,21 @@ function applyPaneLayoutSection(layout: PaneLayout): void {
   }
 }
 
+/**
+ * Restores an exported athlete profile into the per-athlete-id dictionary only — never onto
+ * whatever program happens to be open in this session. `athleteProfile` (in-memory) always
+ * mirrors the *currently open* program's own `meta.athleteId` (see `athleteStore.ts`); a settings
+ * import has no idea which program that is, or whether it's even this athlete's, so overwriting
+ * it here would silently attach an unrelated athlete's data to whatever's on screen — the same
+ * cross-program leak this whole session has been chasing. If a program actually linked to this
+ * athleteId gets opened later, `athleteStore.ts`'s own program-subscribe resolves it normally.
+ */
 function applyAthleteProfileSection(profile: AthleteProfile | null): void {
-  if (!profile) {
-    athleteProfile.set(null)
-    try {
-      localStorage.removeItem(ATHLETE_PROFILE_STORAGE_KEY)
-    } catch {
-      /* ignore */
-    }
-    return
-  }
-  if (profile.provenance?.consent?.status === 'granted') {
-    importAthleteProfile(profile, { attestConsent: true })
-    return
-  }
-  setAthleteProfile(normalizeImportedAthleteProfile(profile))
+  if (!profile) return
+  const normalized = normalizeImportedAthleteProfile(profile)
+  const withConsent =
+    normalized.provenance?.consent?.status === 'granted' ? grantConsent(normalized) : normalized
+  saveAthleteProfileById(withConsent)
 }
 
 /** Sections included in coach-settings export. */

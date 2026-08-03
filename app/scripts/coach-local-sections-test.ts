@@ -1,5 +1,6 @@
 /** Coach-local section adapters — full snapshot + registry drift guard. */
 
+import './testSupport/localStoragePolyfill.mjs'
 import { get } from 'svelte/store'
 
 import { athleteProfile, setAthleteProfile } from '../src/lib/document/domains/athleteStore'
@@ -19,7 +20,7 @@ import {
   DOCK_LAYOUT_STORAGE_KEY,
   PANE_LAYOUT_STORAGE_KEY,
 } from '../src/lib/preferences/layoutPrefs'
-import { ATHLETE_PROFILE_STORAGE_KEY } from '../src/lib/preferences/athletePrefs'
+import { ATHLETE_PROFILE_STORAGE_KEY, loadAthleteProfileById } from '../src/lib/preferences/athletePrefs'
 import { studioShortcuts } from '../src/lib/preferences/shortcutPrefs'
 import { saveDockLayout } from '../src/lib/studio/dockLayout'
 import { savePaneLayout, type PaneLayout } from '../src/lib/studio/layout'
@@ -35,30 +36,6 @@ import {
   USER_THEMES_STORAGE_KEY,
 } from '../src/lib/studio/userThemes'
 import type { AthleteProfile } from '../src/lib/types-athlete'
-
-if (typeof localStorage === 'undefined') {
-  const store = new Map<string, string>()
-  ;(globalThis as { localStorage?: Storage }).localStorage = {
-    get length() {
-      return store.size
-    },
-    clear() {
-      store.clear()
-    },
-    getItem(key: string) {
-      return store.get(key) ?? null
-    },
-    setItem(key: string, value: string) {
-      store.set(key, value)
-    },
-    removeItem(key: string) {
-      store.delete(key)
-    },
-    key() {
-      return null
-    },
-  }
-}
 
 function assert(cond: boolean, msg: string) {
   if (!cond) throw new Error(msg)
@@ -150,6 +127,10 @@ assert(restored.dockLayout.leftRatio === 0.3, 'restore dock layout')
 assert(restored.paneLayout.builder.w === 600, 'restore pane layout')
 assert(restored.athleteProfile?.athleteId === 'settings-export-test', 'restore athlete')
 assert(restored.athleteProfile?.provenance?.consent?.status === 'granted', 'restore consent')
+assert(
+  loadAthleteProfileById('settings-export-test')?.athleteId === 'settings-export-test',
+  'restore persists into the per-athlete-id dictionary directly',
+)
 assert(get(studioShortcuts).rippleHoldCode === snapshot.coachPrefs.shortcuts?.rippleHoldCode, 'shortcuts hydrated')
 assert(getInstallId() === installBefore, 'install id unchanged')
 assert(localStorage.getItem(ATTESTOR_KEY) === attestorBefore, 'attestor id unchanged')
