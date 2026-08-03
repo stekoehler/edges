@@ -1,6 +1,6 @@
 # EDGES — Project Status Tracker
 
-*Last updated: 2026-08-03 — Added a realistic Junior Ladies FS sample program (public-domain music).*
+*Last updated: 2026-08-03 — Bundled first-run sample replaced: broken SP → realistic Junior Ladies FS.*
 
 ## Ideas / Backlog
 
@@ -16,6 +16,30 @@
   document model (id/role/anchor/body) and is entirely unused in the export.
 - **Coach handoff PDF — grayscale legibility.** Current design leans on teal vs. red/blue for
   differentiation; unverified whether it still reads on a black-and-white rink-side printer.
+
+## 2026-08-03 — Bundled first-run sample replaced: SP → Junior Ladies FS
+
+**Why** — Stefan manually fixed the straight/implausible paths in the FS sample built earlier
+today (straightened curves, removed a future→past connection, added 4 chapters, renamed the
+athlete to "Sample") and said it's good to go **replacing** the existing bundled sample — not just
+sitting alongside it as an extra fixture.
+
+**What shipped** — Traced the actual runtime demo path: `loadSampleProgramPackage()` in
+`package/edges.ts` fetches a hardcoded `/demo/example.junior-ladies-sp.{edges,json}`, served from
+`app/public/demo/`, injected as the first-run Library row by `libraryDemo.ts` (only shown when the
+coach's library is empty). Replaced that pair with the FS sample, updated the hardcoded fetch path
+and the demo row's display text (title/season/ruleset label: FS · 26-27, was SP · 25-26). Also
+refreshed `data/fixtures/example.junior-ladies-fs.*` with this final, coach-edited export.
+
+**Left alone, deliberately** — `data/fixtures/example.junior-ladies-sp.*` (a *different* pair,
+same base name but the `data/fixtures/` copy, not `app/public/demo/`) stays exactly as-is: ~18
+other test scripts (format/schema/parity/compliance/roundtrip) depend on it as structural test
+data, entirely unrelated to whether it's a good choreography showcase. Only the user-facing
+runtime sample changed.
+
+**Guarantee** — Verified end-to-end: called `loadSampleProgramPackage()` live and confirmed it
+fetches/unpacks the new FS package correctly with audio. Full `ci_gate` green, including the
+production build (regenerates `dist/demo/` from these `public/demo/` files).
 
 ## 2026-08-03 — Added a realistic Junior Ladies FS sample program
 
