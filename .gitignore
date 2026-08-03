@@ -76,3 +76,7 @@ docs/archive/internal/
 # scripts/handoff_sync.sh stays tracked (both machines need it via the hub repo
 # sync); this doc doesn't.
 docs/TWO_MACHINE_WORKFLOW.md
+
+# Monetization/pricing strategy notes — private business planning, not project
+# source. EDGES itself stays public/AGPL; this doc isn't part of that.
+docs/MONETIZATION.md

@@ -1,9 +1,90 @@
 # EDGES — Project Status Tracker
 
-*Last updated: 2026-08-03 — extended bug-audit sweep CONCLUDED: Tier H (theme/material) done, 1
-cosmetic bug fixed (a whole tier/mode intensity matrix was silently dead code). All 8 tiers of
-the second sweep pass complete: 21 real bugs found and fixed on top of round 1's 9 — 30 total
-today.*
+*Last updated: 2026-08-03 (overnight) — closed the sweep's last explicitly-scoped gap
+(`featureGate.ts` mechanism + `data/registry.ts`/`expressions.ts`/`theatricalIntents.ts`
+catalogue loading): both audited clean, no bugs. Verified the Ideas/Backlog grayscale-legibility
+concern is real (quantified below) and flagged it — a design decision, not something to fix
+unprompted.*
+
+## 2026-08-03 (overnight) — Coach handoff PDF: grayscale legibility concern confirmed real
+
+**Why** — Ideas/Backlog had an unverified note: "current design leans on teal vs. red/blue for
+differentiation; unverified whether it still reads on a black-and-white rink-side printer."
+Verification only (no redesign) — measuring whether the concern is real is a technical check;
+picking new colors is a design decision for Stefan.
+
+**Found:** `coachHandoffSheet.ts` draws the coach's own path/element markers in teal
+(`--accent-teal`, `#2a7a78`) against optional hockey-rink markings — `center`/`goal` lines in red
+(`#c62828`) and `blueLine`/`faceoff` in blue (`#1e5bb8`), for coaches on shared hockey ice who
+enable `showHockeyMarkers` (opt-in, default `false` — so this only bites when that toggle is on).
+Computed grayscale luminance three ways (BT.601 print/video luma, simple RGB average, HSL
+lightness — printer drivers vary in which they use):
+
+| | BT.601 | avg | HSL L% |
+|---|---|---|---|
+| teal (path/markers) | 97.9 | 94.7 | 32.2% |
+| red (center/goal) | 87.2 | 92.7 | 46.7% |
+| blue (blue line/faceoff) | 83.4 | 101.7 | 42.0% |
+
+All three land within roughly 5–15 points of each other on a 0–255 scale under every method —
+never a confidently-separable gap, and print halftoning/dot-gain would compress it further. On
+a true black-and-white rink-side printer, the coach's own path likely reads as nearly the same
+gray as the rink's hockey lines it's supposed to stand out from.
+
+**Not fixed — flagged for a design decision:** this is real but conditional (only the
+`showHockeyMarkers` opt-in path). The standard fix for hue-only differentiation that fails in
+grayscale is to also vary line *style* (dashed/dotted/solid) or stroke weight, not just color —
+same principle as colorblind-accessible chart design. Didn't pick a fix unprompted; flagging for
+Stefan's call on priority (this print path is opt-in and secondary to the primary rink-map export).
+
+No code changed. Local-only, nothing to commit for a verification-only finding.
+
+## 2026-08-03 (overnight) — Closed the sweep's last named gap: governance gate + catalogue loading
+
+**Why** — Stefan asked what was left of the bug-audit sweep before signing off for the night. The
+plan's own tier list had separated "consent semantics" (audited clean in round 1) from "the gate
+*mechanism* itself" (never specifically checked), plus named `lib/data/registry.ts`/
+`expressions.ts`/`theatricalIntents.ts` catalogue-loading as lower-priority and not yet covered
+by any of the 8 tiers. Closed both before starting a fresh-angle pass.
+
+**`lib/governance/featureGate.ts` + `consent.ts` — audited clean.** Traced every `FeatureId`
+marked `'personalized'` to a real consumer: `ROSTER_REPERTOIRE`/`ROSTER_SUCCESS_RATES` gated on
+both the write path (`athleteStore.ts` no-ops the mutation) and the display path (`RosterEditor.
+svelte` forces `gridView` back to `'known'`, hiding rate numbers, not just locking edits) —
+consistently enforced, not a decorative boolean. `OPTIMIZER` throws via `requirePersonalization`.
+`STRETCH_FLOORS` gates 3 separate surfaces (ProtocolPanel, IceCoverageSection,
+SettingsPersonalizationPanel), all consistent. `consent.ts`'s `hasPersonalizationConsent` defaults
+safely to `'none'` on a null/undefined profile; `normalizeConsent` even hardens against a
+`status:'granted'` with no attestation. One FeatureId, `TRAJECTORY`, has zero consumers anywhere
+— confirmed not a leak (nothing reads it, so nothing bypasses it): it matches
+`docs/GOVERNANCE.md`'s "projecting a named child's future (trajectory/optimizer output)" line as
+a reserved slot for a projection feature that was never built, not a live gap. No bug.
+
+**`lib/data/registry.ts`/`expressions.ts`/`theatricalIntents.ts` — audited clean.** These
+resolvers return `null` (or fall back to a bundled `CORE` catalogue for expressions) on a missing
+ruleset/catalogue id instead of throwing — this looks like a `data-quality.md` "fail loud"
+violation at first glance, but it's actually E6's required behavior: a document can reference a
+ruleset/catalogue id an older app build doesn't recognize yet, and every caller already
+null-checks and degrades gracefully (e.g. `evModel.ts`'s `outcomeValues` falls back to a base-only
+estimate). Fail-loud is the right call for internal data pipelines; graceful-degrade is the right
+call for user-file-referenced ids. Checked one specific suspicion by hand rather than leaving it
+vague: `moduleByRelativePath` merges profile/catalogue/turns/physics modules into one pool and
+does substring-suffix matching, which could in theory cross-match two different file types if
+their relative paths happened to collide — verified against the real 35-entry
+`data/manifest.json` that no such collision exists today. `theatricalIntents.ts` is a 6-line
+re-export shim, nothing to audit.
+
+**`clampPlacementStart`'s narrow edge case (`placementTiming.ts`) — re-verified, still correctly
+left alone.** Round 1 flagged but didn't fix: an element whose duration exceeds its target
+chapter's own length collapses to the chapter start, which could overlap existing content.
+Re-checked the claim that this isn't silent by actually tracing the call path this time (not just
+re-reading the comment): `placeEventFromPayload` → `resolvePlacementStartSec` (which clamps) →
+`reportTimelinePlacementFeedback` → `analyzeEventTimelinePlacement` runs on the *actual* final
+placement every time and flashes a warning on overlap. Confirmed, not assumed. No change.
+
+No code changed this entry — three real audit targets, three clean results, each verified by
+tracing actual call paths rather than trusting the original assessment. `ci_gate` unaffected (no
+diff to test). Local-only, nothing pushed.
 
 ## Systematic bug-audit — extended sweep, round 2 (started 2026-08-03)
 
