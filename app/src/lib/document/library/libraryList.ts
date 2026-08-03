@@ -7,6 +7,7 @@ import { pickContinueSession } from './libraryContinue'
 import { injectLibraryDemoRow } from './libraryDemo'
 import { overlayRecoveryForecasts } from './libraryForecast'
 import { loadExcludedLibraryIds } from './libraryExclusions'
+import { loadLastKnownVaultIds, saveLastKnownVaultIds } from './lastKnownVaultMembership'
 import { loadRecentRecords, mergeLibraryEntries } from './recentsIndex'
 import { markStaleLibraryRows } from './staleRows'
 import { getVaultBinding, scanVaultDirectory } from './vault'
@@ -82,7 +83,24 @@ export async function buildLibraryList(
   const merged = mergeLibraryEntries(vaultRows, recents).filter(
     (row) => !excludedIds.has(row.documentId),
   )
-  const mergedPrograms = await markStaleLibraryRows(merged, vaultDocumentIds)
+  let mergedPrograms = await markStaleLibraryRows(merged, vaultDocumentIds)
+
+  // Only compare against / update vault-membership history on a scan that actually completed —
+  // a permission-denied or unbound scan must never overwrite history with an empty set, or the
+  // next real scan would look like every vault program departed at once.
+  if (vault && vaultScanAccessible) {
+    const previousVaultIds = loadLastKnownVaultIds()
+    const departedIds = new Set(
+      listVaultDepartedPrograms(previousVaultIds, vaultDocumentIds, mergedPrograms),
+    )
+    if (departedIds.size) {
+      mergedPrograms = mergedPrograms.map((row) =>
+        departedIds.has(row.documentId) ? { ...row, stale: true } : row,
+      )
+    }
+    saveLastKnownVaultIds(vaultDocumentIds)
+  }
+
   const programs = injectLibraryDemoRow(mergedPrograms)
   await overlayRecoveryForecasts(programs, recovery)
   const dirtyRecoveryIds = new Set(recovery.filter((r) => r.dirty).map((r) => r.documentId))
