@@ -1,7 +1,7 @@
 /** Expected-value tiers for optimizer proposals — read-only. */
 
 import type { ProgramDocument } from '../types'
-import type { Estimate, RosterEntry } from '../types-athlete'
+import type { Estimate, OutcomeDistribution, RosterEntry } from '../types-athlete'
 import { elementValue, elementValueForTables } from './score'
 import { resolveElementsCatalogue, indexCatalogue } from '../data/registry'
 
@@ -43,6 +43,7 @@ function worstConfidence(confs: EstimateConfidence[]): EstimateConfidence {
   )
 }
 
+/** Solo-jump outcome values — one element, so no per-leg question to begin with. */
 function outcomeValues(code: string, doc: ProgramDocument): Record<string, number> {
   const cat = resolveElementsCatalogue(doc)
   if (!cat) {
@@ -50,26 +51,6 @@ function outcomeValues(code: string, doc: ProgramDocument): Record<string, numbe
     return { clean: base, quarter: base, under: base, downgrade: base, fall: base - FALL_DEDUCTION_SP }
   }
   const tables = indexCatalogue(cat)
-
-  if (code.includes('+')) {
-    const parts = code.split('+')
-    const clean = elementValueForTables(code, tables)
-    const under = elementValueForTables(
-      parts.map((p) => (p.endsWith('<') ? p : `${p}<`)).join('+'),
-      tables,
-    )
-    const down = elementValueForTables(
-      parts.map((p) => (p.endsWith('<<') ? p : `${p}<<`)).join('+'),
-      tables,
-    )
-    return {
-      clean,
-      quarter: clean,
-      under,
-      downgrade: down,
-      fall: Math.max(down, under) - FALL_DEDUCTION_SP,
-    }
-  }
 
   const base = stripJumpSigns(code)
   const vClean = elementValueForTables(base, tables)
@@ -84,6 +65,106 @@ function outcomeValues(code: string, doc: ProgramDocument): Record<string, numbe
     downgrade: vDown,
     fall: degraded - FALL_DEDUCTION_SP,
   }
+}
+
+const OUTCOME_KEYS = ['clean', 'quarter', 'under', 'downgrade', 'fall'] as const
+type OutcomeKey = (typeof OUTCOME_KEYS)[number]
+
+/** A rotation grade's code suffix — quarter is approximated as clean (rarely tracked
+ *  separately at this level); fall has no suffix of its own, handled specially below. */
+const ROTATION_GRADE_SUFFIX: Record<'clean' | 'quarter' | 'under' | 'downgrade', string> = {
+  clean: '',
+  quarter: '',
+  under: '<',
+  downgrade: '<<',
+}
+
+function legOutcomeProbs(
+  dist: OutcomeDistribution,
+): { probs: Record<string, number>; confs: EstimateConfidence[] } | null {
+  const probs: Record<string, number> = {}
+  const confs: EstimateConfidence[] = []
+  for (const key of OUTCOME_KEYS) {
+    const raw = dist[key]
+    if (raw == null) continue
+    const [p, conf] = estimateFields(raw)
+    probs[key] = p
+    confs.push(conf)
+  }
+  if (!Object.keys(probs).length) return null
+  return { probs: normalizeProbs(probs), confs }
+}
+
+/**
+ * Per-leg independent EV for a jump combination. Each leg draws its own clean/quarter/under/
+ * downgrade/fall outcome from ITS OWN roster entry when the coach tracks one (e.g. separate
+ * entries for "3Lz" and "3T"), falling back to the combo-level entry's distribution for any leg
+ * that doesn't — never from one shared draw applied to every leg at once. A fall or
+ * under-rotation on one leg no longer drags the other leg's grade down with it; mirrors how
+ * synthesizedComboLandRate already treats each leg's success chance independently for the
+ * simpler land-rate tier below.
+ */
+function comboExpectedValue(
+  code: string,
+  doc: ProgramDocument,
+  entry: RosterEntry | undefined,
+  profile: { roster: { jumps: RosterEntry[]; spins: RosterEntry[]; steps: RosterEntry[] } } | undefined,
+): { ev: number; confidence: EstimateConfidence } | null {
+  const parts = code.split('+').map((s) => s.trim())
+  const legProbs: Record<string, number>[] = []
+  const allConfs: EstimateConfidence[] = []
+
+  for (const part of parts) {
+    const legEntry = (profile && rosterEntryForCode(profile, part)) ?? entry
+    const dist = legEntry?.outcomeDistribution
+    const resolved = dist ? legOutcomeProbs(dist) : null
+    if (!resolved) return null
+    legProbs.push(resolved.probs)
+    allConfs.push(...resolved.confs)
+  }
+
+  const cat = resolveElementsCatalogue(doc)
+  if (!cat) {
+    // No table access to price mixed-grade leg combinations — approximate with the clean value
+    // minus each leg's own expected fall deduction, the closest we can get without tables.
+    const base = elementValue(code, doc) ?? 0
+    const expectedFalls = legProbs.reduce((sum, p) => sum + (p.fall ?? 0), 0)
+    return { ev: base - expectedFalls * FALL_DEDUCTION_SP, confidence: worstConfidence(allConfs) }
+  }
+  const tables = indexCatalogue(cat)
+
+  let ev = 0
+  const legCount = parts.length
+  const totalCombos = OUTCOME_KEYS.length ** legCount
+  for (let i = 0; i < totalCombos; i++) {
+    let rem = i
+    let jointP = 1
+    const legGrades: OutcomeKey[] = []
+    for (let leg = 0; leg < legCount; leg++) {
+      const grade = OUTCOME_KEYS[rem % OUTCOME_KEYS.length]
+      rem = Math.floor(rem / OUTCOME_KEYS.length)
+      legGrades.push(grade)
+      jointP *= legProbs[leg][grade] ?? 0
+    }
+    if (jointP <= 0) continue
+
+    let fallDeduction = 0
+    const legCodes = parts.map((p, leg) => {
+      const grade = legGrades[leg]
+      if (grade === 'fall') {
+        fallDeduction += FALL_DEDUCTION_SP
+        // Mirrors the solo-jump fallback: price a fall off whichever degraded grade the
+        // catalogue actually has a value for.
+        const downVal = elementValueForTables(`${p}<<`, tables)
+        return downVal > 0 ? `${p}<<` : `${p}<`
+      }
+      return `${p}${ROTATION_GRADE_SUFFIX[grade]}`
+    })
+    const value = elementValueForTables(legCodes.join('+'), tables) - fallDeduction
+    ev += jointP * value
+  }
+
+  return { ev, confidence: worstConfidence(allConfs) }
 }
 
 function normalizeProbs(probs: Record<string, number>): Record<string, number> {
@@ -131,28 +212,28 @@ export function elementEv(
   profile?: { roster: { jumps: RosterEntry[]; spins: RosterEntry[]; steps: RosterEntry[] } },
 ): { ev: number; confidence: EstimateConfidence; evTier: EvTier } {
   const base = elementValue(code, doc) ?? 0
-  const dist = entry?.outcomeDistribution
 
-  if (dist) {
-    const values = outcomeValues(code, doc)
-    const probs: Record<string, number> = {}
-    const confs: EstimateConfidence[] = []
-    for (const key of ['clean', 'quarter', 'under', 'downgrade', 'fall'] as const) {
-      const raw = dist[key]
-      if (raw == null) continue
-      const [p, conf] = estimateFields(raw)
-      probs[key] = p
-      confs.push(conf)
+  if (code.includes('+')) {
+    const combo = comboExpectedValue(code, doc, entry, profile)
+    if (combo) {
+      return {
+        ev: Math.round(combo.ev * 10000) / 10000,
+        confidence: combo.confidence,
+        evTier: 'outcome-distribution',
+      }
     }
-    if (Object.keys(probs).length) {
-      const normed = normalizeProbs(probs)
-      const ev = Object.entries(normed).reduce(
+  } else {
+    const dist = entry?.outcomeDistribution
+    const resolved = dist ? legOutcomeProbs(dist) : null
+    if (resolved) {
+      const values = outcomeValues(code, doc)
+      const ev = Object.entries(resolved.probs).reduce(
         (sum, [k, p]) => sum + p * (values[k] ?? base),
         0,
       )
       return {
         ev: Math.round(ev * 10000) / 10000,
-        confidence: worstConfidence(confs),
+        confidence: worstConfidence(resolved.confs),
         evTier: 'outcome-distribution',
       }
     }
