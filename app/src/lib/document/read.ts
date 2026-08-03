@@ -160,6 +160,14 @@ export interface ChapterizedSequence {
 
 /**
  * Sequence grouped by chapters when chapters exist; otherwise all events in `unchaptered`.
+ *
+ * An event can straddle a chapter boundary (`eventInChapter` is an overlap test, and chapters
+ * themselves don't overlap each other) — it must still land in exactly one bucket, never both,
+ * or the coach-handoff PDF prints it twice under two different chapter headings. Ownership goes
+ * to whichever chapter's span contains the event's *start* time (later chapter wins on an exact
+ * tie), matching the same primary-chapter rule already used for the rink-marker ring
+ * (`resolveEventChapterIndex`); falls back to the first chapter it overlaps if its start
+ * precedes every chapter it touches.
  */
 export function getChapterizedSequence(doc: ProgramDocument | null): ChapterizedSequence {
   const events = getSortedEvents(doc)
@@ -168,14 +176,26 @@ export function getChapterizedSequence(doc: ProgramDocument | null): Chapterized
     return { chapters: [], unchaptered: events }
   }
 
-  const chapterBuckets = chapters.map((chapter) => ({
-    chapter,
-    events: events.filter((event) => eventInChapter(event, chapter)),
-  }))
-  const inAnyChapter = new Set(
-    chapterBuckets.flatMap((bucket) => bucket.events.map((event) => event.id)),
-  )
-  const unchaptered = events.filter((event) => !inAnyChapter.has(event.id))
+  const chapterBuckets = chapters.map((chapter) => ({ chapter, events: [] as ProgramEvent[] }))
+  const unchaptered: ProgramEvent[] = []
+
+  for (const event of events) {
+    const overlapping = chapters
+      .map((chapter, index) => ({ chapter, index }))
+      .filter(({ chapter }) => eventInChapter(event, chapter))
+    if (!overlapping.length) {
+      unchaptered.push(event)
+      continue
+    }
+    const containing = overlapping.filter(
+      ({ chapter }) => event.time.startSec >= chapter.startSec && event.time.startSec < chapter.endSec,
+    )
+    const owner = containing.length
+      ? containing.reduce((best, cur) => (cur.chapter.startSec > best.chapter.startSec ? cur : best))
+      : overlapping[0]
+    chapterBuckets[owner.index].events.push(event)
+  }
+
   return { chapters: chapterBuckets, unchaptered }
 }
 
