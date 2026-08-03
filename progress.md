@@ -1,6 +1,6 @@
 # EDGES — Project Status Tracker
 
-*Last updated: 2026-08-02 — Handoff Overview: fixed arrow/glyph collisions, built page 2 (technical appendix).*
+*Last updated: 2026-08-03 — Handoff Overview: scaled glyphs to Studio parity.*
 
 ## Ideas / Backlog
 
@@ -16,6 +16,34 @@
   document model (id/role/anchor/body) and is entirely unused in the export.
 - **Coach handoff PDF — grayscale legibility.** Current design leans on teal vs. red/blue for
   differentiation; unverified whether it still reads on a black-and-white rink-side printer.
+
+## 2026-08-03 — Handoff Overview: scaled glyphs to Studio parity
+
+**Why** — Stefan corrected my read of the previous fix: the jump glyph looking small on the
+Overview sheet isn't a bug — it matches how jump renders in Studio too (bare triangle, no
+container, by design). The real problem is the *other* glyph types (spin/step/pose/expressive)
+looking abnormally thick/oversized on the printed sheet compared to how they look in Studio.
+
+**What broke** — Glyph radius/stroke/symbol-size constants (`glyphs.ts` `LAYOUT_BASE`) are fixed
+absolute SVG units. Studio's rink canvas renders at ~14 units/meter by default; the handoff map
+renders the same 60m rink at HANDOFF_MAP_SVG_WIDTH/RINK_W ≈ 9.33 units/meter — a smaller canvas —
+so the same fixed-unit glyphs cover a visibly larger share of the rink on the handoff sheet than
+in Studio (~1.5x oversized). A plain filled triangle (jump) just looks "a bit bigger"; a
+stroke-based mark (spin's swept arc, pose's triangle outline) inflated the same way reads as
+"thick."
+
+**Fix** — Scale glyph rendering in `buildHandoffMapSvg` by the canvas ratio (`coachHandoffSheet.ts`
+new `HANDOFF_GLYPH_PARITY_SCALE` ≈ 0.667) so glyphs hold the same proportion of the rink as
+Studio's default view. Order badges are export-only (no Studio equivalent) so they keep their
+own tuned size, not shrunk with the glyph art. Caught one implementation bug before shipping: the
+correction has to go through the `uiScale` parameter, not `scale` — `glyphLayoutMetrics` clamps
+`scale` to a 0.75 floor meant for Studio's interactive size slider, which silently capped the
+first attempt short of the intended ratio. Verified by inspecting the raw SVG geometry
+(polygon/circle coordinates) before and after, not just eyeballing renders.
+
+**Guarantee** — `npm run check` clean, full `ci_gate` green, `coach-handoff-sheet-test.ts` passing.
+Visually confirmed via a 300dpi render of the live document: spin/step markers visibly smaller
+and cleaner, jump triangle unchanged in proportion to its badge, still legible.
 
 ## 2026-08-02 — Handoff Overview: fixed arrow/glyph collisions, built page 2 (appendix)
 
