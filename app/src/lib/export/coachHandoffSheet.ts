@@ -18,12 +18,12 @@ import { resolveRinkMarkings, type RinkLinePreset } from '../rink/rinkMarkings'
 import { eventMarkerPos, showEventOnRink } from '../studio/placement'
 import { pathDirectionMarkersForEvent } from '../studio/pathDirectionMarkers'
 import { markerGlyphForEvent } from '../studio/placement'
-import { resolveGlyphSpec } from '../studio/glyphRegistry'
+import { resolveGlyphSpec, type GlyphPrefOverrides } from '../studio/glyphRegistry'
+import { clampGlyphScale, GLYPH_SIZE_DEFAULT } from '../studio/glyphs'
 import {
   handoffGlyphMarkerSvg,
   handoffOrderBadgeAnchor,
   handoffOrderBadgeSvg,
-  HANDOFF_GLYPH_UI_SCALE,
 } from './handoffGlyphSvg'
 import type { ProgramChapter, ProgramDocument, ProgramEvent } from '../types'
 
@@ -36,6 +36,16 @@ export interface CoachHandoffOptions {
   rinkLinePreset?: RinkLinePreset
   /** Goal lines + face-off circles — defaults to coach studio prefs when omitted. */
   showHockeyMarkers?: boolean
+  /**
+   * Coach's actual glyph shape/color customization (`glyphOverrides` store) — the module stays
+   * pure/headless (no store import, see header), so the UI call site reads the live store value
+   * and passes it in. Omitted (e.g. in tests) falls back to the bare canonical spec, which is
+   * NOT what any coach actually sees in Studio — every profile ships with its own override set
+   * from first run (see `SHIPPED_GLYPH_PREF_OVERRIDES`).
+   */
+  glyphOverrides?: GlyphPrefOverrides
+  /** Coach's Studio "Glyph size" preference (`glyphScale` store, 0.75–2). Defaults to 1. */
+  glyphScale?: number
 }
 
 export interface HandoffMapBadge {
@@ -299,13 +309,14 @@ export function buildHandoffMapSvg(
     if (n == null) continue
     const { sx, sy } = toSvg(pos.x, pos.y, width, height)
     const glyph = markerGlyphForEvent(event)
-    const spec = resolveGlyphSpec(glyph, {})
+    const spec = resolveGlyphSpec(glyph, options.glyphOverrides ?? {})
+    const coachScale = clampGlyphScale(options.glyphScale ?? GLYPH_SIZE_DEFAULT)
     parts.push(
-      // The parity correction goes through uiScale, not scale — glyphLayoutMetrics clamps
-      // `scale` to a 0.75 floor (meant for Studio's interactive "Glyph size" slider, where a
-      // marker smaller than that gets hard to click), which would silently cap our ~0.667
-      // correction. uiScale carries a density multiplier with no such floor.
-      `<g>${handoffGlyphMarkerSvg(spec, sx, sy, HANDOFF_GLYPH_UI_SCALE, HANDOFF_GLYPH_PARITY_SCALE)}</g>`,
+      // scale carries the coach's own Studio "Glyph size" preference (legitimately clamped to
+      // 0.75-2, same range as the slider). uiScale carries the canvas-density correction below —
+      // it must NOT go through `scale`, since glyphLayoutMetrics's clamp would silently cap our
+      // ~0.667 correction at that same 0.75 floor.
+      `<g>${handoffGlyphMarkerSvg(spec, sx, sy, coachScale, HANDOFF_GLYPH_PARITY_SCALE)}</g>`,
     )
     // Badge size/offset are an export-only device with no Studio equivalent to match — kept at
     // their own already-tuned scale (1) rather than shrunk by the glyph parity correction below,

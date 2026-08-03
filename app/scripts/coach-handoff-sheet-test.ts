@@ -59,6 +59,19 @@ async function main() {
 
   const orderIndex = buildSequenceOrderIndex(doc)
   const events = doc.events
+
+  // The export must actually render the coach's own glyph shape/color customization, not a
+  // fixed fallback spec — every coach profile ships with its own override set from first run
+  // (SHIPPED_GLYPH_PREF_OVERRIDES), so a bare `{}` fallback never matches what a coach sees in
+  // Studio. Regression guard for that plumbing, not just the map data itself.
+  const defaultGlyphMap = buildHandoffMapSvg(events, { showPathDirectionMarkers: false }, orderIndex)
+  const overriddenGlyphMap = buildHandoffMapSvg(
+    events,
+    { showPathDirectionMarkers: false, glyphOverrides: { jump: { shape: 'hexagon', symbol: '' } } },
+    orderIndex,
+  )
+  check('glyph overrides actually change the rendered map', defaultGlyphMap.svg !== overriddenGlyphMap.svg)
+
   const withArrows = buildHandoffMapSvg(events, { showPathDirectionMarkers: true }, orderIndex)
   const withoutArrows = buildHandoffMapSvg(events, { showPathDirectionMarkers: false }, orderIndex)
   const arrowPath = 'M -4.5 0 L 4 -3.2'

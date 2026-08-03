@@ -5,6 +5,7 @@
   import { loaded, program, athleteProfile, studioConfig } from '../../store'
   import { downloadCoachHandoffOverviewPdf, downloadCoachHandoffPdf } from '../../export/coachHandoffPrint'
   import { revokeShareDownloadUrl, runShareExport } from '../../studio/shareExport'
+  import { glyphOverrides, glyphScale } from '../../preferences/glyphPrefs'
 
   interface Props {
     hasDoc: boolean
@@ -86,6 +87,8 @@
         athleteLabel,
         rinkLinePreset: prefs.rinkLinePreset,
         showHockeyMarkers: prefs.showHockeyMarkers,
+        glyphOverrides: get(glyphOverrides),
+        glyphScale: get(glyphScale),
       }
       const result = handoffOverviewLayout
         ? await downloadCoachHandoffOverviewPdf(doc, handoffOptions)
