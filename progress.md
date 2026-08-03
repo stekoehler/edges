@@ -1,6 +1,6 @@
 # EDGES — Project Status Tracker
 
-*Last updated: 2026-08-03 — extended bug-audit sweep, Tier E (Rinkside surface) done: 2 real bugs found and fixed — an un-dismissable banner and dropped load-time warnings — plus a test-infra gap in the R4 boundary scanner.*
+*Last updated: 2026-08-03 — extended bug-audit sweep, Tier F (Studio interaction/layout) done: 4 real bugs found and fixed — a stuck-on ripple-edit mode, a broken physics connector, a permanently-stuck settings reset button, and an under-inclusive spin-roster check.*
 
 ## Systematic bug-audit — extended sweep, round 2 (started 2026-08-03)
 
@@ -267,8 +267,60 @@ call, not a logic bug. Still open from Tier A: the Rinkside "add a note at the b
 (RS-5) has no persistence path back to Studio (RS-6 not built) — flagged for Stefan's product
 call, not actioned.
 
-**Next:** Tier F — Studio interaction/layout layer (`lib/studio/*` not yet covered: placement,
-eventEditor, chapters, goeEdit, rosters, layout/prefs, keyboard shortcuts).
+### Tier F — Studio interaction/layout layer (done)
+
+Explore-agent audit of the remaining `lib/studio/*` files (placement/physics, eventEditor
+remainder, chapters, GOE/BV display, roster/candidate files, layout/prefs, keyboard shortcuts).
+**4 bugs found and fixed:**
+
+1. **Ripple-edit hold key matched ANY auto-repeating key, not just the configured one
+   (`keyboardShortcuts.ts`).** `matchesRippleHoldKey` checked `e.repeat` before ever comparing
+   `e.code` — holding `,`/`.` (nudge playhead) or any other unmodified repeating key set
+   `rippleTimelineHeld = true`. Worse, `onKeyUp` only clears it on the *actual* configured key's
+   release, so releasing the unrelated held key never cleared it — ripple mode stayed silently
+   on until the coach happened to tap the real hold key or the window lost focus. A coach
+   scrubbing the playhead then dragging a clip would get an unintended ripple-shift of every
+   later clip. Fixed: check the code first, only continue matching repeats of *that* key.
+2. **Euler connector never actually updated the landing edge (`placementPhysics.ts`) — the same
+   "combo blind spot" shape found 3 times already today, a 4th instance.** An Euler's whole
+   purpose (per this project's own physics metadata) is moving the skater from the universal
+   RBO landing to an LBI takeoff so a Salchow/Flip can follow — but the validator reassigned
+   `landing` to the value it already held, a no-op. `3F+1Eu+3S` — the textbook connector usage,
+   cited by this same module's own code comment as the canonical example — was flagged "needs a
+   connector" by the function meant to validate that the connector works, and silently excluded
+   equivalent candidates from optimizer proposals. Fixed: Euler now correctly transitions
+   landing to LBI. (This also meant an existing test assertion was itself wrong per the same
+   physics — corrected alongside the fix.)
+3. **"Reset Studio section" watched 6 fields it couldn't reset.** Those fields (rink line
+   preset, hockey markers, and four path-authoring toggles) are edited on the Personalization
+   tab, not Studio's — changing any one lit up Studio's reset button with no way to actually
+   clear it. Fixed: split into a new `personalizationSectionAtDefaults`/`'personalization'`
+   section with its own working reset, wired into a new button on the Personalization panel.
+4. **`impliedSpinCodes` didn't mirror `hasSpinCapability`'s "fewer required modifiers" rule.** A
+   stored `FCCoSp4` correctly satisfies a capability check for plain `CoSp2`, but the sibling
+   function building the actual known-code set only ever generated same-prefix codes — so the
+   optimizer would never propose a simpler spin variant for an athlete whose roster only has the
+   harder modified version. Fixed to generate codes across every subset of the stored modifiers.
+
+All fixed, regression-tested, verified via revert/restore. Full `ci_gate` green throughout.
+
+**Also checked and confirmed clean:** `placement.ts`, `eventEditor.ts` remainder, `chapters.ts`
+(boundary/overlap logic traced through several edge cases), `goeEdit.ts`/`decimalStep.ts`/
+`bvDisplay.ts` (always recompute from live code, no stale-value path), `ageGroupResolver.ts`/
+`rulesetResolver.ts` (beyond the already-fixed `pendingCategorySync`), jump/step roster combo
+handling, `dockLayout.ts`/`layout.ts`/`layoutReset.ts`/`uiScale*.ts`, `userThemes.ts` (no id
+collisions, no dangling active-theme reference), `settingsShell.ts`/`athletePaneShell.ts`.
+
+**Noted, not actioned:** `isTypingTarget` is independently re-implemented (missing the
+`isContentEditable` check) in `App.svelte` and `InfiniteCanvas.svelte` — harmless today since no
+contentEditable elements exist anywhere in the app, but worth consolidating before a rich-text
+field is added. Also: `SettingsStudioPanel.svelte`'s description text ("Rink overlays, path
+markers, and timeline overlap blocking live under Personalization") is itself slightly inaccurate
+— path markers and overlap blocking are actually reset via Studio's own button, only rink
+overlays are genuinely Personalization-only. Pre-existing copy confusion, not touched.
+
+**Next:** Tier G — rink geometry (`lib/rink/coords.ts`, `rinkMarkings.ts`, `sheet-geometry.ts`,
+`rinkSheetInViewBox.ts`).
 
 ## Systematic bug-audit — subsystem sweep, round 1 (started 2026-08-03)
 
