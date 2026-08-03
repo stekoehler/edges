@@ -3,6 +3,7 @@
  */
 
 import { openEdgesStudioDb } from '../storage/recoveryCache'
+import { includeInLibrary } from './libraryExclusions'
 import type { LibraryProgramRef, RecentRecord } from './types'
 
 const STORE = 'libraryRecents'
@@ -49,6 +50,9 @@ export function persistRecentRecord(record: RecentRecord): RecentRecord {
 }
 
 export async function recordProgramOpened(record: RecentRecord): Promise<void> {
+  // Deliberately reopening a previously-removed program un-hides it — "remove from library"
+  // shouldn't mean "hidden forever" once the coach has explicitly gone back to it.
+  includeInLibrary(record.documentId)
   const row = persistRecentRecord(record)
   if (_testRecents) {
     _testRecents.set(row.documentId, row)

@@ -6,6 +6,7 @@ import { listRecoveryPrograms } from '../storage/recoveryCache'
 import { pickContinueSession } from './libraryContinue'
 import { injectLibraryDemoRow } from './libraryDemo'
 import { overlayRecoveryForecasts } from './libraryForecast'
+import { loadExcludedLibraryIds } from './libraryExclusions'
 import { loadRecentRecords, mergeLibraryEntries } from './recentsIndex'
 import { markStaleLibraryRows } from './staleRows'
 import { getVaultBinding, scanVaultDirectory } from './vault'
@@ -77,10 +78,11 @@ export async function buildLibraryList(
   }
 
   const vaultDocumentIds = new Set(vaultRows.map((row) => row.documentId))
-  const mergedPrograms = await markStaleLibraryRows(
-    mergeLibraryEntries(vaultRows, recents),
-    vaultDocumentIds,
+  const excludedIds = loadExcludedLibraryIds()
+  const merged = mergeLibraryEntries(vaultRows, recents).filter(
+    (row) => !excludedIds.has(row.documentId),
   )
+  const mergedPrograms = await markStaleLibraryRows(merged, vaultDocumentIds)
   const programs = injectLibraryDemoRow(mergedPrograms)
   await overlayRecoveryForecasts(programs, recovery)
   const dirtyRecoveryIds = new Set(recovery.filter((r) => r.dirty).map((r) => r.documentId))

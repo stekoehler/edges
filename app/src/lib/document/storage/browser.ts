@@ -39,6 +39,7 @@ import { writeProgramToBoundFile as writeBoundFile } from './writeThrough'
 import { buildLibraryList } from '../library/libraryList'
 import { bindVaultDirectory, getVaultBinding, pickVaultDirectory } from '../library/vault'
 import { recordProgramOpened, removeRecent } from '../library/recentsIndex'
+import { excludeFromLibrary } from '../library/libraryExclusions'
 import { resolveAthleteProfileForProgram } from '../../studio/athleteProfileForProgram'
 
 async function packAndWriteProgramToBoundFile(
@@ -108,6 +109,11 @@ export const documentStorage: DocumentStorage = {
   recordRecentOpen: recordProgramOpened,
   removeLibraryRecent: removeRecent,
   async removeLibraryProgram(documentId: string): Promise<void> {
+    // Clearing recents/recovery/file-binding alone isn't enough for a vault-backed program — the
+    // file itself is still sitting in the bound folder, so the very next scan would just re-read
+    // and silently re-add the row. excludeFromLibrary hides it from the merged list without
+    // touching the file; reopening the program later (recordProgramOpened) un-hides it.
+    excludeFromLibrary(documentId)
     await removeRecent(documentId)
     await discardProgramRecovery(documentId)
     await clearFileBinding(documentId)
