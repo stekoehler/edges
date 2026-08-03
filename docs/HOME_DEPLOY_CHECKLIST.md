@@ -22,7 +22,7 @@
 - [ ] Connect repo; confirm `netlify.toml` (`base=app`, `publish=dist`)
 - [ ] Register domain + DNS
 - [ ] Enable deploy previews on PRs
-- [ ] Confirm `/demo/example.junior-ladies-sp.edges` resolves on deployed origin
+- [ ] Confirm `/demo/example.junior-ladies-fs.edges` resolves on deployed origin
 - [ ] Confirm `/rinkside/` loads
 - [ ] Favicon present (`/favicon.svg`)
 
@@ -46,13 +46,18 @@ Run on a machine/browser profile that has **never** run EDGES:
 ## F1 · Complete demo program `[S]`
 
 Build one fully choreographed program with real music timing, notes, compliance passing.
-Replace or supplement:
 
-- `app/public/demo/example.junior-ladies-sp.json`
-- `app/public/demo/example.junior-ladies-sp.edges`
-- `data/fixtures/example.junior-ladies-sp.json` (mirror)
+**Done, 2026-08-03** — replaced the bundled demo with a 30-event Junior Ladies Free Skate, real
+public-domain music (Grieg's "Morning Mood," Musopen recording, tempo-nudged to fit), passing
+compliance, schema-valid:
 
-Current bundled fixture: 12 events / 160s reference — not coach #1's marketing asset.
+- `app/public/demo/example.junior-ladies-fs.json` / `.edges`
+- `data/fixtures/example.junior-ladies-fs.json` (mirror)
+
+`app/public/demo/example.junior-ladies-sp.*` was removed (the FS program replaced it as the
+bundled first-run demo). `data/fixtures/example.junior-ladies-sp.json` stays, deliberately
+untouched — a separate structural test fixture (~18 scripts depend on it), with known
+unrealistic paths, never coach-facing.
 
 ## Coach launch `[S]`
 
