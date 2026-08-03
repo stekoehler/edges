@@ -14,6 +14,7 @@ export function cloneEventAt(
   cloned.id = newId
   cloned.time = { ...cloned.time, startSec: Math.max(0, startSec) }
   delete cloned.stepSequenceRef
+  delete cloned.choreoSequenceRef
   return { ...cloned, ...translateEventGeometry(cloned, anchorPos) }
 }
 
