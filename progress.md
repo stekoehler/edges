@@ -1,6 +1,6 @@
 # EDGES — Project Status Tracker
 
-*Last updated: 2026-08-03 — systematic bug audit continues: optimizer apply-flow fixed (fragmented undo); compliance/ruleset resolution audited clean.*
+*Last updated: 2026-08-03 — systematic bug audit continues: chapter-boundary export duplication fixed; Rinkside's silent-overwrite risk fixed.*
 
 ## Systematic bug-audit — subsystem sweep (started 2026-08-03)
 
@@ -32,6 +32,19 @@ found, not a data bug).
    a code with no derivable base value left the *old* element's BV silently attached to the new
    code. Both fixed by one atomic `applyElementCodeSwap` (mirrors the existing `updateTurnCode`
    pattern that already did this right for turn/sequence swaps).
+6. Coach handoff PDF export — an event straddling a chapter boundary satisfied both adjacent
+   chapters' overlap test and got printed twice, under two different chapter headings, on two
+   different rink-map pages. `getChapterizedSequence` now gives each event exactly one owning
+   chapter (same primary-chapter rule `resolveEventChapterIndex` already used for the rink-marker
+   ring — the export path just never got it).
+7. Rinkside surface — `initRinksideSessionPersistence` wired the same orchestrated autosave Studio
+   uses (write-through to both the recovery-cache workspace row and the bound file on disk), even
+   though Rinkside is read-only (R4) and can never produce new content. Opening Rinkside in a
+   second tab/device against a document actively being edited in Studio (same origin → same
+   IndexedDB) could silently overwrite Studio's newer save — on disk, not just in the cache — with
+   the stale snapshot Rinkside had just loaded. No conflict detection existed. Fixed by removing
+   the write-back wiring entirely; Rinkside's own playhead-position tracking (session-local
+   localStorage) is untouched.
 
 **Found, not fixed — flagged as a product decision, not a bug fix:** `docs/COMPLIANCE_PLAN.md`
 documents "coaches see trust hint on Program tab when base profile is pending" as intended
@@ -44,13 +57,6 @@ a data-corruption fix — didn't build it unprompted; flagging for a decision on
 **Queued, ranked by suspected stakes/likelihood** (same leak/scoping bug class has shown up in
 every complex-state subsystem checked so far, so the prior on finding more is high):
 
-- [ ] **Coach handoff PDF / export projection data-fidelity.** Not the known feature gaps already
-  in the Ideas list below (annotations unused, grayscale) — specifically: does the exported sheet
-  ever pull a stale snapshot, the wrong athlete, or mistimed music cues? Coach-to-coach handoff is
-  the stated product thesis; a silent data-fidelity bug here undermines it directly.
-- [ ] **Rinkside surface vs. Studio** (R4: read-only projection, mutation is a separate import).
-  Newest, least-hardened surface — check for the same "surface can secretly mutate" or
-  "surface shows stale/wrong-program data" shape found everywhere else.
 - [ ] **Music/audio sync & waveform timing** — audioRef resolution, playback-to-choreography drift.
 - [ ] **Library/vault scanning edge cases** — dedup, stale thumbnail/summary caching, recents list.
 - [ ] **Path/curve auto-refit & glide-speed logic** — lower priority, already has dedicated tests
