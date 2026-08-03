@@ -399,7 +399,7 @@ export function audioBytesFromBlob(blob: Blob): Promise<Uint8Array> {
 /** Load the bundled demo/sample program (edges zip or legacy JSON). */
 export async function loadSampleProgramPackage(): Promise<LoadedPackage> {
   try {
-    const edges = await fetch('/demo/example.junior-ladies-sp.edges')
+    const edges = await fetch('/demo/example.junior-ladies-fs.edges')
     if (edges.ok) {
       const buf = new Uint8Array(await edges.arrayBuffer())
       return resolveLoadedPackageAudio(await unpackPackage(buf))
@@ -407,7 +407,7 @@ export async function loadSampleProgramPackage(): Promise<LoadedPackage> {
   } catch {
     /* optional */
   }
-  const json = await fetch('/demo/example.junior-ladies-sp.json')
+  const json = await fetch('/demo/example.junior-ladies-fs.json')
   if (!json.ok) throw new Error('Sample program not found')
   const program = JSON.parse(await json.text()) as ProgramDocument
   return workspaceLoadedPackage(program)

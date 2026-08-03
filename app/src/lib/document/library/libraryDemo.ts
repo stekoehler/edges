@@ -28,22 +28,22 @@ export function _clearLibraryDemoPrefsTestMode(): void {
   _testIntroSeen = undefined
 }
 
-export const LIBRARY_DEMO_DISPLAY_NAME = 'example.junior-ladies-sp.edges'
+export const LIBRARY_DEMO_DISPLAY_NAME = 'example.junior-ladies-fs.edges'
 
 export function buildLibraryDemoRow(): LibraryProgramRef {
   return {
     documentId: LIBRARY_DEMO_DOCUMENT_ID,
     displayName: LIBRARY_DEMO_DISPLAY_NAME,
-    title: 'Sample — Junior Ladies SP (demo)',
+    title: 'Sample — Junior Ladies FS (demo)',
     skater: '',
-    season: '2025-26',
+    season: '2026-27',
     lastOpenedAt: Number.MAX_SAFE_INTEGER,
     source: 'opened',
     isDemoSample: true,
     library: {
-      rulesetLabel: 'Junior · Women · Short Program · 25/26',
+      rulesetLabel: 'Junior · Women · Free Skate · 26/27',
       complianceStatus: 'pass',
-      stampedAt: '2026-07-17T00:00:00Z',
+      stampedAt: '2026-08-03T00:00:00Z',
     },
   }
 }
