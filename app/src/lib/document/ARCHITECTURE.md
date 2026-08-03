@@ -149,7 +149,11 @@ All paths route through [`documentStorage`](storage/browser.ts) and [`lifecycle.
 
 ### `document/mutations.ts` (barrel)
 
-`updateEvent`, `updateElement`, `updateTurnCode`, `deleteEvent`, `moveEventStart`, `moveEventOnRink`, `finishRinkElementDrag`, `clearIce`, `clearCanvas`, `clearProgram`, `restorePlanItem`, `syncProgramIceCoverage`, `addChapter`, `updateChapter`, `deleteChapter`, `renameChapter`, `addAnnotation`, `updateAnnotation`, `deleteAnnotation`, `compileStepSequence`, `addTurnsToStepSequence`, `compileChoreoSequence`, `addChoreoMovesToSequence`, `refreshChoreoSequenceContainer`, `refreshStepSequenceContainer`, `applyBuilderToSelected`, `placeElementAt`, `clearEventPath`, `moveEventToPlayhead`, `addPathPoint`, `addBezierPathPoint`, `beginPathDrawSession`, `cancelPathDrawSession`, `savePathDrawSession`, `undoPathDrawPoint`, `draftPathDrawPoint`, `updatePathDrawHandle`
+`updateEvent`, `updateElement`, `updateTurnCode`, `deleteEvent`, `moveEventStart`, `moveEventOnRink`, `finishRinkElementDrag`, `clearIce`, `clearCanvas`, `clearProgram`, `restorePlanItem`, `addChapter`, `updateChapter`, `deleteChapter`, `renameChapter`, `addAnnotation`, `updateAnnotation`, `deleteAnnotation`, `compileStepSequence`, `addTurnsToStepSequence`, `compileChoreoSequence`, `addChoreoMovesToSequence`, `refreshChoreoSequenceContainer`, `refreshStepSequenceContainer`, `applyBuilderToSelected`, `placeElementAt`, `clearEventPath`, `moveEventToPlayhead`, `addPathPoint`, `addBezierPathPoint`, `beginPathDrawSession`, `cancelPathDrawSession`, `savePathDrawSession`, `undoPathDrawPoint`, `draftPathDrawPoint`, `updatePathDrawHandle`
+
+`syncProgramIceCoverage` is **not** in this barrel despite editing the document — `store.ts`
+re-exports it directly from `studio/syncProgramIceCoverage.ts` (a studio helper, not a
+`document/domains/*` module).
 
 ### `document/read.ts`
 

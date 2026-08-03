@@ -1,6 +1,6 @@
 # WP-01 — known issues (post Phase 3)
 
-*Scan date: 2026-07-22. Updated 2026-07-25 (P2-6 closed). Refactor commits through `549c65a`. CI green at scan time.*
+*Scan date: 2026-07-22. Updated 2026-08-03 (P2-3, P2-4 closed; P2-5 re-synced). Refactor commits through `549c65a`. CI green at scan time.*
 
 ## P0 — build / runtime breakers
 
@@ -60,9 +60,9 @@ In-place clears set `selectedId` to null but did not call `clearMovementSelectio
 |----|-------|-------|
 | P2-1 | Domain import cycles | **Fixed** 2026-08-01 — `pasteRinkAnchor` moved from `clipboardStore` to `contextMenuStore` (it's context-menu anchor state, not clipboard data); `contextMenuStore` now imports neither `clipboardStore` nor `placementStore`, both depend on it one-way only. |
 | P2-2 | HMR + `registerPackageLoadEffect` | Effects append with no dedup; hot reload may double-fire canvas zoom / transport reset. Dev-only. |
-| P2-3 | `mutations.ts` vs ARCHITECTURE inventory | Barrel omits `syncProgramIceCoverage` (still on `store.ts` from studio). |
-| P2-4 | `path-draw-cancel-test.ts` | Calls `program.set` directly, bypassing `setPackage` / `applySequenceSync`. Weak regression signal. |
-| P2-5 | `ARCHITECTURE.md` drift | Partially addressed 2026-07-22; keep in sync with `movementSelect`, `studioSession`. |
+| P2-3 | `mutations.ts` vs ARCHITECTURE inventory | **Fixed** 2026-08-03 — `syncProgramIceCoverage` was listed under the `mutations.ts` barrel in `ARCHITECTURE.md` but was never actually in that file; corrected the doc to say where it really lives (`store.ts` direct re-export from `studio/syncProgramIceCoverage.ts`). |
+| P2-4 | `path-draw-cancel-test.ts` | **Fixed** 2026-08-03 — now loads via `setPackage(await workspaceLoadedPackage(createBlankProgram(...)))` like the other domain-store tests, instead of a raw `program.set()`, so it exercises the real load path (`applySequenceSync`, `normalizeLoadedProgram`) a regression could actually break. |
+| P2-5 | `ARCHITECTURE.md` drift | Partially addressed 2026-07-22; kept in sync 2026-08-03 with the per-athlete-id profile store (`athleteStore.ts` section) and the `mutations.ts` inventory fix above. |
 | P2-6 | `clearProgram` omits `annotations` | **Fixed** 2026-07-25 — `clearProgram()` clears `annotations`; covered in `event-store-test`. |
 
 ---
