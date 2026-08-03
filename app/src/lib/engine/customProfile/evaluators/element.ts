@@ -7,10 +7,17 @@ export function evaluateElementType(doc: ProgramDocument, rule: CustomProfileRul
   const types = rule.target?.types ?? []
   if (!types.length) return [overlayFail('element.type rule requires target.types.')]
 
-  const forbidden = new Set(types)
-  const label = rule.message ?? `Forbidden element types: ${types.join(', ')}`
-  const matches = elementsOfTypes(doc, forbidden)
+  const matches = elementsOfTypes(doc, new Set(types))
 
+  if (rule.effect === 'require') {
+    const label = rule.message ?? `Required element types: ${types.join(', ')}`
+    const present = new Set(matches.map((e) => e.element!.type!))
+    const missing = types.filter((t) => !present.has(t))
+    if (!missing.length) return [overlayOk(`${label} — all present.`)]
+    return missing.map((t) => overlayFail(`${label} — ${t} missing.`))
+  }
+
+  const label = rule.message ?? `Forbidden element types: ${types.join(', ')}`
   if (!matches.length) return [overlayOk(`${label} — none present.`)]
   return matches.map((event) => {
     const code = event.element!.code

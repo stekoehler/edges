@@ -60,7 +60,9 @@ export function evaluateJumpAxel(doc: ProgramDocument, rule: CustomProfileRule):
 export function evaluateJumpRotation(doc: ProgramDocument, rule: CustomProfileRule): Finding[] {
   const maxAllowed = rule.value ?? 3
   const label = rule.message ?? `Maximum ${maxAllowed} rotations per jump leg`
-  const jumps = scoredJumpElements(doc)
+  // All jump passes, not just solo `jump`-typed ones — legsExceedingRotation already splits
+  // combo/sequence codes on '+' and checks each leg, but only if it ever receives the code.
+  const jumps = jumpPassElements(doc)
   const violating: { code: string; leg: string; rotations: number }[] = []
 
   for (const event of jumps) {
@@ -74,10 +76,6 @@ export function evaluateJumpRotation(doc: ProgramDocument, rule: CustomProfileRu
   return violating.map((v) =>
     overlayFail(`${label} — ${v.code} includes ${v.rotations} rev (${v.leg}).`),
   )
-}
-
-function scoredJumpElements(doc: ProgramDocument) {
-  return jumpPassElements(doc).filter((e) => e.element?.type === 'jump')
 }
 
 export function evaluateJumpCode(doc: ProgramDocument, rule: CustomProfileRule): Finding[] {

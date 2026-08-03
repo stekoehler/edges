@@ -44,8 +44,11 @@ export function overlayWithRules(
   }
 }
 
+/** Matches only the jump-code shortcut layer the mandatory/block grids own — mirrors
+ *  isSpinShortcutRule's exact `spin.code` check. A prefix match on `jump.` would also catch
+ *  `jump.axel`/`jump.rotation` rules the grids don't own, silently dropping them on every edit. */
 export function isJumpRule(rule: CustomProfileRule): boolean {
-  return rule.scope.startsWith('jump.')
+  return rule.scope === 'jump.code'
 }
 
 export function isSpinShortcutRule(rule: CustomProfileRule): boolean {

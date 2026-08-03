@@ -47,8 +47,10 @@ export function ruleSummary(rule: CustomProfileRule): string {
       return `Rotation · max ${rule.value ?? 3} per leg`
     case 'spin.features':
       return 'No spin features'
-    case 'element.type':
-      return `Ban types · ${(rule.target?.types ?? []).join(', ') || '—'}`
+    case 'element.type': {
+      const label = rule.effect === 'require' ? 'Require types' : 'Ban types'
+      return `${label} · ${(rule.target?.types ?? []).join(', ') || '—'}`
+    }
     default:
       return rule.scope
   }
