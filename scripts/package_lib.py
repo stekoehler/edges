@@ -11,7 +11,13 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-from format_version import APP_VERSION, EXPORTED_BY_PACK, PACKAGE_VERSION, PROGRAM_FORMAT_VERSION
+from format_version import (
+    APP_VERSION,
+    EXPORTED_BY_PACK,
+    PACKAGE_VERSION,
+    PROGRAM_FORMAT_VERSION,
+    compare_format_versions,
+)
 from local_author import local_author_marker
 
 PROGRAM_FILENAME = "program.json"
@@ -212,7 +218,9 @@ def read_manifest_from_package(data: bytes) -> dict[str, Any]:
             raise ValueError(f"missing {MANIFEST_FILENAME}")
         manifest = json.loads(zf.read(MANIFEST_FILENAME))
 
-    if manifest.get("packageVersion") != PACKAGE_VERSION:
+    # Older/equal packageVersion is fine and silent (E6: older files must always keep opening) —
+    # only a version newer than this app understands is genuinely unreadable for a summary.
+    if compare_format_versions(manifest.get("packageVersion") or "0", PACKAGE_VERSION) > 0:
         raise ValueError(f"unsupported packageVersion: {manifest.get('packageVersion')}")
     if manifest.get("format") != "edges":
         raise ValueError(f"unsupported format: {manifest.get('format')}")
@@ -401,7 +409,9 @@ def validate_package(data: bytes) -> list[str]:
         return [str(exc)]
 
     manifest = result["manifest"]
-    if manifest.get("packageVersion") != PACKAGE_VERSION:
+    # Older/equal packageVersion is fine (E6: older files must always keep opening) — only a
+    # version newer than this app understands is genuinely a problem.
+    if compare_format_versions(manifest.get("packageVersion") or "0", PACKAGE_VERSION) > 0:
         errors.append(f"unsupported packageVersion: {manifest.get('packageVersion')}")
     if manifest.get("format") != "edges":
         errors.append(f"unsupported format: {manifest.get('format')}")

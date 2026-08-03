@@ -8,25 +8,17 @@ import {
   syncDocumentRuleset,
 } from '../studio/rulesetResolver'
 import type { ProgramDocument } from '../types'
-import { CURRENT_PROGRAM_FORMAT_VERSION, MAX_READ_PROGRAM_FORMAT_VERSION } from './formatVersion'
+import {
+  compareFormatVersions,
+  CURRENT_PROGRAM_FORMAT_VERSION,
+  MAX_READ_PROGRAM_FORMAT_VERSION,
+} from './formatVersion'
 
 export interface NormalizeProgramResult {
   program: ProgramDocument
   warnings: string[]
   /** True when formatVersion was upgraded on load. */
   migrated: boolean
-}
-
-function compareFormatVersions(a: string, b: string): number {
-  const parse = (v: string) => v.split('.').map((part) => Number.parseInt(part, 10) || 0)
-  const av = parse(a)
-  const bv = parse(b)
-  const len = Math.max(av.length, bv.length)
-  for (let i = 0; i < len; i++) {
-    const diff = (av[i] ?? 0) - (bv[i] ?? 0)
-    if (diff !== 0) return diff
-  }
-  return 0
 }
 
 function newDocumentId(): string {

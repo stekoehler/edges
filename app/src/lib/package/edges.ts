@@ -10,21 +10,33 @@ import { applyAthleteMetaToProgram, ATHLETE_FILENAME } from './athletePack'
 import { capturePcsSnapshot } from '../studio/ageGroupResolver'
 import { resolveAthleteProfileForProgram } from '../studio/athleteProfileForProgram'
 import { buildManifestFromProgram, PROGRAM_FILENAME } from './buildManifest'
-import { EXPORTED_BY_APP, PACKAGE_VERSION } from './formatVersion'
+import { compareFormatVersions, EXPORTED_BY_APP, PACKAGE_VERSION } from './formatVersion'
 import { normalizeLoadedProgram } from './normalizeProgram'
 import { mergeLoadWarnings, validateProgramDocument } from './validateProgram'
 
 const MANIFEST_FILENAME = 'manifest.json'
 const REQUIRED_PROGRAM_KEYS = ['formatVersion', 'discipline', 'rink', 'music', 'events'] as const
 
-/** Structural checks aligned with scripts/package_lib.py validate_package(). */
+/**
+ * Structural checks aligned with scripts/package_lib.py validate_package().
+ *
+ * packageVersion is a version *gate*, not a structural check (E6: older files must always keep
+ * opening) — an older or equal packageVersion is fine and silent; only a packageVersion newer
+ * than this app understands degrades (warns, doesn't throw), matching how programFormatVersion
+ * already handles "newer than this app" in normalizeProgram.ts. It used to throw on ANY
+ * mismatch, which meant bumping PACKAGE_VERSION for an additive manifest field would have made
+ * every previously-saved .edges file unopenable.
+ */
 export function validateLoadedPackage(
   manifest: PackageManifest,
   program: ProgramDocument,
-): void {
+): string[] {
   const errors: string[] = []
-  if (manifest.packageVersion !== PACKAGE_VERSION) {
-    errors.push(`unsupported packageVersion: ${manifest.packageVersion ?? 'missing'}`)
+  const warnings: string[] = []
+  if (compareFormatVersions(manifest.packageVersion ?? '0', PACKAGE_VERSION) > 0) {
+    warnings.push(
+      `This file was saved with a newer EDGES package format (${manifest.packageVersion}). Some details may not appear.`,
+    )
   }
   if (manifest.format !== 'edges') {
     errors.push(`unsupported format: ${manifest.format ?? 'missing'}`)
@@ -36,6 +48,7 @@ export function validateLoadedPackage(
     errors.push('program.events must be an array')
   }
   if (errors.length) throw new Error(errors.join('; '))
+  return warnings
 }
 
 export interface PackOptions {
@@ -206,7 +219,7 @@ export async function unpackPackage(data: Uint8Array): Promise<LoadedPackage> {
   } catch {
     throw new Error(`invalid JSON in ${PROGRAM_FILENAME}`)
   }
-  validateLoadedPackage(manifest, program)
+  const packageWarnings = validateLoadedPackage(manifest, program)
 
   const normalized = normalizeLoadedProgram(program)
   const schemaWarnings = validateProgramDocument(normalized.program)
@@ -231,13 +244,14 @@ export async function unpackPackage(data: Uint8Array): Promise<LoadedPackage> {
 
   const athleteProfile = findAthleteFile(manifest, files)
 
+  const preSchemaWarnings = [...packageWarnings, ...normalized.warnings]
   return {
     manifest,
     program: normalized.program,
     audioBlob,
     athleteProfile,
     warnings: mergeLoadWarnings(
-      normalized.warnings.length ? normalized.warnings : undefined,
+      preSchemaWarnings.length ? preSchemaWarnings : undefined,
       schemaWarnings,
     ),
   }

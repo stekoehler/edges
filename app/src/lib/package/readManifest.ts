@@ -4,7 +4,7 @@
 
 import { unzipSync } from 'fflate'
 import type { PackageManifest } from '../types'
-import { PACKAGE_VERSION } from './formatVersion'
+import { compareFormatVersions, PACKAGE_VERSION } from './formatVersion'
 
 const MANIFEST_FILENAME = 'manifest.json'
 
@@ -30,7 +30,9 @@ export function readManifestFromPackage(data: Uint8Array): ManifestReadResult {
     throw new Error(`invalid JSON in ${MANIFEST_FILENAME}`)
   }
 
-  if (manifest.packageVersion !== PACKAGE_VERSION) {
+  // Older/equal packageVersion is fine and silent (E6: older files must always keep opening) —
+  // only a version newer than this app understands is genuinely unreadable for a summary.
+  if (compareFormatVersions(manifest.packageVersion ?? '0', PACKAGE_VERSION) > 0) {
     throw new Error(`unsupported packageVersion: ${manifest.packageVersion ?? 'missing'}`)
   }
   if (manifest.format !== 'edges') {
