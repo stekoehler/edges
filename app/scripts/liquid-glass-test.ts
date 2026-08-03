@@ -8,9 +8,13 @@ import { SHOWCASE_THEME_PRESETS } from '../src/lib/theme/showcasePresets'
 import { materialForPreset } from '../src/lib/theme/themePresets'
 import type { ThemeInput } from '../src/lib/theme/types'
 
-/** Recompute after bundle/pipeline changes: vite-node scripts/_glass-hash.ts pattern in liquid-glass-test. */
-const GLASS_LIGHT_LOCK = '203a38fcb8d5209bfbd8e4a23c1d556cb2d9b1c04e4b1ba97a574ff2ef0bcc10'
-const SMOKED_GLASS_DARK_LOCK = '62912a4cc79ce0965189628299eef73a70c3c8306b61d7b9355149fb7ac26387'
+/** Recompute after bundle/pipeline changes: vite-node scripts/_glass-hash.ts pattern in liquid-glass-test.
+ *  Bumped 2026-08-03: scaleSheen() was a no-op for every peak != 1 (materialPipeline.ts), so the
+ *  tier/mode sheen-intensity matrix never actually applied — fixed by threading peakScale through
+ *  GradientStrategy.deriveSheen/deriveAccentSheen (mirroring deriveSpecular/deriveRim), which
+ *  legitimately changes these bundles' sheen tokens. */
+const GLASS_LIGHT_LOCK = '22daa28b0d93df700964e9d734eee2fed16457637c6740572a7baa382adb7e35'
+const SMOKED_GLASS_DARK_LOCK = '108efa90516a10c2eaebe2f386869d75a6be44a680ca6f065e26d58c8993d450'
 
 function lockHash(
   anchors: (typeof SHOWCASE_THEME_PRESETS)[0]['anchors'],

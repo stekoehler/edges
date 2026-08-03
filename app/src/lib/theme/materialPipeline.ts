@@ -40,12 +40,6 @@ function noneStack(): string {
   return 'none'
 }
 
-function scaleSheen(stack: string | null, peak: number): string | null {
-  if (!stack || peak === 1) return stack
-  if (peak <= 0) return null
-  return stack
-}
-
 function parseRgbaAlpha(rgba: string): number {
   const m = /^rgba\(\s*[\d.]+\s*,\s*[\d.]+\s*,\s*[\d.]+\s*,\s*([\d.]+)\s*\)$/.exec(rgba.trim())
   return m ? parseFloat(m[1]) : 0
@@ -242,18 +236,19 @@ export function composeMaterialTokens(input: ComposeMaterialInput): Record<strin
     const mult = tierModeMultipliers(chroma.mode, tier)
     const passes = tierPasses(tier)
 
-    let sheen: string | null = null
-    if (tier === 'accent') {
-      sheen = strategy.deriveAccentSheen(material, chroma)
-    } else {
-      sheen = strategy.deriveSheen(material, tier, chroma)
-    }
     let sheenPeak = mult.sheenPeak
     if (material.gradient.kind === 'liquidGlass') {
       if (tier === 'paneHeader') sheenPeak *= 0.4
       else if (tier === 'chrome') sheenPeak *= 0.72
     }
-    tierSheen[tier] = scaleSheen(sheen, sheenPeak) ?? noneStack()
+    let sheen: string | null = null
+    if (sheenPeak > 0) {
+      sheen =
+        tier === 'accent'
+          ? strategy.deriveAccentSheen(material, chroma, sheenPeak)
+          : strategy.deriveSheen(material, tier, chroma, sheenPeak)
+    }
+    tierSheen[tier] = sheen ?? noneStack()
 
     const metalBody = material.gradient.kind === 'metalSweep' && tier === 'paneBody'
     const liquidGlassBody = material.gradient.kind === 'liquidGlass' && tier === 'paneBody'

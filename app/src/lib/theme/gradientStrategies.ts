@@ -11,8 +11,10 @@ export interface ChromaContext {
 
 export interface GradientStrategy {
   id: GradientKind
-  deriveSheen(material: Material, tier: MaterialTier, ctx: ChromaContext): string | null
-  deriveAccentSheen(material: Material, ctx: ChromaContext): string | null
+  /** peakScale attenuates every stop's alpha — mirrors deriveSpecular/deriveRim's own param;
+   *  the tier/mode sheen-intensity matrix (materialTiers.ts) is applied through this. */
+  deriveSheen(material: Material, tier: MaterialTier, ctx: ChromaContext, peakScale: number): string | null
+  deriveAccentSheen(material: Material, ctx: ChromaContext, peakScale: number): string | null
   sheenBlendMode?(material: Material, tier: MaterialTier, ctx: ChromaContext): string
 }
 
@@ -416,9 +418,9 @@ const noneStrategy: GradientStrategy = {
 
 const metalSweepStrategy: GradientStrategy = {
   id: 'metalSweep',
-  deriveSheen(material, tier, ctx) {
+  deriveSheen(material, tier, ctx, peakScale) {
     if (material.gradient.kind !== 'metalSweep') return null
-    return metalSheen(material, tier, ctx, 1)
+    return metalSheen(material, tier, ctx, peakScale)
   },
   deriveAccentSheen: () => null,
   sheenBlendMode(_material, tier, ctx) {
@@ -429,13 +431,13 @@ const metalSweepStrategy: GradientStrategy = {
 
 const iridescentStrategy: GradientStrategy = {
   id: 'iridescent',
-  deriveSheen(material, tier, ctx) {
+  deriveSheen(material, tier, ctx, peakScale) {
     if (material.gradient.kind !== 'iridescent') return null
-    return iridescentSheen(material, tier, ctx, 1)
+    return iridescentSheen(material, tier, ctx, peakScale)
   },
-  deriveAccentSheen(material, ctx) {
+  deriveAccentSheen(material, ctx, peakScale) {
     if (material.gradient.kind !== 'iridescent') return null
-    return iridescentSheen(material, 'accent', ctx, 1)
+    return iridescentSheen(material, 'accent', ctx, peakScale)
   },
   sheenBlendMode(material, tier, ctx) {
     if (material.gradient.kind !== 'iridescent') return 'soft-light'
@@ -448,11 +450,11 @@ const iridescentStrategy: GradientStrategy = {
 
 const liquidGlassStrategy: GradientStrategy = {
   id: 'liquidGlass',
-  deriveSheen(material, tier, ctx) {
+  deriveSheen(material, tier, ctx, peakScale) {
     if (material.gradient.kind !== 'liquidGlass') return null
     if (tier === 'accent' || tier === 'plain') return null
     const { mode } = ctx
-    const tierScale = tierChromaScale(tier) * (tier === 'paneHeader' ? 0.42 : 1)
+    const tierScale = tierChromaScale(tier) * (tier === 'paneHeader' ? 0.42 : 1) * peakScale
     const lift = mode === 'dark' ? 0.045 : 0.032
     if (tier === 'paneBody') {
       const wash = (lift * tierScale * 1.35).toFixed(3)
@@ -489,9 +491,9 @@ export function deriveMaterialGradientStack(
 ): string | null {
   const ctx: ChromaContext = { mode: 'light', accentRgb }
   const strategy = strategyFor(material)
-  if (scope === 'accent') return strategy.deriveAccentSheen(material, ctx)
+  if (scope === 'accent') return strategy.deriveAccentSheen(material, ctx, 1)
   return (
-    strategy.deriveSheen(material, 'paneBody', ctx) ??
-    strategy.deriveSheen(material, 'chrome', ctx)
+    strategy.deriveSheen(material, 'paneBody', ctx, 1) ??
+    strategy.deriveSheen(material, 'chrome', ctx, 1)
   )
 }
