@@ -14,6 +14,7 @@ import {
 } from '../src/lib/document/domains/eventStore'
 import {
   movementSelect,
+  selectedAnnotationId,
   shiftExtendMovementSelection,
 } from '../src/lib/document/domains/selectionStore'
 import { workspaceLoadedPackage } from '../src/lib/package/edges'
@@ -79,8 +80,9 @@ async function main() {
   deleteEvent('e1')
   check('deleteEvent removes event', !get(program)?.events.some((e) => e.id === 'e1'))
 
-  addAnnotation({ body: 'Test note', atSec: 5, endSec: 8 })
+  const annotationId = addAnnotation({ body: 'Test note', atSec: 5, endSec: 8 })
   check('annotation seeded', (get(program)?.annotations?.length ?? 0) === 1)
+  selectedAnnotationId.set(annotationId)
 
   updateProgram((doc) => ({
     ...doc,
@@ -93,6 +95,10 @@ async function main() {
   check('clearProgram resets title', get(program)?.meta?.title === 'Untitled program')
   check('clearProgram clears notes', get(program)?.meta?.notes === undefined)
   check('clearProgram clears movement multi-select', movementSelect.ids.length === 0)
+  check(
+    'clearProgram clears selectedAnnotationId (no dangling reference to a deleted annotation)',
+    get(selectedAnnotationId) === null,
+  )
 
   if (failed) {
     console.error(`[ERROR]: ${failed} assertion(s) failed`)

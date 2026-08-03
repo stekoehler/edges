@@ -22,7 +22,7 @@ import { planRippleTimelineMove } from '../../studio/timelineRipple'
 import { syncProgramIceCoverage } from '../../studio/syncProgramIceCoverage'
 import type { Point, ProgramEvent } from '../../types'
 import { program, updateProgram } from '../core'
-import { chapterMenu, rinkMenu } from './contextMenuStore'
+import { closeContextMenus, rinkMenu } from './contextMenuStore'
 import { clearPathDrawState, pathDrawSession } from './pathDrawStore'
 import { clearChapterFilter } from './chapterUiStore'
 import {
@@ -33,7 +33,12 @@ import {
 } from './placementStore'
 import { eventDurationSec, defaultDurationSec } from '../../studio/durationDefaults'
 import { resolveDocumentDesignSpeedMps } from '../../studio/designInputs'
-import { clearMovementSelection, removeMovementSelection, selectedId } from './selectionStore'
+import {
+  clearMovementSelection,
+  removeMovementSelection,
+  selectedAnnotationId,
+  selectedId,
+} from './selectionStore'
 import { currentTime } from './transportStore'
 
 const EVENT_MIN_DURATION_SEC = 0.1
@@ -348,8 +353,7 @@ export function clearIce() {
   }))
   selectedId.set(null)
   clearMovementSelection()
-  rinkMenu.set(null)
-  chapterMenu.set(null)
+  closeContextMenus()
 }
 
 /** @deprecated use clearIce */
@@ -368,10 +372,10 @@ export function clearProgram() {
     annotations: undefined,
   }))
   selectedId.set(null)
+  selectedAnnotationId.set(null)
   clearMovementSelection()
   clearChapterFilter()
-  rinkMenu.set(null)
-  chapterMenu.set(null)
+  closeContextMenus()
 }
 
 export function restorePlanItem(itemId: string): string | null {
