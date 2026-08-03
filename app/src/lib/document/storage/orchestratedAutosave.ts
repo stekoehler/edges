@@ -97,18 +97,28 @@ async function flushFileWrite(
     return
   }
 
+  let savedAt: number
   try {
     const audioBlob = getAudio()
     const audioBytes =
       audioBlob && binding.packPolicy.embedAudio ? await audioBytesFromBlob(audioBlob) : undefined
-    const { savedAt } = await writeProgramToFile(program, {
+    ;({ savedAt } = await writeProgramToFile(program, {
       audioBytes,
       audioMime: getAudioMime(),
-    })
-    if (gen !== currentGen) return
-    await markWorkspaceFileSynced(documentId, savedAt)
+    }))
   } catch {
     /* writeProgramToBoundFile sets file_error */
+    return
+  }
+  if (gen !== currentGen) return
+  try {
+    await markWorkspaceFileSynced(documentId, savedAt)
+  } catch (err) {
+    // The file write itself already succeeded (durabilityStatus is file_saved) — this only
+    // failed to clear the recovery-cache's own dirty flag, so Library/Recovery screens could
+    // keep flagging an already-saved document as unsaved. Log it rather than let it look like
+    // the save itself silently failed.
+    console.error('[ERROR]: workspace dirty-flag sync failed after a successful file save', err)
   }
 }
 

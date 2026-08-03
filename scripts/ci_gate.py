@@ -109,10 +109,14 @@ def run_ts_script_tests() -> int:
     # depending on version) — preload a real one (happy-dom-backed) so localStorage-backed
     # persistence modules (preferences/*, athletePrefs.ts, etc.) actually round-trip in tests
     # instead of silently no-op'ing behind their own try/catch (see testSupport/localStoragePolyfill.mjs).
-    polyfill = app / "scripts" / "testSupport" / "localStoragePolyfill.mjs"
+    # Same story for indexedDB, which Node has no built-in for at all — recoveryCache.ts's
+    # workspace/version/audio storage layer needs it (see testSupport/idbPolyfill.mjs).
+    local_storage_polyfill = app / "scripts" / "testSupport" / "localStoragePolyfill.mjs"
+    idb_polyfill = app / "scripts" / "testSupport" / "idbPolyfill.mjs"
+    imports = f"--import={local_storage_polyfill.as_posix()} --import={idb_polyfill.as_posix()}"
     env = {
         **os.environ,
-        "NODE_OPTIONS": f"--import={polyfill.as_posix()} {os.environ.get('NODE_OPTIONS', '')}".strip(),
+        "NODE_OPTIONS": f"{imports} {os.environ.get('NODE_OPTIONS', '')}".strip(),
     }
     code = 0
     failed: list[str] = []

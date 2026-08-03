@@ -238,7 +238,25 @@ async function writeWorkspace(snapshot: WorkspaceSnapshot): Promise<void> {
   )
 }
 
+let testVersionWriteFailures = 0
+
+/** Test-only — makes the next N appendVersionRecord calls throw, to exercise failure/retry paths. */
+export function _setTestVersionWriteFailures(count: number): void {
+  testVersionWriteFailures = count
+}
+
+let testWorkspaceSyncFailures = 0
+
+/** Test-only — makes the next N markWorkspaceFileSynced calls throw. */
+export function _setTestWorkspaceSyncFailures(count: number): void {
+  testWorkspaceSyncFailures = count
+}
+
 async function appendVersionRecord(program: ProgramDocument, label: string): Promise<void> {
+  if (testVersionWriteFailures > 0) {
+    testVersionWriteFailures--
+    throw new Error('[test] injected version write failure')
+  }
   const documentId = ensureProgramDocumentId(program)
   const hash = docHash(program)
   if (hash === lastVersionHashByDoc.get(documentId)) return
@@ -330,8 +348,16 @@ async function flushVersion(): Promise<void> {
   if (!snap) return
   try {
     await appendVersionRecord(snap.program, snap.label)
-  } catch {
+  } catch (err) {
+    // Re-queuing without restarting the timer left this stuck forever unless another edit
+    // happened to call scheduleVersionAutosave again — the retry never actually fired.
+    console.error('[ERROR]: version checkpoint write failed, retrying on next tick', err)
     pendingVersion = snap
+    if (versionTimer) clearTimeout(versionTimer)
+    versionTimer = setTimeout(() => {
+      versionTimer = null
+      void flushVersion()
+    }, VERSION_DEBOUNCE_MS)
   }
 }
 
@@ -389,6 +415,13 @@ export function scheduleVersionAutosave(program: ProgramDocument, label = 'Auto-
   }, VERSION_DEBOUNCE_MS)
 }
 
+/**
+ * Called right before the current document is replaced (open/sample/new/restore) — the
+ * highest-stakes checkpoint, since there's no later tick to retry on. One bounded retry for a
+ * transient IndexedDB failure; if that also fails, log loudly rather than lose it in silence —
+ * the live document itself stays safe via the separate file write-through, but the version-
+ * history entry for this exact moment is gone.
+ */
 export async function checkpointVersion(program: ProgramDocument, label: string) {
   if (versionTimer) {
     clearTimeout(versionTimer)
@@ -397,8 +430,13 @@ export async function checkpointVersion(program: ProgramDocument, label: string)
   pendingVersion = null
   try {
     await appendVersionRecord(program, label)
-  } catch {
-    /* best-effort */
+  } catch (err) {
+    console.error(`[ERROR]: version checkpoint ("${label}") failed, retrying once`, err)
+    try {
+      await appendVersionRecord(program, label)
+    } catch (retryErr) {
+      console.error(`[ERROR]: version checkpoint ("${label}") retry also failed — entry lost`, retryErr)
+    }
   }
 }
 
@@ -413,6 +451,10 @@ export async function markWorkspaceFileSynced(
   documentId: string,
   lastFileSaveAt: number,
 ): Promise<void> {
+  if (testWorkspaceSyncFailures > 0) {
+    testWorkspaceSyncFailures--
+    throw new Error('[test] injected workspace sync failure')
+  }
   await writeWorkspaceRow(documentId, { dirty: false, lastFileSaveAt })
 }
 
@@ -627,4 +669,6 @@ export function _resetRecoveryCacheForTests(): void {
   workspaceGen = 0
   lastVersionHashByDoc.clear()
   activeDocumentId = null
+  testVersionWriteFailures = 0
+  testWorkspaceSyncFailures = 0
 }
