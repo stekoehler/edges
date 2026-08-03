@@ -1,6 +1,6 @@
 # EDGES — Project Status Tracker
 
-*Last updated: 2026-08-03 — systematic bug audit continues: chapter-boundary export duplication fixed; Rinkside's silent-overwrite risk fixed.*
+*Last updated: 2026-08-03 — audio-swap stale-beatmap bug fixed; library/vault scan audit found 4 real candidates, not yet fixed (paused for a Python-parity question).*
 
 ## Systematic bug-audit — subsystem sweep (started 2026-08-03)
 
@@ -45,6 +45,11 @@ found, not a data bug).
    the stale snapshot Rinkside had just loaded. No conflict detection existed. Fixed by removing
    the write-back wiring entirely; Rinkside's own playhead-position tracking (session-local
    localStorage) is untouched.
+8. Music/audio sync — swapping a program's audio file silently kept the OLD track's `beatMap`/
+   `phrases` (snap-to-beat grid, phrase markers) attached to the new file, with zero indication
+   anything had changed; existing chapters could also extend past a shorter replacement's actual
+   length uncaught. Fixed: `beatMap`/`phrases` now clear on a genuine replacement (same-digest
+   re-attach keeps them), chapters reclamp to the new duration.
 
 **Found, not fixed — flagged as a product decision, not a bug fix:** `docs/COMPLIANCE_PLAN.md`
 documents "coaches see trust hint on Program tab when base profile is pending" as intended
@@ -54,11 +59,25 @@ Compliance screen). Since gold fixtures only cover 2 of 24 bundled profiles, mos
 effectively "pending" with zero coach-facing visibility. This is a scoped UI feature to build, not
 a data-corruption fix — didn't build it unprompted; flagging for a decision on priority.
 
+**Audited, found real candidates, not yet fixed** — library/vault scanning. Paused here to answer
+a question about the Python-parity CI step rather than keep fixing; resume by picking these back
+up:
+1. **"Remove from library" is a silent no-op for vault-backed programs** — `removeLibraryProgram`
+   clears recents/recovery-cache/file-binding but never touches the vault folder itself, so the
+   very next `refreshLibrary()` rescans the still-present `.edges` file and the row reappears.
+2. **Stale title/skater in the list vs. the "Continue" card** — the list's `libraryRecents` row
+   isn't refreshed from a live workspace snapshot (only `library`/`lastModifiedAt` are), so an
+   edited title can show correctly on Continue but stale in the list until the doc is reopened or
+   saved to a vault file.
+3. **Departed vault files (renamed/moved/deleted) keep `source: 'vault'` and are never flagged
+   stale** — `listVaultDepartedPrograms()` exists and looks purpose-built for exactly this, but is
+   never called from the app, only from a test fixture script. Looks like incomplete wiring.
+4. **Old-format vault files can show a permanently blank title/skater** — `readManifestFromPackage`
+   computes `needsFullParse` for exactly this case but no caller ever falls back to a full parse.
+
 **Queued, ranked by suspected stakes/likelihood** (same leak/scoping bug class has shown up in
 every complex-state subsystem checked so far, so the prior on finding more is high):
 
-- [ ] **Music/audio sync & waveform timing** — audioRef resolution, playback-to-choreography drift.
-- [ ] **Library/vault scanning edge cases** — dedup, stale thumbnail/summary caching, recents list.
 - [ ] **Path/curve auto-refit & glide-speed logic** — lower priority, already has dedicated tests
   (`path glide refit`, `path preserve`, `auto-path placement`), so lower marginal probability, but
   it's the actual core domain value — worth a pass eventually.
