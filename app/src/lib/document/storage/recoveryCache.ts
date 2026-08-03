@@ -541,7 +541,11 @@ export async function discardProgramRecovery(documentId?: string): Promise<void>
   pendingVersion = null
   const docId = documentId ?? activeDocumentId
   if (docId) lastVersionHashByDoc.delete(docId)
-  resetProgramHistory()
+  // Only clear the undo/redo stack when the document being discarded is the one actually open —
+  // this is called for library rows too (remove-from-library), which aren't necessarily the
+  // active document. Undo/redo has no documentId scoping of its own; wiping it for an unrelated
+  // document would silently erase the live editor's history.
+  if (!documentId || documentId === activeDocumentId) resetProgramHistory()
   try {
     const db = await openDb()
     await new Promise<void>((resolve, reject) => {

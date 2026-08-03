@@ -153,9 +153,11 @@ export function setPackage(
   if (loadedPkg.warnings?.length === 0) delete loadedPkg.warnings
 
   loaded.set(loadedPkg)
+  // Clear undo/redo before the new document goes live — a subscriber firing between the two
+  // could otherwise see the new document with the previous one's history still attached.
+  resetProgramHistory()
   program.set(applySequenceSync(loadedPkg.program))
   runUiResets()
-  resetProgramHistory()
   runPackageLoadEffects(loadedPkg)
   if (options?.checkpointLabel !== false) {
     const label =
