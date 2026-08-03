@@ -120,7 +120,14 @@ export interface ProgramContextPatch {
   season?: string
   rulesetMode?: RulesetMode
   rulesetId?: string
-  /** When true (default), set music.durationSec from matched profile target. */
+  /**
+   * When true (default), set music.durationSec from the matched profile's target — but only
+   * before real audio is attached (`doc.music.audioRef` unset). Once a coach has attached music,
+   * durationSec is decoded from that file (see attachMusic.ts) and is authoritative; a category/
+   * segment/discipline change must never silently resize it, even when this flag is left at its
+   * default. Program length mismatches surface as a compliance finding instead (checkCompliance
+   * in engine/compliance.ts already compares music.durationSec against the profile's target).
+   */
   syncDuration?: boolean
 }
 
@@ -319,7 +326,12 @@ export function applyProgramContextPatch(
 
   next = syncDocumentRuleset(next)
 
-  const syncDuration = patch.syncDuration !== false
+  // Once real audio is attached, its decoded length is ground truth — never overwrite it from a
+  // context change, regardless of what the caller passes. A coach who fixes a mis-set category
+  // after building a program on real music must not have that music silently "resized" out from
+  // under their placed elements.
+  const hasAttachedMusic = Boolean(doc.music.audioRef)
+  const syncDuration = patch.syncDuration !== false && !hasAttachedMusic
   if (syncDuration) {
     const profile = loadRequirementsProfile(next.ruleset?.id ?? '')
     if (profile?.durationSec?.target != null) {

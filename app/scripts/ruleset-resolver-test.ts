@@ -122,6 +122,35 @@ assert(
   `intermediate novice FS profile resolves, got ${intermediate.ruleset?.id}`,
 )
 
+// music.durationSec: syncs to the new profile's target before real audio is attached (fair
+// game — nothing on the ice yet to disturb), but must never move once audioRef is set, even
+// when the caller doesn't explicitly opt out via syncDuration: false.
+const noMusicBase: ProgramDocument = {
+  ...structuredClone(sp),
+  segment: 'free',
+  competition: { ...sp.competition, category: 'basic-novice' },
+  music: { ...sp.music, durationSec: 150, audioRef: undefined },
+}
+const noMusicSwitch = applyProgramContextPatch(noMusicBase, { category: 'junior' })
+assert(
+  noMusicSwitch.music.durationSec === 210,
+  `duration syncs to new target before music is attached, got ${noMusicSwitch.music.durationSec}`,
+)
+
+const attachedMusicBase: ProgramDocument = {
+  ...structuredClone(noMusicBase),
+  music: { ...noMusicBase.music, audioRef: 'blob:fake-audio-ref' },
+}
+const attachedMusicSwitch = applyProgramContextPatch(attachedMusicBase, { category: 'junior' })
+assert(
+  attachedMusicSwitch.music.durationSec === 150,
+  `duration stays put once audio is attached, got ${attachedMusicSwitch.music.durationSec}`,
+)
+assert(
+  attachedMusicSwitch.competition?.category === 'junior',
+  'category itself still updates even though duration is protected',
+)
+
 assert(
   inferSeasonFromProfileRef('isu.singles.2025-26.junior.ladies.sp') === '2025-26',
   'infer season from profile id',
