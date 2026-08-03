@@ -61,7 +61,7 @@
 
   <SettingsSection
     title="Studio display & timeline"
-    description="Rink overlays, path markers, and timeline overlap blocking live under Personalization. Reset here restores studio prefs and shortcuts."
+    description="Reset here restores studio prefs and shortcuts — including path markers, numbering, coverage heatmap, and glide-time blocking, even though those are edited under Personalization. Rink line preset, hockey markers, and path-authoring toggles (auto-connect, auto-save, glide refit, always-ripple) have their own reset under Personalization instead."
   >
     <p class="settings-footnote">
       Open <strong>Settings → Personalization</strong> for path markers, element numbering, coverage
