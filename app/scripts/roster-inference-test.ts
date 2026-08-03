@@ -27,11 +27,20 @@ assert('FCCoSp4 implies flying combo', hasSpinCapability(spins, { type: 'CoSp', 
 assert('FCCoSp4 does not imply LSp', !hasSpinCapability(spins, { type: 'LSp', level: '2' }))
 const impliedSpins = impliedSpinCodes(spins)
 assert('implied set includes FCCoSp1', impliedSpins.has('FCCoSp1'))
+// Same "fewer required modifiers" rule hasSpinCapability already applies (line 26 above) must
+// hold for the implied-code SET too, not just the boolean capability check — a stored FCCoSp4
+// implies plain/single-modifier CoSp as well, not only the exact FC-prefixed codes.
+assert('implied set includes plain CoSp2 (fewer modifiers)', impliedSpins.has('CoSp2'))
+assert('implied set includes FCoSp2 (flyIn only)', impliedSpins.has('FCoSp2'))
+assert('implied set includes CCoSp2 (changeFoot only)', impliedSpins.has('CCoSp2'))
 
 const flySpin: RosterEntry[] = [{ code: 'FSSp2', successRate: 0.75, enabled: true }]
 const flyImplied = impliedSpinCodes(flySpin)
 assert('FSSp2 implies FSSp1', flyImplied.has('FSSp1'))
 assert('FSSp2 does not imply FSSp4', !flyImplied.has('FSSp4'))
+assert('FSSp2 implies plain SSp2 (fewer modifiers)', flyImplied.has('SSp2'))
+assert('FSSp2 does not imply a changeFoot variant it never had', !flyImplied.has('CSSp2'))
+assert('FSSp2 does not imply the combined FC variant it never had', !flyImplied.has('FCSSp2'))
 assert('FSSp4 not known from FSSp2 roster', !isKnownRosterCode(
   normalizeAthleteProfile({
     athleteId: 'spin-test',

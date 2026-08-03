@@ -50,10 +50,18 @@ export function hasSpinCapability(entries: RosterEntry[], partial: SpinBuild): b
 export function impliedSpinCodes(entries: RosterEntry[]): Set<string> {
   const codes = new Set<string>()
   for (const s of activeSpins(entries)) {
-    const prefix = `${s.flyIn ? 'F' : ''}${s.changeFoot ? 'C' : ''}`
-    for (const level of Object.keys(LEVEL_RANK) as SpinLevel[]) {
-      if (LEVEL_RANK[level] <= LEVEL_RANK[s.level]) {
-        codes.add(`${prefix}${s.type}${level}`)
+    // Mirror hasSpinCapability's "fewer required modifiers" rule — a stored FCSSp4 implies
+    // plain SSp/FSSp/CSSp too, not only the exact FCSSp prefix it was stored under.
+    const flyInOptions = s.flyIn ? [false, true] : [false]
+    const changeFootOptions = s.changeFoot ? [false, true] : [false]
+    for (const flyIn of flyInOptions) {
+      for (const changeFoot of changeFootOptions) {
+        const prefix = `${flyIn ? 'F' : ''}${changeFoot ? 'C' : ''}`
+        for (const level of Object.keys(LEVEL_RANK) as SpinLevel[]) {
+          if (LEVEL_RANK[level] <= LEVEL_RANK[s.level]) {
+            codes.add(`${prefix}${s.type}${level}`)
+          }
+        }
       }
     }
   }
