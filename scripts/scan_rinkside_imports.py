@@ -53,12 +53,20 @@ def _rel(path: Path) -> str:
 
 
 def _rinkside_source_files() -> list[Path]:
+    """Shipped Rinkside source only — excludes `*.spec.ts` vitest component-test harnesses.
+
+    Those tests mount a real Rinkside component and must seed the shared `program`/`currentTime`
+    stores directly to set up document state, the same way the vite-node `scripts/*-test.ts`
+    suite already does for Rinkside (that suite lives outside RINKSIDE_DIRS entirely, so it never
+    needed this exclusion). `*.spec.ts` never ships; the R4 boundary applies to actual runtime
+    code, not to how a test constructs its fixture.
+    """
     files: list[Path] = []
     for base in RINKSIDE_DIRS:
         if not base.is_dir():
             continue
         for path in sorted(base.rglob("*")):
-            if path.suffix in {".ts", ".svelte"}:
+            if path.suffix in {".ts", ".svelte"} and not path.name.endswith(".spec.ts"):
                 files.append(path)
     return files
 
