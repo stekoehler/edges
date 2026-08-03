@@ -1,9 +1,10 @@
 import type { CubicSegment, Point, ProgramEvent } from '../types'
 import { cubicPoint } from '../studio/pathMetrics'
+import { RINK_LENGTH_M, RINK_WIDTH_M } from './sheet-geometry'
 
 /** Rink: 60×30m, origin at center. SVG y increases downward. */
-export const RINK_W = 60
-export const RINK_H = 30
+export const RINK_W = RINK_LENGTH_M
+export const RINK_H = RINK_WIDTH_M
 
 export function toSvg(x: number, y: number, width: number, height: number): { sx: number; sy: number } {
   const scale = Math.min(width / RINK_W, height / RINK_H)
