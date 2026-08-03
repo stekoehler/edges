@@ -261,6 +261,7 @@ export interface ProgramDocument {
     standard: string
     units: string
     origin: string
+    axes: string
   }
   music: {
     audioRef?: string

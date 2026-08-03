@@ -53,6 +53,7 @@ export function createBlankProgram(options?: BlankProgramOptions): ProgramDocume
       standard: 'iso_60x30',
       units: 'meters',
       origin: 'center',
+      axes: 'x_long_y_short_z_up',
     },
     music: {
       durationSec: options?.durationSec ?? 150,
