@@ -1,0 +1,1464 @@
+{
+  "formatVersion": "0.4",
+  "meta": {
+    "title": "Example Junior Ladies Free Skate",
+    "designInputs": {
+      "speedMps": 5,
+      "capturedAtUtc": "2026-08-03T07:47:15.603Z",
+      "sourceAthleteId": "ref-junior-lady"
+    },
+    "analytics": {
+      "iceCoverage": {
+        "computedAt": "2026-08-03T07:47:15.613Z",
+        "touchFraction": 0.18555555555555556,
+        "weightedFraction": 0.008799047262645977,
+        "balanceScore": 0.32759434664796805,
+        "stretchIndex": 15,
+        "pathCoverage": 0.7666666666666667,
+        "zoneTime": {
+          "tl": 0.006751389652171561,
+          "tml": 0.020674334721076236,
+          "tmr": 0.08412116817890775,
+          "tr": 0.018652203297503743,
+          "bl": 0.009415638488042107,
+          "bml": 0.027882506915217757,
+          "bmr": 0.027241779411088175,
+          "br": 0.009129313459230353
+        },
+        "bladeWidthM": 1.5,
+        "engine": "iceCoverage/v1"
+      }
+    },
+    "pcs": {
+      "composition": 6.75,
+      "presentation": 6.5,
+      "skatingSkills": 6.75,
+      "segmentFactor": 1.67,
+      "capturedAtUtc": "2026-08-03T07:49:22.445Z",
+      "sourceAthleteId": "ref-junior-lady"
+    }
+  },
+  "discipline": "singles",
+  "segment": "free",
+  "competition": {
+    "category": "junior",
+    "gender": "female",
+    "season": "2026-27"
+  },
+  "ruleset": {
+    "mode": "auto",
+    "id": "isu.singles.2026-27.junior.ladies.fs",
+    "sovTableId": "isu.comm2786.sov.2026-27"
+  },
+  "rink": {
+    "standard": "iso_60x30",
+    "units": "meters",
+    "origin": "center"
+  },
+  "music": {
+    "durationSec": 219.326,
+    "audioRef": "sha256:8a5f10ac758d7dcda2a9c0bceae86ffe559a57d248bbcdadfdb8469e7d5b90fc",
+    "sourceLabel": "morning-mood-sped-up.mp3"
+  },
+  "events": [
+    {
+      "id": "p1",
+      "kind": "pose",
+      "label": "Opening pose",
+      "expressionId": "pose.arms_open",
+      "time": {
+        "startSec": 0,
+        "durationSec": 4
+      },
+      "entry": {
+        "pos": {
+          "x": 0,
+          "y": 5
+        }
+      },
+      "exit": {
+        "pos": {
+          "x": 0,
+          "y": 5
+        }
+      },
+      "pathCurve": {
+        "kind": "bezier",
+        "segments": [
+          {
+            "p0": {
+              "x": 0,
+              "y": 5
+            },
+            "p1": {
+              "x": -5.7,
+              "y": 0.05999999999999961
+            },
+            "p2": {
+              "x": -9.3,
+              "y": -3.0599999999999996
+            },
+            "p3": {
+              "x": -15,
+              "y": -8
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "t1",
+      "kind": "theatrical",
+      "label": "Opening",
+      "expressionId": "custom.moment",
+      "time": {
+        "startSec": 4,
+        "durationSec": 5
+      },
+      "entry": {
+        "pos": {
+          "x": 0,
+          "y": 5
+        }
+      },
+      "exit": {
+        "pos": {
+          "x": 0,
+          "y": 5
+        }
+      },
+      "beat": {
+        "intent": "custom.moment",
+        "focus": "inward"
+      }
+    },
+    {
+      "id": "e1",
+      "kind": "step",
+      "label": "Ch",
+      "time": {
+        "startSec": 10,
+        "durationSec": 1
+      },
+      "entry": {
+        "pos": {
+          "x": -15,
+          "y": -8
+        }
+      },
+      "exit": {
+        "pos": {
+          "x": -15,
+          "y": -8
+        }
+      },
+      "element": {
+        "code": "Ch",
+        "type": "step_turn",
+        "plannedBaseValue": 0,
+        "plannedGOE": 0
+      },
+      "pathCurve": {
+        "kind": "bezier",
+        "segments": [
+          {
+            "p0": {
+              "x": -15,
+              "y": -8
+            },
+            "p1": {
+              "x": -16.9,
+              "y": -8.76
+            },
+            "p2": {
+              "x": -18.1,
+              "y": -9.24
+            },
+            "p3": {
+              "x": -20,
+              "y": -10
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "e2",
+      "kind": "element",
+      "label": "2A",
+      "time": {
+        "startSec": 16,
+        "durationSec": 1.6
+      },
+      "entry": {
+        "pos": {
+          "x": -20,
+          "y": -10
+        }
+      },
+      "exit": {
+        "pos": {
+          "x": -20,
+          "y": -10
+        }
+      },
+      "element": {
+        "code": "2A",
+        "type": "jump",
+        "plannedBaseValue": 3.3,
+        "plannedGOE": 0
+      },
+      "pathCurve": {
+        "kind": "bezier",
+        "segments": [
+          {
+            "p0": {
+              "x": -20,
+              "y": -10
+            },
+            "p1": {
+              "x": -15.440000000000001,
+              "y": -6.960000000000001
+            },
+            "p2": {
+              "x": -12.559999999999999,
+              "y": -5.039999999999999
+            },
+            "p3": {
+              "x": -8,
+              "y": -2
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "c1",
+      "kind": "choreo",
+      "label": "Spread eagle",
+      "expressionId": "choreo.spread_eagle.inside",
+      "time": {
+        "startSec": 24,
+        "durationSec": 4
+      },
+      "entry": {
+        "pos": {
+          "x": -8,
+          "y": -2
+        }
+      },
+      "exit": {
+        "pos": {
+          "x": -8,
+          "y": -2
+        }
+      },
+      "pathCurve": {
+        "kind": "bezier",
+        "segments": [
+          {
+            "p0": {
+              "x": -8,
+              "y": -2
+            },
+            "p1": {
+              "x": -0.782926226914828,
+              "y": 1.4516439784320387
+            },
+            "p2": {
+              "x": 7.782926226914828,
+              "y": 5.548356021567962
+            },
+            "p3": {
+              "x": 15,
+              "y": 9
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "e3",
+      "kind": "element",
+      "label": "3Lz+3T",
+      "time": {
+        "startSec": 32,
+        "durationSec": 2.3
+      },
+      "entry": {
+        "pos": {
+          "x": 15,
+          "y": 9
+        }
+      },
+      "exit": {
+        "pos": {
+          "x": 15,
+          "y": 9
+        }
+      },
+      "element": {
+        "code": "3Lz+3T",
+        "type": "jump_combo",
+        "plannedBaseValue": 10.1,
+        "plannedGOE": 0
+      },
+      "pathCurve": {
+        "kind": "bezier",
+        "segments": [
+          {
+            "p0": {
+              "x": 15,
+              "y": 9
+            },
+            "p1": {
+              "x": 16.9,
+              "y": 6.34
+            },
+            "p2": {
+              "x": 18.1,
+              "y": 4.66
+            },
+            "p3": {
+              "x": 20,
+              "y": 2
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "e4",
+      "kind": "step",
+      "label": "Ro",
+      "time": {
+        "startSec": 44,
+        "durationSec": 2
+      },
+      "entry": {
+        "pos": {
+          "x": 20,
+          "y": 2
+        }
+      },
+      "exit": {
+        "pos": {
+          "x": 20,
+          "y": 2
+        }
+      },
+      "element": {
+        "code": "Ro",
+        "type": "step_turn",
+        "plannedBaseValue": 0,
+        "plannedGOE": 0
+      },
+      "pathCurve": {
+        "kind": "bezier",
+        "segments": [
+          {
+            "p0": {
+              "x": 20,
+              "y": 2
+            },
+            "p1": {
+              "x": 12.024814810772252,
+              "y": 2.6296198833600855
+            },
+            "p2": {
+              "x": -10.024814810772252,
+              "y": 4.3703801166399145
+            },
+            "p3": {
+              "x": -18,
+              "y": 5
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "e5",
+      "kind": "element",
+      "label": "3F",
+      "time": {
+        "startSec": 50,
+        "durationSec": 1.6
+      },
+      "entry": {
+        "pos": {
+          "x": -18,
+          "y": 5
+        }
+      },
+      "exit": {
+        "pos": {
+          "x": -18,
+          "y": 5
+        }
+      },
+      "element": {
+        "code": "3F",
+        "type": "jump",
+        "plannedBaseValue": 5.3,
+        "plannedGOE": 0
+      },
+      "pathCurve": {
+        "kind": "bezier",
+        "segments": [
+          {
+            "p0": {
+              "x": -18,
+              "y": 5
+            },
+            "p1": {
+              "x": -10.444025626350728,
+              "y": 2.3718350004698183
+            },
+            "p2": {
+              "x": -2.5559743736492724,
+              "y": -0.3718350004698183
+            },
+            "p3": {
+              "x": 5,
+              "y": -3
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "e6",
+      "kind": "element",
+      "label": "FCSp3",
+      "time": {
+        "startSec": 60,
+        "durationSec": 8
+      },
+      "entry": {
+        "pos": {
+          "x": 5,
+          "y": -3
+        }
+      },
+      "exit": {
+        "pos": {
+          "x": 5,
+          "y": -3
+        }
+      },
+      "element": {
+        "code": "FCSp3",
+        "type": "spin",
+        "plannedBaseValue": 2.8,
+        "plannedGOE": 0
+      },
+      "pathCurve": {
+        "kind": "bezier",
+        "segments": [
+          {
+            "p0": {
+              "x": 5,
+              "y": -3
+            },
+            "p1": {
+              "x": -0.7000000000000002,
+              "y": -5.66
+            },
+            "p2": {
+              "x": -4.3,
+              "y": -7.34
+            },
+            "p3": {
+              "x": -10,
+              "y": -10
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "c2",
+      "kind": "choreo",
+      "label": "Spiral",
+      "expressionId": "choreo.spiral.arabesque",
+      "time": {
+        "startSec": 74,
+        "durationSec": 4
+      },
+      "entry": {
+        "pos": {
+          "x": -10,
+          "y": -10
+        }
+      },
+      "exit": {
+        "pos": {
+          "x": -10,
+          "y": -10
+        }
+      },
+      "pathCurve": {
+        "kind": "bezier",
+        "segments": [
+          {
+            "p0": {
+              "x": -10,
+              "y": -10
+            },
+            "p1": {
+              "x": -6.2,
+              "y": -10
+            },
+            "p2": {
+              "x": -3.8,
+              "y": -10
+            },
+            "p3": {
+              "x": 0,
+              "y": -10
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "e16",
+      "kind": "step",
+      "label": "Ro",
+      "time": {
+        "startSec": 78,
+        "durationSec": 2
+      },
+      "entry": {
+        "pos": {
+          "x": 0,
+          "y": -10
+        }
+      },
+      "exit": {
+        "pos": {
+          "x": 0,
+          "y": -10
+        }
+      },
+      "element": {
+        "code": "Ro",
+        "type": "step_turn",
+        "plannedBaseValue": 0,
+        "plannedGOE": 0
+      },
+      "stepSequenceRef": "e21",
+      "pathCurve": {
+        "kind": "bezier",
+        "segments": [
+          {
+            "p0": {
+              "x": 0,
+              "y": -10
+            },
+            "p1": {
+              "x": 2.2800000000000002,
+              "y": -9.24
+            },
+            "p2": {
+              "x": 3.7199999999999998,
+              "y": -8.76
+            },
+            "p3": {
+              "x": 6,
+              "y": -8
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "e21",
+      "kind": "element",
+      "label": "StSq3",
+      "time": {
+        "startSec": 78,
+        "durationSec": 17
+      },
+      "entry": {
+        "pos": {
+          "x": 0,
+          "y": -10
+        }
+      },
+      "exit": {
+        "pos": {
+          "x": 0,
+          "y": 2
+        }
+      },
+      "element": {
+        "code": "StSq3",
+        "type": "step_sequence",
+        "plannedBaseValue": 3.3,
+        "plannedGOE": 0,
+        "levelOverride": "3"
+      },
+      "pathCurve": {
+        "kind": "bezier",
+        "segments": [
+          {
+            "p0": {
+              "x": 0,
+              "y": 2
+            },
+            "p1": {
+              "x": -6.840000000000001,
+              "y": 3.52
+            },
+            "p2": {
+              "x": -11.16,
+              "y": 4.48
+            },
+            "p3": {
+              "x": -18,
+              "y": 6
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "e17",
+      "kind": "step",
+      "label": "Co",
+      "time": {
+        "startSec": 82,
+        "durationSec": 2
+      },
+      "entry": {
+        "pos": {
+          "x": 6,
+          "y": -8
+        }
+      },
+      "exit": {
+        "pos": {
+          "x": 6,
+          "y": -8
+        }
+      },
+      "element": {
+        "code": "Co",
+        "type": "step_turn",
+        "plannedBaseValue": 0,
+        "plannedGOE": 0
+      },
+      "stepSequenceRef": "e21",
+      "pathCurve": {
+        "kind": "bezier",
+        "segments": [
+          {
+            "p0": {
+              "x": 6,
+              "y": -8
+            },
+            "p1": {
+              "x": 7.5200000000000005,
+              "y": -6.4799999999999995
+            },
+            "p2": {
+              "x": 8.48,
+              "y": -5.5200000000000005
+            },
+            "p3": {
+              "x": 10,
+              "y": -4
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "e18",
+      "kind": "step",
+      "label": "Tw",
+      "time": {
+        "startSec": 86,
+        "durationSec": 2.75
+      },
+      "entry": {
+        "pos": {
+          "x": 10,
+          "y": -4
+        }
+      },
+      "exit": {
+        "pos": {
+          "x": 10,
+          "y": -4
+        }
+      },
+      "element": {
+        "code": "Tw",
+        "type": "step_turn",
+        "plannedBaseValue": 0,
+        "plannedGOE": 0
+      },
+      "stepSequenceRef": "e21",
+      "pathCurve": {
+        "kind": "bezier",
+        "segments": [
+          {
+            "p0": {
+              "x": 10,
+              "y": -4
+            },
+            "p1": {
+              "x": 8.48,
+              "y": -2.4799999999999995
+            },
+            "p2": {
+              "x": 7.5200000000000005,
+              "y": -1.5200000000000002
+            },
+            "p3": {
+              "x": 6,
+              "y": 0
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "e19",
+      "kind": "step",
+      "label": "Lo",
+      "time": {
+        "startSec": 90,
+        "durationSec": 2
+      },
+      "entry": {
+        "pos": {
+          "x": 6,
+          "y": 0
+        }
+      },
+      "exit": {
+        "pos": {
+          "x": 6,
+          "y": 0
+        }
+      },
+      "element": {
+        "code": "Lo",
+        "type": "step_turn",
+        "plannedBaseValue": 0,
+        "plannedGOE": 0
+      },
+      "stepSequenceRef": "e21",
+      "pathCurve": {
+        "kind": "bezier",
+        "segments": [
+          {
+            "p0": {
+              "x": 6,
+              "y": 0
+            },
+            "p1": {
+              "x": 3.7199999999999998,
+              "y": 0.76
+            },
+            "p2": {
+              "x": 2.2800000000000002,
+              "y": 1.24
+            },
+            "p3": {
+              "x": 0,
+              "y": 2
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "e20",
+      "kind": "step",
+      "label": "Ch",
+      "time": {
+        "startSec": 94,
+        "durationSec": 1
+      },
+      "entry": {
+        "pos": {
+          "x": 0,
+          "y": 2
+        }
+      },
+      "exit": {
+        "pos": {
+          "x": 0,
+          "y": 2
+        }
+      },
+      "element": {
+        "code": "Ch",
+        "type": "step_turn",
+        "plannedBaseValue": 0,
+        "plannedGOE": 0
+      },
+      "stepSequenceRef": "e21"
+    },
+    {
+      "id": "c3",
+      "kind": "choreo",
+      "label": "Ina Bauer",
+      "expressionId": "choreo.ina_bauer.outside",
+      "time": {
+        "startSec": 100,
+        "durationSec": 4
+      },
+      "entry": {
+        "pos": {
+          "x": 15,
+          "y": -10
+        }
+      },
+      "exit": {
+        "pos": {
+          "x": 15,
+          "y": -10
+        }
+      },
+      "pathCurve": {
+        "kind": "bezier",
+        "segments": [
+          {
+            "p0": {
+              "x": 15,
+              "y": -10
+            },
+            "p1": {
+              "x": 17.66,
+              "y": -7.34
+            },
+            "p2": {
+              "x": 19.34,
+              "y": -5.66
+            },
+            "p3": {
+              "x": 22,
+              "y": -3
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "e8",
+      "kind": "element",
+      "label": "3Lo",
+      "time": {
+        "startSec": 106,
+        "durationSec": 1.6
+      },
+      "entry": {
+        "pos": {
+          "x": 22,
+          "y": -3
+        }
+      },
+      "exit": {
+        "pos": {
+          "x": 22,
+          "y": -3
+        }
+      },
+      "element": {
+        "code": "3Lo",
+        "type": "jump",
+        "plannedBaseValue": 4.9,
+        "plannedGOE": 0
+      },
+      "pathCurve": {
+        "kind": "bezier",
+        "segments": [
+          {
+            "p0": {
+              "x": 22,
+              "y": -3
+            },
+            "p1": {
+              "x": 16.68,
+              "y": 1.1799999999999997
+            },
+            "p2": {
+              "x": 13.32,
+              "y": 3.8200000000000003
+            },
+            "p3": {
+              "x": 8,
+              "y": 8
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "e9",
+      "kind": "element",
+      "label": "CCoSp4",
+      "time": {
+        "startSec": 116,
+        "durationSec": 8
+      },
+      "entry": {
+        "pos": {
+          "x": 8,
+          "y": 8
+        }
+      },
+      "exit": {
+        "pos": {
+          "x": 8,
+          "y": 8
+        }
+      },
+      "element": {
+        "code": "CCoSp4",
+        "type": "spin",
+        "plannedBaseValue": 3.5,
+        "plannedGOE": 0
+      },
+      "pathCurve": {
+        "kind": "bezier",
+        "segments": [
+          {
+            "p0": {
+              "x": 8,
+              "y": 8
+            },
+            "p1": {
+              "x": 3.0600000000000005,
+              "y": 6.48
+            },
+            "p2": {
+              "x": -0.0600000000000005,
+              "y": 5.52
+            },
+            "p3": {
+              "x": -5,
+              "y": 4
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "e10",
+      "kind": "step",
+      "label": "Mo",
+      "time": {
+        "startSec": 128,
+        "durationSec": 1
+      },
+      "entry": {
+        "pos": {
+          "x": -5,
+          "y": 4
+        }
+      },
+      "exit": {
+        "pos": {
+          "x": -5,
+          "y": 4
+        }
+      },
+      "element": {
+        "code": "Mo",
+        "type": "step_turn",
+        "plannedBaseValue": 0,
+        "plannedGOE": 0
+      },
+      "pathCurve": {
+        "kind": "bezier",
+        "segments": [
+          {
+            "p0": {
+              "x": -5,
+              "y": 4
+            },
+            "p1": {
+              "x": -11.46,
+              "y": -0.5600000000000005
+            },
+            "p2": {
+              "x": -15.54,
+              "y": -3.4399999999999995
+            },
+            "p3": {
+              "x": -22,
+              "y": -8
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "e11",
+      "kind": "element",
+      "label": "3S+2T+2Lo",
+      "time": {
+        "startSec": 134,
+        "durationSec": 2.3
+      },
+      "entry": {
+        "pos": {
+          "x": -22,
+          "y": -8
+        }
+      },
+      "exit": {
+        "pos": {
+          "x": -22,
+          "y": -8
+        }
+      },
+      "element": {
+        "code": "3S+2T+2Lo",
+        "type": "jump_combo",
+        "plannedBaseValue": 7.3,
+        "plannedGOE": 0
+      },
+      "pathCurve": {
+        "kind": "bezier",
+        "segments": [
+          {
+            "p0": {
+              "x": -22,
+              "y": -8
+            },
+            "p1": {
+              "x": -15.54,
+              "y": -9.52
+            },
+            "p2": {
+              "x": -11.46,
+              "y": -10.48
+            },
+            "p3": {
+              "x": -5,
+              "y": -12
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "c4",
+      "kind": "choreo",
+      "label": "Charlotte spiral",
+      "expressionId": "choreo.spiral.charlotte",
+      "time": {
+        "startSec": 148,
+        "durationSec": 3
+      },
+      "entry": {
+        "pos": {
+          "x": -5,
+          "y": -12
+        }
+      },
+      "exit": {
+        "pos": {
+          "x": -5,
+          "y": -12
+        }
+      },
+      "pathCurve": {
+        "kind": "bezier",
+        "segments": [
+          {
+            "p0": {
+              "x": -5,
+              "y": -12
+            },
+            "p1": {
+              "x": 0.7000000000000002,
+              "y": -10.48
+            },
+            "p2": {
+              "x": 4.3,
+              "y": -9.52
+            },
+            "p3": {
+              "x": 10,
+              "y": -8
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "e12",
+      "kind": "element",
+      "label": "3Lz",
+      "time": {
+        "startSec": 156,
+        "durationSec": 1.6
+      },
+      "entry": {
+        "pos": {
+          "x": 10,
+          "y": -8
+        }
+      },
+      "exit": {
+        "pos": {
+          "x": 10,
+          "y": -8
+        }
+      },
+      "element": {
+        "code": "3Lz",
+        "type": "jump",
+        "plannedBaseValue": 5.9,
+        "plannedGOE": 0
+      },
+      "pathCurve": {
+        "kind": "bezier",
+        "segments": [
+          {
+            "p0": {
+              "x": 10,
+              "y": -8
+            },
+            "p1": {
+              "x": 13.040000000000001,
+              "y": -1.919999999999999
+            },
+            "p2": {
+              "x": 14.959999999999999,
+              "y": 1.919999999999999
+            },
+            "p3": {
+              "x": 18,
+              "y": 8
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "e13",
+      "kind": "element",
+      "label": "LSp4",
+      "time": {
+        "startSec": 166,
+        "durationSec": 8
+      },
+      "entry": {
+        "pos": {
+          "x": 18,
+          "y": 8
+        }
+      },
+      "exit": {
+        "pos": {
+          "x": 18,
+          "y": 8
+        }
+      },
+      "element": {
+        "code": "LSp4",
+        "type": "spin",
+        "plannedBaseValue": 2.7,
+        "plannedGOE": 0
+      },
+      "pathCurve": {
+        "kind": "bezier",
+        "segments": [
+          {
+            "p0": {
+              "x": 18,
+              "y": 8
+            },
+            "p1": {
+              "x": 11.16,
+              "y": 5.72
+            },
+            "p2": {
+              "x": 6.84,
+              "y": 4.28
+            },
+            "p3": {
+              "x": 0,
+              "y": 2
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "e14",
+      "kind": "step",
+      "label": "Tw",
+      "time": {
+        "startSec": 180,
+        "durationSec": 2.75
+      },
+      "entry": {
+        "pos": {
+          "x": 0,
+          "y": 2
+        }
+      },
+      "exit": {
+        "pos": {
+          "x": 0,
+          "y": 2
+        }
+      },
+      "element": {
+        "code": "Tw",
+        "type": "step_turn",
+        "plannedBaseValue": 0,
+        "plannedGOE": 0
+      }
+    },
+    {
+      "id": "e15",
+      "kind": "element",
+      "label": "2A+1Eu+3S",
+      "time": {
+        "startSec": 188,
+        "durationSec": 2.3
+      },
+      "entry": {
+        "pos": {
+          "x": -18,
+          "y": 6
+        }
+      },
+      "exit": {
+        "pos": {
+          "x": -18,
+          "y": 6
+        }
+      },
+      "element": {
+        "code": "2A+1Eu+3S",
+        "type": "jump_combo",
+        "plannedBaseValue": 8.1,
+        "plannedGOE": 0
+      },
+      "pathCurve": {
+        "kind": "bezier",
+        "segments": [
+          {
+            "p0": {
+              "x": -18,
+              "y": 6
+            },
+            "p1": {
+              "x": -11.16,
+              "y": 3.7199999999999998
+            },
+            "p2": {
+              "x": -6.84,
+              "y": 2.2800000000000002
+            },
+            "p3": {
+              "x": 0,
+              "y": 0
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "c5",
+      "kind": "choreo",
+      "label": "Layover spiral",
+      "expressionId": "choreo.spiral.i",
+      "time": {
+        "startSec": 200,
+        "durationSec": 4
+      },
+      "entry": {
+        "pos": {
+          "x": 0,
+          "y": 0
+        }
+      },
+      "exit": {
+        "pos": {
+          "x": 0,
+          "y": 0
+        }
+      },
+      "choreoSequenceRef": "e22",
+      "pathCurve": {
+        "kind": "bezier",
+        "segments": [
+          {
+            "p0": {
+              "x": 0,
+              "y": 0
+            },
+            "p1": {
+              "x": -2.28,
+              "y": 1.5199999999999998
+            },
+            "p2": {
+              "x": -3.72,
+              "y": 2.4800000000000004
+            },
+            "p3": {
+              "x": -6,
+              "y": 4
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "e22",
+      "kind": "element",
+      "label": "ChSq1",
+      "time": {
+        "startSec": 200,
+        "durationSec": 12.5
+      },
+      "entry": {
+        "pos": {
+          "x": 0,
+          "y": 0
+        }
+      },
+      "exit": {
+        "pos": {
+          "x": 4,
+          "y": 8
+        }
+      },
+      "element": {
+        "code": "ChSq1",
+        "type": "choreo_sequence",
+        "plannedBaseValue": 3,
+        "plannedGOE": 0
+      },
+      "pathCurve": {
+        "kind": "bezier",
+        "segments": [
+          {
+            "p0": {
+              "x": 4,
+              "y": 8
+            },
+            "p1": {
+              "x": 2.48,
+              "y": 6.1
+            },
+            "p2": {
+              "x": 1.52,
+              "y": 4.9
+            },
+            "p3": {
+              "x": 0,
+              "y": 3
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "c6",
+      "kind": "choreo",
+      "label": "Hydroblade",
+      "expressionId": "choreo.hydroblade",
+      "time": {
+        "startSec": 205,
+        "durationSec": 3
+      },
+      "entry": {
+        "pos": {
+          "x": -6,
+          "y": 4
+        }
+      },
+      "exit": {
+        "pos": {
+          "x": -6,
+          "y": 4
+        }
+      },
+      "choreoSequenceRef": "e22",
+      "pathCurve": {
+        "kind": "bezier",
+        "segments": [
+          {
+            "p0": {
+              "x": -6,
+              "y": 4
+            },
+            "p1": {
+              "x": -2.2,
+              "y": 5.52
+            },
+            "p2": {
+              "x": 0.20000000000000018,
+              "y": 6.48
+            },
+            "p3": {
+              "x": 4,
+              "y": 8
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "c7",
+      "kind": "choreo",
+      "label": "Ina Bauer",
+      "expressionId": "choreo.ina_bauer.layback",
+      "time": {
+        "startSec": 209,
+        "durationSec": 3.5
+      },
+      "entry": {
+        "pos": {
+          "x": 4,
+          "y": 8
+        }
+      },
+      "exit": {
+        "pos": {
+          "x": 4,
+          "y": 8
+        }
+      },
+      "choreoSequenceRef": "e22"
+    },
+    {
+      "id": "p2",
+      "kind": "pose",
+      "label": "Ending pose",
+      "expressionId": "pose.reach_high",
+      "time": {
+        "startSec": 214,
+        "durationSec": 5
+      },
+      "entry": {
+        "pos": {
+          "x": 0,
+          "y": 3
+        }
+      },
+      "exit": {
+        "pos": {
+          "x": 0,
+          "y": 3
+        }
+      }
+    }
+  ],
+  "documentId": "890e418f-5794-4aa8-a5be-58d53b117c1f"
+}
