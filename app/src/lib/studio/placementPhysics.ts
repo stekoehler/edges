@@ -120,7 +120,10 @@ export function validateComboInternalLegs(code: string): PlacementPhysicsHint | 
 
   for (let i = 1; i < legs.length; i++) {
     if (legs[i].type === 'Eu') {
-      landing = { ...physics.universalLanding }
+      // An Euler connects the universal RBO jump-landing to an LBI takeoff (that's its whole
+      // purpose — enabling a Salchow/Flip to follow) — carry that forward as the new landing,
+      // not the RBO landing it started from.
+      landing = takeoffForJumpType(legs[i].type) ?? landing
       continue
     }
     const takeoff = takeoffForJumpType(legs[i].type)

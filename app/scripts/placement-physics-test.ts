@@ -35,7 +35,11 @@ assert('2F+2F invalid combo', !comboInternalLegsValid('2F+2F'))
 assert('2F+2Lz invalid combo', !comboInternalLegsValid('2F+2Lz'))
 assert('2Lz+2T valid combo', comboInternalLegsValid('2Lz+2T'))
 assert('1A+1Eu valid with euler connector', comboInternalLegsValid('1A+1Eu'))
-assert('1A+1Eu+2T valid combo', comboInternalLegsValid('1A+1Eu+2T'))
+// An Euler connects a jump's RBO landing to an LBI takeoff — its whole purpose is enabling a
+// Salchow/Flip second jump. Toe Loop/Loop already take off directly from RBO and don't need
+// (or work after) an Euler — this is the canonical case the connector exists for.
+assert('3F+1Eu+3S valid combo (euler connects flip to salchow)', comboInternalLegsValid('3F+1Eu+3S'))
+assert('1A+1Eu+2T invalid — Euler leaves LBI, Toe Loop needs RBO', !comboInternalLegsValid('1A+1Eu+2T'))
 
 // sequence after prior jump
 const afterJump = analyzePlacementPhysics(jumpEvent('3Lz'), { code: '3S', mode: 'jump' })
