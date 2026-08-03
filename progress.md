@@ -1,6 +1,6 @@
 # EDGES — Project Status Tracker
 
-*Last updated: 2026-08-03 — URGENT: recovered Nora's corrupted athlete/category data; root cause architectural, not yet fixed.*
+*Last updated: 2026-08-03 — per-athlete-id profile store shipped; closes the athlete-profile data-safety gap below.*
 
 ## Ideas / Backlog
 
@@ -16,6 +16,34 @@
   document model (id/role/anchor/body) and is entirely unused in the export.
 - **Coach handoff PDF — grayscale legibility.** Current design leans on teal vs. red/blue for
   differentiation; unverified whether it still reads on a black-and-white rink-side printer.
+
+## 2026-08-03 — Fixed: per-athlete-id profile store (closes the incident below)
+
+**Shipped** — Stefan's go-ahead: *"go ahead. this is a critical bug that must be fixed before
+shipping."* Replaced the single global `athleteProfile` slot with a per-athleteId dictionary
+(`athletePrefs.ts`, key `edges.studio.athletes.v1`). Each program links to its own entry via
+`meta.athleteId`; `athleteStore.ts` now subscribes to `program` and swaps in that program's own
+linked profile whenever the open document changes (guarded on `documentId` so it doesn't
+re-fire on every in-place edit). The old single-slot key is migrated into the dictionary once
+(keyed by its own athleteId), never overwriting an existing entry. "Load demo roster" now
+assigns a fresh random athleteId instead of reusing the shipped template's literal id — that
+literal-id reuse is what caused today's collision in the first place.
+
+**Verified** — All 9 affected test scripts pass (`athlete-store-test`, `athlete-pack-test`,
+`athlete-meta-sync-test`, `preferences-coach-prefs-test`, `coach-local-sections-test`,
+`pcs-athlete-strip-test`, `coach-settings-parse-test`, `coach-settings-roundtrip-test`,
+`format-roundtrip-test`). Full `ci_gate` green. `npm run check` — 0 errors, same 39 pre-existing
+warnings as baseline. Live in Studio: reopening Nora's program loads her real profile
+(`ref-junior-lady` → "Nora K."); opening the sample program loads its own distinct,
+freshly-generated-UUID profile; switching between them no longer cross-contaminates.
+
+**Left alone** — found this browser's local dev copy of the bundled sample (whatever `.edges`
+file it's bound to on disk from earlier live-building) has drifted from the committed
+`data/fixtures/example.junior-ladies-fs.*`/`app/public/demo/` pair — showing harder elements
+(triple axel etc., TSS 93.6) and a linked "Reference Junior Lady" profile, versus the clean
+30-event, no-athleteId version actually served from `/demo/`. Confirmed the real served file is
+correct (fetched it directly: `rink.axes` set, no `meta.athleteId`, 30 events) — this is stale
+local browser/file-binding state from testing, not a shipped defect. Not touched.
 
 ## 2026-08-03 — Data-safety incident: athlete profile is global, not per-program
 
