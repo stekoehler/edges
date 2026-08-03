@@ -1,8 +1,78 @@
 # EDGES — Project Status Tracker
 
-*Last updated: 2026-08-03 — systematic bug-audit sweep concluded: path/curve logic audited clean, closing the queue at 9 real bugs found and fixed across 9 subsystems.*
+*Last updated: 2026-08-03 — reopened the bug-audit sweep for a second, broader pass (all of `app/src/lib` + `rinkside`, priority-tiered A→H); Tier A (document core + domain stores) done: 3 more bugs found and fixed, 1 flagged.*
 
-## Systematic bug-audit — subsystem sweep (started 2026-08-03)
+## Systematic bug-audit — extended sweep, round 2 (started 2026-08-03)
+
+Stefan, after the round-1 sweep below closed: "make sure this app is 100% bulletproof" before the
+next Netlify push. A directory inventory of `app/src/lib`/`rinkside` turned up large subsystems
+never named in round 1's audited-or-clean list — document core/domain stores, the scoring/
+compliance math itself (round 1 audited ruleset *resolution*, not the arithmetic), packaging
+beyond the version gate, most of Rinkside beyond the one write-back fix, the Studio interaction
+layer, rink geometry, and theme/material. Scope: everything, including UI/theme (Stefan's call —
+not just data-integrity paths). Priority-tiered A (highest blast radius) → H (cosmetic only), same
+methodology as round 1: Explore-agent research → hand-verify → fix → regression test →
+revert/restore proof → full `ci_gate` → commit. Running straight through, flagging product
+decisions or three-strike failures as they come up rather than pausing per tier.
+
+### Tier A — document core & domain stores (done)
+
+Explore-agent audit of `lib/document/{core,mutations,lifecycle,read,subscribe,resetRegistry}.ts`
+and the `domains/*.ts` stores not covered by round 1. **3 bugs found and fixed:**
+
+1. **`cloneEventAt` stripped `stepSequenceRef` but not its sibling `choreoSequenceRef`.**
+   Duplicating or pasting a choreo-move linked into a ChSq container carried the ref onto the
+   clone; the next `applySequenceSync` pass silently absorbed the duplicate into the container's
+   compiled span/base value — no confirm step, no clean undo. Every other mutation site
+   (`deleteEvent`, `placementStore`) already treats the two refs symmetrically; this one was
+   missed when `choreoSequenceRef` was added a few hours after the `stepSequenceRef` strip line,
+   per git history. Fixed: strip both. `clone-event-sequence-ref-test.ts`.
+2. **`pendingCategorySync` (athlete category/ruleset conflict confirm dialog) wasn't scoped to a
+   `documentId`.** `ConfirmDialog`'s stage has `pointer-events:none` outside the dialog box, so
+   background UI stays clickable while it's open — switch programs, then click through the now-
+   stale dialog, and the sync computed for the first document applies to whichever program is
+   open now. Same shape as the `discardProgramRecovery` bug from round 1. Fixed: pending state
+   carries its source `documentId`; confirm bails if the open document doesn't match, and the
+   state is cleared outright on every package load so a stale dialog can't linger across a swap.
+   `pending-category-sync-scope-test.ts`.
+3. **`clearProgram` wiped `annotations` but left `selectedAnnotationId`/`annotationMenu`
+   dangling** — the same "clear the document, forget to clear a reference to it" shape as the
+   already-fixed undo/redo and clearIce/clearProgram multi-select bugs (WP01 P1-2/P1-3). Both live
+   consumers happen to null-guard today so nothing currently renders broken, but it's a real
+   inconsistency and a trap for future code that caches "the open annotation" by id. Fixed: clear
+   `selectedAnnotationId`, use the shared `closeContextMenus()` instead of hand-rolling two of the
+   three menu stores. Extended `event-store-test.ts`.
+
+All three verified via revert/restore (reverted each fix by hand, confirmed the new assertion
+failed, restored, confirmed it passed). Full `ci_gate` green: 167 TS script tests, vitest, parity,
+typecheck, production build. Local commits only, nothing pushed.
+
+**Also checked and confirmed clean:** the store facade itself (`program.set`/`update` only ever
+called from `core.ts` — no bypass anywhere in `app/src`), `sequenceCompileStore.ts` (every
+mutation path funnels through the one `applySequenceSync` recompute, no stale-bypass found),
+`chapterUiStore.ts` (`deleteChapter` correctly clears `activeChapterId`, its one consumer already
+null-guards), `transportControl.ts`/`transportStore.ts` (DOM/gesture state correctly left
+un-reset; time/playing correctly reset on package load), `read.ts` (pure projection helpers, no
+I/O), and the athlete-identity subsystem generally (re-verified — no fourth leak instance beyond
+round 1's three).
+
+**Flagged, not fixed — a product-scope decision, not a bug fix:** `appendBoardsNote`
+(`boardsNotesControl.ts`, Rinkside's "live notes at the boards" feature, docs/RINKSIDE_ACCESSIBILITY.md
+RS-5, "first mutation") writes a real `Annotation` into the in-memory document via `updateProgram`.
+But round 1's fix #7 today *intentionally* removed Rinkside's write-back entirely (a coach opening
+Rinkside on a second device could otherwise overwrite Studio's newer save with a stale snapshot),
+and RS-6 ("Handoff + offline" — the mechanism to actually get Rinkside's session data back to
+Studio) is documented in that same file as not yet built (blank scorecard). Net effect: a boards
+note typed into Rinkside today shows a success message ("Note added") and appears in the session
+list, but lives only in that tab's memory — closing the tab or reloading silently loses it, with
+no warning that it was never durable. This isn't a "fix the code" question (the removed write-back
+was correct) — it's "what should RS-6 actually be" (session-local storage? sync back to Studio on
+next open? explicit export?), which is Stefan's call. Left alone pending that decision.
+
+**Next:** Tier B — scoring/compliance math (`lib/engine/*`, `lib/engine/compliance/*`,
+`lib/engine/customProfile/*`) — round 1 audited ruleset *resolution*, not the arithmetic itself.
+
+## Systematic bug-audit — subsystem sweep, round 1 (started 2026-08-03)
 
 Stefan: "bugs turn up wherever you look, keep going systematically." Methodology per subsystem:
 Explore-agent research → verify the finding by hand (don't trust the agent's claims uncross-checked)
