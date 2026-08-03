@@ -8,7 +8,7 @@ import {
   getChapterizedSequence,
   getProgramTitle,
 } from '../document/read'
-import { pathToSvgD, toSvg } from '../rink/coords'
+import { pathToSvgD, RINK_W, toSvg } from '../rink/coords'
 import {
   rinkSheetLayout,
   rinkVerticalLine,
@@ -23,7 +23,6 @@ import {
   handoffGlyphMarkerSvg,
   handoffOrderBadgeAnchor,
   handoffOrderBadgeSvg,
-  HANDOFF_GLYPH_SCALE,
   HANDOFF_GLYPH_UI_SCALE,
 } from './handoffGlyphSvg'
 import type { ProgramChapter, ProgramDocument, ProgramEvent } from '../types'
@@ -81,9 +80,22 @@ export interface CoachHandoffSheet {
   sections: HandoffChapterSection[]
 }
 
-/** SVG canvas for rink embed (2:1 sheet — matches ProgramMap scale model). */
+/** SVG canvas for rink embed (2:1 sheet). */
 export const HANDOFF_MAP_SVG_WIDTH = 560
 export const HANDOFF_MAP_SVG_HEIGHT = 280
+
+/**
+ * Glyph radius/stroke/symbol-size constants (glyphs.ts LAYOUT_BASE) are fixed absolute SVG
+ * units, not proportional to the rink. Studio's RinkStage renders at ~14 SVG units per rink
+ * meter by default (`rinkScale` in RinkStage.svelte); this map renders the same 60m rink at
+ * HANDOFF_MAP_SVG_WIDTH / RINK_W ≈ 9.33 units per meter — a smaller canvas, so those fixed-unit
+ * glyphs would otherwise cover a visibly larger share of the rink here than they do in Studio
+ * (~1.5x oversized, worst on stroke-based marks like the spin sweep and pose outline, which read
+ * as "thick" rather than just "bigger"). Scale glyph sizing down by the canvas ratio so glyphs
+ * hold the same proportion of the rink here as they do in Studio's default view.
+ */
+const STUDIO_DEFAULT_PX_PER_M = 14
+const HANDOFF_GLYPH_PARITY_SCALE = HANDOFF_MAP_SVG_WIDTH / RINK_W / STUDIO_DEFAULT_PX_PER_M
 
 /** Studio ProgramMap path stroke (non-selected). */
 export const HANDOFF_PATH_STROKE = 1.6
@@ -289,9 +301,16 @@ export function buildHandoffMapSvg(
     const glyph = markerGlyphForEvent(event)
     const spec = resolveGlyphSpec(glyph, {})
     parts.push(
-      `<g>${handoffGlyphMarkerSvg(spec, sx, sy, HANDOFF_GLYPH_SCALE, HANDOFF_GLYPH_UI_SCALE)}</g>`,
+      // The parity correction goes through uiScale, not scale — glyphLayoutMetrics clamps
+      // `scale` to a 0.75 floor (meant for Studio's interactive "Glyph size" slider, where a
+      // marker smaller than that gets hard to click), which would silently cap our ~0.667
+      // correction. uiScale carries a density multiplier with no such floor.
+      `<g>${handoffGlyphMarkerSvg(spec, sx, sy, HANDOFF_GLYPH_UI_SCALE, HANDOFF_GLYPH_PARITY_SCALE)}</g>`,
     )
-    const anchor = handoffOrderBadgeAnchor(sx, sy, n, HANDOFF_GLYPH_SCALE, HANDOFF_GLYPH_UI_SCALE)
+    // Badge size/offset are an export-only device with no Studio equivalent to match — kept at
+    // their own already-tuned scale (1) rather than shrunk by the glyph parity correction below,
+    // so the order number stays legible on paper regardless of glyph art size.
+    const anchor = handoffOrderBadgeAnchor(sx, sy, n)
     badges.push({ bx: anchor.bx, by: anchor.by, r: anchor.r, order: n })
     parts.push(
       handoffOrderBadgeSvg(
