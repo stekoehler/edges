@@ -82,9 +82,12 @@ export function checkCompliance(
     if (legs.some((c) => isAxel(c))) ok('Axel type jump present.')
     else err('Axel type jump required.')
   } else if (reqAxel?.code) {
-    const axels = soloJumps.filter(isAxel)
-    if (soloJumps.some((c) => stripSigns(c) === reqAxel.code)) ok(`Required ${reqAxel.code} present.`)
-    else if (axels.length) err(`Axel present (${JSON.stringify(axels)}) but profile requires exactly ${reqAxel.code}.`)
+    // Same reasoning as the axelType branch above — a required Axel can legally be embedded
+    // as the first leg of the jump combination, so check individual legs, not raw pass codes.
+    const legs = jumpLegsFromProgram(doc)
+    const axelLegs = legs.filter(isAxel)
+    if (legs.some((c) => stripSigns(c) === reqAxel.code)) ok(`Required ${reqAxel.code} present.`)
+    else if (axelLegs.length) err(`Axel present (${JSON.stringify(axelLegs)}) but profile requires exactly ${reqAxel.code}.`)
     else err(`Required ${reqAxel.code} missing.`)
   }
 
