@@ -1,6 +1,6 @@
 # EDGES — Project Status Tracker
 
-*Last updated: 2026-08-03 — extended bug-audit sweep, Tier C (custom ruleset authoring) done: 3 more real bugs found and fixed — a silent rule-deletion bug, a third instance of the combo blind spot, and an inverted require/forbid effect.*
+*Last updated: 2026-08-03 — extended bug-audit sweep, Tier D (packaging/export) done: 2 real bugs found and fixed — ordinary local autosave could silently delete a program's link to its own athlete.*
 
 ## Systematic bug-audit — extended sweep, round 2 (started 2026-08-03)
 
@@ -168,8 +168,54 @@ of a draft custom profile was assumed to exist somewhere, it doesn't. Also: `jum
 `catalogueSoloJumpCodes()` and `scopes.ts`'s `CUSTOM_PROFILE_RULE_SCOPES` are both dead code/dead
 registries, unreferenced anywhere — not a bug, just cleanup debt.
 
-**Next:** Tier D — packaging/export pipeline (`lib/package/*`, `lib/export/*` beyond the chapter-
-dedup fix from round 1).
+### Tier D — packaging/export pipeline (done)
+
+Explore-agent audit of `lib/package/*` and `lib/export/*` beyond the chapter-dedup fix from round
+1. **2 bugs found and fixed, both data-loss on an ordinary open→edit→autosave cycle:**
+
+1. **Local autosave could silently delete a program's link to its own athlete.** `packProgram`
+   inferred "deliberate athlete strip" from "no profile was passed" — but the ordinary local
+   write-through path also passes no profile whenever this browser's local dictionary just
+   doesn't have the linked athlete cached (opening a file from another coach/device, or a fresh
+   browser before re-importing). Both cases were treated identically, so the very next autosave
+   silently deleted `meta.athleteId` from the file on disk — the only remaining thread back to
+   that athlete's data, since profiles aren't embedded by default. Fixed with an explicit
+   `dropAthleteLink` intent flag, set only by the deliberate share-export "don't include athlete"
+   choice; local autosave never sets it, so a cold local cache can no longer delete the link.
+2. **Write-through never honored the file binding's `embedAthlete` policy**, unlike `embedAudio`
+   (which correctly re-embeds on every write when the binding says so). A file that arrived with
+   a bundled athlete profile silently downgraded to local-only on the very first autosave after
+   opening. Fixed to read `policy.embedAthlete` symmetrically.
+
+Both fixed, regression-tested (extended `pcs-athlete-strip-test.ts`, new
+`storage-write-through-embed-policy-test.ts` — the latter builds a real file binding via the
+in-memory FSAA test handle and inspects the actually-written bytes), verified via revert/restore.
+**Also fixed in passing:** a pre-existing duplicate `ProgramExportOptions` interface — `edges.ts`
+had its own local declaration distinct from `storage/types.ts`'s same-named one, which `npm run
+check` caught when only one had the new field (plain `tsc` did not — a reminder that `npm run
+check`, not bare `tsc`, is this project's real gate). Full `ci_gate` green.
+
+**Also checked and confirmed clean:** `athletePack.ts` (embed-only logic correctly scoped, never
+touches `meta.skater` on non-embedded saves), `buildManifest.ts` (rebuilt fresh on every pack —
+can't go stale), `normalizeProgram.ts`/`programFactory.ts` (schema-complete, `documentId` always
+filled), `validateProgram.ts` (genuinely warn-only, never coerces), `libraryStamp.ts`,
+`localAuthor.ts` (correctly scoped, no cross-file identity leak), `packageNotice.ts`,
+`handoffBrand.ts`/`handoffTheme.ts`/`pdfColor.ts`/`handoffGlyphSvg.ts` (no silent-blank-glyph
+path), and `coachHandoffOverviewPdf.ts` specifically re-checked against the chapter-dedup bug
+already fixed today — it shares the same `getChapterizedSequence()` call, so it inherits the fix
+rather than needing its own.
+
+**Noted, not a bug:** `buildManifest.ts`'s `inferRulesetMeta` hardcodes `2026-27` catalogue
+filenames regardless of the program's actual season — but mirrors the Python reference
+implementation exactly and the field is never read anywhere in-app. `pdfColor.ts`'s `hexRgb`
+assumes 6-digit hex; every real color source is already 6-digit, so unreachable in practice.
+Neither actioned.
+
+**Next:** Tier E — Rinkside surface (`rinkside/projection.ts`, `rinkside/layout/*`,
+`rinkside/panes/*`, `rinksideFilePick.ts`, `loadCoachAppearance.ts`, `loadDevProgram.ts`) — beyond
+the write-back fix from round 1. Also still open from Tier A: the Rinkside "add a note at the
+boards" feature (RS-5) has no persistence path back to Studio (RS-6 not built) — flagged for
+Stefan's product call, not actioned.
 
 ## Systematic bug-audit — subsystem sweep, round 1 (started 2026-08-03)
 
