@@ -1,6 +1,6 @@
 # EDGES — Project Status Tracker
 
-*Last updated: 2026-08-03 — library/vault audit: fixed the "remove from library" no-op and stale list-row title; 2 findings deferred to backlog (need new persisted state, not a targeted fix).*
+*Last updated: 2026-08-03 — systematic bug-audit sweep concluded: path/curve logic audited clean, closing the queue at 9 real bugs found and fixed across 9 subsystems.*
 
 ## Systematic bug-audit — subsystem sweep (started 2026-08-03)
 
@@ -17,7 +17,15 @@ below), optimizer slot-targeting/stale-snapshot/cross-document-leak (everything 
 atomicity bug below), compliance/custom-ruleset resolution (ruleset-id lookup fails loud, `extends`
 is audit-trail metadata only — no field merge to corrupt, no cross-document ruleset leak, age/
 category has no auto date-cutoff logic to be buggy — see note below on one real *feature* gap
-found, not a data bug).
+found, not a data bug), path/curve auto-refit & glide-speed logic (refit-all doesn't exist as an
+operation — deliberately scoped to just the movement-lane tail event, with live-recomputed
+overlap/tight-glide warnings instead of a cached state that could go stale; element-swap path
+preservation is correct by construction since path timing is distance÷speed, not tied to the
+owning element's duration/type; no atomicity or cross-document issues). One narrow, unconfirmed
+numeric edge case noted below, not actioned.
+
+**Bottom line: 9 real bugs found and fixed across 9 subsystems this session**, all proven via
+revert-and-confirm-failure, all local commits, nothing pushed. Queue closed 2026-08-03.
 
 **Audited and fixed:**
 1. Athlete-identity/profile store — global slot leaking across programs (3 instances: the original
@@ -87,12 +95,20 @@ audit):
    manifest summary is missing fields — straightforward but real added code, deferred rather than
    rushed into this pass.
 
-**Queued, ranked by suspected stakes/likelihood** (same leak/scoping bug class has shown up in
-every complex-state subsystem checked so far, so the prior on finding more is high):
+**Queue is empty** — every subsystem originally listed has been audited (fixed, found-clean, or
+deferred with a documented reason). Not treating this as "the codebase is now bug-free" — treating
+it as "this pass, on this list, is done." A fresh sweep on a different angle (e.g. a specific user-
+reported symptom, or a newer feature area) would be the natural way to continue this practice.
 
-- [ ] **Path/curve auto-refit & glide-speed logic** — lower priority, already has dedicated tests
-  (`path glide refit`, `path preserve`, `auto-path placement`), so lower marginal probability, but
-  it's the actual core domain value — worth a pass eventually.
+**Minor, unconfirmed note (not a bug, not actioned):** `clampPlacementStart`
+(`studio/placementTiming.ts:65-69`) sets `maxStart = max(minStart, chapter.endSec -
+elementDurationSec)` — if an element's duration exceeds its target chapter's own length, this
+collapses to `minStart`, potentially auto-placing the element right on top of whatever's already
+at the chapter start. Narrow (needs an unusually short chapter + an oversized element) and not
+silent even if it fires — the existing post-placement overlap warning (`placeElementAt` →
+`analyzeEventTimelinePlacement`) would still catch and surface it, consistent with this
+subsystem's established "warn, don't block" pattern. Not the same silent-corruption shape as the
+rest of this sweep; left alone.
 
 ## Ideas / Backlog
 
