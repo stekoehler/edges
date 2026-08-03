@@ -1,6 +1,6 @@
 # EDGES — Project Status Tracker
 
-*Last updated: 2026-08-03 — Fix: category change no longer resizes attached music.*
+*Last updated: 2026-08-03 — Added a realistic Junior Ladies FS sample program (public-domain music).*
 
 ## Ideas / Backlog
 
@@ -16,6 +16,48 @@
   document model (id/role/anchor/body) and is entirely unused in the export.
 - **Coach handoff PDF — grayscale legibility.** Current design leans on teal vs. red/blue for
   differentiation; unverified whether it still reads on a black-and-white rink-side printer.
+
+## 2026-08-03 — Added a realistic Junior Ladies FS sample program
+
+**Why** — Stefan built out a full, real program this session to validate the compliance-profile
+fix (his daughter's — real, so it can't be a bundled sample). He flagged that the *existing*
+bundled example (`example.junior-ladies-sp`) is "terrible" — an early agent build with no paths
+at all, elements floating disconnected. Asked for a genuinely realistic replacement, plus a
+public-domain music track as a bonus.
+
+**What shipped** — `data/fixtures/example.junior-ladies-fs.{json,edges}`: a complete, compliant
+Junior Ladies Free Skate. 31 events, all 12 scored elements the 2026-27 profile requires (7 jump
+passes, 3 distinct spins — flying + change-of-foot combo + solo — 1 step sequence, 1 choreo
+sequence), real connected glide paths throughout, real music. Compliance: pass, 0 fail/warn.
+TSS 93.6. Built by driving the Studio's own store/compile functions (not hand-authored JSON), so
+every path and container element went through the app's real placement/validation logic — same
+bar the SP fixture should eventually be brought up to (out of scope this pass; Stefan chose "FS
+only, for now" when asked).
+
+**Music** — Grieg, "Morning Mood" (*Peer Gynt* Suite No. 1), Musopen Symphony Orchestra —
+genuinely public domain (not just royalty-free/attribution-required), hosted on
+commons.wikimedia.org. Original 229.18s; sped up ~4.5% with `ffmpeg`'s pitch-preserving `atempo`
+filter to 219.33s, landing inside the profile's 210±10s window (Stefan's call: "slightly
+increasing speed... that's a 4% change").
+
+**Three things learned about the app while building this, worth remembering:**
+- `autoPathOnPlacement` (shipped default `true`) was `false` in this coach-local profile's
+  persisted prefs — bare placement draws no connecting path unless that's on. Called
+  `autoConnectPathLeg` directly instead of relying on it.
+- Step/choreo sequence containers are *compiled* from real child turn/choreo events
+  (`sequenceCompileStore.ts`) — a bare `"StSq3"`-coded placeholder event doesn't make a real
+  level-3 sequence; level gets reassessed from actual children on every document update and
+  reverts to base if there aren't any. Used the real `compileStepSequence`/
+  `compileChoreoSequence` functions with placed child events, plus the coach-facing
+  `levelOverride` field where the synthetic pass's turns still couldn't be credited full
+  difficulty by the auto-assessor.
+- An athlete profile's *empty* roster silently downgrades placed element codes to roster-safe
+  defaults on that same reactive pass (`"StSq3"` → `"StSqB"`) — populated a real roster for the
+  fixture rather than fighting it.
+
+**Note for Stefan** — the `.edges` bundle is 4.66MB (real audio embedded), vs. ~90KB for the
+existing SP fixture's placeholder tone. Committed as-is since nothing forbids it, but flagging
+since it's a real jump in fixture size if that matters to you.
 
 ## 2026-08-03 — Fix: category change no longer resizes attached music
 
