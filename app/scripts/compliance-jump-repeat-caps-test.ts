@@ -4,6 +4,7 @@
  */
 import { loadRequirementsProfile } from '../src/lib/data/registry'
 import { checkCompliance } from '../src/lib/engine/compliance'
+import { evaluateJumpRepeatCaps } from '../src/lib/engine/compliance/jumpRepeatCaps'
 import type { ProgramDocument, ProgramEvent } from '../src/lib/types'
 
 let failed = 0
@@ -54,6 +55,22 @@ assert(
     (f) => f.status === 'FAIL' && f.message.includes('Jump type Lz'),
   ),
   'advanced FS Lz type 3x fails',
+)
+
+// tripleRepeatInMulti (cap 2 on this profile): two DIFFERENT triples each repeated once inside
+// a combo (3Lz solo + 3Lz combo-leg, 3F solo + 3F combo-leg) is exactly 2 repeated legs — legal,
+// at the cap. Each triple's solo/multi pair must be counted once, not once per counting pass.
+const tripleRepeatAtCap = advFsDoc([
+  { code: '2A', type: 'jump' },
+  { code: '3Lz', type: 'jump' },
+  { code: '3F', type: 'jump' },
+  { code: '3Lz+2T', type: 'jump_combo' },
+  { code: '3F+2T', type: 'jump_combo' },
+])
+const repeatCapsFindings = evaluateJumpRepeatCaps(tripleRepeatAtCap, advProfile!)
+assert(
+  !repeatCapsFindings.some((f) => f.status === 'FAIL' && f.message.includes('Triple repeat in combo')),
+  'exactly 2 repeated triple legs (the legal cap) must not fail tripleRepeatInMulti',
 )
 
 const basicProfile = loadRequirementsProfile('isu.singles.2026-27.basic-novice.ladies.fs')

@@ -147,13 +147,6 @@ export function evaluateJumpRepeatCaps(
         repeatsInMulti++
       }
     }
-    for (const key of new Set(executions.filter((e) => e.inMulti && e.rotations >= 3).map((e) => e.key))) {
-      const soloCount = executions.filter((e) => !e.inMulti && e.key === key).length
-      const multiCount = executions.filter((e) => e.inMulti && e.key === key).length
-      if (soloCount > 0 && multiCount > 0) {
-        repeatsInMulti += multiCount
-      }
-    }
     if (repeatsInMulti > caps.tripleRepeatInMulti) {
       fail(
         `Triple repeat in combo/sequence — ${repeatsInMulti} repeated triple legs (max ${caps.tripleRepeatInMulti}).`,
