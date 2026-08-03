@@ -1,6 +1,6 @@
 # EDGES — Project Status Tracker
 
-*Last updated: 2026-08-03 — found and fixed a third instance of the athlete-identity leak, this time in coach-settings import.*
+*Last updated: 2026-08-03 — audited and fixed the save/autosave/checkpoint path for the same silent-failure class as the athlete-identity leaks.*
 
 ## Ideas / Backlog
 
@@ -16,6 +16,47 @@
   document model (id/role/anchor/body) and is entirely unused in the export.
 - **Coach handoff PDF — grayscale legibility.** Current design leans on teal vs. red/blue for
   differentiation; unverified whether it still reads on a black-and-white rink-side printer.
+
+## 2026-08-03 — Fixed: version-checkpoint and workspace-sync failures were silently swallowed
+
+**Why** — Stefan: "given we've found bugs wherever we looked, a thorough look elsewhere would
+make sense." Two Explore-agent audits: one confirmed the athlete-identity subsystem is now clean
+(consent, audio bindings, fileBindings/vault all correctly scoped — no fourth instance), the
+second targeted the save/autosave/checkpoint/file-open path against E7's promise ("never write a
+partial file, keep a last-known-good, corrupt-open is handled, never a crash").
+
+**Root cause (two real bugs)** — `recoveryCache.ts`'s `checkpointVersion` (fired right before the
+open document is replaced — open/sample/new/restore) and its debounced sibling `flushVersion` both
+caught IndexedDB write failures with a bare `catch {}`: no log, no signal. `flushVersion`'s
+re-queued retry was additionally dead code — it re-set `pendingVersion` but never restarted the
+timer, so nothing actually retried unless the user happened to make another edit first.
+Separately, `orchestratedAutosave.ts`'s `flushFileWrite` wrapped the file write and the follow-up
+`markWorkspaceFileSynced` dirty-flag clear in one try/catch commented as covering only write
+failures — if the write succeeded but that second IndexedDB write failed, the document could sit
+flagged dirty indefinitely with nothing surfaced.
+
+**Note on severity** — the live document itself was never at risk (the separate file
+write-through + `lastKnownGood` snapshot path, audited and confirmed solid, protects that). This
+was specifically about version-history entries and the dirty-flag going silently wrong.
+
+**Bigger finding: `indexedDB` is undefined under both `vite-node` and `vitest`'s `happy-dom` env**
+— confirmed directly. The entire recovery-cache layer (workspace snapshots, version history) had
+zero real persistence coverage in CI; the two existing tests only checked function shapes and
+debounce constants, never an actual read/write round-trip. Same blind spot as the `localStorage`
+gap fixed earlier this session, one layer down. Added `fake-indexeddb` as a devDependency
+(mirrors `happy-dom`'s role for the localStorage fix) and wired `idbPolyfill.mjs` into
+`ci_gate.py`'s existing `NODE_OPTIONS` preload.
+
+**Fixed** — both silent catches now log; `checkpointVersion` retries once (it's a one-shot
+critical call with no later tick to retry on); `flushVersion`'s timer genuinely restarts on
+failure; the file-write and workspace-sync failure domains in `flushFileWrite` are now separate
+try/catches so a sync-only failure can't hide behind "the write must have failed."
+
+**Verified** — new `recovery-cache-write-failure-test.ts` fault-injects each failure via new
+test-only seams (`_setTestVersionWriteFailures`, `_setTestWorkspaceSyncFailures`) and proves it
+catches all three bugs: reverted each fix by hand, confirmed the specific assertion failed,
+restored, confirmed all pass. Full CI gate green (158 TS script tests, vitest, parity, typecheck,
+build).
 
 ## 2026-08-03 — Fixed: coach-settings import could overwrite the open program's athlete
 
