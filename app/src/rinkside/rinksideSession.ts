@@ -4,11 +4,9 @@ import { get } from 'svelte/store'
 
 import { seekTransport } from '../lib/document/domains/transportControl'
 import { currentTime } from '../lib/document/domains/transportStore'
-import { getLoadedAudioMime } from '../lib/document/domains/musicStore'
 import { restoreFromRecovery } from '../lib/document/lifecycle'
-import { program, loaded } from '../lib/document/subscribe'
+import { program } from '../lib/document/subscribe'
 import { documentStorage } from '../lib/document/storage/browser'
-import { flushPendingWorkspaceAutosave } from '../lib/document/storage/recoveryCache'
 
 export const RINKSIDE_SESSION_KEY = 'edges.rinkside.session.v1'
 
@@ -61,9 +59,8 @@ export function snapshotRinksideSessionPlayhead(): void {
   })
 }
 
-export async function persistRinksideSessionNow(): Promise<void> {
+export function persistRinksideSessionNow(): void {
   snapshotRinksideSessionPlayhead()
-  await flushPendingWorkspaceAutosave()
 }
 
 export async function restoreRinksideSessionOnBoot(): Promise<boolean> {
@@ -89,14 +86,17 @@ export async function restoreRinksideSessionOnBoot(): Promise<boolean> {
   return true
 }
 
+/**
+ * Playhead only — Rinkside is read-only (R4) and never produces new content, so it must never
+ * wire documentStorage.initAutosave() here. That write-back writes whatever it last loaded to
+ * both the recovery-cache workspace row AND the bound file on disk (createOrchestratedAutosave
+ * is shared with Studio). If Rinkside is opened in a second tab/device on a document a coach is
+ * actively editing in Studio (same origin → same IndexedDB, including fileBindings), Rinkside's
+ * echo-write could silently overwrite Studio's newer edit — on disk, not just in the cache —
+ * with the older snapshot Rinkside merely read on boot. Since Rinkside can't produce a genuinely
+ * new snapshot, this write-back was pure risk with no upside.
+ */
 export function initRinksideSessionPersistence(): () => void {
-  const stopAutosave = documentStorage.initAutosave(
-    program,
-    () => get(loaded)?.audioBlob ?? null,
-    () => get(program)?.music?.sourceLabel ?? get(program)?.meta?.title,
-    () => getLoadedAudioMime(),
-  )
-
   let playheadTimer: ReturnType<typeof setTimeout> | null = null
   const stopPlayhead = currentTime.subscribe(() => {
     if (!get(program)?.documentId) return
@@ -107,20 +107,17 @@ export function initRinksideSessionPersistence(): () => void {
   function onVisibilityChange() {
     if (document.visibilityState === 'hidden') {
       snapshotRinksideSessionPlayhead()
-      void flushPendingWorkspaceAutosave()
     }
   }
 
   function onPageHide() {
     snapshotRinksideSessionPlayhead()
-    void flushPendingWorkspaceAutosave()
   }
 
   document.addEventListener('visibilitychange', onVisibilityChange)
   window.addEventListener('pagehide', onPageHide)
 
   return () => {
-    stopAutosave()
     stopPlayhead()
     if (playheadTimer) clearTimeout(playheadTimer)
     document.removeEventListener('visibilitychange', onVisibilityChange)
