@@ -1,6 +1,6 @@
 # EDGES — Project Status Tracker
 
-*Last updated: 2026-08-03 — reopened the bug-audit sweep for a second, broader pass (all of `app/src/lib` + `rinkside`, priority-tiered A→H); Tier A (document core + domain stores) done: 3 more bugs found and fixed, 1 flagged.*
+*Last updated: 2026-08-03 — extended bug-audit sweep, Tier B (scoring/compliance math) done: 5 real compliance-correctness bugs found and fixed, live in shipped senior/junior/advanced-novice profiles.*
 
 ## Systematic bug-audit — extended sweep, round 2 (started 2026-08-03)
 
@@ -69,8 +69,67 @@ no warning that it was never durable. This isn't a "fix the code" question (the 
 was correct) — it's "what should RS-6 actually be" (session-local storage? sync back to Studio on
 next open? explicit export?), which is Stefan's call. Left alone pending that decision.
 
-**Next:** Tier B — scoring/compliance math (`lib/engine/*`, `lib/engine/compliance/*`,
-`lib/engine/customProfile/*`) — round 1 audited ruleset *resolution*, not the arithmetic itself.
+### Tier B — scoring/compliance math (done)
+
+Explore-agent audit of `lib/engine/*`, `lib/engine/compliance/*`, `lib/engine/customProfile/*` —
+round 1 audited ruleset *resolution* (profile-id lookup, `extends` inheritance), never the
+arithmetic/rule-evaluation itself. **5 bugs found and fixed, all live in currently-shipped
+requirements profiles** — every one is a case where a fully legal program would silently fail
+compliance, or (in one case) an illegal one would silently pass:
+
+1. **Required-axel-by-exact-code check missed a combo-embedded axel** (`compliance.ts`). An
+   earlier fix (`46f4feb`) taught the `requiredAxel.axelType` branch to check individual jump
+   legs, not raw pass codes, because a combo like `"2A+2T"` doesn't itself end in "A" even
+   though its first leg is one. The sibling `requiredAxel.code` branch right below it — used by
+   **every live senior/junior SP profile** (exact `"2A"`/`"1A"` requirements) — never got the
+   same fix. A skater legally combining their required double Axel with their jump combination
+   got a false "Required 2A missing" FAIL. Fixed: mirror the `axelType` branch exactly.
+2. **Jump-combo repeat check bailed on ALL repeat rules if ANY named slot was unresolved**
+   (`jumpCombo.ts`). Resolving the "required axel solo" or "solo non-axel jump" slot fails when
+   the axel is embedded in the combo itself (no separate solo pass) — correctly triggers a
+   warning, but the code then skipped the repeat check for the OTHER slot too, even when it
+   *did* resolve. A combo whose second leg duplicated a genuinely separate solo non-axel jump
+   silently passed instead of failing. Fixed: an unresolved slot only suppresses its own check
+   now, not the sibling's.
+3. **`tripleRepeatInMulti` double-counted every repeated triple leg** (`jumpRepeatCaps.ts`). Two
+   consecutive loops each summed the same set of repeated-triple keys; the second re-added the
+   multi-count on top of the first's already-correct total. Both shipped Advanced Novice FS
+   profiles cap this at 2 — a program with exactly 2 legal repeats (at the cap, should PASS)
+   computed to 4 and was incorrectly FAILed. Fixed: deleted the redundant second loop.
+4. **Custom-profile `jump.axel`/`jump.code` `require` rules missed combo-embedded jumps**
+   (`customProfile/evaluators/jump.ts`). Same blind spot as #1, one layer up: both evaluators
+   counted solo passes only, while the sibling `block`/`allow` modes in the same file already
+   correctly inspect combo/sequence legs. A coach-authored "must include 2A" rule would
+   false-FAIL a program where the jump was legally combined. Fixed: both now search all legs.
+
+All fixed, regression-tested (new/extended test cases in `compliance-jump-combo-test.ts`,
+`compliance-jump-repeat-caps-test.ts`, `custom-profile-rules-test.ts`, new
+`compliance-required-axel-code-test.ts`), and verified via revert/restore. Full `ci_gate` green:
+168 TS script tests, typecheck, production build. 4 commits (bugs #4's two sibling fixes shared
+one commit — same file, same root cause, found in the same pass).
+
+**Also checked and confirmed clean:** `programScore.ts`/`bvDisplay.ts`'s catalogue-first-then-
+planned base-value priority (no other stale-plannedBaseValue read sites), `jumpAchievementBonus.ts`/
+`jumpVarietyBonus.ts` (zero-jump/all-identical/dedup edge cases, always recomputed fresh — no
+cacheable state to go stale), `stepSequence.ts`'s level thresholds (match the catalogue's own
+documented simplification), `jumpRepeatCaps.ts`'s other caps (boundary operators all correct),
+`migrateV1.ts` (exhaustive, fails loud on unknown kinds), `ageEligibility.ts`/
+`stepSequenceRequirements.ts`/`jumpLayout.ts`/`jumpSequence.ts` (boundary conditions consistent;
+the one gap — `coverage: 'acrossSequences'` — is explicitly commented as deferred and unused by
+any shipped profile), and `score.ts`'s module-level SOV-table cache (immutable catalogues loaded
+once at build time — can't actually serve stale data across documents).
+
+**Flagged, not fixed — needs hand-verification against the ISU rule text, not a code question:**
+`evModel.ts`'s `outcomeValues` marks *every* leg of a combo as under-rotated/downgraded/fallen
+together when modeling an outcome distribution, rather than a single-leg failure — may understate
+the optimizer's EV forecast for combo elements (read-only advisory number, not the protocol
+TES/GOE math). No test file covers `evModel.ts` at all. Also noted: `jumpCombo.ts`'s `secondJump`
+mismatch pushes a FAIL without an early `return`, so a confusing trailing "no repeat" OK message
+can appear alongside a real FAIL — doesn't change compliance outcome, just messaging.
+
+**Next:** Tier C — custom ruleset authoring (`lib/compliance/*`: `customProfileEditor.ts`,
+`ruleRegistry.ts`, `ruleTemplates.ts`, `jumpRuleGrid.ts`, `spinRuleGrid.ts`, `profileReview.ts`,
+`profileFixtureRunner.ts`, `jumpCodeCatalogue.ts`, `constraintKinds.ts`).
 
 ## Systematic bug-audit — subsystem sweep, round 1 (started 2026-08-03)
 
