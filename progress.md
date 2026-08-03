@@ -1,6 +1,6 @@
 # EDGES — Project Status Tracker
 
-*Last updated: 2026-08-03 — Bundled first-run sample replaced: broken SP → realistic Junior Ladies FS.*
+*Last updated: 2026-08-03 — URGENT: recovered Nora's corrupted athlete/category data; root cause architectural, not yet fixed.*
 
 ## Ideas / Backlog
 
@@ -16,6 +16,46 @@
   document model (id/role/anchor/body) and is entirely unused in the export.
 - **Coach handoff PDF — grayscale legibility.** Current design leans on teal vs. red/blue for
   differentiation; unverified whether it still reads on a black-and-white rink-side printer.
+
+## 2026-08-03 — Data-safety incident: athlete profile is global, not per-program
+
+**Why** — Stefan reopened the sample program and got 4 schema warnings, and separately noticed
+his daughter's real program (Nora-Lover-Girl-2026) had picked up the fictional sample athlete
+("Reference Junior Lady"/"Sample") and the wrong compliance category ("junior" instead of her
+real "intermediate-novice"). His words: "athlete data+compliance should not be session specific
+but tied to the program!!" — correct, and this is a real architectural gap, not a one-off glitch.
+
+**Root cause** — `athleteProfile` (`athleteStore.ts`) is a *single* global store, persisted to
+*one* localStorage key, shared across every open program. `program.meta.athleteId` exists as a
+field and round-trips in `.edges`, but nothing actually uses it to load the right profile when
+switching programs — whatever's globally cached just stays active. Worse:
+`syncProgramCategoryFromAthlete()` fires on every athlete-profile change and re-derives the
+*currently open* program's compliance category from it, with no check that the profile actually
+belongs to that program. Building today's sample athlete under the id `ref-junior-lady` — the
+same id `athlete.example.json`'s shipped template already uses, which is also, coincidentally,
+the id Nora's real profile was originally bootstrapped from back on 2026-07-18 and kept — meant
+her real profile data got silently overwritten in that one shared slot.
+
+**Recovered** — Found an Aug 1 export (`~/Downloads/nora-lover-girl-2026.edges`, predates any of
+today's work) with her real embedded athlete profile (age 8, club SCB, custom glide speed 4.3m/s,
+full roster with real success rates, `isuCategory: intermediate-novice`) and confirmed her
+program's `ruleset.id` had stayed correct throughout (only `competition.category` and the global
+athlete slot drifted). Restored the real profile and fixed her program's category live in-session
+— confirmed persisted to IndexedDB and her bound file. Event/path/chapter data was never touched,
+only the athlete-linkage metadata.
+
+**Also fixed while in here** — `createBlankProgram` was missing the schema-required `rink.axes`
+field (every brand-new program failed validation on reopen) — factory + `ProgramDocument` type
+fixed, regression assertion added. Sample program's 3 out-of-bounds bezier control points
+(handles slightly outside the physical rink from manual curve edits) clamped back in range.
+Both verified via the real `validateProgramDocument()` — 0 warnings.
+
+**Not yet fixed — the actual architecture gap.** Proposed to Stefan: a real per-athlete-id profile
+store (dictionary, not a single slot), with program-open switching in the profile matching
+`meta.athleteId`. Cross-cutting (athleteStore.ts, document lifecycle/package-load, migration of
+the existing single-slot data) — holding for his go-ahead on approach before building, given the
+size. **Until this ships, switching athlete profiles while a different program is open remains
+unsafe** — avoid it.
 
 ## 2026-08-03 — Bundled first-run sample replaced: SP → Junior Ladies FS
 
