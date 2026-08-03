@@ -1,6 +1,6 @@
 # EDGES — Project Status Tracker
 
-*Last updated: 2026-08-03 — audited and fixed the save/autosave/checkpoint path for the same silent-failure class as the athlete-identity leaks.*
+*Last updated: 2026-08-03 — systematic subsystem-by-subsystem bug audit: undo/redo history scoping and a packageVersion hard-refuse bug, both fixed.*
 
 ## Ideas / Backlog
 
@@ -16,6 +16,43 @@
   document model (id/role/anchor/body) and is entirely unused in the export.
 - **Coach handoff PDF — grayscale legibility.** Current design leans on teal vs. red/blue for
   differentiation; unverified whether it still reads on a black-and-white rink-side printer.
+
+## 2026-08-03 — Fixed: undo/redo history leak, and a packageVersion hard-refuse bug
+
+**Why** — Stefan: "see, bugs turn up wherever you look. keep going systematically." Two more
+targeted audits, same methodology as the rest of this session: research the subsystem, verify the
+finding by hand, fix, write a regression test, prove it via revert/restore, full CI gate, commit.
+
+**Undo/redo history (`programHistory.ts`)** — `discardProgramRecovery()` (used both for the
+intentional "clear program, discard recovery" flow and for removing an unrelated row from the
+library) called `resetProgramHistory()` unconditionally, ignoring its own `documentId` parameter.
+Traced the actual call sites: removing a library row fires while the editor and library screen are
+template-mutually-exclusive, so `program` is always null right now — not currently reachable. But
+it directly contradicts the function's own "scoped per documentId" doc comment, and it's the exact
+same leak shape already found three times in the athlete-identity subsystem. Fixed: only resets
+when the document being discarded is the one actually open. Also reordered `setPackage()` to clear
+history before the new document goes live in the store rather than after (defense-in-depth, no
+live exploit found for this part). New `undo-history-scope-test.ts`, verified via revert/restore.
+
+**packageVersion hard-refuse (`edges.ts`, `readManifest.ts`)** — audited the schema-migration path
+against E6 ("newer app versions must always read older files... never refuses"). The
+`programFormatVersion` migration itself is correct — genuinely sequential (0.2→0.3→0.4), additive
+only, idempotent, and every document-load path runs it. But the *container-level* `packageVersion`
+check (currently frozen at "1.0") had zero tolerance: any mismatch, older or newer, threw and
+refused the whole file — in both the TS open path and the Python mirror. Dormant only because
+`PACKAGE_VERSION` has never changed since the field was introduced; the moment it's bumped for an
+additive manifest field, every previously-saved `.edges` file would become unopenable (or, for the
+vault-listing preview path, would just silently vanish from the library with no explanation — that
+caller treats it as "skip this row"). Fixed to match how `programFormatVersion` already handles the
+newer-than-current case: older/equal opens silently, newer opens with a warning, never a throw.
+Mirrored in the Python reference engine (`package_lib.py`, `format_version.py`) for parity. New
+`package-version-gate-test.ts`, verified via revert/restore (reproduced the exact
+"unsupported packageVersion: 0.1" crash a coach would have hit on an old file).
+
+**Also audited and confirmed clean this round**: consent/governance, audio bindings,
+`fileBindings`/vault scoping (no fourth athlete-identity-leak instance), and the rest of the schema
+migration path (field removal/repurposing, newer-than-current degrade, migration idempotency, load
+coverage) — all match the project's E6/E7 promises as written.
 
 ## 2026-08-03 — Fixed: version-checkpoint and workspace-sync failures were silently swallowed
 
