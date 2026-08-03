@@ -675,8 +675,7 @@
   }
 
   function onKeydown(e: KeyboardEvent) {
-    const tag = (e.target as HTMLElement)?.tagName
-    const typing = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT'
+    const typing = isTypingTarget(e.target)
 
     if (e.key === 'Escape') {
       if (get(settingsOpen)) {

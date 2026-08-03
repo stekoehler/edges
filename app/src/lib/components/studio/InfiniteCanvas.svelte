@@ -2,7 +2,7 @@
   import type { Snippet } from 'svelte'
   import { setContext } from 'svelte'
   import type { CanvasNav } from '../../studio/canvasNav'
-  import { spacePanEngaged } from '../../studio/keyboardShortcuts'
+  import { isTypingTarget, spacePanEngaged } from '../../studio/keyboardShortcuts'
   import { canvasZoom, canvasView, clampZoom, rinkCenterPan, rinkCenterPanForCell, RINK_PX_PER_M } from '../../studio/canvasView'
 
   interface Props {
@@ -51,11 +51,6 @@
     beginPan,
     spacePan: () => spaceHeld,
   })
-
-  function isTypingTarget(target: EventTarget | null) {
-    const tag = (target as HTMLElement | null)?.tagName
-    return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT'
-  }
 
   function onWindowKeyDown(e: KeyboardEvent) {
     if (e.code === 'Space' && !isTypingTarget(e.target)) {
