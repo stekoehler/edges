@@ -76,7 +76,7 @@ export const SURFACE_REGISTRY: SurfaceDefinition[] = [
     tier: 'paneBody',
     shellClass: SHELL_CLASS_BY_TIER.paneBody,
     programSacred: false,
-    enabledByDefault: 'overlay',
+    enabledByDefault: 'pane',
   },
   {
     id: 'menu-button',
@@ -208,10 +208,3 @@ export const GLASS_BACKDROP_CLASS_MAP: Record<GlassBackdropSelector, MaterialCla
   TrackTimeline: 'data',
 }
 
-export const SURFACE_CLASS_BINDINGS: Record<string, MaterialClass> = Object.fromEntries(
-  SURFACE_REGISTRY.map((s) => [s.id, s.enabledByDefault]),
-)
-
-export function surfaceByComponent(component: string): SurfaceDefinition | undefined {
-  return SURFACE_REGISTRY.find((s) => s.component === component)
-}
