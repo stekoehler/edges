@@ -1,6 +1,6 @@
 # EDGES — Project Status Tracker
 
-*Last updated: 2026-08-03 — Handoff export: fixed glyph shapes ignoring coach's Studio customization.*
+*Last updated: 2026-08-03 — Handoff export: vector symbols, print outline/boost, forced light theme.*
 
 ## Ideas / Backlog
 
@@ -16,6 +16,39 @@
   document model (id/role/anchor/body) and is entirely unused in the export.
 - **Coach handoff PDF — grayscale legibility.** Current design leans on teal vs. red/blue for
   differentiation; unverified whether it still reads on a black-and-white rink-side printer.
+
+## 2026-08-03 — Handoff export: vector symbols, print outline/boost, forced light theme
+
+**Why** — Stefan reviewed the fixed-up PDF and found three more things: the spin spiral (a
+Unicode "cham spiral" char, the shipped default symbol for spin) renders broken in the export
+though it's fine on the live rink; glyphs should get a thin outline plus 20-40% more size since
+handoff paths print thicker than Studio's on-screen blade line; and the sheet should always print
+in light mode to save ink, even with a dark Studio theme active.
+
+**What shipped**
+- **Vector symbols beyond the 5 canonical marks** — the symbol picker has ~15 more Unicode glyphs
+  (stars, ice skate, cham spiral, bullseye, circle/square halves) with no jsPDF/Helvetica coverage
+  either, same root cause as the canonical marks fixed earlier this session. Each already has a
+  matching vector container SHAPE in `glyphShapeRender.ts` (same visual vocabulary, two ways to
+  use it) — `symbolAsShapeSvg` in `handoffGlyphSvg.ts` reuses that geometry instead of falling
+  through to `<text>`.
+- **Print outline + size boost** — container shapes now always draw a thin ice-colored outline on
+  handoff exports (forced on regardless of the coach's own Studio outline preference), and glyph
+  sizing gets an extra 30% (`HANDOFF_GLYPH_PRINT_BOOST`) on top of the earlier Studio-parity
+  correction, both because the handoff map's path stroke reads thicker on paper than on screen.
+- **Forced light theme** — the printed sheet now always resolves colors in light mode, even with
+  a dark Studio theme active. The UI call site re-derives the coach's own preset in light mode
+  (`buildFromPrefs`, now exported from `studioTheme.ts`) and sets it via a new module-level
+  override (`setHandoffThemeCssVars` in new `handoffTheme.ts`, checked first by
+  `livePrintColor`/`handoffSwatchHex`) — mirrors `setRuntimeGlyphOverrides` in
+  `glyphRegistry.ts`, the codebase's existing pattern for bridging a store into otherwise-pure
+  export code without importing the store directly.
+
+**Guarantee** — Two new regression checks (cham-spiral renders as vector not raw text; forced
+theme override actually changes resolved color), both proved to have teeth by breaking the fix
+and confirming the check fails, then restoring. Full `ci_gate` green. Verified visually via a
+scaled SVG render of the live document: spiral renders clean, every glyph has a visible thin ice
+ring, sizing reads more confidently against the path lines.
 
 ## 2026-08-03 — Handoff export: fixed glyph shapes ignoring coach customization
 
