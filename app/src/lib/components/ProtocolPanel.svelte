@@ -14,12 +14,11 @@
   import {
     activeChapter,
     athleteProfile,
+    applyElementCodeSwap,
     beginPlaceExistingEvent,
     programDesignSpeedMps,
     restorePlanItem,
     selectedId,
-    updateElement,
-    updateEvent,
     updateTurnCode,
   } from '../store'
   import { eventIsPlaced } from '../studio/placement'
@@ -242,10 +241,8 @@
       return
     }
     if (!selectedElement?.element) return
-    updateElement(selectedElement.id, { code: proposal.code })
-    updateEvent(selectedElement.id, { label: proposal.code })
     const bv = elementValue(proposal.code, doc)
-    if (bv != null) updateElement(selectedElement.id, { plannedBaseValue: bv })
+    applyElementCodeSwap(selectedElement.id, proposal.code, bv ?? undefined)
   }
 
   function formatElementKind(e: ProgramEvent): string {

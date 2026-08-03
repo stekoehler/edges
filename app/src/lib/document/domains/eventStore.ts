@@ -58,6 +58,32 @@ export function updateElement(id: string, patch: Partial<NonNullable<ProgramEven
   }))
 }
 
+/**
+ * Apply an optimizer-proposed element-code swap — code, label, and plannedBaseValue in one
+ * mutation/one undo entry (mirrors updateTurnCode's pattern). Previously this was three separate
+ * updateElement/updateEvent calls, each pushing its own history snapshot, so one undo only
+ * partially reverted an accepted suggestion. plannedBaseValue is always set to the fresh lookup
+ * (including undefined when no ruleset can derive one) rather than left holding the old
+ * element's value under the new code.
+ */
+export function applyElementCodeSwap(
+  id: string,
+  code: string,
+  plannedBaseValue: number | undefined,
+): void {
+  updateProgram((doc) => ({
+    ...doc,
+    events: doc.events.map((e) => {
+      if (e.id !== id || !e.element) return e
+      return {
+        ...e,
+        label: code,
+        element: { ...e.element, code, plannedBaseValue },
+      }
+    }),
+  }))
+}
+
 /** Movement-lane turn code edit — triggers step-sequence auto-sync when linked. */
 export function updateTurnCode(id: string, code: string) {
   updateProgram((doc) => ({

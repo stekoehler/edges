@@ -22,6 +22,7 @@ export {
 export { pasteRinkAnchor } from './domains/contextMenuStore'
 export {
   clearCanvas,
+  applyElementCodeSwap,
   clearEventPath,
   clearIce,
   clearProgram,

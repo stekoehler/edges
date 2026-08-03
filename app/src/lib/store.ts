@@ -47,6 +47,7 @@ export {
   movePlacementGhost,
   placeElementAt,
   refreshChoreoSequenceContainer,
+  applyElementCodeSwap,
   refreshStepSequenceContainer,
   renameChapter,
   reportTimelinePlacementFeedback,
