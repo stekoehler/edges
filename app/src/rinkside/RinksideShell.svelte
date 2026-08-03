@@ -27,6 +27,9 @@
     snapshot: RinksideProjectionSnapshot
     loadBusy?: boolean
     loadError?: string | null
+    /** Non-fatal load-time warning (schema/version drift, music not bundled) — same signal
+     *  Studio shows near its toolbar, surfaced here so it isn't silently dropped. */
+    loadNotice?: string | null
     showAppearanceBanner?: boolean
     onOpenSample?: () => void
     onOpenFileClick?: () => void
@@ -40,6 +43,7 @@
     snapshot,
     loadBusy = false,
     loadError = null,
+    loadNotice = null,
     showAppearanceBanner = false,
     onOpenSample,
     onOpenFileClick,
@@ -285,6 +289,10 @@
       <p class="load-error" role="alert">{loadError}</p>
     {/if}
 
+    {#if loadNotice && hasProgram}
+      <p class="load-notice" role="status">{loadNotice}</p>
+    {/if}
+
     <div class="rinkside-slots-wrap" class:rinkside-slots-wrap--welcome={!hasProgram} bind:this={slotsStack}>
       {#if hasProgram}
         <main class="rinkside-slots" aria-label="Program panes" data-slot-count={slots.length}>
@@ -352,6 +360,16 @@
     border-radius: var(--control-radius);
     background: color-mix(in oklab, var(--ember, #e65300) 12%, var(--ice));
     color: var(--ink);
+    font-size: var(--type-sm);
+  }
+
+  .load-notice {
+    flex-shrink: 0;
+    margin: 0 var(--space-2) var(--space-2);
+    padding: var(--space-2) var(--space-3);
+    border-radius: var(--control-radius);
+    background: color-mix(in oklab, var(--accent) 10%, var(--ice));
+    color: var(--edge);
     font-size: var(--type-sm);
   }
 </style>

@@ -1,6 +1,8 @@
 <script lang="ts">
   import { onMount } from 'svelte'
   import { CoachSettingsFileError } from '../src/lib/preferences/coachSettings'
+  import { musicNotice } from '../src/lib/document/domains/musicStore'
+  import { packageNotice } from '../src/lib/package/packageNotice'
   import {
     hasImportedCoachAppearance,
     importCoachAppearanceFile,
@@ -24,15 +26,26 @@
   let loadBusy = $state(false)
   let loadError = $state<string | null>(null)
   let showAppearanceBanner = $state(false)
+  let packageWarn = $state<string | null>(null)
+  let musicWarn = $state<string | null>(null)
+  const loadNotice = $derived([packageWarn, musicWarn].filter(Boolean).join(' · ') || null)
 
   const projection = createRinksideProjection()
 
   onMount(() => {
     const stopPersistence = initRinksideSessionPersistence()
+    // projection re-emits on every playhead tick during playback, not just on document load —
+    // only raise the banner on a genuine doc transition, or dismissing it mid-playback would
+    // get silently undone by the very next tick.
+    let bannerShownForDocId: string | null = null
     const unsub = projection.subscribe((value) => {
       snapshot = value
-      if (value.doc && !hasImportedCoachAppearance()) {
-        showAppearanceBanner = true
+      const docId = value.doc?.documentId ?? null
+      if (docId && docId !== bannerShownForDocId) {
+        bannerShownForDocId = docId
+        if (!hasImportedCoachAppearance()) {
+          showAppearanceBanner = true
+        }
       }
     })
 
@@ -40,9 +53,21 @@
       /* no recovery snapshot — welcome screen */
     })
 
+    // Same load-time warnings Studio surfaces (schema/version drift, music not bundled) —
+    // both stores are populated by registerPackageLoadEffect on every setPackage, regardless
+    // of which surface loaded the file, but nothing in Rinkside was ever reading them.
+    const unsubPackageNotice = packageNotice.subscribe((v) => {
+      packageWarn = v
+    })
+    const unsubMusicNotice = musicNotice.subscribe((v) => {
+      musicWarn = v
+    })
+
     return () => {
       unsub()
       stopPersistence()
+      unsubPackageNotice()
+      unsubMusicNotice()
     }
   })
 
@@ -112,6 +137,7 @@
     {snapshot}
     {loadBusy}
     {loadError}
+    {loadNotice}
     {showAppearanceBanner}
     onOpenSample={onOpenSample}
     onDismissAppearanceBanner={() => (showAppearanceBanner = false)}
