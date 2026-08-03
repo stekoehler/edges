@@ -1,6 +1,6 @@
 # EDGES — Project Status Tracker
 
-*Last updated: 2026-08-03 — Handoff Overview: scaled glyphs to Studio parity.*
+*Last updated: 2026-08-03 — Handoff export: fixed glyph shapes ignoring coach's Studio customization.*
 
 ## Ideas / Backlog
 
@@ -16,6 +16,38 @@
   document model (id/role/anchor/body) and is entirely unused in the export.
 - **Coach handoff PDF — grayscale legibility.** Current design leans on teal vs. red/blue for
   differentiation; unverified whether it still reads on a black-and-white rink-side printer.
+
+## 2026-08-03 — Handoff export: fixed glyph shapes ignoring coach customization
+
+**Why** — Stefan looked at the actual PDF himself and pushed back on my read: all glyphs except
+jump/spin had a "thick outline" and "black middle, teal outline" that doesn't match Studio.
+
+**What broke — bigger than the earlier size fix.** `buildHandoffMapSvg` called
+`resolveGlyphSpec(glyph, {})` — an empty override set, always falling back to the bare canonical
+spec (plain filled circle/square + a separate dark inner symbol). But **no coach ever actually
+sees that spec**: every profile ships with its own shape vocabulary from first run
+(`SHIPPED_GLYPH_PREF_OVERRIDES` in `coachPrefs.ts` — triangle for jump, diamond for step, star-6
+for expressive, pentagon for pose, hexagon for element, no separate inner symbol dot at all),
+stored as a local browser preference and read live on the Studio canvas via the `glyphOverrides`
+store. The export ignored that store entirely. This affects the **mature per-chapter PDF too**,
+not just the Overview experiment — both share `buildHandoffMapSvg`. As a side effect it also
+explains the *original* "jump looks small" complaint: the real shipped jump glyph is a
+properly-sized triangle *container* (same size class as the others), not the tiny bare symbol
+the canonical fallback draws.
+
+Caught by direct inspection: pulled the live `glyphOverrides` store value from the browser and
+confirmed it matched the shipped shape-first vocabulary, then confirmed the export's SVG output
+was unaffected by it.
+
+**Fix** — `CoachHandoffOptions` now takes `glyphOverrides`/`glyphScale`; the export module stays
+pure (no store import, per its own header comment) and the UI call site (`ProgramMenu.svelte`)
+reads the live store values and passes them through. Verified visually via a scaled SVG render:
+step markers are now solid diamonds, expressive markers are stars, spin is a filled circle with a
+white spiral, jump is a properly-sized triangle — no black centers anywhere, matching Studio.
+
+**Guarantee** — Added a regression check to `coach-handoff-sheet-test.ts` proving the plumbing is
+live (map SVG changes when overrides are passed) — proved it has teeth by reverting the fix and
+confirming the check fails, then restoring. Full `ci_gate` green.
 
 ## 2026-08-03 — Handoff Overview: scaled glyphs to Studio parity
 
