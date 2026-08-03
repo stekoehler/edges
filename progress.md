@@ -1,6 +1,6 @@
 # EDGES — Project Status Tracker
 
-*Last updated: 2026-08-03 — per-athlete-id profile store shipped; closes the athlete-profile data-safety gap below.*
+*Last updated: 2026-08-03 — fixed a second leak in the same athlete-identity subsystem (library/PCS stamp reading the stale legacy key).*
 
 ## Ideas / Backlog
 
@@ -16,6 +16,41 @@
   document model (id/role/anchor/body) and is entirely unused in the export.
 - **Coach handoff PDF — grayscale legibility.** Current design leans on teal vs. red/blue for
   differentiation; unverified whether it still reads on a black-and-white rink-side printer.
+
+## 2026-08-03 — Fixed: library/PCS stamp resolved athlete from the stale legacy key
+
+**Why** — Stefan noticed the sample program's library card read TSS ~72-75 while opening it
+showed 93.60, and correctly guessed it was the same athlete-identity bug class: "i suspect it's
+related to current athlete pcs settings propagating to other programs of other athletes."
+
+**Root cause** — `studio/athleteProfileForProgram.ts` (used by `libraryForecast.ts`'s live library
+card stamp, `packAndWriteProgramToBoundFile`'s write-through-to-file save, and `packProgram`'s PCS
+transport fallback) still read the *old* single-slot legacy `ATHLETE_PROFILE_STORAGE_KEY` directly
+via `localStorage.getItem`, completely bypassing the new per-athlete-id dictionary shipped a few
+hours earlier. Nothing writes to that legacy key anymore post-migration, so it's frozen at
+whatever was cached before the fix — every library card's PCS/TSS stamp (and every write-through
+save) was silently scoring against that one frozen snapshot instead of the program's own linked
+athlete. I only updated the write path (`athleteStore.ts`) in the earlier fix and missed this
+parallel read site — a real gap in that "fix," not a new bug.
+
+**Fixed** — `resolveAthleteProfileForProgram` now calls `loadAthleteProfileById(program.meta.athleteId)`
+from the same per-athlete-id dictionary `athleteStore.ts` uses, dropping the legacy read and its
+buggy fallback (previously: a program with *no* linked athlete returned whatever was cached
+globally — the exact leak Stefan named). Added `athlete-profile-for-program-test.ts` — seeds two
+different athletes in the dictionary, asserts each program resolves *only* its own, and that an
+unlinked or unknown athleteId resolves to none. Confirmed live: the sample's library card now
+reads TSS 93.60, matching what it shows on open.
+
+**Also confirmed while investigating** — the sample program's on-disk fixture *is* Stefan's actual
+edited version (same elements, same curved paths); my earlier note above calling it a possibly-stale
+draft was a misread on my part — the library card's stale badge was what made it look wrong.
+
+**Note on test coverage** — this bug's own regression test needed a local in-memory `localStorage`
+polyfill, because Node's built-in `localStorage` is unavailable under `vite-node` without
+`--localstorage-file` (silently swallowed by `athletePrefs.ts`'s try/catch). That means every
+existing localStorage-backed persistence assertion in the suite (`athlete-store-test.ts` and
+siblings) has likely been passing against in-memory Svelte-store state only, never actually
+round-tripping through real storage — worth a closer look if this class of bug recurs.
 
 ## 2026-08-03 — Fixed: per-athlete-id profile store (closes the incident below)
 
