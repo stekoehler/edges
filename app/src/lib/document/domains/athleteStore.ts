@@ -74,6 +74,7 @@ function linkCurrentProgramToAthlete(athleteId: string | undefined): void {
 export const glideSpeedMps = derived(athleteProfile, ($p) => resolveGlideSpeedMps($p))
 
 export interface PendingCategorySync {
+  documentId: string | undefined
   category: string
   segment: ProgramSegment
   resolvedId: string | undefined
@@ -82,8 +83,12 @@ export interface PendingCategorySync {
 }
 
 /** Set when applying the athlete's derived category/ruleset would overwrite an already-resolved
- * compliance profile — surfaced as a confirm dialog (App.svelte) rather than applied silently. */
+ * compliance profile — surfaced as a confirm dialog (App.svelte) rather than applied silently.
+ * Scoped to `documentId`: if the coach switches programs before confirming, the sync must not
+ * silently land on whatever document happens to be open when they click through. */
 export const pendingCategorySync = writable<PendingCategorySync | null>(null)
+
+registerPackageLoadEffect(() => pendingCategorySync.set(null))
 
 function applyCategorySync(category: string, segment: ProgramSegment) {
   updateProgram((d) =>
@@ -124,6 +129,7 @@ export function syncProgramCategoryFromAthlete() {
   // Already had a resolved profile and this would change it — ask first, don't clobber.
   if (doc.ruleset?.id && doc.ruleset.id !== resolvedId) {
     pendingCategorySync.set({
+      documentId: doc.documentId,
       category,
       segment,
       resolvedId,
@@ -138,9 +144,12 @@ export function syncProgramCategoryFromAthlete() {
 
 export function confirmPendingCategorySync() {
   const pending = get(pendingCategorySync)
-  if (!pending) return
-  applyCategorySync(pending.category, pending.segment)
   pendingCategorySync.set(null)
+  if (!pending) return
+  // The coach may have switched programs while the confirm dialog was open — never apply a
+  // sync derived from a different document to whatever happens to be open now.
+  if (get(program)?.documentId !== pending.documentId) return
+  applyCategorySync(pending.category, pending.segment)
 }
 
 export function cancelPendingCategorySync() {
