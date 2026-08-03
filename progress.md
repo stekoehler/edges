@@ -1,6 +1,6 @@
 # EDGES — Project Status Tracker
 
-*Last updated: 2026-08-03 — audio-swap stale-beatmap bug fixed; library/vault scan audit found 4 real candidates, not yet fixed (paused for a Python-parity question).*
+*Last updated: 2026-08-03 — Python parity engine's future flagged as a backlog workstream (kept as-is for now); resuming the systematic bug audit (library/vault fixes queued).*
 
 ## Systematic bug-audit — subsystem sweep (started 2026-08-03)
 
@@ -96,6 +96,22 @@ every complex-state subsystem checked so far, so the prior on finding more is hi
   document model (id/role/anchor/body) and is entirely unused in the export.
 - **Coach handoff PDF — grayscale legibility.** Current design leans on teal vs. red/blue for
   differentiation; unverified whether it still reads on a black-and-white rink-side printer.
+- **Retire the duplicate Python scoring/compliance engine** (raised 2026-08-03, Stefan: "document
+  as future workstream, keep for now"). `scoring.py`/`compliance.py`/`compliance_checker.py`/
+  `data_loader.py` are a second, fully independent implementation of the same TES/compliance logic
+  TS already has — nothing shipped ever runs them; their only consumer is `parity_check.py`
+  cross-checking their answer against the TS runtime's. Real dual-maintenance tax: a scoring/
+  compliance fix has to land in both codebases to keep parity green (e.g. 2026-08-02's
+  `axel embedded in jump combo` and `stale plannedBaseValue` fixes both needed it). **Keep**:
+  `build_catalogue.py`/`build_turns.py` — these generate the actual `data/catalogues/*.json` files
+  the TS app loads directly at runtime (`registry.ts`'s `import.meta.glob`), so that half is real
+  production content pipeline, not baggage. **Proposed replacement for parity's safety value**:
+  hand-verify a handful of gold-fixture programs' expected TES/compliance against the ISU
+  communication once, then check the TS engine against those fixtures directly — same regression
+  protection, no second engine required to independently agree. **Scope if/when actioned**: delete
+  `scoring.py`, `compliance.py`, `compliance_checker.py`, `data_loader.py`, `parity_check.py`, and
+  their ~33 Python `*_test.py` counterparts; convert existing gold-fixture assertions to TS-only;
+  remove the "python ↔ typescript parity" step from `scripts/ci_gate.py`.
 
 ## 2026-08-03 — Fixed: undo/redo history leak, and a packageVersion hard-refuse bug
 
