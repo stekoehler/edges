@@ -43,6 +43,16 @@ assert(
   !matchesRippleHoldKey({ code: 'KeyR', metaKey: true, ctrlKey: false, altKey: false, repeat: false } as KeyboardEvent, 'KeyR'),
   'meta blocks ripple hold',
 )
+// A held, auto-repeating key that ISN'T the configured hold key (e.g. holding Comma to nudge
+// the playhead) must never satisfy the hold check — repeat alone doesn't imply "this key".
+assert(
+  !matchesRippleHoldKey({ code: 'Comma', metaKey: false, ctrlKey: false, altKey: false, repeat: true } as KeyboardEvent, 'KeyR'),
+  'repeating an unrelated key does not trigger ripple hold',
+)
+assert(
+  matchesRippleHoldKey({ code: 'KeyR', metaKey: false, ctrlKey: false, altKey: false, repeat: true } as KeyboardEvent, 'KeyR'),
+  'repeating the configured hold key still matches',
+)
 
 assert(captureShortcutCode({ code: 'KeyT', key: 't', metaKey: false, ctrlKey: false, altKey: false } as KeyboardEvent) === 'KeyT', 'captures letter')
 assert(captureShortcutCode({ code: 'KeyT', key: 't', metaKey: true, ctrlKey: false, altKey: false } as KeyboardEvent) === null, 'rejects meta chord')

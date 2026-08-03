@@ -35,8 +35,8 @@ export function isRippleEditActive(cfg: StudioConfig, held = false): boolean {
 
 export function matchesRippleHoldKey(e: KeyboardEvent, code: string): boolean {
   if (e.metaKey || e.ctrlKey || e.altKey) return false
-  if (e.repeat) return true
-  return e.code === code
+  if (e.code !== code) return false
+  return true
 }
 
 /** ⌘⇧F / Ctrl⇧F — toggle docked vs floating pane layout. */
