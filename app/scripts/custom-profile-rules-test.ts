@@ -36,6 +36,38 @@ assert(
   'mandatory 2A passes JL SP fixture',
 )
 
+// 2A embedded as a combo's own leg (no separate solo 2A pass) must still satisfy a mandatory
+// jump.code rule — a coach-authored "must include 2A" rule shouldn't false-FAIL a program where
+// the double Axel was legally combined rather than skated solo.
+const embedded2aDoc: ProgramDocument = {
+  ...baseDoc,
+  events: baseDoc.events.map((e) =>
+    e.element?.code === '2A' ? { ...e, element: { ...e.element, code: '2A+2T', type: 'jump_combo' } } : e,
+  ),
+}
+assert(
+  !evaluateCustomProfile(embedded2aDoc, must2a).some((f) => f.status === 'FAIL'),
+  'mandatory 2A rule passes when 2A is embedded as a combo leg, not skated solo',
+)
+
+// jump.axel: same combo-embedded-axel blind spot as jump.code above, in the sibling evaluator.
+const requireAxel: ComplianceOverlay = {
+  id: 'v2-require-axel',
+  label: 'Require 2A',
+  schemaVersion: 2,
+  rules: [
+    { id: 'axel', effect: 'require', scope: 'jump.axel', target: { axelCode: '2A' }, message: 'Need 2A' },
+  ],
+}
+assert(
+  evaluateCustomProfile(baseDoc, requireAxel).some((f) => f.status === 'PASS'),
+  'jump.axel require passes when 2A is a solo pass',
+)
+assert(
+  !evaluateCustomProfile(embedded2aDoc, requireAxel).some((f) => f.status === 'FAIL'),
+  'jump.axel require passes when 2A is embedded as a combo leg, not skated solo',
+)
+
 const block3lz = loadOverlay('overlay.v2.block-3lz.json')
 const with3lz: ProgramDocument = {
   ...baseDoc,

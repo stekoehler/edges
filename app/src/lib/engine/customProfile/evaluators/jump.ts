@@ -1,6 +1,7 @@
 import { parseSingleJump } from '../../../rosterIntel'
 import type { CustomProfileRule, ProgramDocument } from '../../../types'
-import { jumpPassElements, soloJumpCodes, stripSigns } from '../../complianceHelpers'
+import { jumpPassElements, stripSigns } from '../../complianceHelpers'
+import { jumpLegsFromProgram } from '../../jumpVarietyBonus'
 import { overlayFail, overlayOk } from '../findings'
 import type { Finding } from '../../../types'
 
@@ -42,7 +43,9 @@ function legsOutsideAllowlist(code: string, allowed: Set<string>): string[] {
 export function evaluateJumpAxel(doc: ProgramDocument, rule: CustomProfileRule): Finding[] {
   const required = rule.target?.axelCode ?? '2A'
   const label = rule.message ?? `Must have exactly ${required}`
-  const count = soloJumpCodes(doc).filter((c) => stripSigns(c) === required).length
+  // Check every jump leg, not just solo passes — the required axel can legally be embedded
+  // as the first leg of a jump combination.
+  const count = jumpLegsFromProgram(doc).filter((c) => stripSigns(c) === required).length
   const expected = rule.value ?? 1
 
   if (rule.effect === 'exact' || rule.effect === 'require') {
@@ -83,7 +86,8 @@ export function evaluateJumpCode(doc: ProgramDocument, rule: CustomProfileRule):
 
   if (rule.effect === 'require') {
     const label = rule.message ?? `Mandatory jumps: ${codes.join(', ')}`
-    const present = new Set(soloJumpCodes(doc).map(stripSigns))
+    // Same reasoning as evaluateJumpAxel — a mandatory code can be satisfied by a combo leg.
+    const present = new Set(jumpLegsFromProgram(doc).map(stripSigns))
     const missing = codes.filter((c) => !present.has(c))
     if (!missing.length) return [overlayOk(`${label} — all present.`)]
     return missing.map((c) => overlayFail(`${label} — ${c} missing.`))
