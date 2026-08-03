@@ -26,6 +26,10 @@ export interface BlankProgramOptions {
   sovTableId?: string
   /** When false, keep durationSec from options instead of profile target. */
   syncDuration?: boolean
+  /** Links the new program to a specific athlete (see blankProgramOptionsFromAthlete) — a
+   *  program's athlete is fixed at creation, not picked up from whichever profile happens to
+   *  be active in a later session. */
+  athleteId?: string
 }
 
 /** Blank program document with Olympic rink center origin and empty events. */
@@ -40,6 +44,7 @@ export function createBlankProgram(options?: BlankProgramOptions): ProgramDocume
     formatVersion: CURRENT_PROGRAM_FORMAT_VERSION,
     meta: {
       title: options?.title ?? 'Untitled program',
+      athleteId: options?.athleteId,
     },
     discipline,
     segment,
@@ -95,6 +100,7 @@ export function blankProgramOptionsFromAthlete(
     gender: overrides?.gender ?? suggestProgramGender(discipline),
     season: overrides?.season ?? DEFAULT_COMPETITION_SEASON,
     rulesetMode: 'auto',
+    athleteId: overrides?.athleteId ?? athlete?.athleteId,
     ...overrides,
   }
 }

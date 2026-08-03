@@ -165,7 +165,14 @@ Reactive playback: subscribe via `subscribe.ts` + `transportStore.currentTime`, 
 
 ### `document/domains/athleteStore.ts`
 
-`athleteProfile`, `glideSpeedMps`, `setAthleteProfile`, `loadAthleteProfile`, `syncProgramCategoryFromAthlete`, `pendingCategorySync`, `confirmPendingCategorySync`, `cancelPendingCategorySync`, `toggleRosterCode`, `toggleRosterKnown`, `addRosterEntry`, `disableRosterEntry`, `removeRosterEntry`, `cycleRosterEntry`, `setRosterSuccessRate`, `setRosterLandRate`, `importAthleteProfile`, `ensureAthleteProfile`
+`athleteProfile`, `glideSpeedMps`, `setAthleteProfile`, `syncProgramCategoryFromAthlete`, `pendingCategorySync`, `confirmPendingCategorySync`, `cancelPendingCategorySync`, `toggleRosterCode`, `toggleRosterKnown`, `addRosterEntry`, `disableRosterEntry`, `removeRosterEntry`, `cycleRosterEntry`, `setRosterSuccessRate`, `setRosterLandRate`, `importAthleteProfile`, `ensureAthleteProfile`
+
+`athleteProfile` is per-program, not per-session: it's keyed by `program.meta.athleteId` in a
+local dictionary (`preferences/athletePrefs.ts`), and switching which program is open (any
+`documentId` change on the `program` store) swaps in that program's own linked profile — see the
+`program.subscribe` in `athleteStore.ts`. `importAthleteProfile`/`ensureAthleteProfile` are the
+only paths that link a profile to the *currently open* program; plain `setAthleteProfile` (roster
+edits, etc.) never does.
 
 ### `document/domains/chapterUiStore.ts`
 

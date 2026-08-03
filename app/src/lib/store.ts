@@ -72,7 +72,6 @@ export {
   ensureAthleteProfile,
   glideSpeedMps,
   importAthleteProfile,
-  loadAthleteProfile,
   pendingCategorySync,
   removeRosterEntry,
   setAthleteProfile,

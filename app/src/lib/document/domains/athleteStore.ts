@@ -1,10 +1,23 @@
-/** Local athlete profile + roster — not persisted in `.edges`. */
+/**
+ * Local athlete profile + roster — not persisted in `.edges`.
+ *
+ * A profile belongs to a specific program via `program.meta.athleteId`, not to the session:
+ * each athlete's data lives in its own dictionary entry (athletePrefs.ts), and opening a
+ * different program swaps in that program's own linked profile (see the `program.subscribe`
+ * below). Never assume the currently active profile "belongs" to whatever program is open —
+ * that assumption is exactly the bug this replaced (see progress.md, 2026-08-03: a fictional
+ * sample athlete silently overwrote a real one because both shared one global slot).
+ */
 
 import { get, derived, writable } from 'svelte/store'
 
 import { grantConsent } from '../../governance/consent'
 import { personalizationAllowed } from '../../governance/featureGate'
-import { ATHLETE_PROFILE_STORAGE_KEY } from '../../preferences/athletePrefs'
+import {
+  loadAthleteProfileById,
+  migrateLegacySingleAthleteProfile,
+  saveAthleteProfileById,
+} from '../../preferences/athletePrefs'
 import { resolveComplianceCategory } from '../../studio/ageGroupResolver'
 import { resolveGlideSpeedMps } from '../../studio/glideSpeed'
 import {
@@ -24,12 +37,39 @@ import {
   syncDocumentRuleset,
 } from '../../studio/rulesetResolver'
 import { normalizeAthleteProfile, normalizeImportedAthleteProfile, type AthleteProfile } from '../../types-athlete'
-import type { ProgramSegment } from '../../types'
+import type { ProgramDocument, ProgramSegment } from '../../types'
 import { program, registerPackageLoadEffect, updateProgram } from '../core'
 
-const ATHLETE_STORAGE_KEY = ATHLETE_PROFILE_STORAGE_KEY
+migrateLegacySingleAthleteProfile()
 
 export const athleteProfile = writable<AthleteProfile | null>(null)
+
+/** Swap the active profile to whatever the given program is actually linked to (by id) — never
+ *  carries over whatever profile a *different* program left active. */
+function switchToProgramAthlete(doc: ProgramDocument | null): void {
+  const stored = loadAthleteProfileById(doc?.meta?.athleteId)
+  athleteProfile.set(stored ? normalizeAthleteProfile(stored) : null)
+}
+
+let lastSyncedDocumentId: string | null | undefined
+program.subscribe((doc) => {
+  const docId = doc?.documentId ?? null
+  if (docId === lastSyncedDocumentId) return
+  lastSyncedDocumentId = docId
+  switchToProgramAthlete(doc)
+})
+
+/** Link the currently open program to this athlete id (coach explicitly attached it). No-op
+ *  without an open program or an id — never silently relinks an already-linked program. */
+function linkCurrentProgramToAthlete(athleteId: string | undefined): void {
+  if (!athleteId) return
+  const doc = get(program)
+  if (!doc || doc.meta?.athleteId === athleteId) return
+  updateProgram(
+    (d) => ({ ...d, meta: { ...d.meta, athleteId } }),
+    { recordHistory: false },
+  )
+}
 
 export const glideSpeedMps = derived(athleteProfile, ($p) => resolveGlideSpeedMps($p))
 
@@ -107,33 +147,20 @@ export function cancelPendingCategorySync() {
   pendingCategorySync.set(null)
 }
 
+/**
+ * Sets the active in-memory profile and persists it under its own athleteId — does NOT link it
+ * to whatever program is currently open (that's a separate, explicit action; see
+ * importAthleteProfile). Safe to call from roster/planning edits on an already-linked profile.
+ */
 export function setAthleteProfile(profile: AthleteProfile) {
   const next = normalizeAthleteProfile(profile)
   athleteProfile.set(next)
-  try {
-    localStorage.setItem(ATHLETE_STORAGE_KEY, JSON.stringify(next))
-  } catch {
-    /* ignore */
-  }
+  saveAthleteProfileById(next)
   syncProgramCategoryFromAthlete()
 }
 
-export function loadAthleteProfile(): AthleteProfile | null {
-  try {
-    const raw = localStorage.getItem(ATHLETE_STORAGE_KEY)
-    if (raw) return JSON.parse(raw) as AthleteProfile
-  } catch {
-    /* ignore */
-  }
-  return null
-}
-
 function persistAthleteProfile(next: AthleteProfile) {
-  try {
-    localStorage.setItem(ATHLETE_STORAGE_KEY, JSON.stringify(next))
-  } catch {
-    /* ignore */
-  }
+  saveAthleteProfileById(next)
   return next
 }
 
@@ -214,35 +241,44 @@ export function setRosterSuccessRate(
 /** @deprecated Use setRosterSuccessRate */
 export const setRosterLandRate = setRosterSuccessRate
 
+/** Explicit coach action — attach a profile to whatever program is currently open. */
 export function importAthleteProfile(raw: AthleteProfile, opts?: { attestConsent?: boolean }) {
   let profile = normalizeImportedAthleteProfile(raw)
   if (opts?.attestConsent) {
     profile = grantConsent(profile)
   }
   setAthleteProfile(profile)
+  linkCurrentProgramToAthlete(profile.athleteId)
   return profile
 }
 
+function freshAthleteId(): string {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return crypto.randomUUID()
+  }
+  return `athlete-${Date.now()}-${Math.random().toString(16).slice(2)}`
+}
+
+/** "Load demo roster" — only reached when the open program has no linked athlete yet
+ *  (switchToProgramAthlete already left `athleteProfile` null in that case). Gets a fresh
+ *  athleteId, not the shipped template's own id — two different real athletes both starting
+ *  from the demo roster must not end up sharing one dictionary entry. */
 export async function ensureAthleteProfile() {
   const current = get(athleteProfile)
   if (current) {
     syncProgramCategoryFromAthlete()
     return current
   }
-
-  const cached = loadAthleteProfile()
-  if (cached) {
-    const profile = normalizeAthleteProfile(cached)
-    athleteProfile.set(profile)
-    syncProgramCategoryFromAthlete()
-    return profile
-  }
+  // Nothing to attach a freshly-fetched profile to — called on app boot before any program is
+  // open; skip rather than create an orphaned dictionary entry that no program ever links to.
+  if (!get(program)) return null
   try {
     const res = await fetch('/demo/athlete.example.json')
     if (res.ok) {
       const data = (await res.json()) as AthleteProfile
-      const profile = normalizeAthleteProfile(data)
+      const profile = normalizeAthleteProfile({ ...data, athleteId: freshAthleteId() })
       setAthleteProfile(profile)
+      linkCurrentProgramToAthlete(profile.athleteId)
       return profile
     }
   } catch {
