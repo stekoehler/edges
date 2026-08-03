@@ -19,7 +19,7 @@ import {
   studioTheme,
   type StudioThemePrefs,
 } from '../studio/studioTheme'
-import { DEFAULT_STUDIO_CONFIG, setStudioConfig, studioConfig } from '../studio/studioConfig'
+import { DEFAULT_STUDIO_CONFIG, setStudioConfig, studioConfig, type StudioConfig } from '../studio/studioConfig'
 import { initUiScaleFromPrefs } from '../studio/uiScalePrefs'
 import type { AthleteProfile } from '../types-athlete'
 import { DEFAULT_ATHLETE_PLANNING } from './athletePrefs'
@@ -38,16 +38,36 @@ export function studioSectionAtDefaults(current = get(studioConfig)): boolean {
     current.rinkMarkerZoomCoupling === d.rinkMarkerZoomCoupling &&
     current.showElementNumbering === d.showElementNumbering &&
     current.showChapterMarkerColors === d.showChapterMarkerColors &&
+    current.showTimelineChapters === d.showTimelineChapters &&
+    current.showTimelineNotes === d.showTimelineNotes &&
+    current.minimizeMusicLane === d.minimizeMusicLane &&
+    current.uiScale === d.uiScale
+  )
+}
+
+/** Rink-line/auto-path/ripple toggles edited on the Personalization tab — a distinct section
+ *  from `studioSectionAtDefaults` (those fields live on the Studio tab); previously checked by
+ *  `studioSectionAtDefaults` with no matching reset, so "Reset Studio section" could light up
+ *  from a Personalization-tab edit and do nothing about it. */
+export function personalizationSectionAtDefaults(
+  current: Pick<
+    StudioConfig,
+    | 'rinkLinePreset'
+    | 'showHockeyMarkers'
+    | 'autoPathOnPlacement'
+    | 'autoSavePaths'
+    | 'autoRefitPathGlide'
+    | 'rippleTimelineMoves'
+  > = get(studioConfig),
+): boolean {
+  const d = DEFAULT_STUDIO_CONFIG
+  return (
     current.rinkLinePreset === d.rinkLinePreset &&
     current.showHockeyMarkers === d.showHockeyMarkers &&
     current.autoPathOnPlacement === d.autoPathOnPlacement &&
     current.autoSavePaths === d.autoSavePaths &&
     current.autoRefitPathGlide === d.autoRefitPathGlide &&
-    current.rippleTimelineMoves === d.rippleTimelineMoves &&
-    current.showTimelineChapters === d.showTimelineChapters &&
-    current.showTimelineNotes === d.showTimelineNotes &&
-    current.minimizeMusicLane === d.minimizeMusicLane &&
-    current.uiScale === d.uiScale
+    current.rippleTimelineMoves === d.rippleTimelineMoves
   )
 }
 
@@ -125,6 +145,20 @@ export function resetLayoutGeometryPreferences(): void {
 
 /** Reset one settings section. Identity keys and document data are never touched. */
 export function resetPreferencesSection(section: PreferenceSection): void {
+  if (section === 'personalization') {
+    const doc = loadCoachPrefsDocument(DEFAULT_STUDIO_CONFIG)
+    const nextStudio = { ...doc.studio }
+    nextStudio.rinkLinePreset = DEFAULT_STUDIO_CONFIG.rinkLinePreset
+    nextStudio.showHockeyMarkers = DEFAULT_STUDIO_CONFIG.showHockeyMarkers
+    nextStudio.autoPathOnPlacement = DEFAULT_STUDIO_CONFIG.autoPathOnPlacement
+    nextStudio.autoSavePaths = DEFAULT_STUDIO_CONFIG.autoSavePaths
+    nextStudio.autoRefitPathGlide = DEFAULT_STUDIO_CONFIG.autoRefitPathGlide
+    nextStudio.rippleTimelineMoves = DEFAULT_STUDIO_CONFIG.rippleTimelineMoves
+    writeCoachPrefsStudio(nextStudio)
+    setStudioConfig(nextStudio)
+    return
+  }
+
   if (section === 'studio' || section === 'timeline' || section === 'layout') {
     const doc = loadCoachPrefsDocument(DEFAULT_STUDIO_CONFIG)
     const nextStudio = { ...doc.studio }

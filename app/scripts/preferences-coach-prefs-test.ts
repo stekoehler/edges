@@ -12,6 +12,7 @@ import {
   athletePlanningAtDefaults,
   layoutSectionAtDefaults,
   glyphsSectionAtDefaults,
+  personalizationSectionAtDefaults,
   resetPreferencesSection,
   studioSectionAtDefaults,
   timelineSectionAtDefaults,
@@ -83,6 +84,18 @@ assert(!studioSectionAtDefaults(mutated), 'detect non-default studio section')
 
 resetPreferencesSection('studio')
 assert(studioSectionAtDefaults(), 'studio section reset')
+
+// Personalization-tab fields (rink line preset, hockey markers, path-authoring toggles) are a
+// distinct section from Studio's — changing them must not fool "Reset Studio section" into
+// looking dirty for a button that can't touch them, and must have their own working reset.
+assert(personalizationSectionAtDefaults(), 'personalization section starts at defaults')
+setStudioConfig({ rippleTimelineMoves: true, autoSavePaths: false })
+assert(!personalizationSectionAtDefaults(), 'detect non-default personalization section')
+assert(studioSectionAtDefaults(), 'studio section unaffected by personalization-tab edits')
+resetPreferencesSection('studio')
+assert(!personalizationSectionAtDefaults(), "reset studio section doesn't touch personalization fields")
+resetPreferencesSection('personalization')
+assert(personalizationSectionAtDefaults(), 'personalization section reset')
 
 setStudioConfig({ snapToBeat: true, showBeatGrid: true })
 assert(!timelineSectionAtDefaults(), 'detect non-default timeline section')

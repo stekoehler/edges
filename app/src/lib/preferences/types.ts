@@ -9,6 +9,7 @@ export type PreferenceSection =
   | 'appearance'
   | 'athlete'
   | 'glyphs'
+  | 'personalization'
 
 export interface PreferenceDef {
   id: string

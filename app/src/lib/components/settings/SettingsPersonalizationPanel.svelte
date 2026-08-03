@@ -8,7 +8,11 @@
   } from '../../store'
   import type { AthleteProfile } from '../../types-athlete'
   import { personalizationAllowed } from '../../governance/featureGate'
-  import { athletePlanningAtDefaults, resetPreferencesSection } from '../../preferences/reset'
+  import {
+    athletePlanningAtDefaults,
+    personalizationSectionAtDefaults,
+    resetPreferencesSection,
+  } from '../../preferences/reset'
   import SettingsSection from './SettingsSection.svelte'
   import SettingsToggleRow from './SettingsToggleRow.svelte'
   import { formatKeyCode } from '../../studio/keyboardShortcuts'
@@ -81,6 +85,7 @@
 
   const stretchFloorsActive = $derived(personalizationAllowed('STRETCH_FLOORS', profile))
   const planningAtDefaults = $derived(athletePlanningAtDefaults(profile))
+  const personalizationAtDefaults = $derived(personalizationSectionAtDefaults(studioPrefs))
   const rippleHoldLabel = $derived(formatKeyCode(rippleHoldCode))
   const hockeyMarkersEnabled = $derived(hockeyMarkersAvailable(studioPrefs.rinkLinePreset))
 
@@ -297,6 +302,14 @@
     </SettingsSection>
 
     <div class="settings-actions">
+      <button
+        type="button"
+        class="settings-reset-btn"
+        disabled={personalizationAtDefaults}
+        onclick={() => resetPreferencesSection('personalization')}
+      >
+        Reset display &amp; path settings
+      </button>
       <button
         type="button"
         class="settings-reset-btn"
