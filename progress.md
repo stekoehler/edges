@@ -1,6 +1,6 @@
 # EDGES — Project Status Tracker
 
-*Last updated: 2026-08-03 — systematic subsystem-by-subsystem bug audit: undo/redo history scoping and a packageVersion hard-refuse bug, both fixed.*
+*Last updated: 2026-08-03 — systematic bug audit continues: optimizer apply-flow fixed (fragmented undo); compliance/ruleset resolution audited clean.*
 
 ## Systematic bug-audit — subsystem sweep (started 2026-08-03)
 
@@ -13,7 +13,11 @@ without explicit go-ahead — everything here is local commits only.
 **Audited and clean (no bug found):** consent/governance scoping, audio bindings (`musicStore.ts`),
 `fileBindings`/vault IndexedDB scoping, schema-migration mechanics (sequential migration,
 idempotency, newer-file degrade, load-path coverage — everything except the packageVersion gate
-below).
+below), optimizer slot-targeting/stale-snapshot/cross-document-leak (everything except the apply
+atomicity bug below), compliance/custom-ruleset resolution (ruleset-id lookup fails loud, `extends`
+is audit-trail metadata only — no field merge to corrupt, no cross-document ruleset leak, age/
+category has no auto date-cutoff logic to be buggy — see note below on one real *feature* gap
+found, not a data bug).
 
 **Audited and fixed:**
 1. Athlete-identity/profile store — global slot leaking across programs (3 instances: the original
@@ -23,17 +27,23 @@ below).
 3. Undo/redo history — `discardProgramRecovery` reset the wrong document's history.
 4. Schema-version gate — `packageVersion` mismatch hard-refused instead of degrading (E6
    violation), unlike `programFormatVersion` which already did this right.
+5. Optimizer apply-flow — accepting a suggestion was 3 separate `updateProgram` calls (3 undo
+   entries), so one undo only partially reverted it, leaving code/label mismatched. Also: a swap to
+   a code with no derivable base value left the *old* element's BV silently attached to the new
+   code. Both fixed by one atomic `applyElementCodeSwap` (mirrors the existing `updateTurnCode`
+   pattern that already did this right for turn/sequence swaps).
+
+**Found, not fixed — flagged as a product decision, not a bug fix:** `docs/COMPLIANCE_PLAN.md`
+documents "coaches see trust hint on Program tab when base profile is pending" as intended
+behavior, but the Program tab only warns on an *unregistered* ruleset id — it never surfaces
+signed-off/pending status at all (that badge only exists in the maintainer-only Settings ▸
+Compliance screen). Since gold fixtures only cover 2 of 24 bundled profiles, most profiles are
+effectively "pending" with zero coach-facing visibility. This is a scoped UI feature to build, not
+a data-corruption fix — didn't build it unprompted; flagging for a decision on priority.
 
 **Queued, ranked by suspected stakes/likelihood** (same leak/scoping bug class has shown up in
 every complex-state subsystem checked so far, so the prior on finding more is high):
 
-- [ ] **Optimizer apply-flow** (`engine/optimizerPropose.ts` + wherever a proposal gets accepted
-  into the document). "Optimizer proposes, engine disposes" (project doctrine) — if accepting a
-  per-slot proposal can apply to the wrong slot/element, or partially apply on an error, that's a
-  direct silent corruption of a coach's actual choreography. Not yet audited.
-- [ ] **Compliance/custom-ruleset resolution** (E2: rules are data). Catalogue/profile lookup by id
-  — same "wrong id silently resolved" shape as the athlete-profile and library-stamp bugs. High
-  prior given the pattern match.
 - [ ] **Coach handoff PDF / export projection data-fidelity.** Not the known feature gaps already
   in the Ideas list below (annotations unused, grayscale) — specifically: does the exported sheet
   ever pull a stale snapshot, the wrong athlete, or mistimed music cues? Coach-to-coach handoff is
@@ -41,9 +51,6 @@ every complex-state subsystem checked so far, so the prior on finding more is hi
 - [ ] **Rinkside surface vs. Studio** (R4: read-only projection, mutation is a separate import).
   Newest, least-hardened surface — check for the same "surface can secretly mutate" or
   "surface shows stale/wrong-program data" shape found everywhere else.
-- [ ] **Age-group / competition-category resolver**, deeper than the athlete-id scoping already
-  fixed. This was the site of the *original* incident — worth checking the resolution logic itself,
-  not just who it's scoped to.
 - [ ] **Music/audio sync & waveform timing** — audioRef resolution, playback-to-choreography drift.
 - [ ] **Library/vault scanning edge cases** — dedup, stale thumbnail/summary caching, recents list.
 - [ ] **Path/curve auto-refit & glide-speed logic** — lower priority, already has dedicated tests
