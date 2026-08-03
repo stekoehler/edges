@@ -1,6 +1,6 @@
 # EDGES — Project Status Tracker
 
-*Last updated: 2026-08-03 — Handoff export: vector symbols, print outline/boost, forced light theme.*
+*Last updated: 2026-08-03 — Fix: category change no longer resizes attached music.*
 
 ## Ideas / Backlog
 
@@ -16,6 +16,38 @@
   document model (id/role/anchor/body) and is entirely unused in the export.
 - **Coach handoff PDF — grayscale legibility.** Current design leans on teal vs. red/blue for
   differentiation; unverified whether it still reads on a black-and-white rink-side printer.
+
+## 2026-08-03 — Fix: category change no longer resizes attached music
+
+**Why** — Stefan reported that fixing a mis-recorded compliance profile (Basic Novice →
+Intermediate Novice) on an already-built program changed all element durations, with glide
+speed unaffected — a genuine mystery from the symptom alone.
+
+**What broke** — Unrelated to glide speed. `applyProgramContextPatch` (`rulesetResolver.ts`) had
+a `syncDuration` step that overwrote `music.durationSec` with the newly-resolved requirements
+profile's target length on *every* competition-context change (category, discipline, gender,
+manual profile pick) unless the caller explicitly opted out — only the season handler did.
+`music.durationSec` drives the timeline's whole pixel/second mapping (`TrackTimeline.svelte`), so
+silently changing it rescaled every placed element's rendered position/width, read as "all
+durations changed" even though not one event's actual `time.durationSec` moved. Note: for
+Stefan's exact profile pair (basic-novice ↔ intermediate-novice, ladies FS, 2026-27) the target
+duration happens to be numerically identical (150±10s both) — confirmed by diffing the two
+profile JSONs — so this specific bug may not be the *complete* explanation for what he saw with
+that exact pair, though it's a real, confirmed defect regardless (other category pairs do have
+different targets) and was worth fixing on its own merits.
+
+**Fix** — Per Stefan's stated principle: once real audio is attached (`music.audioRef` set), its
+decoded length (see `attachMusic.ts`) is ground truth and must never be touched by a context
+change — not even behind a confirmation prompt. Before that point the auto-fit stays fair game
+(nothing placed against real music yet). Gated `syncDuration` on `!doc.music.audioRef`. A
+duration mismatch against the profile's target still surfaces via the existing compliance
+finding in `engine/compliance.ts` — no new warning UI needed, that channel already existed.
+
+**Guarantee** — New regression test in `ruleset-resolver-test.ts`, proved to have teeth (reverted
+the gate, confirmed it fails, restored). Full `ci_gate` green. Verified against the actual
+affected document pulled from live IndexedDB — its current `music.durationSec` (157.597s, a real
+decoded-audio value, not a round rules target) looks intact, and a simulated category switch
+against it now leaves duration untouched.
 
 ## 2026-08-03 — Handoff export: vector symbols, print outline/boost, forced light theme
 
