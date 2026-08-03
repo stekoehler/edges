@@ -87,11 +87,16 @@ check(
 )
 check(embeddedOut.program.meta?.athleteId === 'ath-1', 'packProgram (embed athlete): athleteId present')
 
-// Strip: no profile passed at all (simulates share export with includeAthlete=false).
+// Deliberate share-export strip: coach explicitly chose "don't include athlete" — dropAthleteLink
+// must be set explicitly by that flow (shareExport.ts), never inferred from a missing profile.
 const strippedSource = makeDoc({ meta: { athleteId: 'ath-1', skater: 'Test Skater' } })
-const stripped = await packProgram(strippedSource, { embedAthlete: false, athleteProfile: null })
+const stripped = await packProgram(strippedSource, {
+  embedAthlete: false,
+  athleteProfile: null,
+  dropAthleteLink: true,
+})
 const strippedOut = await unpackPackage(stripped)
-check(strippedOut.program.meta?.athleteId === undefined, 'packProgram (stripped, no profile): ghost athleteId cleared')
+check(strippedOut.program.meta?.athleteId === undefined, 'packProgram (deliberate share strip): ghost athleteId cleared')
 
 // Local no-embed save WITH a resolved profile (simulates autosave — never strips the link).
 const localSave = await packProgram(makeDoc({ meta: { athleteId: 'ath-1' } }), {
@@ -106,6 +111,19 @@ check(
 check(
   localSaveOut.program.meta?.pcs?.composition === direct.composition,
   'packProgram (local no-embed autosave): PCS still transported even without embedding identity',
+)
+
+// The actual bug: local no-embed autosave where this browser's dictionary just doesn't have
+// the linked athlete cached (fresh machine, another coach's file, cleared localStorage) — NOT
+// a deliberate strip. Must NEVER delete meta.athleteId, unlike the deliberate-strip case above.
+const coldCacheSave = await packProgram(makeDoc({ meta: { athleteId: 'ath-1' } }), {
+  embedAthlete: false,
+  athleteProfile: null,
+})
+const coldCacheOut = await unpackPackage(coldCacheSave)
+check(
+  coldCacheOut.program.meta?.athleteId === 'ath-1',
+  'packProgram (local autosave, athlete not cached on this machine): athleteId NOT cleared',
 )
 
 if (failed) {

@@ -46,6 +46,9 @@ export interface ProgramExportOptions {
   createdBy?: string
   embedAthlete?: boolean
   athleteProfile?: AthleteProfile | null
+  /** Deliberate share-export choice to drop the athlete link entirely (see PackOptions).
+   *  Must never be set by an ordinary local autosave/write-through call. */
+  dropAthleteLink?: boolean
 }
 
 export interface DocumentStorage {

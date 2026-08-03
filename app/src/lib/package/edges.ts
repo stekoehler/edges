@@ -62,6 +62,12 @@ export interface PackOptions {
   /** When false, omit athlete.json (Share default). Direct pack defaults true when profile provided. */
   embedAthlete?: boolean
   athleteProfile?: AthleteProfile | null
+  /** Explicit share-export choice to omit the athlete link (`meta.athleteId`) entirely, not just
+   *  skip embedding the profile — set only by a deliberate "don't include athlete" share. Must
+   *  never be inferred from `athleteProfile` being absent: an ordinary local autosave/write-
+   *  through also has no profile to pass whenever this browser hasn't cached the linked athlete,
+   *  and that must never delete the program's link to its own athlete. */
+  dropAthleteLink?: boolean
 }
 
 function resolvePackOptions(
@@ -139,9 +145,9 @@ export async function packProgram(
       athleteId: profile.athleteId,
       label: profile.label,
     }
-  } else if (!options.athleteProfile && programOut.meta?.athleteId) {
-    // No athlete available at all (deliberate strip, not just a local no-embed autosave) —
-    // never leave a dangling reference to one that isn't there.
+  } else if (options.dropAthleteLink && programOut.meta?.athleteId) {
+    // Deliberate share-export choice to omit the athlete entirely — a bare athleteId pointing
+    // at nothing on the receiving coach's machine is meaningless, so drop the reference too.
     programOut = { ...programOut, meta: { ...programOut.meta, athleteId: undefined } }
   }
 
@@ -378,6 +384,7 @@ export interface ProgramExportOptions {
   createdBy?: string
   embedAthlete?: boolean
   athleteProfile?: AthleteProfile | null
+  dropAthleteLink?: boolean
 }
 
 /** Export program — reference by default; embed when sharing with music. */
@@ -392,6 +399,7 @@ export async function prepareProgramExport(
     audioMime: options?.audioMime,
     createdBy: options?.createdBy,
     athleteProfile: options?.athleteProfile,
+    dropAthleteLink: options?.dropAthleteLink,
   })
   if (!blob.length) throw new Error('Export produced an empty file')
   return blob

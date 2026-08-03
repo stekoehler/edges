@@ -38,6 +38,7 @@ export async function runShareExport(
     embedAudio: includeMusic,
     embedAthlete: includeAthlete,
     athleteProfile: profile,
+    dropAthleteLink: !includeAthlete,
     audioBytes,
     audioMime: getLoadedAudioMime(),
     createdBy: get(loaded)?.manifest.createdBy,
