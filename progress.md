@@ -1,6 +1,6 @@
 # EDGES — Project Status Tracker
 
-*Last updated: 2026-08-03 — Python parity engine's future flagged as a backlog workstream (kept as-is for now); resuming the systematic bug audit (library/vault fixes queued).*
+*Last updated: 2026-08-03 — library/vault audit: fixed the "remove from library" no-op and stale list-row title; 2 findings deferred to backlog (need new persisted state, not a targeted fix).*
 
 ## Systematic bug-audit — subsystem sweep (started 2026-08-03)
 
@@ -50,6 +50,14 @@ found, not a data bug).
    anything had changed; existing chapters could also extend past a shorter replacement's actual
    length uncaught. Fixed: `beatMap`/`phrases` now clear on a genuine replacement (same-digest
    re-attach keeps them), chapters reclamp to the new duration.
+9. Library — "remove from library" was a silent no-op for any vault-backed program: recents/
+   recovery-cache/file-binding got cleared, but the `.edges` file was still in the bound vault
+   folder, so the very next scan re-read it and the row reappeared. Fixed with a small
+   excluded-documentId list (`libraryExclusions.ts`), cleared again if the coach deliberately
+   reopens the program. Also fixed: `overlayRecoveryForecasts` refreshed a row's score/compliance
+   forecast from the live workspace snapshot but never its title/skater/season, so an edited title
+   could show correctly on the "Continue" card while the list row next to it stayed stale until
+   reopened or re-scanned from a vault file.
 
 **Found, not fixed — flagged as a product decision, not a bug fix:** `docs/COMPLIANCE_PLAN.md`
 documents "coaches see trust hint on Program tab when base profile is pending" as intended
@@ -59,21 +67,25 @@ Compliance screen). Since gold fixtures only cover 2 of 24 bundled profiles, mos
 effectively "pending" with zero coach-facing visibility. This is a scoped UI feature to build, not
 a data-corruption fix — didn't build it unprompted; flagging for a decision on priority.
 
-**Audited, found real candidates, not yet fixed** — library/vault scanning. Paused here to answer
-a question about the Python-parity CI step rather than keep fixing; resume by picking these back
-up:
-1. **"Remove from library" is a silent no-op for vault-backed programs** — `removeLibraryProgram`
-   clears recents/recovery-cache/file-binding but never touches the vault folder itself, so the
-   very next `refreshLibrary()` rescans the still-present `.edges` file and the row reappears.
-2. **Stale title/skater in the list vs. the "Continue" card** — the list's `libraryRecents` row
-   isn't refreshed from a live workspace snapshot (only `library`/`lastModifiedAt` are), so an
-   edited title can show correctly on Continue but stale in the list until the doc is reopened or
-   saved to a vault file.
-3. **Departed vault files (renamed/moved/deleted) keep `source: 'vault'` and are never flagged
-   stale** — `listVaultDepartedPrograms()` exists and looks purpose-built for exactly this, but is
-   never called from the app, only from a test fixture script. Looks like incomplete wiring.
-4. **Old-format vault files can show a permanently blank title/skater** — `readManifestFromPackage`
+**Library/vault — 2 findings deferred to backlog** (fixes #9 above closed the other two from this
+audit):
+1. **Departed vault files (renamed/moved/deleted) never get flagged stale.** Traced deeper than
+   the original audit suggested: `source: 'vault'` is only ever set fresh from the current scan
+   (`mergeLibraryEntries` never persists it), so the "trust a stale `source` label" theory doesn't
+   hold up — a row's `source` and its presence in `vaultDocumentIds` are always in sync in
+   practice, and a quick edit to `markStaleLibraryRows` to "fix" this had no provable, reachable
+   behavior change (reverted rather than commit an unproven change). The **real** gap: a departed
+   vault file with no separately-established File System Access binding has nothing to check
+   against (`bindingFileMissing` returns false when there's no binding at all), so it can never be
+   detected via the binding-liveness path. `listVaultDepartedPrograms()` exists and is built for
+   exactly this (compare a *previous* scan's vault ids against the current one) but needs a new
+   persisted "last known vault membership" store to call it correctly — nothing tracks that today.
+   Real, scoped, but a genuinely separate piece of work, not a quick fix.
+2. **Old-format vault files can show a permanently blank title/skater** — `readManifestFromPackage`
    computes `needsFullParse` for exactly this case but no caller ever falls back to a full parse.
+   Fix requires unzipping and parsing `program.json` in the vault-scan loop when the lightweight
+   manifest summary is missing fields — straightforward but real added code, deferred rather than
+   rushed into this pass.
 
 **Queued, ranked by suspected stakes/likelihood** (same leak/scoping bug class has shown up in
 every complex-state subsystem checked so far, so the prior on finding more is high):
