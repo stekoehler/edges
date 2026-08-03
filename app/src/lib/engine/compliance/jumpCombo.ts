@@ -130,7 +130,9 @@ export function evaluateJumpCombination(
     warn(
       `Jump combination — cannot verify repeat rules until ${missingSlots.join(' and ')} assigned.`,
     )
-    return findings
+    // A slot that couldn't be resolved must not block checking one that DID resolve — e.g. the
+    // required axel embedded in this very combo leaves `requiredAxel` unresolved, but the combo
+    // can still illegally repeat a genuinely separate, already-resolved solo non-axel jump.
   }
 
   for (const leg of legs) {
@@ -152,6 +154,8 @@ export function evaluateJumpCombination(
     }
   }
 
-  ok(`Jump combination — ${code}; second leg Toe Loop; no repeat of axel or solo jump.`)
+  if (!missingSlots.length) {
+    ok(`Jump combination — ${code}; second leg Toe Loop; no repeat of axel or solo jump.`)
+  }
   return findings
 }

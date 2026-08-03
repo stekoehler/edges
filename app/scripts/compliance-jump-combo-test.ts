@@ -82,6 +82,23 @@ assert(
   'Euler in combo fails',
 )
 
+// Required axel embedded IN the combo itself (no separate solo axel pass) — resolveJumpSlots
+// can't resolve `requiredAxel` in that case, but the combo's second leg still illegally repeats
+// the *solo* non-axel jump. A missing/unresolved slot must not suppress the check for one that
+// did resolve.
+const axelEmbeddedRepeatsSolo = spDoc('2T', '3Lz', '2A+2T', ['LSp3', 'CCoSp3'])
+const axelEmbeddedFindings = checkCompliance(axelEmbeddedRepeatsSolo, profile)
+assert(
+  axelEmbeddedFindings.some(
+    (f) => f.status === 'FAIL' && f.message.includes('repeats solo non-axel jump'),
+  ),
+  'combo repeating the solo non-axel jump still fails even when the required axel is embedded in the combo itself',
+)
+assert(
+  !isCompliant(axelEmbeddedFindings),
+  'program with axel embedded in combo that illegally repeats the solo non-axel jump is not compliant',
+)
+
 if (failed > 0) {
   console.error(`[ERROR]: ${failed} jump combo test(s) failed`)
   process.exit(1)
