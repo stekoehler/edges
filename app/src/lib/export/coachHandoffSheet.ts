@@ -25,6 +25,7 @@ import {
   handoffOrderBadgeAnchor,
   handoffOrderBadgeSvg,
 } from './handoffGlyphSvg'
+import { resolveHandoffCssVar } from './handoffTheme'
 import type { ProgramChapter, ProgramDocument, ProgramEvent } from '../types'
 
 export interface CoachHandoffOptions {
@@ -105,17 +106,22 @@ export const HANDOFF_MAP_SVG_HEIGHT = 280
  * hold the same proportion of the rink here as they do in Studio's default view.
  */
 const STUDIO_DEFAULT_PX_PER_M = 14
-const HANDOFF_GLYPH_PARITY_SCALE = HANDOFF_MAP_SVG_WIDTH / RINK_W / STUDIO_DEFAULT_PX_PER_M
+/**
+ * On top of parity, print glyphs a bit larger than Studio's own proportion — the handoff map's
+ * path stroke (HANDOFF_PATH_STROKE) reads thicker on paper than the blade path does on screen,
+ * so glyphs need extra presence to stay legible against it (Stefan, 2026-08-03: "20-40%").
+ */
+const HANDOFF_GLYPH_PRINT_BOOST = 1.3
+const HANDOFF_GLYPH_PARITY_SCALE =
+  (HANDOFF_MAP_SVG_WIDTH / RINK_W / STUDIO_DEFAULT_PX_PER_M) * HANDOFF_GLYPH_PRINT_BOOST
 
 /** Studio ProgramMap path stroke (non-selected). */
 export const HANDOFF_PATH_STROKE = 1.6
 export const HANDOFF_PATH_OPACITY = 0.88
 
-/** Live theme value when a DOM is available (browser export), else the print fallback. */
+/** Live theme value (forced-light override first, else the DOM), else the print fallback. */
 function livePrintColor(cssVar: string, fallback: string): string {
-  if (typeof document === 'undefined' || typeof getComputedStyle === 'undefined') return fallback
-  const v = getComputedStyle(document.documentElement).getPropertyValue(cssVar).trim()
-  return v || fallback
+  return resolveHandoffCssVar(cssVar) ?? fallback
 }
 
 /**

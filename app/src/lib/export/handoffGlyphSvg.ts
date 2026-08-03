@@ -4,6 +4,22 @@
 
 import {
   EXPRESSIVE_MARK,
+  GLYPH_SYMBOL_BULLSEYE,
+  GLYPH_SYMBOL_CHAM_SPIRAL,
+  GLYPH_SYMBOL_CIRCLE_LEFT_HALF,
+  GLYPH_SYMBOL_CIRCLE_LOWER_HALF,
+  GLYPH_SYMBOL_CIRCLE_RIGHT_HALF,
+  GLYPH_SYMBOL_CIRCLE_UPPER_HALF,
+  GLYPH_SYMBOL_EIGHT_POINTED_STAR,
+  GLYPH_SYMBOL_FOUR_POINTED_STAR,
+  GLYPH_SYMBOL_ICE_SKATE,
+  GLYPH_SYMBOL_SIX_POINTED_STAR,
+  GLYPH_SYMBOL_SIXTEEN_POINTED_ASTERISK,
+  GLYPH_SYMBOL_SQUARE_LEFT_HALF,
+  GLYPH_SYMBOL_SQUARE_LOWER_RIGHT_DIAG,
+  GLYPH_SYMBOL_SQUARE_RIGHT_HALF,
+  GLYPH_SYMBOL_SQUARE_UPPER_LEFT_DIAG,
+  GLYPH_SYMBOL_TWELVE_POINTED_STAR,
   glyphLayoutMetrics,
   glyphShapeStroke,
   glyphSymbolStroke,
@@ -20,8 +36,10 @@ import {
   type GlyphShapePrimitive,
   type GlyphShapeStroke,
 } from '../studio/glyphShapeRender'
+import type { GlyphContainerShape } from '../studio/glyphShapeCatalog'
 import type { GlyphSwatchId } from '../studio/glyphRegistry'
 import type { GlyphSpec } from '../studio/glyphRegistry'
+import { resolveHandoffCssVar } from './handoffTheme'
 
 /**
  * Fallback palette for headless/test contexts with no live DOM — otherwise these colors are
@@ -53,16 +71,8 @@ const GLYPH_SWATCH_CSS_VAR: Record<GlyphSwatchId, string> = {
 
 const INK = '#1c2430'
 
-function resolveLiveSwatchHex(id: GlyphSwatchId): string | null {
-  if (typeof document === 'undefined' || typeof getComputedStyle === 'undefined') return null
-  const value = getComputedStyle(document.documentElement)
-    .getPropertyValue(GLYPH_SWATCH_CSS_VAR[id])
-    .trim()
-  return value || null
-}
-
 export function handoffSwatchHex(id: GlyphSwatchId): string {
-  return resolveLiveSwatchHex(id) ?? GLYPH_SWATCH_FALLBACK_HEX[id] ?? INK
+  return resolveHandoffCssVar(GLYPH_SWATCH_CSS_VAR[id]) ?? GLYPH_SWATCH_FALLBACK_HEX[id] ?? INK
 }
 
 function primitiveSvg(
@@ -164,6 +174,47 @@ function symbolPrimitiveSvg(symbol: string, cx: number, cy: number, sizePx: numb
 }
 
 /**
+ * Beyond the 5 canonical marks above, the symbol picker offers ~15 more Unicode glyphs (stars,
+ * ice skate, cham spiral, bullseye, circle/square halves — e.g. the shipped spin default uses
+ * the cham-spiral char). Each already has a matching vector CONTAINER SHAPE in
+ * glyphShapeRender.ts (same visual vocabulary, two ways to use it — as a shape or as a symbol
+ * overlay). Reuse that existing geometry here instead of falling through to `<text>`, which hits
+ * the same jsPDF/Helvetica missing-glyph problem symbolPrimitiveSvg exists to avoid.
+ */
+const SYMBOL_TO_SHAPE: Partial<Record<string, GlyphContainerShape>> = {
+  [GLYPH_SYMBOL_FOUR_POINTED_STAR]: 'star-4',
+  [GLYPH_SYMBOL_SIX_POINTED_STAR]: 'star-6',
+  [GLYPH_SYMBOL_EIGHT_POINTED_STAR]: 'star-8',
+  [GLYPH_SYMBOL_TWELVE_POINTED_STAR]: 'star-12',
+  [GLYPH_SYMBOL_SIXTEEN_POINTED_ASTERISK]: 'star-16',
+  [GLYPH_SYMBOL_ICE_SKATE]: 'ice-skate',
+  [GLYPH_SYMBOL_BULLSEYE]: 'bullseye',
+  [GLYPH_SYMBOL_CHAM_SPIRAL]: 'cham-spiral',
+  [GLYPH_SYMBOL_CIRCLE_LEFT_HALF]: 'circle-left-half',
+  [GLYPH_SYMBOL_CIRCLE_RIGHT_HALF]: 'circle-right-half',
+  [GLYPH_SYMBOL_CIRCLE_LOWER_HALF]: 'circle-lower-half',
+  [GLYPH_SYMBOL_CIRCLE_UPPER_HALF]: 'circle-upper-half',
+  [GLYPH_SYMBOL_SQUARE_LEFT_HALF]: 'square-left-half',
+  [GLYPH_SYMBOL_SQUARE_RIGHT_HALF]: 'square-right-half',
+  [GLYPH_SYMBOL_SQUARE_UPPER_LEFT_DIAG]: 'square-upper-left-diag',
+  [GLYPH_SYMBOL_SQUARE_LOWER_RIGHT_DIAG]: 'square-lower-right-diag',
+}
+
+function symbolAsShapeSvg(symbol: string, cx: number, cy: number, sizePx: number, fill: string): string | null {
+  const shapeId = SYMBOL_TO_SHAPE[symbol]
+  if (!shapeId) return null
+  const layout = { radius: sizePx * 0.5, squareHalf: sizePx * 0.5 }
+  const noStroke = { stroke: 'none', width: 0 }
+  const plan = glyphShapeRenderPlan(shapeId, cx, cy, layout)
+  if (plan) {
+    return plan.layers.map((layer) => layerSvg(layer, fill, noStroke)).join('')
+  }
+  const unitPath = glyphShapeUnitPathTransform(shapeId, cx, cy, layout)
+  if (!unitPath) return null
+  return `<g transform="${unitPath.transform}"><path d="${unitPath.d}" fill="${fill}" stroke-linejoin="round" stroke-linecap="round"/></g>`
+}
+
+/**
  * svg2pdf.js does not reliably honor `dominant-baseline` — text comes out visibly off-center
  * vertically. Compute the baseline manually instead: a glyph's visual center sits roughly
  * 0.36×font-size above its alphabetic baseline, so nudge the baseline down by that much to
@@ -184,7 +235,10 @@ export function handoffGlyphMarkerSvg(
   const shapeFill = handoffSwatchHex(spec.shapeColor)
   const symbolFill = handoffSwatchHex(spec.symbolColor)
   const layout = glyphLayoutMetrics(ghost, scale, uiScale)
-  const shapeStroke = glyphShapeStroke(ghost, scale, false, shapeFill, INK)
+  // Handoff always draws a thin ice-colored outline on the glyph's container shape, regardless
+  // of the coach's own Studio outline preference — a printed sheet needs that boundary to stay
+  // legible against the handoff map's thicker path strokes (Stefan, 2026-08-03).
+  const shapeStroke = glyphShapeStroke(ghost, scale, true, shapeFill, handoffSwatchHex('ice'))
   const symbolStroke = glyphSymbolStroke(ghost, scale, false, INK)
   const symbolNudge = scaledSymbolNudge(spec.symbol, scale, spec.shape, uiScale)
   const symbolSize = scaledSymbolSize(spec.symbol, spec.shape, ghost, scale, uiScale)
@@ -193,7 +247,7 @@ export function handoffGlyphMarkerSvg(
   if (spec.shape === 'none' && spec.symbol) {
     const sx = x + symbolNudge.dx
     const sy = y + symbolNudge.dy
-    const vector = symbolPrimitiveSvg(spec.symbol, sx, sy, symbolSize, symbolFill)
+    const vector = symbolAsShapeSvg(spec.symbol, sx, sy, symbolSize, symbolFill) ?? symbolPrimitiveSvg(spec.symbol, sx, sy, symbolSize, symbolFill)
     if (vector) {
       parts.push(vector)
     } else {
@@ -224,7 +278,7 @@ export function handoffGlyphMarkerSvg(
   if (spec.symbol) {
     const sx = x + symbolNudge.dx
     const sy = y + symbolNudge.dy
-    const vector = symbolPrimitiveSvg(spec.symbol, sx, sy, symbolSize, symbolFill)
+    const vector = symbolAsShapeSvg(spec.symbol, sx, sy, symbolSize, symbolFill) ?? symbolPrimitiveSvg(spec.symbol, sx, sy, symbolSize, symbolFill)
     if (vector) {
       parts.push(vector)
     } else {

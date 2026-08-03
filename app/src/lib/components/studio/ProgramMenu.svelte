@@ -6,6 +6,8 @@
   import { downloadCoachHandoffOverviewPdf, downloadCoachHandoffPdf } from '../../export/coachHandoffPrint'
   import { revokeShareDownloadUrl, runShareExport } from '../../studio/shareExport'
   import { glyphOverrides, glyphScale } from '../../preferences/glyphPrefs'
+  import { studioTheme, buildFromPrefs } from '../../studio/studioTheme'
+  import { setHandoffThemeCssVars } from '../../export/handoffTheme'
 
   interface Props {
     hasDoc: boolean
@@ -90,11 +92,20 @@
         glyphOverrides: get(glyphOverrides),
         glyphScale: get(glyphScale),
       }
-      const result = handoffOverviewLayout
-        ? await downloadCoachHandoffOverviewPdf(doc, handoffOptions)
-        : await downloadCoachHandoffPdf(doc, handoffOptions)
-      setStatus(`Downloaded ${result.filename}`, 'info')
-      window.setTimeout(() => setStatus(null, 'info'), 5000)
+      // Printed sheets always render in light mode to save ink, even with a dark Studio theme
+      // active — re-derive the coach's own preset in light mode rather than reading whatever's
+      // currently live on the DOM.
+      const lightTheme = buildFromPrefs({ ...get(studioTheme).prefs, mode: 'light' })
+      setHandoffThemeCssVars(lightTheme.cssVars)
+      try {
+        const result = handoffOverviewLayout
+          ? await downloadCoachHandoffOverviewPdf(doc, handoffOptions)
+          : await downloadCoachHandoffPdf(doc, handoffOptions)
+        setStatus(`Downloaded ${result.filename}`, 'info')
+        window.setTimeout(() => setStatus(null, 'info'), 5000)
+      } finally {
+        setHandoffThemeCssVars(null)
+      }
     } catch (err) {
       setStatus(err instanceof Error ? err.message : 'Handoff PDF failed', 'error')
     } finally {

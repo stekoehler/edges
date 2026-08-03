@@ -21,6 +21,9 @@ import {
   measureRows,
 } from '../src/lib/export/coachHandoffPdf'
 import { loadHandoffWordmarkImage } from '../src/lib/export/handoffBrand'
+import { setHandoffThemeCssVars } from '../src/lib/export/handoffTheme'
+import { GLYPH_SYMBOL_CHAM_SPIRAL } from '../src/lib/studio/glyphs'
+import { markerGlyphForEvent } from '../src/lib/studio/placement'
 import {
   APPENDIX_BOTTOM,
   APPENDIX_COL_W,
@@ -71,6 +74,30 @@ async function main() {
     orderIndex,
   )
   check('glyph overrides actually change the rendered map', defaultGlyphMap.svg !== overriddenGlyphMap.svg)
+
+  // Beyond the 5 canonical marks, the symbol picker's ~15 other Unicode glyphs (e.g. the shipped
+  // spin default, a "cham spiral" char) have no jsPDF/Helvetica coverage either — must render as
+  // vector shapes too, not fall through to <text> with the raw character.
+  const spiralMap = buildHandoffMapSvg(
+    events,
+    { showPathDirectionMarkers: false, glyphOverrides: { spin: { symbol: GLYPH_SYMBOL_CHAM_SPIRAL } } },
+    orderIndex,
+  )
+  if (events.some((e) => markerGlyphForEvent(e) === 'spin')) {
+    check(
+      'cham-spiral symbol renders as a vector shape, not raw text',
+      !spiralMap.svg.includes(`>${GLYPH_SYMBOL_CHAM_SPIRAL}<`),
+    )
+  }
+
+  // Printed sheets must render in light mode regardless of the coach's active Studio theme —
+  // proves the forced-theme override actually reaches color resolution, without needing a DOM.
+  setHandoffThemeCssVars({ '--jump': '#123456' })
+  const forcedThemeMap = buildHandoffMapSvg(events, { showPathDirectionMarkers: false }, orderIndex)
+  setHandoffThemeCssVars(null)
+  const unforcedThemeMap = buildHandoffMapSvg(events, { showPathDirectionMarkers: false }, orderIndex)
+  check('forced theme override changes resolved glyph colors', forcedThemeMap.svg.includes('#123456'))
+  check('clearing the override stops applying it', !unforcedThemeMap.svg.includes('#123456'))
 
   const withArrows = buildHandoffMapSvg(events, { showPathDirectionMarkers: true }, orderIndex)
   const withoutArrows = buildHandoffMapSvg(events, { showPathDirectionMarkers: false }, orderIndex)

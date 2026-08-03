@@ -173,7 +173,9 @@ function isFullChromaDerive(patch: Partial<ChromaDerive>): patch is ChromaDerive
   return patch.iceDepth !== undefined && patch.rinkGlowStrength !== undefined
 }
 
-function buildFromPrefs(prefs: StudioThemePrefs): ThemeOutput {
+/** Exported for the handoff export call site — needs the coach's preset re-derived in light
+ *  mode specifically, not the live (possibly dark) theme. Pure; no DOM access. */
+export function buildFromPrefs(prefs: StudioThemePrefs): ThemeOutput {
   const input: ThemeInput = {
     ...DEFAULT_THEME_INPUT,
     anchors: { ...prefs.anchors },
