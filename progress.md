@@ -1,6 +1,6 @@
 # EDGES — Project Status Tracker
 
-*Last updated: 2026-08-03 — extended bug-audit sweep, Tier B (scoring/compliance math) done: 5 real compliance-correctness bugs found and fixed, live in shipped senior/junior/advanced-novice profiles.*
+*Last updated: 2026-08-03 — extended bug-audit sweep, Tier C (custom ruleset authoring) done: 3 more real bugs found and fixed — a silent rule-deletion bug, a third instance of the combo blind spot, and an inverted require/forbid effect.*
 
 ## Systematic bug-audit — extended sweep, round 2 (started 2026-08-03)
 
@@ -127,9 +127,49 @@ TES/GOE math). No test file covers `evModel.ts` at all. Also noted: `jumpCombo.t
 mismatch pushes a FAIL without an early `return`, so a confusing trailing "no repeat" OK message
 can appear alongside a real FAIL — doesn't change compliance outcome, just messaging.
 
-**Next:** Tier C — custom ruleset authoring (`lib/compliance/*`: `customProfileEditor.ts`,
-`ruleRegistry.ts`, `ruleTemplates.ts`, `jumpRuleGrid.ts`, `spinRuleGrid.ts`, `profileReview.ts`,
-`profileFixtureRunner.ts`, `jumpCodeCatalogue.ts`, `constraintKinds.ts`).
+### Tier C — custom ruleset authoring (done)
+
+Explore-agent audit of `lib/compliance/*` (the rule-builder UI's supporting code, distinct from
+the evaluation engine Tier B already covered). **3 bugs found and fixed:**
+
+1. **`isJumpRule` matched any `scope.startsWith('jump.')`, not just the `jump.code` scope the
+   mandatory/block grids actually own.** Editing either grid rebuilds the rule list via
+   `withJumpRuleCodes`, which strips every "jump rule" and only re-adds the two grid-owned
+   `jump.code` rules — silently deleting any `jump.axel` or `jump.rotation` rule on the profile,
+   persisted immediately with no warning. Fixed to match `scope === 'jump.code'` exactly,
+   mirroring the already-correct `isSpinShortcutRule`.
+2. **`evaluateJumpRotation`'s "max N rotations per leg" check filtered to solo `type:'jump'`
+   elements before ever reaching the per-leg `code.split('+')` logic** — a quad embedded in a
+   combo/sequence was never checked at all, while the same quad performed solo was correctly
+   caught. Third instance of the exact "combo blind spot" shape found today (after two in Tier
+   B), in sibling functions of the very same file. Fixed by removing the type filter.
+3. **`element.type`'s rule-builder UI offers a "require" effect, but the evaluator never read
+   `rule.effect`** — it always applied forbid semantics, and the rule-summary text always said
+   "Ban types" regardless of what the coach picked. A coach configuring "require: step_sequence"
+   got a rule that FAILED when present and PASSED when absent — inverted, with nothing in the UI
+   contradicting it. Implemented real require semantics and fixed the summary text.
+
+New `custom-profile-editor-jump-grid-test.ts`; each bug verified individually via revert/restore.
+Full `ci_gate` green: 169 TS script tests, typecheck, production build. One commit (all three
+found in the same pass, same file family, one shared regression test file).
+
+**Also checked and confirmed clean:** `jumpRuleGrid.ts`/`spinRuleGrid.ts` (solo-only grids by
+design; the evaluators they feed already resolve combo legs correctly), `withSpinFeatureRules`/
+`isSpinShortcutRule` (exact id/scope match, no equivalent silent-deletion risk), `constraintKinds.ts`
+defaults vs. `migrateV1.ts` (shapes match 1:1), `ruleRegistry.createRuleForScope` templates
+(`duration.total`, `spin.features` match their evaluators exactly), rule-id generation
+(`crypto.randomUUID()`, no collisions, no leaked module-level state across editing sessions).
+
+**Noted, not a bug — flagging for awareness:** `profileFixtureRunner.ts`/`profileReview.ts` don't
+implement a "preview the coach's draft custom overlay against fixtures" feature at all — they run
+bundled built-in profiles against gold fixtures for the separate maintainer-only "Bundled profiles"
+sign-off screen, unrelated to the custom-profile editor's draft overlays. If a coach-facing preview
+of a draft custom profile was assumed to exist somewhere, it doesn't. Also: `jumpCodeCatalogue.ts`'s
+`catalogueSoloJumpCodes()` and `scopes.ts`'s `CUSTOM_PROFILE_RULE_SCOPES` are both dead code/dead
+registries, unreferenced anywhere — not a bug, just cleanup debt.
+
+**Next:** Tier D — packaging/export pipeline (`lib/package/*`, `lib/export/*` beyond the chapter-
+dedup fix from round 1).
 
 ## Systematic bug-audit — subsystem sweep, round 1 (started 2026-08-03)
 
