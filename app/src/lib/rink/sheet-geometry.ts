@@ -23,7 +23,7 @@ export function verticalLineRinkExtents(xm: number): { ymin: number; ymax: numbe
   if (ax <= halfLength - r) {
     return { ymin: -halfWidth, ymax: halfWidth }
   }
-  if (ax >= halfLength) {
+  if (ax > halfLength) {
     return { ymin: 0, ymax: 0 }
   }
 

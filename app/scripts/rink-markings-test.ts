@@ -54,6 +54,18 @@ function main() {
   const centerMarking = verticalLineMarkingExtents(0)
   check('center marking flush with board', centerMarking.ymax === 15 - 0.3)
 
+  // Exact endboard boundary (xm = halfLength = 30) must still return the correct clipped
+  // width from the corner-arc formula, not fall through to a zero-length line — the arc is
+  // continuous right up to and including this point (dx=r, dy=0 there), only genuinely
+  // outside the rink (xm > 30) should collapse to zero.
+  const endboardExtents = verticalLineRinkExtents(30)
+  check('endboard boundary is not a degenerate zero-length line', endboardExtents.ymax > 0)
+  check('endboard boundary matches the corner-arc value (15 - 8 = 7)', Math.abs(endboardExtents.ymax - 7) < 0.001)
+  check('endboard boundary symmetric', endboardExtents.ymin === -endboardExtents.ymax)
+
+  const beyondBoardExtents = verticalLineRinkExtents(30.5)
+  check('beyond the endboard is still degenerate', beyondBoardExtents.ymax === 0)
+
   if (failed) {
     console.error(`[ERROR]: ${failed} rink-markings test(s) failed`)
     process.exit(1)
