@@ -1,6 +1,6 @@
 # EDGES — Project Status Tracker
 
-*Last updated: 2026-08-03 — extended bug-audit sweep, Tier D (packaging/export) done: 2 real bugs found and fixed — ordinary local autosave could silently delete a program's link to its own athlete.*
+*Last updated: 2026-08-03 — extended bug-audit sweep, Tier E (Rinkside surface) done: 2 real bugs found and fixed — an un-dismissable banner and dropped load-time warnings — plus a test-infra gap in the R4 boundary scanner.*
 
 ## Systematic bug-audit — extended sweep, round 2 (started 2026-08-03)
 
@@ -211,11 +211,64 @@ implementation exactly and the field is never read anywhere in-app. `pdfColor.ts
 assumes 6-digit hex; every real color source is already 6-digit, so unreachable in practice.
 Neither actioned.
 
-**Next:** Tier E — Rinkside surface (`rinkside/projection.ts`, `rinkside/layout/*`,
-`rinkside/panes/*`, `rinksideFilePick.ts`, `loadCoachAppearance.ts`, `loadDevProgram.ts`) — beyond
-the write-back fix from round 1. Also still open from Tier A: the Rinkside "add a note at the
-boards" feature (RS-5) has no persistence path back to Studio (RS-6 not built) — flagged for
-Stefan's product call, not actioned.
+### Tier E — Rinkside surface (done)
+
+Explore-agent audit of `rinkside/projection.ts`, `rinkside/layout/*`, `rinkside/panes/*`,
+`rinksideFilePick.ts`, `loadCoachAppearance.ts`, `loadDevProgram.ts`, and the shell/menu
+components — beyond the write-back fix from round 1. **2 bugs found and fixed:**
+
+1. **The "import display settings" banner was effectively un-dismissable during playback.**
+   `projection` re-emits on every playhead tick (multiple times per second while playing), and
+   the subscribe callback unconditionally re-derived `showAppearanceBanner = true` whenever a doc
+   was loaded and appearance hadn't been imported. Dismissing only flips local state, so the very
+   next tick flipped it straight back — a real, distracting glitch in front of a coach at the
+   boards mid-lesson, 100% reproducible on any program without imported display settings. Fixed
+   to only raise the banner on a genuine document transition (`documentId` change), not on every
+   re-emit.
+2. **Load-time warnings (schema/version drift, missing music) were silently dropped in
+   Rinkside.** `packageNotice`/`musicNotice` are correctly computed by
+   `registerPackageLoadEffect` on every `setPackage`, regardless of which surface loaded the
+   file — Studio shows them near its toolbar, but nothing in Rinkside ever subscribed to either
+   store. A coach opening a file at the boards saved with a newer app version (data silently
+   missing) or whose audio couldn't resolve (silent WAV substitute, transport behaves normally
+   with nothing actually playing) got no indication anything was off. Wired both into
+   `RinksideApp`/`RinksideShell` as a new notice banner, reusing the existing banner pattern.
+
+Both fixed, verified via revert/restore. New `RinksideApp.spec.ts` — the **first-ever Rinkside
+component test** in this codebase, using the vitest + `@testing-library/svelte` layer (mounts the
+real component, drives playback ticks and store updates) rather than the vite-node
+`scripts/*-test.ts` pattern, since this needed real DOM mounting.
+
+**Side effect worth noting:** adding that first component spec surfaced a genuine gap in the R4
+boundary scanner (`scan_rinkside_imports.py`) — it scans every `.ts`/`.svelte` file under the
+Rinkside directories indiscriminately, with no exemption for test harnesses, so the new spec's
+legitimate `program.set`/`currentTime.set` calls (needed to seed the shared stores for the
+component under test, exactly like the vite-node Rinkside tests already do from outside the
+scanned directories) tripped 3 false-positive violations. Fixed the scanner to exclude
+`*.spec.ts` — never-shipped test code, not a boundary the R4 rule is meant to police. Verified via
+revert/restore against the real spec file.
+
+Full `ci_gate` green throughout (the 4 `[ERROR]` lines in the raw log are expected fault-injection
+output from an already-passing regression test proving an earlier fix, not real failures — worth
+noting since the log looks alarming at a glance).
+
+**Also checked and confirmed clean:** the R4 boundary itself (re-verified by hand — only
+`transportControl.ts`/`transportStore.ts`, the already-known `boardsNotesControl.ts`, no hidden
+mutation import anywhere else), `projection.ts` (genuinely read-only, genuinely reactive, no
+caching to go stale), `rinksideFilePick.ts`/`loadDevProgram.ts` (route through the same
+`setPackage`/normalize/validate path Studio uses), `paneSlotResize.ts`/`paneSlotLayout.ts`
+(clamp math traced by hand, no NaN/divide-by-zero/freeze path), `rinksideLayoutPrefs.ts`
+(intentionally global per-device, not per-document — correct, no cross-document leak risk),
+`loadCoachAppearance.ts` (errors propagate visibly, no silent-failure path).
+
+**Noted, not actioned:** the pane-drag splitter's touch target is 14px tall, below common ~44px
+touch-target guidance — could be fiddly on a real phone but not confirmed broken; a design/UX
+call, not a logic bug. Still open from Tier A: the Rinkside "add a note at the boards" feature
+(RS-5) has no persistence path back to Studio (RS-6 not built) — flagged for Stefan's product
+call, not actioned.
+
+**Next:** Tier F — Studio interaction/layout layer (`lib/studio/*` not yet covered: placement,
+eventEditor, chapters, goeEdit, rosters, layout/prefs, keyboard shortcuts).
 
 ## Systematic bug-audit — subsystem sweep, round 1 (started 2026-08-03)
 
