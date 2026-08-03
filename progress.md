@@ -1,6 +1,6 @@
 # EDGES — Project Status Tracker
 
-*Last updated: 2026-08-03 — extended bug-audit sweep, Tier F (Studio interaction/layout) done: 4 real bugs found and fixed — a stuck-on ripple-edit mode, a broken physics connector, a permanently-stuck settings reset button, and an under-inclusive spin-roster check.*
+*Last updated: 2026-08-03 — extended bug-audit sweep, Tier G (rink geometry) done: 1 boundary bug fixed (not currently reachable via shipped data, but a real latent trap). One tier left (theme/material, cosmetic-only).*
 
 ## Systematic bug-audit — extended sweep, round 2 (started 2026-08-03)
 
@@ -319,8 +319,39 @@ markers, and timeline overlap blocking live under Personalization") is itself sl
 — path markers and overlap blocking are actually reset via Studio's own button, only rink
 overlays are genuinely Personalization-only. Pre-existing copy confusion, not touched.
 
-**Next:** Tier G — rink geometry (`lib/rink/coords.ts`, `rinkMarkings.ts`, `sheet-geometry.ts`,
-`rinkSheetInViewBox.ts`).
+### Tier G — rink geometry (done)
+
+Explore-agent audit of `lib/rink/coords.ts`, `rinkMarkings.ts`, `sheet-geometry.ts`,
+`rinkSheetInViewBox.ts`. **1 bug found and fixed:**
+
+1. **Vertical-line boundary clip was off by one at the exact endboard.**
+   `verticalLineRinkExtents` clips a rink-line to the rounded-corner board boundary; its
+   "past the rink edge" guard used `ax >= halfLength`, firing one step too early. At
+   `ax === halfLength` exactly (the endboard itself, x=30 on the 60m sheet) the corner-arc
+   formula is still valid and continuous there (yields the correct ±7m flush width), but the
+   `>=` guard short-circuited to a degenerate `{0,0}` before the arc formula ever ran — a
+   marking sampled exactly at the rink's long-axis extremity would render as an invisible
+   zero-length line. **Not reachable via any shipped preset today** (max configured offset is
+   26.7m, short of the 30m boundary) — a latent trap for any future preset/custom marking, not
+   a live bug. Fixed: `>` instead of `>=`. Extended `rink-markings-test.ts` with the
+   exact-boundary case; verified via revert/restore.
+
+**Also checked and confirmed clean:** `coords.ts`'s `toSvg`/`fromSvg` round-trip (algebraically
+verified exact, Y-flip applied symmetrically both directions), cross-consistency between
+`coords.ts` and `sheet-geometry.ts` (same axis/scale convention, no swap), rink-line-preset
+switching (`RinkStage.svelte` fully recomputes via `$derived`, no stale markings),
+`hockeyMarkersAvailable()` gating (single source of truth, no divergent check elsewhere),
+`rinkSheetInViewBox.ts` degenerate-container handling (no NaN/Infinity, clamps to minimums,
+correct letterboxing for extreme aspect ratios).
+
+**Noted, not actioned:** rink-size constants (`RINK_LENGTH_M`/`RINK_WIDTH_M` in
+`sheet-geometry.ts` vs. `RINK_W`/`RINK_H` in `coords.ts`) are independently declared in two
+files and happen to agree today — latent drift risk if either changes without the other, not a
+bug.
+
+**Next:** Tier H — theme/material pipeline (`lib/theme/*`), cosmetic-only, lowest priority, last
+tier of this sweep. Also `lib/data/registry.ts`/catalogue-loading fail-loud behavior and
+`lib/governance/featureGate.ts` if time permits.
 
 ## Systematic bug-audit — subsystem sweep, round 1 (started 2026-08-03)
 
