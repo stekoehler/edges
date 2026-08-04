@@ -100,13 +100,14 @@
   .pane-menu-item {
     width: 100%;
     min-height: var(--rinkside-row-min-height);
-    padding: var(--space-2);
+    padding: 0 var(--space-4, 16px);
     border: none;
-    border-radius: calc(var(--control-radius) - 2px);
+    border-radius: 0;
     background: transparent;
     color: var(--ink);
     font: inherit;
-    font-size: var(--type-sm);
+    font-size: var(--rinkside-menu-font-size, 1rem);
+    font-weight: 400;
     text-align: left;
     cursor: pointer;
     touch-action: manipulation;

@@ -10,6 +10,19 @@ html.rinkside-root #app {
   background: var(--canvas-void);
 }
 
+/* Declared on the html root, not .rinkside-app, so portaled overlays (menus render onto <body>
+   via the shared portal action, outside .rinkside-app's own DOM subtree — see
+   RinksideMenuPanel.svelte) still inherit these instead of silently resolving to nothing and
+   collapsing to auto-sized rows. */
+html.rinkside-root {
+  --rinkside-row-min-height: max(42px, calc(var(--control-height-input) * 1.45));
+  --rinkside-scrub-hit-min: max(48px, var(--rinkside-row-min-height));
+  --rinkside-seq-code-size: clamp(1rem, 4.2vw, 1.125rem);
+  --rinkside-seq-time-size: var(--type-sm);
+  --rinkside-pane-gap: var(--space-2);
+  --rinkside-menu-font-size: clamp(0.95rem, 4vw, 1.0625rem);
+}
+
 .rinkside-device-shell {
   height: 100dvh;
   max-height: 100dvh;
@@ -19,11 +32,6 @@ html.rinkside-root #app {
 }
 
 .rinkside-app {
-  --rinkside-row-min-height: max(42px, calc(var(--control-height-input) * 1.45));
-  --rinkside-scrub-hit-min: max(48px, var(--rinkside-row-min-height));
-  --rinkside-seq-code-size: clamp(1rem, 4.2vw, 1.125rem);
-  --rinkside-seq-time-size: var(--type-sm);
-  --rinkside-pane-gap: var(--space-2);
   width: 100%;
   max-width: 430px;
   height: 100dvh;
@@ -366,34 +374,51 @@ html.rinkside-root #app {
 }
 
 .rinkside-menu-panel {
-  min-width: 240px;
-  padding: var(--space-2);
-  border-radius: var(--control-radius);
+  min-width: 250px;
+  border-radius: 14px;
   background: var(--ice-deep, var(--ice));
   border: 1px solid color-mix(in oklab, var(--ink) 14%, transparent);
   box-shadow: 0 10px 28px color-mix(in oklab, var(--ink) 16%, transparent);
   display: flex;
   flex-direction: column;
-  gap: var(--space-1);
+  overflow: hidden;
 }
 
 .rinkside-menu-panel--portaled {
   position: fixed;
   z-index: 5000;
-  max-width: min(280px, calc(100vw - 16px));
+  max-width: min(300px, calc(100vw - 16px));
 }
 
-:global(.rinkside-menu-panel--portaled .rinkside-btn) {
+/* Conventional iOS menu layout: flat full-bleed rows in one continuous card, separated by
+   hairline dividers — not individually bordered/backgrounded chip buttons stacked with gaps.
+   Plain selectors, no :global() — this is a directly-imported stylesheet (see main.ts), never
+   processed by the Svelte compiler, so :global() is meaningless here and silently drops the
+   whole rule (an unrecognized pseudo-class invalidates the selector). That's why this override
+   block — including the original pre-existing text-align/font-size intent — never actually took
+   effect; found while fixing the menu scale/layout. */
+.rinkside-menu-panel--portaled .rinkside-btn {
   width: 100%;
   justify-content: flex-start;
   text-align: left;
-  font-size: var(--type-md);
-  font-weight: 500;
-  min-height: var(--rinkside-row-min-height);
-  padding: var(--space-2) var(--space-3);
+  font-size: var(--rinkside-menu-font-size, 1rem);
+  font-weight: 400;
+  min-height: var(--rinkside-row-min-height, 44px);
+  padding: 0 var(--space-4, 16px);
+  border: none;
+  border-radius: 0;
+  background: transparent;
 }
 
-:global(.rinkside-menu-panel--portaled .pane-menu-item) {
+.rinkside-menu-panel--portaled .rinkside-btn:not(:last-child) {
+  border-bottom: 1px solid color-mix(in oklab, var(--ink) 10%, transparent);
+}
+
+.rinkside-menu-panel--portaled .rinkside-btn:active:not(:disabled) {
+  background: color-mix(in oklab, var(--ink) 8%, transparent);
+}
+
+.rinkside-menu-panel--portaled .pane-menu-item {
   width: 100%;
 }
 
