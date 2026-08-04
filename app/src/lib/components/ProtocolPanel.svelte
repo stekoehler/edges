@@ -489,6 +489,10 @@
             Custom profiles
           </button>
         </p>
+        <p class="compliance-disclaimer">
+          Planning aid from bundled rulesets — not a guarantee of ISU legality. Verify before
+          competition submission.
+        </p>
       {:else}
         <p class="compliance-empty">No compliance checks for this program.</p>
       {/if}
@@ -820,6 +824,13 @@
     margin: 8px 0 0;
     font-size: var(--type-caption);
     color: var(--edge);
+  }
+  .compliance-disclaimer {
+    margin: 8px 0 0;
+    font-size: var(--type-micro);
+    color: var(--edge);
+    line-height: 1.35;
+    opacity: 0.9;
   }
   .footnote-link {
     border: none;
