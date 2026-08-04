@@ -16,8 +16,10 @@ const REDUCED_MOTION = window.matchMedia('(prefers-reduced-motion: reduce)').mat
 /** Below this the layout stacks (see landing.css) and the reel would have nowhere to play. */
 const STACKED = window.matchMedia('(max-width: 900px)')
 
-/** How far the mark writes itself on load, before scroll takes over. */
-const TEASER = 0.28
+/** How far the mark writes itself on load, before scroll takes over. Measured against the path:
+ *  the lead-in runs to f≈0.082, where the "e" loop begins — so at rest the mark sits exactly at
+ *  the start of the e stroke. */
+const TEASER = 0.08
 const TEASER_MS = 1500
 const TEASER_DELAY_MS = 260
 
@@ -33,10 +35,11 @@ const CUES = {
   markOut: [0.15, 0.25],
   sheet: [0.18, 0.32],
   trace: [0.35, 0.56],
-  desk: [0.6, 0.7],
-  p0: [0.62, 0.72],
-  p1: [0.69, 0.79],
-  p2: [0.76, 0.86],
+  desk: [0.6, 0.72],
+  p0: [0.62, 0.71],
+  p1: [0.67, 0.76],
+  p2: [0.72, 0.81],
+  p3: [0.77, 0.86],
   cta: [0.9, 0.98],
 } as const
 
@@ -121,6 +124,7 @@ function initReel(): void {
     stage.style.setProperty('--p0', easeOut(cue(t, CUES.p0)).toFixed(4))
     stage.style.setProperty('--p1', easeOut(cue(t, CUES.p1)).toFixed(4))
     stage.style.setProperty('--p2', easeOut(cue(t, CUES.p2)).toFixed(4))
+    stage.style.setProperty('--p3', easeOut(cue(t, CUES.p3)).toFixed(4))
     stage.style.setProperty('--cta', easeOut(cue(t, CUES.cta)).toFixed(4))
 
     svg.style.setProperty('--draw', draw.toFixed(4))

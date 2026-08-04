@@ -340,7 +340,6 @@ code {
 }
 
 .layer-mark,
-.layer-sheet,
 .layer-cta {
   grid-auto-rows: min-content;
   align-content: center;
@@ -420,41 +419,21 @@ code {
   display: none;
 }
 
-.sheet {
+.desk {
+  display: grid;
+  gap: 20px;
   width: min(1120px, 100%);
   margin-inline: auto;
-  padding: clamp(8px, 1vw, 16px);
-  border-radius: var(--radius-window);
-  border: 1px solid var(--pane-border);
-  border-top-color: var(--pane-highlight);
-  background: rgba(255, 255, 255, 0.5);
-  backdrop-filter: var(--pane-backdrop);
-  -webkit-backdrop-filter: var(--pane-backdrop);
-  box-shadow:
-    var(--pane-inset),
-    0 30px 80px rgba(46, 74, 99, 0.16);
+}
+
+.sheet-body {
+  padding: clamp(8px, 1vw, 14px);
 }
 
 .rink-svg-host svg {
   display: block;
   width: 100%;
   height: auto;
-}
-
-.sheet-caption {
-  margin: 0;
-  display: grid;
-  gap: 2px;
-}
-
-.sheet-caption-title {
-  font-size: 0.98rem;
-  color: var(--ink);
-}
-
-.sheet-caption-meta {
-  font-size: 0.84rem;
-  color: var(--muted);
 }
 
 .rink-ice {
@@ -510,7 +489,6 @@ code {
 }
 
 .layer-desk {
-  gap: 20px;
   padding-inline: var(--gutter);
   align-content: start;
 }
@@ -631,102 +609,110 @@ code {
     opacity: calc(1 - var(--mark-out, 0) * 3);
   }
 
-  /* Act II — the sheet comes forward, then settles back to become the canvas. */
-  .js-reel .layer-sheet {
-    /* Without this the browser re-rasterises the whole vector rink at a new scale every frame
-       (translateZ under perspective is a continuous scale). Promoting it lets the compositor
-       transform a cached texture instead — this is the difference between smooth and frozen. */
-    will-change: transform;
-    grid-auto-rows: min-content;
-    align-content: center;
-    gap: clamp(10px, 2vh, 24px);
-    opacity: calc(var(--sheet, 0) * (1 - var(--cta, 0) * 0.55));
-    transform: translateZ(calc((1 - var(--sheet, 0)) * -760px + var(--desk, 0) * -300px))
-      rotateX(calc((1 - var(--sheet, 0)) * 14deg)) translateY(calc(var(--desk, 0) * -3.5vh))
-      scale(calc(1 - var(--desk, 0) * 0.06));
-  }
-
-  .js-reel .sheet {
-    width: min(1120px, 84vw);
-  }
-
-  /* The wordmark carries two SVG filters (displacement + specular lighting). They keep
-     rasterising while the layer is merely transparent, so it is taken out of rendering entirely
-     once it has receded — main.ts toggles this at the end of Act I. */
-  .js-reel .layer-mark.is-spent {
-    visibility: hidden;
-  }
-
-  .js-reel .rink-svg-host svg {
-    max-height: 58svh;
-  }
-
-  .js-reel .sheet-caption {
-    opacity: calc(1 - var(--desk, 0));
-  }
-
-  /* Each trace carries `--s` (its position in the music), so the program lays itself down in the
-     order the skater performs it as `--trace` advances. */
-  .js-reel .traces .trace {
-    stroke-dasharray: 1px;
-    stroke-dashoffset: calc((1 - clamp(0, (var(--trace, 0) - var(--s, 0) * 0.55) / 0.3, 1)) * 1px);
-  }
-
-  .js-reel .markers .marker {
-    opacity: clamp(0, (var(--trace, 0) - var(--s, 0) * 0.55 - 0.08) / 0.12, 1);
-  }
-
-  /* Act III — the desk assembles into Studio's own arrangement. */
-  /* Anchor the desk to a Studio-sized box, not the viewport — on an ultrawide window the panes
-     would otherwise fly to the far edges and stop reading as one workspace. */
+  /* Acts II & III — one desk grid. The sheet lands in its final cell straight away and the
+     whole grid slides to keep it centred while the side and bottom cells are still empty, so
+     nothing has to be re-scaled and the panes arrive into a real arrangement. */
   .js-reel .layer-desk {
-    display: block;
+    --side-w: clamp(230px, 19vw, 310px);
+    --bottom-h: clamp(120px, 13vh, 168px);
+    --desk-gap: 16px;
+    display: grid;
+    /* place-items alone leaves the base rule's `align-content: start` in force, which pins the
+       desk to the top of the stage. place-content is the one that centres the track. */
+    place-content: center;
+    place-items: center;
     padding: 0;
     pointer-events: none;
-    left: 50%;
-    right: auto;
-    translate: -50% 0;
-    width: min(1720px, 100%);
+    opacity: calc(1 - var(--cta, 0) * 0.55);
+  }
+
+  .js-reel .desk {
+    width: min(1460px, 92vw);
+    height: min(78svh, 780px);
+    gap: var(--desk-gap);
+    grid-template-columns: 1fr 1fr var(--side-w);
+    grid-template-rows: 1fr 1fr var(--bottom-h);
+    /* Centre the sheet while the other cells are empty; relax to the true grid as they fill. */
+    transform: translate(
+      calc((var(--side-w) + var(--desk-gap)) / 2 * (1 - var(--desk, 0))),
+      calc((var(--bottom-h) + var(--desk-gap)) / 2 * (1 - var(--desk, 0)))
+    );
   }
 
   .js-reel .deskpane {
     will-change: transform, opacity;
-    position: absolute;
     pointer-events: auto;
+    min-height: 0;
     opacity: var(--p, 0);
     transform: translate3d(
         calc(var(--dx, 0px) * (1 - var(--p, 0))),
         calc(var(--dy, 0px) * (1 - var(--p, 0))),
-        calc((1 - var(--p, 0)) * -900px)
+        calc((1 - var(--p, 0)) * -820px)
       )
       rotateY(calc(var(--ry, 0deg) * (1 - var(--p, 0))));
   }
 
-  .js-reel .deskpane[data-pane='0'] {
+  .js-reel .desk-sheet {
+    grid-area: 1 / 1 / 3 / 3;
+    --p: var(--sheet, 0);
+    display: grid;
+    grid-template-rows: auto 1fr;
+    transform: translateZ(calc((1 - var(--sheet, 0)) * -760px))
+      rotateX(calc((1 - var(--sheet, 0)) * 14deg));
+  }
+
+  .js-reel .sheet-body {
+    display: grid;
+    place-items: center;
+    min-height: 0;
+  }
+
+  .js-reel .rink-svg-host {
+    width: 100%;
+  }
+
+  .js-reel .rink-svg-host svg {
+    max-height: 100%;
+  }
+
+  .js-reel .desk-context {
+    grid-area: 1 / 3 / 2 / 4;
     --p: var(--p0, 0);
-    --dx: -160px;
-    --ry: 22deg;
-    left: clamp(16px, 3vw, 56px);
-    top: 12svh;
-    width: clamp(250px, 24vw, 340px);
+    --dx: 150px;
+    --ry: -20deg;
   }
 
-  .js-reel .deskpane[data-pane='1'] {
+  .js-reel .desk-protocol {
+    grid-area: 2 / 3 / 3 / 4;
     --p: var(--p1, 0);
-    --dx: 160px;
-    --ry: -22deg;
-    right: clamp(16px, 3vw, 56px);
-    top: 9svh;
-    width: clamp(250px, 24vw, 340px);
+    --dx: 150px;
+    --ry: -20deg;
   }
 
-  .js-reel .deskpane[data-pane='2'] {
+  .js-reel .desk-design {
+    grid-area: 3 / 1 / 4 / 2;
     --p: var(--p2, 0);
-    --dy: 140px;
-    left: 50%;
-    translate: -50% 0;
-    bottom: 5svh;
-    width: min(720px, 60vw);
+    --dy: 130px;
+  }
+
+  .js-reel .desk-timeline {
+    grid-area: 3 / 2 / 4 / 4;
+    --p: var(--p3, 0);
+    --dy: 130px;
+  }
+
+  /* At reel scale the pane copy has to hold at a glance. */
+  .js-reel .deskpane .pane-body {
+    padding: clamp(12px, 1.2vw, 18px);
+  }
+
+  .js-reel .deskpane h2 {
+    font-size: clamp(0.98rem, 0.85rem + 0.32vw, 1.12rem);
+  }
+
+  .js-reel .deskpane p,
+  .js-reel .carry-list {
+    font-size: clamp(0.82rem, 0.74rem + 0.2vw, 0.92rem);
   }
 
   /* Act IV — you have just watched Studio assemble; here is the real one. */

@@ -71,10 +71,10 @@
                       <defs>
 
                         <linearGradient id="glassSheen" x1="0.1" y1="0" x2="0.55" y2="1">
-                          <stop offset="0" stop-color="#ffffff" stop-opacity="0.22" />
-                          <stop offset="0.32" stop-color="#00c7be" stop-opacity="0.26" />
-                          <stop offset="0.68" stop-color="#0a6fd0" stop-opacity="0.34" />
-                          <stop offset="1" stop-color="#0a3a63" stop-opacity="0.46" />
+                          <stop offset="0" stop-color="#ffffff" stop-opacity="0.3" />
+                          <stop offset="0.32" stop-color="#00c7be" stop-opacity="0.12" />
+                          <stop offset="0.68" stop-color="#0a6fd0" stop-opacity="0.15" />
+                          <stop offset="1" stop-color="#0a3a63" stop-opacity="0.26" />
                         </linearGradient>
 
                         <!-- Reach goal, and it landed: the field is genuinely bent through the glyph. -->
@@ -219,7 +219,7 @@
                         <!-- The reveal front travels along the centreline. -->
                         <mask id="wmReveal" maskUnits="userSpaceOnUse" x="0" y="0" width="1440" height="900">
                           <g transform="translate(220 310)">
-                            <use class="draw" href="#wm" stroke="#fff" stroke-width="34" />
+                            <use class="draw" href="#wm" stroke="#fff" stroke-width="60" />
                           </g>
                         </mask>
 
@@ -273,7 +273,7 @@
                             <use href="#field" filter="url(#refract)" />
                           </g>
                           <rect width="1440" height="900" fill="url(#glassSheen)" />
-                            <rect width="1440" height="900" fill="#12405f" opacity="0.1" />
+                            <rect width="1440" height="900" fill="#12405f" opacity="0.04" />
                           </g>
                         </g>
                       </g>
@@ -301,71 +301,80 @@
             </div>
           </div>
 
-          <!-- Act II — the sheet, and the program on it -->
-          <div class="layer layer-sheet" data-sheet>
-            <div class="sheet">
-              <div class="rink-svg-host" data-rink-host></div>
-            </div>
-            <p class="sheet-caption">
-              <span class="sheet-caption-title">Example Junior Ladies Free Skate</span>
-              <span class="sheet-caption-meta">
-                Junior · Women · Free Skate · 26/27 — real geometry, read out of the file
-              </span>
-            </p>
-          </div>
-
-          <!-- Act III — the desk assembles around it -->
+          <!-- Acts II & III — the sheet arrives, then the desk assembles around it.
+               One grid, so the panes land in a real Studio arrangement rather than floating
+               at the edges of the viewport. -->
           <div class="layer layer-desk">
-            <article class="deskpane deskpane-left" data-pane="0">
-              <header class="pane-head">
-                <span class="pane-title">Context</span>
-              </header>
-              <div class="pane-body">
-                <h2>One file, not a pile of fragments.</h2>
-                <p>
-                  Today a program travels as a PDF, some screenshots and a voice memo, and the
-                  other coach rebuilds it from pieces.
-                </p>
-                <ul class="carry-list">
-                  <li>Path geometry, element by element</li>
-                  <li>Notes, anchored where they belong</li>
-                  <li>The ruleset it was planned against</li>
-                </ul>
-              </div>
-            </article>
+            <div class="desk">
+              <article class="deskpane desk-sheet" data-sheet>
+                <header class="pane-head">
+                  <span class="pane-title">Program</span>
+                  <span class="pane-meta">Junior · Women · Free Skate · 26/27</span>
+                </header>
+                <div class="pane-body sheet-body">
+                  <div class="rink-svg-host" data-rink-host></div>
+                </div>
+              </article>
 
-            <article class="deskpane deskpane-right" data-pane="1">
-              <header class="pane-head">
-                <span class="pane-title">Protocol</span>
-                <span class="pane-meta">TSS 93.60</span>
-              </header>
-              <div class="pane-body">
-                <h2>Checked while you build.</h2>
-                <p>
-                  Well-balanced program requirements, repetitions and element counts, live against
-                  a bundled ruleset. A planning aid that catches the obvious — not a guarantee of
-                  legality.
-                </p>
-                <p class="pane-foot">
-                  The optimizer proposes alternatives one slot at a time, with the expected value
-                  and how confident it is. You decide.
-                </p>
-              </div>
-            </article>
+              <article class="deskpane desk-context" data-pane="0">
+                <header class="pane-head">
+                  <span class="pane-title">Context</span>
+                </header>
+                <div class="pane-body">
+                  <h2>One file, not a pile of fragments.</h2>
+                  <p>
+                    Today a program travels as a PDF, some screenshots and a voice memo, and the
+                    other coach rebuilds it from pieces.
+                  </p>
+                  <ul class="carry-list">
+                    <li>Path geometry, element by element</li>
+                    <li>Notes, anchored where they belong</li>
+                    <li>The ruleset it was planned against</li>
+                  </ul>
+                </div>
+              </article>
 
-            <article class="deskpane deskpane-bottom" data-pane="2">
-              <header class="pane-head">
-                <span class="pane-title">Timeline</span>
-                <span class="pane-meta">3:39.3</span>
-              </header>
-              <div class="pane-body">
-                <h2>Timed to the music, to the beat.</h2>
-                <p>
-                  Load the track and place every element against the waveform — chapters, notes and
-                  movement all on the same timeline as the audio.
-                </p>
-              </div>
-            </article>
+              <article class="deskpane desk-protocol" data-pane="1">
+                <header class="pane-head">
+                  <span class="pane-title">Protocol</span>
+                  <span class="pane-meta">TSS 93.60</span>
+                </header>
+                <div class="pane-body">
+                  <h2>Checked while you build.</h2>
+                  <p>
+                    Requirements, repetitions and element counts, live against a bundled ruleset.
+                    A planning aid that catches the obvious — not a guarantee of legality.
+                  </p>
+                </div>
+              </article>
+
+              <article class="deskpane desk-design" data-pane="2">
+                <header class="pane-head">
+                  <span class="pane-title">Design</span>
+                </header>
+                <div class="pane-body">
+                  <h2>Built element by element.</h2>
+                  <p>
+                    Jumps, spins, steps and choreo, placed on the ice and shaped where they sit.
+                    The optimizer proposes alternatives one slot at a time — you decide.
+                  </p>
+                </div>
+              </article>
+
+              <article class="deskpane desk-timeline" data-pane="3">
+                <header class="pane-head">
+                  <span class="pane-title">Timeline</span>
+                  <span class="pane-meta">3:39.3</span>
+                </header>
+                <div class="pane-body">
+                  <h2>Timed to the music, to the beat.</h2>
+                  <p>
+                    Load the track and place every element against the waveform — chapters, notes
+                    and movement all on the same timeline as the audio.
+                  </p>
+                </div>
+              </article>
+            </div>
           </div>
 
           <!-- Act IV — you have just watched Studio assemble; here is the real one -->
@@ -381,8 +390,11 @@
       <!-- ── After the show: the trust argument, in plain words ─────────────── -->
       <section class="section section-outro" id="outro">
         <div class="wrap outro-wrap">
-          <div>
-            <p class="eyebrow">Where your work lives</p>
+          <div class="pane">
+            <header class="pane-head">
+              <span class="pane-title">Where your work lives</span>
+            </header>
+            <div class="pane-body">
             <h2 class="section-title">On your device. That's the architecture, not a promise.</h2>
             <p class="section-lead">
               The host delivers the app — the HTML, the code, the fonts, the rules data. After that,
@@ -394,9 +406,10 @@
               coach opens it and sees exactly what you saw. No app on their end? Export a PDF
               handoff sheet instead.
             </p>
+            </div>
           </div>
 
-          <div class="pane pane-lifted">
+          <div class="pane">
             <header class="pane-head">
               <span class="pane-title">Who can see your programs</span>
             </header>
