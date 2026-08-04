@@ -16,8 +16,23 @@ export const ICE_COVERAGE_ENGINE = 'iceCoverage/v1'
 export const DEFAULT_BLADE_WIDTH_M = 1.5
 export const DEFAULT_CELL_SIZE_M = 0.5
 
-/** Per-cell dwell cap (seconds) for weightedFraction — see computeIceCoverage for reasoning. */
-export const WEIGHTED_COVERAGE_CAP_SEC = 0.5
+/**
+ * Per-cell dwell cap for weightedFraction is derived (see weightedCoverageCapSec), not flat —
+ * a fixed second count would silently miscalibrate if a coach changes design speed. This is the
+ * multiplier on "time to cross one cell in a straight line at design speed"
+ * (cellSizeM / speedMps): a single ideal crossing takes ~0.09s at defaults (0.5m / 5.5m/s), but
+ * curved paths cross at an angle and the sampling in collectTrajectorySamples naturally
+ * compounds dwell in cells near a path's centerline from overlapping nearby samples — 2x that
+ * ideal crossing lands close to the 15th-20th percentile of real touched-cell dwell measured on
+ * the bundled Junior Ladies FS fixture (median was 0.27s), which is the calibration check that
+ * mattered: most real glide-covered cells should earn full credit, only genuinely brief
+ * disc-edge grazes should be docked.
+ */
+export const WEIGHTED_COVERAGE_CROSSING_MULTIPLIER = 2
+
+export function weightedCoverageCapSec(cellSizeM: number, speedMps: number): number {
+  return (cellSizeM / Math.max(speedMps, 0.1)) * WEIGHTED_COVERAGE_CROSSING_MULTIPLIER
+}
 
 /** Percentile of touched-cell dwell used as the heatmap's visual "full brightness" reference,
  *  instead of the single max cell — see buildHeatmap. */
@@ -326,19 +341,18 @@ export function computeIceCoverage(
   }
 
   let touched = 0
-  // Per-cell dwell capped at WEIGHTED_COVERAGE_CAP_SEC before summing, so one long hold (a spin
-  // can pin ~8s+ into a single cell) can't dominate the score — a cell that clears the cap counts
-  // the same as one that clears it by 10x. Cap calibrated near the observed 90th-percentile
-  // touched-cell dwell on a real full program, so most glide-covered cells contribute meaningful
-  // partial credit instead of rounding to ~0 against an extreme hotspot.
+  // Per-cell dwell capped before summing, so one long hold (a spin can pin ~8s+ into a single
+  // cell) can't dominate the score — a cell that clears the cap counts the same as one that
+  // clears it by 10x. See weightedCoverageCapSec for how the cap itself is derived.
+  const capSec = weightedCoverageCapSec(cellSizeM, speedMps)
   let weightedSum = 0
   for (let i = 0; i < grid.length; i++) {
     if (grid[i] > 0) touched++
-    weightedSum += Math.min(grid[i], WEIGHTED_COVERAGE_CAP_SEC)
+    weightedSum += Math.min(grid[i], capSec)
   }
 
   const touchFraction = touched / grid.length
-  const weightedSimple = weightedSum / (WEIGHTED_COVERAGE_CAP_SEC * grid.length)
+  const weightedSimple = weightedSum / (capSec * grid.length)
 
   const zoneTime = {} as Record<IceZoneId, number>
   for (const z of ICE_ZONE_IDS) {

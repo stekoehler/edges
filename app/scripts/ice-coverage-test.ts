@@ -1,9 +1,13 @@
 /**
  * iceCoverage.ts had three interacting bugs, all found by running the real bundled Junior
- * Ladies FS fixture through it rather than trusting the formulas by inspection. A fourth
- * follow-up (coverage ceiling rescaling, see the bottom section) came from Stefan noting the
- * fixed score was still surprisingly low for a well-covered program — 100% rink coverage was
- * never a realistic target to begin with.
+ * Ladies FS fixture through it rather than trusting the formulas by inspection. Two follow-ups
+ * came from Stefan noting the fixed score was still surprisingly low for a well-covered program:
+ * a coverage ceiling (100% rink coverage was never realistic — see the ceiling section below),
+ * and a re-tuned weightedFraction cap — the original flat 0.5s cap was picked before the ceiling
+ * existed and turned out stricter than real per-cell dwell warranted (median touched-cell dwell
+ * on the real fixture was 0.27s, well under it). The cap is now derived from cell size and design
+ * speed (weightedCoverageCapSec) instead of a flat constant, so it stays correct if a coach
+ * changes design speed rather than silently drifting wrong.
  *   1. zoneTime fractions summed to ~18%, not 100% — zoneDwell (raw per-sample seconds) was
  *      divided by a grid-cell-stamped total (~7x inflated by blade-width disc stamping), a unit
  *      mismatch. This also corrupted balanceScore's entropy math and made the "sparse zones"
@@ -19,13 +23,16 @@
  */
 import {
   computeIceCoverage,
+  DEFAULT_CELL_SIZE_M,
   ICE_ZONE_IDS,
   ROUTING_EFFICIENCY_ASSUMPTION,
-  WEIGHTED_COVERAGE_CAP_SEC,
+  weightedCoverageCapSec,
 } from '../src/lib/studio/iceCoverage'
 import { DEFAULT_GLIDE_SPEED_MPS } from '../src/lib/studio/pathMetrics'
 import { RINK_LENGTH_M, RINK_WIDTH_M } from '../src/lib/rink/sheet-geometry'
 import type { ProgramDocument, ProgramEvent } from '../src/lib/types'
+
+const WEIGHTED_COVERAGE_CAP_SEC = weightedCoverageCapSec(DEFAULT_CELL_SIZE_M, DEFAULT_GLIDE_SPEED_MPS)
 
 let failed = 0
 function check(label: string, cond: boolean) {
@@ -188,6 +195,32 @@ const longProgramCeiling = computeIceCoverage(doc.events, {
   requiredSpinCount: 0,
 })!.coverageCeilingFraction
 check('ceiling never exceeds 1 even for an implausibly long program', longProgramCeiling <= 1)
+
+// --- weightedCoverageCapSec: derived from cell size / speed, not a flat constant, so it stays
+// physically correct if a coach changes design speed instead of silently miscalibrating. --------
+
+check(
+  'cap at half speed is exactly double the cap at default speed (more time to cross the same cell)',
+  Math.abs(
+    weightedCoverageCapSec(DEFAULT_CELL_SIZE_M, DEFAULT_GLIDE_SPEED_MPS / 2) -
+      weightedCoverageCapSec(DEFAULT_CELL_SIZE_M, DEFAULT_GLIDE_SPEED_MPS) * 2,
+  ) < 1e-9,
+)
+// A held anchor's dwell is fixed (explicit time.durationSec), independent of speedMps — only the
+// cap itself moves with speed. Pick a duration strictly between the normal-speed cap (~0.18s) and
+// the half-speed cap (~0.36s): at normal speed it clears the (smaller) cap for full credit; at
+// half speed it falls short of the (larger) cap for partial credit — a faster design speed sets
+// an easier bar to fully clear, so it should credit this dwell MORE, not less.
+const capAtNormalSpeed = weightedCoverageCapSec(DEFAULT_CELL_SIZE_M, DEFAULT_GLIDE_SPEED_MPS)
+const capAtHalfSpeed = weightedCoverageCapSec(DEFAULT_CELL_SIZE_M, DEFAULT_GLIDE_SPEED_MPS / 2)
+const intermediateDwell = (capAtNormalSpeed + capAtHalfSpeed) / 2
+const normalSpeedResult = soloHoldResult(intermediateDwell)
+const halfSpeedDoc: ProgramDocument = { ...doc, events: [heldEvent('solo', 0, 0, 0, intermediateDwell)] }
+const halfSpeedResult = computeIceCoverage(halfSpeedDoc.events, { speedMps: DEFAULT_GLIDE_SPEED_MPS / 2 })!
+check(
+  'a faster design speed (smaller cap) credits the same intermediate dwell more, not less',
+  normalSpeedResult.weightedFraction > halfSpeedResult.weightedFraction,
+)
 
 if (failed) {
   console.error(`[ERROR]: ${failed} ice-coverage-test assertion(s) failed`)

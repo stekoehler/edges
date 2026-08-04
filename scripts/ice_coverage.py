@@ -15,9 +15,10 @@ DEFAULT_BLADE_WIDTH_M = 1.5
 DEFAULT_CELL_SIZE_M = 0.5
 DEFAULT_GLIDE_SPEED_MPS = 5.5
 SNAP_THRESHOLD_M = 1.4
-# Per-cell dwell cap (seconds) for weightedFraction — mirrors iceCoverage.ts's
-# WEIGHTED_COVERAGE_CAP_SEC. Keep these two constants in sync.
-WEIGHTED_COVERAGE_CAP_SEC = 0.5
+# Per-cell dwell cap for weightedFraction is derived from cell size / design speed, not flat —
+# mirrors iceCoverage.ts's WEIGHTED_COVERAGE_CROSSING_MULTIPLIER. See that constant's comment for
+# the calibration reasoning.
+WEIGHTED_COVERAGE_CROSSING_MULTIPLIER = 2.0
 # Mirrors iceCoverage.ts's ELEMENT_TYPE_DURATION_DEFAULTS.spin — near-stationary hold time
 # deducted per required spin when estimating the realistic coverage ceiling.
 SPIN_STATIONARY_SEC = 8.0
@@ -167,6 +168,11 @@ def _stamp_disc(grid: list[float], cols: int, rows: int, cell: float, x: float, 
                 grid[gy * cols + gx] += dwell
 
 
+def _weighted_coverage_cap_sec(cell_size_m: float, speed_mps: float) -> float:
+    """Mirrors iceCoverage.ts's weightedCoverageCapSec."""
+    return (cell_size_m / max(speed_mps, 0.1)) * WEIGHTED_COVERAGE_CROSSING_MULTIPLIER
+
+
 def _estimate_coverage_ceiling_fraction(
     music_duration_sec: float | None,
     required_spin_count: int,
@@ -239,10 +245,11 @@ def compute_ice_coverage(
 
     touched = sum(1 for v in grid if v > 0)
     # Per-cell dwell capped before summing, so one long hold (a spin can pin several seconds into
-    # a single cell) can't dominate the score — see WEIGHTED_COVERAGE_CAP_SEC.
-    weighted_sum = sum(min(v, WEIGHTED_COVERAGE_CAP_SEC) for v in grid)
+    # a single cell) can't dominate the score — see _weighted_coverage_cap_sec.
+    cap_sec = _weighted_coverage_cap_sec(cell_size_m, speed_mps)
+    weighted_sum = sum(min(v, cap_sec) for v in grid)
     touch_fraction = touched / len(grid)
-    weighted = weighted_sum / (WEIGHTED_COVERAGE_CAP_SEC * len(grid))
+    weighted = weighted_sum / (cap_sec * len(grid))
 
     zone_time = {
         z: (zone_dwell[z] / raw_dwell_total if raw_dwell_total else 0) for z in ICE_ZONE_IDS

@@ -1,8 +1,49 @@
 # EDGES — Project Status Tracker
 
-*Last updated: 2026-08-04 — added a per-program realistic coverage ceiling to the ice coverage
-stretch index (100% of the rink was never achievable). Real fixture: 47→54. See entry below,
-including an honest note on why this is a smaller jump than "100 is unreachable" alone implies.*
+*Last updated: 2026-08-04 — re-tuned the ice coverage weightedFraction cap from a flat 0.5s
+guess to a derived cellSize/speed formula. Real fixture (at its own design speed): stretch index
+47 → 66 across today's three ice-coverage follow-ups (ceiling + cap tuning). See entries below.*
+
+## 2026-08-04 — Ice coverage: re-tuned the weightedFraction cap (was still stricter than warranted)
+
+**Why** — After the ceiling fix below, Stefan said "please tune it" in response to my own flagged
+observation: the ceiling rescale only moved the real fixture 47→54, smaller than expected, because
+`WEIGHTED_COVERAGE_CAP_SEC` (0.5s, chosen earlier today) required more per-cell dwell for full
+credit than a normal single glide-through actually produces.
+
+**Measured, not guessed**: added a temporary debug hook, ran it against the real FS fixture's raw
+per-cell dwell distribution before any fix. Median touched-cell dwell was **0.27s** — already well
+under the 0.5s cap, meaning even a typical glide-covered cell was only earning partial credit.
+p10=0.11s, p90=0.55s.
+
+**Re-derived the cap from physics instead of picking another flat number**: a single straight-line
+crossing of a 0.5m cell at design speed takes `cellSizeM / speedMps` (~0.09s at defaults). Curved
+paths cross at an angle, and the sampling in `collectTrajectorySamples` naturally compounds dwell
+in cells near a path's centerline from overlapping nearby samples, so 2x that ideal crossing is a
+better real-world reference — landing at ~0.18s, which independently lands near the empirical
+15th-20th percentile measured above. Two independent reasoning paths (physical crossing-time
+model, empirical percentile inspection) converged close together — a better calibration signal
+than either alone.
+
+**Made the cap derived, not flat** (`weightedCoverageCapSec(cellSizeM, speedMps)`,
+`WEIGHTED_COVERAGE_CROSSING_MULTIPLIER = 2`): a flat 0.5s cap would silently miscalibrate if a
+coach changes their program's design speed (slower speed = more time to cross a cell = the same
+physical crossing should need a larger cap, not a fixed one). Removed `WEIGHTED_COVERAGE_CAP_SEC`
+entirely rather than keep it as a stale, unused export.
+
+**Net effect on the real fixture, at its own actual design speed (5.0 m/s, not the 5.5 default)**:
+stretch index **47 → 66** total across both of today's follow-ups (ceiling rescale + cap tuning).
+Verified live in the Studio UI, not just the CLI tool — the CLI's hardcoded 5.5 m/s default gave
+63, the live app's per-document design speed gave 66; confirmed this was an expected difference in
+input, not a discrepancy in the engine, by recomputing at 5.0 m/s and getting an exact match.
+
+**Verified**: extended `ice-coverage-test.ts` — cap scales exactly 2x when speed halves; a
+dwell value strictly between the fast-speed and slow-speed cap is credited *more* at the faster
+(smaller-cap) speed, not less (the correct, slightly counterintuitive direction — a faster design
+speed sets an easier bar to fully clear). Proved via revert/restore (stashed just this change,
+onto the already-committed ceiling fix — confirmed the new assertions fail/crash without it).
+Ported identically to `scripts/ice_coverage.py`; Python↔TS parity green. Full `ci_gate` green
+(173 TS tests, vitest, parity, typecheck, build). Local commit only, nothing pushed.
 
 ## 2026-08-04 — Ice coverage: realistic per-program ceiling (100% of the rink was never the target)
 
