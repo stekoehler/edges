@@ -1,10 +1,63 @@
 # EDGES — Project Status Tracker
 
-*Last updated: 2026-08-04 — worked through Stefan's response to the product-gap findings: built
-an in-Studio Help overlay (replaces the orphaned coach docs), added a compliance-checker
-disclaimer, browser-capability messaging, fixed a real sticky-header CSS bug found along the way,
-and outlined what's needed for discoverability metadata (his ask — outline only, not built). See
-entries below.*
+*Last updated: 2026-08-04 — fixed a real Rinkside menu bug (two compounding CSS root causes, one
+of them pre-existing and not something today's work introduced), shipped discoverability
+metadata (title/description/OG card/indexing, all per Stefan's decisions), and wrote a landing-
+page handoff prompt for a future Opus session. See entries below.*
+
+## 2026-08-04 — Rinkside menu fix, discoverability metadata shipped, landing-page handoff written
+
+**Why** — Stefan reported the Rinkside "..."/"+" top-bar menus (and by extension the per-pane
+"..." menu) "too small and look bad... should be aligned with conventional iOS menu scale/
+layout." Separately, he closed out the discoverability outline from earlier today with concrete
+decisions and added a new ask: a full landing page, to build later this week with Opus.
+
+**Rinkside menu bug — two compounding root causes, verified live before committing either fix.**
+1. `RinksideMenuPanel.svelte` portals its dropdown onto `<body>` (for stacking), outside
+   `.rinkside-app`'s own DOM subtree. `--rinkside-row-min-height` was declared as a custom
+   property scoped to `.rinkside-app`, so the portaled menu couldn't inherit it — computed value
+   was an empty string, rows collapsed to `min-height: auto`. Moved the token declarations up to
+   `html.rinkside-root`, the true common ancestor of both the app and anything portaled onto body.
+2. The menu-item override rules used `:global(.rinkside-menu-panel--portaled .rinkside-btn)` —
+   but `rinksideTouch.css` is a **plain CSS file** imported directly in `main.ts`, never processed
+   by the Svelte compiler. `:global()` is Svelte-compiler-only syntax; in a plain stylesheet it's
+   an unrecognized pseudo-class, which invalidates the whole selector and silently drops the rule.
+   **This was already broken in the pre-existing code** — confirmed by checking git history before
+   assuming I'd caused it — which is why the original author's own `text-align: left` /
+   `font-size: var(--type-md)` intent never actually took effect either; the menu had always been
+   rendering off nothing but the base `.rinkside-btn` chip-button styles plus browser defaults.
+   Removed `:global()` from all four occurrences in the file — nothing in a directly-imported
+   stylesheet needs it.
+
+Restyled to match conventional iOS menu layout once the underlying bugs were fixed: one
+continuous rounded card, flat full-bleed rows with hairline dividers (not individually
+bordered/backgrounded pills stacked with gaps), 16px horizontal padding, ~44px touch-target row
+height, `clamp(0.95rem, 4vw, 1.0625rem)` font instead of the previous 10px. Also bumped the
+per-pane "Remove pane" item to match, since it shares the same portaled container and would
+otherwise look inconsistent next to the newly-fixed top-bar menus. Verified all three menu
+triggers live in the browser (top-bar `+`, top-bar `...`, per-pane `...`). Full `ci_gate` green.
+
+**Discoverability metadata — shipped, per Stefan's decisions.** Domain confirmed
+(`https://edges-studio.netlify.app`, live — sufficient for now, no custom domain needed yet).
+Title dropped "coaches" and description got more energy per his feedback on the draft: title is
+now *"EDGES — Choreography, Drawn on the Rink"*, description *"Draw your program on the rink,
+time every beat to the music, and hand the whole thing to another coach — exactly as you built
+it, in one file."* Full OpenGraph + Twitter card tags, canonical URL, `robots.txt` (allow-all) —
+**indexing enabled now** per his explicit "yes, index now, SEO away." Built a real 1200×630 OG
+social card (`app/public/og-image.png`) rather than reusing a generic placeholder: composed a
+styled HTML page with the actual wordmark, brand ice-white/teal palette, and a blade-trace
+decorative motif, rendered it through Chrome, and cropped precisely to the exact target
+dimensions. Verified the production build includes the new assets correctly; full `ci_gate` green.
+
+**Landing page — handoff written, not built.** Stefan wants a full landing page as a showcase,
+fitting the app's visual language, but is low on session budget this week and wants to build it
+with Opus. Wrote `docs/handoff/LANDING_PAGE_HANDOFF.md` (gitignored, local — matches the existing
+`APP_ICON_RENDERER_HANDOFF.md` convention in the same directory) rather than building anything:
+condensed design-language brief (real color tokens, corner-radius grammar, typography, brand
+asset paths), the product pitch and feature pillars, the already-approved seed copy, and one
+explicitly flagged open decision that shouldn't be assumed silently — the SPA catch-all currently
+routes everything to Studio, so a landing page needs a routing decision (replace `/`? split some
+other way?) that has real product consequences and is Stefan's call, not an implementation detail.
 
 ## 2026-08-04 — Pre-deploy checklist status check + wider product-gap pass
 
@@ -941,19 +994,19 @@ call, not just chat history. Update in place as items close; don't let this sile
    in-Studio Help overlay (`HelpShell.svelte` + 3 panels), not a link to markdown, per Stefan's
    direction. Reachable via a "?" button next to Settings from the Library screen onward. Copy is
    a first draft migrated from the original docs — his to review/edit, not final.
-10. **Discoverability/link-preview metadata — outlined 2026-08-04, not built** (Stefan's explicit
-    ask: outline first). What's needed from him:
-    - **Domain name** — still undecided (predeploy checklist §5.1); can ship title/description
-      now and add `og:url`/canonical once the domain is set.
-    - **Title/description copy sign-off** — draft: title `"EDGES — Choreography Planning for
-      Figure Skating Coaches"`, description `"Plan a program on the rink, time it to music, check
-      compliance, and hand the whole file to another coach."` (~115 chars). His call on tone/wording.
-    - **OG image (1200×630 social card)** — real design work, not something to improvise.
-      `public/brand/edges-wordmark-ink.png` / `-white-thin.png` exist as a possible starting
-      point but a composed card needs actual layout/design judgment.
-    - **The one substantive decision**: index for search engines now, or forwarded-link-only
-      (`robots: noindex`) until he's ready for cold discovery? Repo is still private and coach #1
-      hasn't been contacted yet.
+10. ~~Discoverability/link-preview metadata.~~ **Done 2026-08-04.** Domain confirmed
+    (`https://edges-studio.netlify.app`, live). Title/description shipped (title dropped "coaches"
+    and description given more energy per Stefan's feedback on the draft). Real OG social card
+    built (`app/public/og-image.png`, 1200×630, actual wordmark + brand palette + blade-trace
+    motif — rendered via a styled HTML page through Chrome, not a generic template).
+    **Indexing enabled** — `robots.txt` allow-all + `<meta name="robots" content="index, follow">`
+    per Stefan's explicit "yes, index now, SEO away."
+    **Follow-on, not yet built**: Stefan wants a full landing page (separate from this metadata
+    work) as a showcase, to build with Opus later this week. Prep-only handoff written to
+    `docs/handoff/LANDING_PAGE_HANDOFF.md` (gitignored, local, matches the existing
+    `APP_ICON_RENDERER_HANDOFF.md` convention) — design language, product pitch, brand assets, and
+    one flagged open decision (does the landing page replace `/`, given the SPA catch-all
+    currently sends everything to Studio) for that session to resolve with Stefan, not assume.
 11. ~~Support/contact channel.~~ **Done 2026-08-04** — `hello.edges.studio@gmail.com`, wired as a
     persistent footer in the Help modal (all tabs) plus the Privacy & Licensing commercial note.
 12. ~~Compliance-checker liability/accuracy disclaimer.~~ **Done 2026-08-04** — added to
