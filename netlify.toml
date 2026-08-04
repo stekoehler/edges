@@ -6,13 +6,26 @@
 [build.environment]
   NODE_VERSION = "22"
 
-# Rinkside multi-page entry (must precede Studio SPA catch-all)
+# Multi-page entries. `/` is the landing page; Studio and Rinkside are separate documents.
+# These must precede the catch-all.
 [[redirects]]
   from = "/rinkside/*"
   to = "/rinkside/index.html"
   status = 200
 
-# SPA: client-side routes fall back to index.html
+# Studio's SPA fallback is scoped to /studio/* — Studio has no client-side routing today, but a
+# bare /studio (no trailing slash) still has to resolve, and this keeps deep links inside the app.
+[[redirects]]
+  from = "/studio"
+  to = "/studio/index.html"
+  status = 200
+
+[[redirects]]
+  from = "/studio/*"
+  to = "/studio/index.html"
+  status = 200
+
+# Anything else falls back to the landing page rather than a bare 404.
 [[redirects]]
   from = "/*"
   to = "/index.html"

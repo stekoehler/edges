@@ -53,5 +53,6 @@ export function reloadApp(): void {
 export function returnToLibraryHard(): void {
   if (typeof window === 'undefined') return
   clearAppFatalError()
-  window.location.href = '/'
+  // Studio lives at /studio — `/` is the landing page, which would strand a crashed session.
+  window.location.href = '/studio/'
 }
