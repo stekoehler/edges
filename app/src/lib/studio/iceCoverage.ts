@@ -5,6 +5,7 @@
 
 import { cubicBezierLengthM, cubicPoint, DEFAULT_GLIDE_SPEED_MPS } from './pathMetrics'
 import { eventDurationSec } from './durationDefaults'
+import { ELEMENT_TYPE_DURATION_DEFAULTS } from './durationConstants'
 import { eventsByTime } from './pathDraw'
 import { pathConnectorClips } from './pathTimeline'
 import { extractLegSegments } from './skaterTrajectory'
@@ -21,6 +22,17 @@ export const WEIGHTED_COVERAGE_CAP_SEC = 0.5
 /** Percentile of touched-cell dwell used as the heatmap's visual "full brightness" reference,
  *  instead of the single max cell — see buildHeatmap. */
 export const HEATMAP_CLIP_PERCENTILE = 0.9
+
+/**
+ * Assumed fraction of the theoretical max swept area a realistically-routed program actually
+ * achieves — see estimateCoverageCeilingFraction. A documented starting assumption, not a
+ * derived constant: real choreography converges on center (opening/ending pose, and diagonal
+ * transitions between opposite-side elements routing near the middle) far more than a naive
+ * space-filling curve would, so a meaningful share of glide time re-sweeps already-covered
+ * ground near the rink's center rather than reaching new ice. Revisit once there's enough real
+ * program data to calibrate against instead of estimating from first principles.
+ */
+export const ROUTING_EFFICIENCY_ASSUMPTION = 0.6
 
 export const ICE_ZONE_IDS = ['tl', 'tml', 'tmr', 'tr', 'bl', 'bml', 'bmr', 'br'] as const
 export type IceZoneId = (typeof ICE_ZONE_IDS)[number]
@@ -48,6 +60,9 @@ export interface IceCoverageHeatmap {
 export interface IceCoverageResult {
   touchFraction: number
   weightedFraction: number
+  /** Estimated realistic max weightedFraction for this program (see
+   *  estimateCoverageCeilingFraction) — 1 when musicDurationSec wasn't provided (no rescale). */
+  coverageCeilingFraction: number
   balanceScore: number
   stretchIndex: number
   pathCoverage: number
@@ -235,12 +250,43 @@ function buildHeatmap(grid: Float64Array, cols: number, rows: number, cellSizeM:
   return { cols, rows, cellSizeM, maxDwell, normalized }
 }
 
+/**
+ * Realistic max achievable weightedFraction for this program, as a fraction of total rink area —
+ * replaces the naive assumption that 100% of the rink is reachable. Required spins (from the
+ * bound compliance profile's minimum, not the coach's actual placement, so the ceiling is a
+ * stable reference that doesn't shift on every edit) are near-stationary and eaten out of
+ * available glide time; jumps aren't deducted since they involve real travel a flat per-element
+ * duration wouldn't model well. The remaining glide time, at design speed and blade width, gives
+ * a theoretical max swept area — then ROUTING_EFFICIENCY_ASSUMPTION discounts that for real
+ * choreography never being a perfect space-filling curve.
+ */
+function estimateCoverageCeilingFraction(
+  musicDurationSec: number | undefined,
+  requiredSpinCount: number,
+  speedMps: number,
+  bladeWidthM: number,
+): number {
+  if (musicDurationSec == null || musicDurationSec <= 0) return 1
+  const stationarySec = requiredSpinCount * ELEMENT_TYPE_DURATION_DEFAULTS.spin
+  const availableGlideSec = Math.max(0, musicDurationSec - stationarySec)
+  const theoreticalMaxM2 = availableGlideSec * speedMps * bladeWidthM
+  const rinkArea = RINK_LENGTH_M * RINK_WIDTH_M
+  return Math.min(1, (theoreticalMaxM2 * ROUTING_EFFICIENCY_ASSUMPTION) / rinkArea)
+}
+
 export function computeIceCoverage(
   events: ProgramEvent[],
   options?: {
     speedMps?: number
     bladeWidthM?: number
     cellSizeM?: number
+    /** Program's music duration — enables the realistic coverage ceiling (see
+     *  estimateCoverageCeilingFraction). Omit to fall back to the pre-ceiling behavior. */
+    musicDurationSec?: number
+    /** Required spin count from the bound compliance profile's minimum, not the coach's actual
+     *  placed count — keeps the ceiling stable across edits. Defaults to 0 (no deduction) when
+     *  no ruleset is bound. */
+    requiredSpinCount?: number
   },
 ): IceCoverageResult | null {
   if (!events.length) return null
@@ -300,7 +346,15 @@ export function computeIceCoverage(
   }
 
   const balance = balanceScore(zoneTime)
-  const stretchIndex = Math.round(100 * (0.55 * weightedSimple + 0.45 * balance))
+  const coverageCeilingFraction = estimateCoverageCeilingFraction(
+    options?.musicDurationSec,
+    options?.requiredSpinCount ?? 0,
+    speedMps,
+    bladeWidthM,
+  )
+  const weightedOfCeiling =
+    coverageCeilingFraction > 0 ? Math.min(1, weightedSimple / coverageCeilingFraction) : weightedSimple
+  const stretchIndex = Math.round(100 * (0.55 * weightedOfCeiling + 0.45 * balance))
 
   const notes: string[] = []
   const pathCoverage = pathPairs > 0 ? connectedPairs / pathPairs : 0
@@ -320,6 +374,7 @@ export function computeIceCoverage(
   return {
     touchFraction,
     weightedFraction: weightedSimple,
+    coverageCeilingFraction,
     balanceScore: balance,
     stretchIndex,
     pathCoverage,

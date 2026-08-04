@@ -1,6 +1,9 @@
 /**
  * iceCoverage.ts had three interacting bugs, all found by running the real bundled Junior
- * Ladies FS fixture through it rather than trusting the formulas by inspection:
+ * Ladies FS fixture through it rather than trusting the formulas by inspection. A fourth
+ * follow-up (coverage ceiling rescaling, see the bottom section) came from Stefan noting the
+ * fixed score was still surprisingly low for a well-covered program — 100% rink coverage was
+ * never a realistic target to begin with.
  *   1. zoneTime fractions summed to ~18%, not 100% — zoneDwell (raw per-sample seconds) was
  *      divided by a grid-cell-stamped total (~7x inflated by blade-width disc stamping), a unit
  *      mismatch. This also corrupted balanceScore's entropy math and made the "sparse zones"
@@ -14,7 +17,13 @@
  * These assertions target the invariants that were broken, not just the presence of a fix.
  * Run: npx vite-node scripts/ice-coverage-test.ts
  */
-import { computeIceCoverage, ICE_ZONE_IDS, WEIGHTED_COVERAGE_CAP_SEC } from '../src/lib/studio/iceCoverage'
+import {
+  computeIceCoverage,
+  ICE_ZONE_IDS,
+  ROUTING_EFFICIENCY_ASSUMPTION,
+  WEIGHTED_COVERAGE_CAP_SEC,
+} from '../src/lib/studio/iceCoverage'
+import { DEFAULT_GLIDE_SPEED_MPS } from '../src/lib/studio/pathMetrics'
 import { RINK_LENGTH_M, RINK_WIDTH_M } from '../src/lib/rink/sheet-geometry'
 import type { ProgramDocument, ProgramEvent } from '../src/lib/types'
 
@@ -129,6 +138,56 @@ check(
   median > 0.1,
 )
 check('at least one cell clips to full brightness (the outlier hold)', normalized.some((v) => v >= 1))
+
+// --- Coverage ceiling: 100% of the rink was never a realistic target. Stefan's follow-up —
+// "48 is rather low for the sample prog, there's only so much ice that can be covered" — led to
+// rescaling weightedFraction against a per-program realistic ceiling instead of the flat rink
+// area. ---------------------------------------------------------------------------------------
+
+check(
+  'no musicDurationSec -> ceiling defaults to 1 (backward compatible, no rescale)',
+  computeIceCoverage(doc.events)!.coverageCeilingFraction === 1,
+)
+
+const withCeiling = computeIceCoverage(doc.events, {
+  musicDurationSec: 200,
+  requiredSpinCount: 3,
+})!
+// Hand-computed: 3 required spins × 8s stationary = 24s deducted from 200s -> 176s available
+// glide time -> 176 * 5.5m/s * 1.5m blade = 1452m2 theoretical max -> × 0.6 routing efficiency
+// / 1800m2 rink area.
+const expectedCeiling =
+  Math.min(1, ((200 - 3 * 8) * DEFAULT_GLIDE_SPEED_MPS * 1.5 * ROUTING_EFFICIENCY_ASSUMPTION) / (RINK_LENGTH_M * RINK_WIDTH_M))
+check(
+  `coverageCeilingFraction matches the hand-derived formula (got ${withCeiling.coverageCeilingFraction.toFixed(4)}, expected ${expectedCeiling.toFixed(4)})`,
+  Math.abs(withCeiling.coverageCeilingFraction - expectedCeiling) < 1e-6,
+)
+// This doc's raw coverage is tiny (~0.4% of the rink), so the mild 3-spin ceiling above doesn't
+// move stretchIndex's rounded integer at all — need a much smaller ceiling (most of the program
+// duration consumed by required spins) to see the rescale clearly outweigh rounding.
+const tinyCeilingResult = computeIceCoverage(doc.events, {
+  musicDurationSec: 200,
+  requiredSpinCount: 24,
+})!
+check(
+  `a much smaller ceiling raises stretchIndex for identical raw coverage (${tinyCeilingResult.stretchIndex} vs unscaled ${computeIceCoverage(doc.events)!.stretchIndex})`,
+  tinyCeilingResult.stretchIndex > computeIceCoverage(doc.events)!.stretchIndex,
+)
+
+const moreSpinsCeiling = computeIceCoverage(doc.events, {
+  musicDurationSec: 200,
+  requiredSpinCount: 6,
+})!.coverageCeilingFraction
+check(
+  'more required spins -> less available glide time -> a lower ceiling',
+  moreSpinsCeiling < withCeiling.coverageCeilingFraction,
+)
+
+const longProgramCeiling = computeIceCoverage(doc.events, {
+  musicDurationSec: 600,
+  requiredSpinCount: 0,
+})!.coverageCeilingFraction
+check('ceiling never exceeds 1 even for an implausibly long program', longProgramCeiling <= 1)
 
 if (failed) {
   console.error(`[ERROR]: ${failed} ice-coverage-test assertion(s) failed`)

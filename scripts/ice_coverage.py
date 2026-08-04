@@ -18,6 +18,12 @@ SNAP_THRESHOLD_M = 1.4
 # Per-cell dwell cap (seconds) for weightedFraction — mirrors iceCoverage.ts's
 # WEIGHTED_COVERAGE_CAP_SEC. Keep these two constants in sync.
 WEIGHTED_COVERAGE_CAP_SEC = 0.5
+# Mirrors iceCoverage.ts's ELEMENT_TYPE_DURATION_DEFAULTS.spin — near-stationary hold time
+# deducted per required spin when estimating the realistic coverage ceiling.
+SPIN_STATIONARY_SEC = 8.0
+# Mirrors iceCoverage.ts's ROUTING_EFFICIENCY_ASSUMPTION — see that constant's comment for the
+# reasoning (real choreography converges on center far more than a space-filling curve would).
+ROUTING_EFFICIENCY_ASSUMPTION = 0.6
 
 ICE_ZONE_IDS = ("tl", "tml", "tmr", "tr", "bl", "bml", "bmr", "br")
 
@@ -161,12 +167,31 @@ def _stamp_disc(grid: list[float], cols: int, rows: int, cell: float, x: float, 
                 grid[gy * cols + gx] += dwell
 
 
+def _estimate_coverage_ceiling_fraction(
+    music_duration_sec: float | None,
+    required_spin_count: int,
+    speed_mps: float,
+    blade_width_m: float,
+) -> float:
+    """Realistic max achievable weightedFraction — mirrors iceCoverage.ts's
+    estimateCoverageCeilingFraction; see that function's comment for the reasoning."""
+    if music_duration_sec is None or music_duration_sec <= 0:
+        return 1.0
+    stationary_sec = required_spin_count * SPIN_STATIONARY_SEC
+    available_glide_sec = max(0.0, music_duration_sec - stationary_sec)
+    theoretical_max_m2 = available_glide_sec * speed_mps * blade_width_m
+    rink_area = RINK_LENGTH_M * RINK_WIDTH_M
+    return min(1.0, (theoretical_max_m2 * ROUTING_EFFICIENCY_ASSUMPTION) / rink_area)
+
+
 def compute_ice_coverage(
     events: list[dict[str, Any]],
     *,
     speed_mps: float = DEFAULT_GLIDE_SPEED_MPS,
     blade_width_m: float = DEFAULT_BLADE_WIDTH_M,
     cell_size_m: float = DEFAULT_CELL_SIZE_M,
+    music_duration_sec: float | None = None,
+    required_spin_count: int = 0,
 ) -> dict[str, Any] | None:
     if not events:
         return None
@@ -228,12 +253,19 @@ def compute_ice_coverage(
         h = -sum(p * math.log(p) for p in ents)
         balance = h / math.log(len(ICE_ZONE_IDS))
 
-    stretch_index = round(100 * (0.55 * weighted + 0.45 * balance))
+    coverage_ceiling_fraction = _estimate_coverage_ceiling_fraction(
+        music_duration_sec, required_spin_count, speed_mps, blade_width_m
+    )
+    weighted_of_ceiling = (
+        min(1.0, weighted / coverage_ceiling_fraction) if coverage_ceiling_fraction > 0 else weighted
+    )
+    stretch_index = round(100 * (0.55 * weighted_of_ceiling + 0.45 * balance))
     path_coverage = len(clips) / path_pairs if path_pairs else 0.0
 
     return {
         "touchFraction": touch_fraction,
         "weightedFraction": weighted,
+        "coverageCeilingFraction": coverage_ceiling_fraction,
         "balanceScore": balance,
         "stretchIndex": stretch_index,
         "pathCoverage": path_coverage,
@@ -247,9 +279,20 @@ def compute_ice_coverage(
 def main() -> None:
     import sys
 
+    from data_loader import load_profile_for_document
+
     path = Path(sys.argv[1])
     doc = json.loads(path.read_text())
-    result = compute_ice_coverage(doc.get("events") or [])
+    required_spin_count = 0
+    try:
+        required_spin_count = (load_profile_for_document(doc).get("spins") or {}).get("count") or 0
+    except (KeyError, ValueError):
+        pass
+    result = compute_ice_coverage(
+        doc.get("events") or [],
+        music_duration_sec=(doc.get("music") or {}).get("durationSec"),
+        required_spin_count=required_spin_count,
+    )
     print(json.dumps(result))
 
 

@@ -8,6 +8,7 @@ import subprocess
 import sys
 from pathlib import Path
 
+from data_loader import load_profile_for_document
 from ice_coverage import compute_ice_coverage
 from paths import FIXTURES
 
@@ -39,7 +40,16 @@ def main() -> int:
             errors.append(f"missing fixture: {fixture.name}")
             continue
         doc = json.loads(fixture.read_text())
-        py = compute_ice_coverage(doc.get("events") or [])
+        required_spin_count = 0
+        try:
+            required_spin_count = (load_profile_for_document(doc).get("spins") or {}).get("count") or 0
+        except (KeyError, ValueError):
+            pass
+        py = compute_ice_coverage(
+            doc.get("events") or [],
+            music_duration_sec=(doc.get("music") or {}).get("durationSec"),
+            required_spin_count=required_spin_count,
+        )
         if not py:
             errors.append(f"{fixture.name}: Python ice coverage returned null")
             continue
@@ -50,7 +60,7 @@ def main() -> int:
             errors.append(f"{fixture.name}: {exc}")
             continue
 
-        for key in ("stretchIndex", "touchFraction", "balanceScore"):
+        for key in ("stretchIndex", "touchFraction", "balanceScore", "coverageCeilingFraction"):
             pv, tv = py[key], ts[key]
             if key == "stretchIndex":
                 if pv != tv:

@@ -28,6 +28,7 @@
   import ScoreForecast from './studio/ScoreForecast.svelte'
   import IceCoverageSection from './studio/IceCoverageSection.svelte'
   import { computeIceCoverage, meetsStretchConstraints } from '../studio/iceCoverage'
+  import { resolveProfile } from '../data/registry'
   import { personalizationAllowed } from '../governance/featureGate'
   import type { SlotProposal } from '../engine/optimizerPropose'
   import type { ProgramDocument, ProgramEvent } from '../types'
@@ -218,7 +219,13 @@
   })
 
   const iceCoverage = $derived(
-    doc.events?.length ? computeIceCoverage(doc.events, { speedMps }) : null,
+    doc.events?.length
+      ? computeIceCoverage(doc.events, {
+          speedMps,
+          musicDurationSec: doc.music?.durationSec,
+          requiredSpinCount: resolveProfile(doc)?.spins?.count ?? 0,
+        })
+      : null,
   )
   const iceStretchCheck = $derived(
     iceCoverage && personalizationAllowed('STRETCH_FLOORS', roster)

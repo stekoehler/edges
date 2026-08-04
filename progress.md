@@ -1,8 +1,63 @@
 # EDGES — Project Status Tracker
 
-*Last updated: 2026-08-04 — fixed ice coverage heatmap: three interacting bugs made both the
-numeric "stretch index" and the visual heatmap nearly meaningless on real programs. See entry
-below for the full before/after.*
+*Last updated: 2026-08-04 — added a per-program realistic coverage ceiling to the ice coverage
+stretch index (100% of the rink was never achievable). Real fixture: 47→54. See entry below,
+including an honest note on why this is a smaller jump than "100 is unreachable" alone implies.*
+
+## 2026-08-04 — Ice coverage: realistic per-program ceiling (100% of the rink was never the target)
+
+**Why** — After the three-bug fix above, Stefan pushed back: "wouldn't you agree that even 48 is
+rather low for the sample prog? There is only so much ice that can be covered in a given
+program." Right call — I'd fixed the math but not the calibration. Confirmed the physics: a
+219s program at design speed with a 1.5m blade could in theory sweep ~100% of the rink in a
+single non-overlapping pass, but real choreography never approaches that (spins hold ~8s
+stationary, paths inevitably re-cross). Offered three framings (rescale against a realistic
+ceiling / qualitative bands / leave it absolute); Stefan chose rescaling, specified the ceiling
+should be a function of **program duration** and **compliance profile** (required spin load) and
+asked for ideas on the unavoidable "real routing isn't a space-filling curve" efficiency loss —
+specifically noting **start/end poses converge near center, and diagonal transitions cross
+center too**.
+
+**Model implemented** (`estimateCoverageCeilingFraction` in `iceCoverage.ts`):
+1. **Stationary time deduction**: `requiredSpinCount × 8s` (the same spin-duration default used
+   elsewhere in the app) subtracted from music duration. Uses the **bound profile's required
+   minimum** spin count, not the coach's actual placed count — Stefan's call, so the ceiling is a
+   stable reference that doesn't shift on every edit. Jumps aren't deducted (brief, and involve
+   real travel a flat duration wouldn't model well); step/choreo sequences aren't deducted (they
+   actively cover new ground, they're not a hold).
+2. **Theoretical max swept area** = remaining glide time × design speed × blade width.
+3. **`ROUTING_EFFICIENCY_ASSUMPTION = 0.6`** discounts that theoretical max. Documented as an
+   assumption, not a derived constant — reasoned from Stefan's two structural cues (guaranteed
+   center convergence at both ends of the program, plus a meaningful share of cross-rink
+   transitions routing near center) to estimate roughly a third of path length is "central and
+   partly redundant" rather than reaching new ice. Flagged in the code comment as something to
+   recalibrate once there's real program data, not first-principles physics.
+4. `stretchIndex` now rescales `weightedFraction` against this per-program ceiling instead of the
+   flat rink area. `weightedFraction` itself is untouched (still the honest raw physical
+   measure); the new `coverageCeilingFraction` field carries the ceiling separately so nothing
+   already using `weightedFraction`'s meaning breaks.
+
+**Net effect on the real fixture**: `stretchIndex` **47→54** (ceiling ≈54% of the rink for this
+program's duration/profile). Real, but a smaller jump than the "100 is unreachable" framing might
+suggest — worth being honest about why, rather than only reporting the number: the *raw*
+`weightedFraction` (14%) is still well below even this smaller ceiling (54%), because
+`WEIGHTED_COVERAGE_CAP_SEC` (0.5s, chosen in the earlier fix today) requires more dwell-per-cell
+for full credit than a single glide-through at design speed actually produces (~0.09s to cross a
+0.5m cell at 5.5 m/s) — so most glide-covered cells earn partial, not full, credit independent of
+the ceiling question. That's a second, separate lever from today's ceiling work; flagged for
+Stefan rather than changed again unprompted in the same session.
+
+**Verified**: extended `ice-coverage-test.ts` — ceiling defaults to 1 (no rescale) with no
+`musicDurationSec`; ceiling matches the hand-derived formula exactly; more required spins →
+smaller ceiling → higher score for identical raw coverage (checked with a big-enough gap to
+survive integer rounding, since the mild case didn't move the rounded score at all); ceiling
+never exceeds 1. Proved via revert/restore (stashed just this addition — the three-bug fix
+underneath stayed in place — confirmed the new assertions fail/crash without it). Ported the
+identical model to `scripts/ice_coverage.py` (same constants, same formula) and updated both
+parity scripts (`ice-coverage-parity.ts` / `ice_coverage_parity_test.py`) to resolve the bound
+profile's spin count on each side independently — parity green including the new
+`coverageCeilingFraction` field. Full `ci_gate` green (173 TS tests, vitest, parity, typecheck,
+build). Local commit only, nothing pushed.
 
 ## 2026-08-04 — Ice coverage heatmap: three interacting bugs fixed (zone math, score, visual)
 

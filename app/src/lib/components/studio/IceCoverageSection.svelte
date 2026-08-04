@@ -7,6 +7,7 @@
     ICE_ZONE_LABELS,
     meetsStretchConstraints,
   } from '../../studio/iceCoverage'
+  import { resolveProfile } from '../../data/registry'
   import { personalizationAllowed } from '../../governance/featureGate'
   import type { AthleteProfile } from '../../types-athlete'
   import type { ProgramDocument } from '../../types'
@@ -29,7 +30,11 @@
     coverageProp !== undefined
       ? coverageProp
       : doc.events?.length
-        ? computeIceCoverage(doc.events, { speedMps })
+        ? computeIceCoverage(doc.events, {
+            speedMps,
+            musicDurationSec: doc.music?.durationSec,
+            requiredSpinCount: resolveProfile(doc)?.spins?.count ?? 0,
+          })
         : null,
   )
   const stretchFloorsActive = $derived(personalizationAllowed('STRETCH_FLOORS', profile))
