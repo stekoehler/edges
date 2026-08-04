@@ -528,7 +528,7 @@
     position: sticky;
     top: 0;
     z-index: 2;
-    background: var(--material-pane-header-bg);
+    background: var(--ice);
   }
   .ruleset-strip {
     display: flex;
