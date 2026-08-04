@@ -80,3 +80,27 @@ docs/TWO_MACHINE_WORKFLOW.md
 # Monetization/pricing strategy notes — private business planning, not project
 # source. EDGES itself stays public/AGPL; this doc isn't part of that.
 docs/MONETIZATION.md
+
+# Internal working docs — design-in-progress reasoning, plans, audits, acceptance checklists,
+# and the project journal. Real value locally (to Stefan and to agents picking up cold-start
+# context); no value to a repo visitor, and several read as exactly the "personal design
+# decisions + agent interaction summaries" that don't belong on a public AGPL project's front
+# page. History preserved (git rm --cached 2026-08-04, not deleted) — every file listed here
+# still exists on disk and in git history, just not in the tracked tree going forward. New docs
+# dropped directly into docs/ default to internal unless explicitly excepted below — un-ignore
+# deliberately, not by accident.
+docs/*.md
+!docs/ARCHITECTURE.md
+!docs/HOSTING.md
+!docs/PACKAGE.md
+!docs/PRIVACY.md
+!docs/RUNTIME.md
+!docs/GOVERNANCE.md
+!docs/DEPENDENCY_LICENSE_INVENTORY.md
+!docs/INDEX.md
+docs/copy/
+# docs/coach/ — superseded by the in-app Help overlay (Studio → "?")
+docs/coach/
+docs/progress_archive/
+docs/shipping-themes/README.md
+progress.md

@@ -54,7 +54,8 @@ Only if we need accounts, cross-device sync, or a shared program library. Explic
 ## What we are not doing
 
 - Hosting program data in the cloud (v1)
-- SVG/PDF "export" as the coach-to-coach artifact (see `EXPORT_PROJECTIONS.md`)
+- SVG/PDF "export" as the coach-to-coach artifact — `.edges` is the faithful artifact; a PDF
+  handoff sheet exists as a lossy fallback for coaches without the app
 - Starting native Swift/UIKit before the web app is proven
 
 ## Deploy (Netlify)
@@ -72,7 +73,7 @@ Preview deploys on PR; production on `main`.
 
 **Security headers:** CSP and related headers in `netlify.toml` enforce near-zero egress after load (see `docs/PRIVACY.md`).
 
-**Home deploy:** [`docs/HOME_DEPLOY_CHECKLIST.md`](HOME_DEPLOY_CHECKLIST.md) — G1 rewrite, D4 smoke on live URL.
+**Home deploy:** G1 identity rewrite + D4 smoke on the live URL — see the internal pre-deploy checklist.
 
 ### Smoke checklist (root-domain deploy)
 

@@ -63,15 +63,14 @@ GitHub Actions: `.github/workflows/ci.yml`.
 
 ## Governance (compliance beyond ISU rules)
 
-`GOVERNANCE.md` — consent, minors, import gates. **v1 gate shipped 2026-07-18** — see `GOVERNANCE_GATE_SCOPE.md`.
+`GOVERNANCE.md` — consent, minors, import gates. **v1 gate shipped 2026-07-18**, enforced in code.
 Personalized features enforce `provenance.consent.status` in code. Static hosting does not remove this obligation for future import features.
 
 ## Related docs
 
 - `HOSTING.md` — delivery ladder (local → static → PWA → native shell)
 - `PACKAGE.md` — `.edges` interchange format
-- `PLAYBACK.md` — transport, rink skater, map reveal during play
-- `DARK_MODE_PLAN.md` — theme mode axis + dark derivation
-- `COLOR_TOKENS.md` — anchor roles and lane map
 - `ARCHITECTURE.md` — product surfaces and schema decisions
-- `PLAN.md` — full handoff and backlog
+
+*(Feature-level and planning notes — playback, theming, color tokens, the backlog — are kept as
+internal working docs, not in this public repo; ask the maintainer if you need one.)*

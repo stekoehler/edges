@@ -34,7 +34,7 @@ at runtime. Production builds do **not** ship JavaScript source maps.
 **Not present:** analytics, telemetry, Sentry, Google Fonts CDN, external APIs, WebSockets,
 `sendBeacon`, or cloud sync.
 
-**Fonts:** self-hosted from `/fonts/*.woff2` ([fonts.css](app/src/lib/theme/fonts.css)).
+**Fonts:** self-hosted from `/fonts/*.woff2` ([fonts.css](../app/src/lib/theme/fonts.css)).
 
 **Persistence (local only):**
 
@@ -47,7 +47,7 @@ at runtime. Production builds do **not** ship JavaScript source maps.
 ## Source maps
 
 Vite production builds use the default (`sourcemap` not enabled in
-[vite.config.ts](app/vite.config.ts)). **Decision for v1:** do not ship source maps to
+[vite.config.ts](../app/vite.config.ts)). **Decision for v1:** do not ship source maps to
 production — reduces leak risk of internal paths and keeps egress at zero after load.
 
 ---
@@ -62,6 +62,6 @@ to the host (not supported in v1).
 
 ## Related
 
-- [docs/coach/PRIVACY_AND_LICENSE.md](coach/PRIVACY_AND_LICENSE.md) — coach-facing licensing + privacy
+- In-app Help (Studio → **?**) — coach-facing licensing + privacy summary
 - [HOSTING.md](HOSTING.md) — delivery model
 - [GOVERNANCE.md](GOVERNANCE.md) — consent gate for personalization features

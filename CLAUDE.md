@@ -24,6 +24,9 @@ either way Claude silently runs with no project rules. Verify with `/context` �
 ## Cold start
 
 Read in this order before acting: `progress.md` → `docs/PLAN.md` → `docs/ARCHITECTURE.md`.
+**`progress.md` and `docs/PLAN.md` are gitignored internal working docs** — present in the
+maintainer's checkout, absent on a fresh clone. If missing, start from `docs/ARCHITECTURE.md` and
+`docs/INDEX.md` instead.
 
 ## Gates
 

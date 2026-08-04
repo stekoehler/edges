@@ -6,9 +6,8 @@ Integrated suite for figure skating choreography planning: a declarative program
 
 ## For coaches
 
-- [What is EDGES?](docs/coach/WHAT_IS_EDGES.md)
-- [Send a program to another coach](docs/coach/SEND_A_PROGRAM.md)
-- [Privacy and licensing](docs/coach/PRIVACY_AND_LICENSE.md)
+Open EDGES Studio and click **?** in the top bar for in-app Help — what EDGES is, how to send a
+program to another coach, and privacy/licensing.
 
 ## Quick start
 
@@ -36,17 +35,14 @@ cd app && npm run build    # production bundle → app/dist/
 | `app/` | **EDGES Studio** + **Rinkside** — Svelte 5 + Vite; TypeScript runtime engine |
 | `data/` | Catalogues, compliance profiles, schemas, fixtures (`data/manifest.json` registry) |
 | `scripts/` | Python reference engine + `ci_gate.py` |
-| `docs/` | Architecture, design system, plans — see [docs/INDEX.md](docs/INDEX.md) |
-| `progress.md` | **Start here** for current status, goal, and journal |
+| `docs/` | Architecture, hosting, runtime — see [docs/INDEX.md](docs/INDEX.md) |
 
-## Cold-start reading order
+## Documentation
 
-1. [`progress.md`](progress.md) — Current Goal, active workstreams, recent journal
-2. [`docs/INDEX.md`](docs/INDEX.md) — document registry (current vs archive)
-3. [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) — product surfaces and module map
-4. [`docs/RUNTIME.md`](docs/RUNTIME.md) — TS vs Python engine split, CI gate
-
-Domain-specific: [`docs/DESIGN_IDENTITY.md`](docs/DESIGN_IDENTITY.md), [`docs/COMPLIANCE_PLAN.md`](docs/COMPLIANCE_PLAN.md), [`docs/EDGES_LIBRARY.md`](docs/EDGES_LIBRARY.md), [`docs/PATH_AUTHORING.md`](docs/PATH_AUTHORING.md).
+- [`docs/INDEX.md`](docs/INDEX.md) — document registry
+- [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) — product surfaces and module map
+- [`docs/RUNTIME.md`](docs/RUNTIME.md) — TS vs Python engine split, CI gate
+- [`docs/HOSTING.md`](docs/HOSTING.md) — delivery ladder (local → static → PWA → native shell)
 
 ## What ships today
 

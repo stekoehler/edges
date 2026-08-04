@@ -1,6 +1,7 @@
 # ChoreoCode / EDGES — Product Architecture
 
-*Engine/runtime constraints: `RUNTIME.md`. Hosting/delivery: `HOSTING.md`. Engine handoff: `PLAN.md`.*
+*Engine/runtime constraints: `RUNTIME.md`. Hosting/delivery: `HOSTING.md`. (The working backlog is
+kept as an internal doc, not in this public repo.)*
 
 ## The decision that shapes everything: v1 is the planner
 
@@ -80,25 +81,28 @@ the maintainer publishes ISU editions AND federation variants (which use profile
    music, +body/pairs), so export is a **projection system**, not a single file — multiple
    synchronized views (rink map, timeline, body lanes, annotation overlay, score sheet), each an
    honest lossy projection. Full n-D **document** is the real deliverable; visuals render from it.
-   See `EXPORT_PROJECTIONS.md`. This IS surface "coach-to-coach."
+   This IS surface "coach-to-coach."
 3. **Viewer** (skater/parent) — read-only render + tracker. Trivial once the renderer exists.
 4. **Optimizer** — known-elements × scoring; can run in-browser over the engine.
 5. **Backend** (if/when needed) — accounts, sync, ruleset distribution service.
 
 ## Immediate build order when we resume on the app
 
-*Updated 2026-07-25. User-locked sequence — see `progress.md` Current Goal.*
+*Updated 2026-08-04. Working backlog with full detail is kept as an internal doc.*
 
 1. ~~**Finish the Bézier primitive (O2 / schema v0.4).**~~ — **shipped**
 2. ~~**Wire physics metadata into placement hints (O20 Tier 1).**~~ — **shipped** (`placementPhysics.ts`)
-3. ~~**Governance gate before any import.**~~ — **shipped** (`docs/GOVERNANCE_GATE_SCOPE.md`)
+3. ~~**Governance gate before any import.**~~ — **shipped**, enforced in code
 4. ~~**Optimizer-in-UI**~~ — **shipped** (Protocol advisor panel)
-5. ~~**Music pipeline M1–M4**~~ — **shipped** (`docs/MUSIC_PLAN.md`; M5 swap deferred)
-6. **Rinkside** — glanceable phone projection (`DESIGN_HANDOVER.md`); next major surface
+5. ~~**Music pipeline M1–M4**~~ — **shipped**; M5 swap deferred
+6. ~~**Rinkside**~~ — glanceable phone projection — **substantially shipped**; one remaining gap
+   (Studio write-back for boards notes) is the current top priority.
 
-**Also shipped (2026-07-23–25):** Config surface WP-A–F (Settings overlay, preferences, durations, glyphs, requirements schema); WP-G compliance G1–G7 + custom profile rule builder R0+R1. See `docs/EDGES_CONFIG_SURFACE_PLAN.md`, `docs/COMPLIANCE_PLAN.md`.
+**Also shipped:** Config surface (Settings overlay, preferences, durations, glyphs, requirements
+schema); compliance custom-profile rule builder.
 
-**Still filed but not blocking Rinkside:** edit path dedicated mode (draw-session edit shipped); coach export projection; pairs/ice-dance Studio enablement; annotation authoring UI; body-channel lane; G4b gold fixtures.
+**Still open:** coach export projection is now shipped (partial — PDF handoff sheet); pairs/ice-dance
+Studio enablement, annotation authoring UI, body-channel lane, and G4b gold fixtures remain filed.
 
 ## Module map (living detail)
 
