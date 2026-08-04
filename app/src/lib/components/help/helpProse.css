@@ -1,0 +1,91 @@
+/* Shared prose styling for Help overlay panels — mirrors settingsForm.css's pattern of one
+   imported stylesheet shared across sibling panels rather than duplicating rules three times. */
+
+.help-prose h3 {
+  margin: 20px 0 8px;
+  font-size: var(--type-md);
+  font-weight: 600;
+  color: var(--ink);
+}
+.help-prose h3:first-child {
+  margin-top: 0;
+}
+.help-prose p {
+  margin: 0 0 10px;
+  font-size: var(--type-sm);
+  line-height: 1.55;
+  color: var(--ink);
+}
+.help-prose ul,
+.help-prose ol {
+  margin: 0 0 12px;
+  padding-left: 20px;
+  font-size: var(--type-sm);
+  line-height: 1.55;
+  color: var(--ink);
+}
+.help-prose li {
+  margin-bottom: 4px;
+}
+.help-prose li strong {
+  color: var(--ink);
+}
+.help-prose code {
+  font-family: inherit;
+  background: var(--surface-glass-faint);
+  border-radius: var(--control-radius-inner);
+  padding: 1px 5px;
+  font-size: 0.95em;
+}
+.help-prose table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 0 0 12px;
+  font-size: var(--type-sm);
+}
+.help-prose th,
+.help-prose td {
+  text-align: left;
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--border-frost-row);
+}
+.help-prose th {
+  color: var(--edge);
+  font-weight: 500;
+}
+.help-prose .lede {
+  font-size: var(--type-md);
+  line-height: 1.5;
+  color: var(--ink);
+  margin: 0 0 16px;
+}
+.help-prose .help-note {
+  margin: 4px 0 16px;
+  padding: 10px 12px;
+  background: var(--surface-glass-faint);
+  border: 1px solid var(--border-frost-chip);
+  border-radius: var(--control-radius);
+  font-size: var(--type-caption);
+  color: var(--edge);
+  line-height: 1.5;
+}
+.help-prose .help-links {
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.help-prose .help-links li {
+  margin-bottom: 4px;
+}
+.help-prose .help-link-btn {
+  border: none;
+  background: none;
+  padding: 0;
+  color: var(--accent-teal);
+  cursor: pointer;
+  font-size: var(--type-sm);
+  text-decoration: underline;
+}
+.help-prose .help-link-btn:hover {
+  color: var(--ink);
+}

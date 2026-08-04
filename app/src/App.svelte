@@ -28,6 +28,7 @@
   import SurfaceHandoffOverlay from './lib/components/studio/SurfaceHandoffOverlay.svelte'
   import MusicBeatPanel from './lib/components/studio/MusicBeatPanel.svelte'
   import SettingsShell from './lib/components/studio/SettingsShell.svelte'
+  import HelpShell from './lib/components/studio/HelpShell.svelte'
   import VersionHistoryPanel from './lib/components/studio/VersionHistoryPanel.svelte'
   import ConfirmDialog from './lib/components/studio/ConfirmDialog.svelte'
   import {
@@ -126,6 +127,7 @@
   import { studioShortcuts } from './lib/preferences/shortcutPrefs'
   import { studioLayoutContext } from './lib/studio/studioLayoutContext'
   import { closeSettings, openSettings, settingsOpen, toggleSettings } from './lib/studio/settingsShell'
+  import { openHelp } from './lib/studio/helpShell'
   import {
     librarySurfaceIn,
     librarySurfaceOut,
@@ -1349,6 +1351,7 @@
     onRescanVault={() => void libraryScreen?.rescanVault()}
     onVersions={() => (versionsOpen = true)}
     onOpenSettings={() => openSettings()}
+    onOpenHelp={() => openHelp()}
     onClearProgram={onClearProgram}
     onClearIce={clearIce}
     onDeselect={deselectAll}
@@ -1453,6 +1456,7 @@
   {/if}
   <MusicBeatPanel open={musicBeatOpen} onClose={() => (musicBeatOpen = false)} />
   <SettingsShell />
+  <HelpShell />
   <ChapterCreateDialog />
   <NoteCreateDialog />
   <ConfirmDialog

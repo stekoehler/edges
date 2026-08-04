@@ -1,8 +1,10 @@
 # EDGES — Project Status Tracker
 
-*Last updated: 2026-08-04 — checked `docs/EDGES_PREDEPLOY_PACKAGE.md` (07-27 pre-launch
-checklist) against what's actually shipped: G1–G4, D1–D4, F1–F3 all done. Found one concrete new
-gap — the F3 coach docs exist but aren't linked from the running app anywhere. See entry below.*
+*Last updated: 2026-08-04 — worked through Stefan's response to the product-gap findings: built
+an in-Studio Help overlay (replaces the orphaned coach docs), added a compliance-checker
+disclaimer, browser-capability messaging, fixed a real sticky-header CSS bug found along the way,
+and outlined what's needed for discoverability metadata (his ask — outline only, not built). See
+entries below.*
 
 ## 2026-08-04 — Pre-deploy checklist status check + wider product-gap pass
 
@@ -92,6 +94,67 @@ duplicating the existing Ideas/Backlog section) so today's chat-only findings ha
 update-in-place home instead of evaporating once the conversation scrolls past.
 
 No code changed. Local-only; nothing to test (`ci_gate` unaffected).
+
+## 2026-08-04 — Acted on Stefan's product-gap responses: Help page, disclaimer, browser note, sticky-bar bug
+
+**Why** — Stefan responded to the 5-item product-gap list with per-item direction (1: build a
+real in-Studio page, not markdown; 2: outline what's needed, don't build; 3: waiting on an email
+address; 4/5: "good catch, please add") plus a new bug report (sticky compliance-profile header
+overlapping content on scroll), then stepped away with "go ahead with items you can do
+autonomously."
+
+**New bug found and fixed — sticky Protocol-pane header bled through scrolled content.**
+`ProtocolPanel.svelte`'s sticky "Rules: <ruleset>" bar used `--material-pane-bg`. First attempt
+switched to `--material-pane-header-bg` (a token that exists specifically for this purpose in
+every theme preset checked) and shipped it — then verified live in the browser and found the bug
+still reproduced. Investigated further: both tokens resolve to **alpha=0** in the default "Ice"
+theme; the pane's real solidity comes from `backdrop-filter: blur()` on the outer pane wrapper,
+not background alpha. Tried adding a matching `backdrop-filter` to the sticky bar itself — no
+visible effect (a nested-backdrop-filter rendering quirk). Also found `--material-pane-header-
+backdrop` is dead plumbing: declared in the token schema, hardcoded to `'none'` in every material
+tier branch, never wired to a real blur anywhere. Landed on a solid, fully-opaque `--ice`
+background instead — verified live that this fully eliminates the overlap, reads as visually
+coherent (close to the pane's own tone, no jarring seam). Two commits (`757c387` then `246ae60`,
+the second an honest correction of the first once real testing showed it wasn't enough).
+
+**Item 4 — compliance-checker disclaimer.** Added to `ProtocolPanel.svelte`'s Compliance section:
+"Planning aid from bundled rulesets — not a guarantee of ISU legality. Verify before competition
+submission." Matches the established disclaimer pattern already used on `IceCoverageSection`
+("not a judge PCS score").
+
+**Item 5 — browser-capability messaging.** `LibraryScreen.svelte`'s empty-state vault hint only
+ever appeared when File System Access was available (Chromium). Added the `{:else}` branch for
+Safari/Firefox, framed as what's available now rather than what's missing.
+
+**Item 1 — dedicated in-Studio Help page.** Built `HelpShell.svelte` (mirrors `SettingsShell.
+svelte`'s modal chrome exactly — same tabbed nav, same glass treatment) with three panels
+(`HelpWhatIsEdges`, `HelpSendProgram`, `HelpPrivacyLicensing`) migrating the three orphaned
+`docs/coach/*.md` files into real Studio UI, cross-linked to each other. Entry point: a "?"
+button next to Settings in both the Library and in-program top bars — reachable from the very
+first screen a coach sees, not buried. Deliberately used a plain "?" text glyph rather than a
+fabricated Material Symbols SVG path (the existing icon set is hand-copied real Google glyph
+data; inventing a plausible-looking path for "help" risked shipping a wrong/garbled shape).
+Commercial-licensing contact line reads "Contact information is being set up" rather than a fake
+email, pending item 3. This is a first draft using the existing docs' content — copy is Stefan's
+to review/edit, not final. Verified live: all three tabs render correctly, cross-links work,
+modal matches Settings' visual language.
+
+**Item 3 — support/contact channel — done.** Stefan set up `hello.edges.studio@gmail.com`. Wired
+it in two places: the Help modal's nav column carries a persistent "Questions or found a bug?"
+mailto footer visible on every tab (not just buried in one panel — the actual finding was "no
+support channel anywhere"), and the Privacy & Licensing panel's commercial-licensing note now
+links the same address instead of "contact information is being set up."
+
+**Item 2 — discoverability/link-preview metadata: outline only, per Stefan's ask, not built.**
+See the outline in the "Open work items" register above (updated in place) — domain name status,
+title/description copy needing his sign-off, an OG image needing real design work (existing
+wordmark assets could be a starting point but a composed 1200×630 social card is a design
+decision), and one substantive open question: does he want this indexed by search engines now
+(repo is still private, coach #1 not yet contacted) or should it work for forwarded links only
+(`robots: noindex` until he's ready for cold discovery)?
+
+**Verified**: `npm run check` clean throughout (0 errors, no new warnings from any new/changed
+file). Full `ci_gate` run for the Help feature specifically. All local commits, nothing pushed.
 
 ## 2026-08-04 — Ice coverage: re-tuned the weightedFraction cap (was still stricter than warranted)
 
@@ -874,18 +937,29 @@ call, not just chat history. Update in place as items close; don't let this sile
 8. **Desktop app distribution / monetization strategy** — private business-planning notes, kept
    out of this tracked file deliberately (see `docs/MONETIZATION.md`, gitignored). No action
    queued; mentioned here only so this register doesn't look incomplete.
-9. **Link the F3 coach docs from the running app.** `docs/coach/` (what-this-is, send-a-program,
-   privacy-and-licensing) exists but nothing in the Studio chrome links to it — found during the
-   2026-08-04 pre-deploy-checklist status check. Cheap, currently silent, matters the moment a
-   link goes to coach #1.
-10. **Discoverability/link-preview metadata.** `index.html` has no meta description or OpenGraph
-    tags. A forwarded link — the actual origin use case — gets a blank preview card.
-11. **Support/contact channel.** No mailto or contact link anywhere if coach #1 hits a bug.
-12. **Compliance-checker liability/accuracy disclaimer.** Nothing states the pass/fail is a
-    planning aid, not a guarantee of ISU legality — real-consequence domain.
-13. **Browser-capability expectations not stated up front.** Vault/File-System-Access is
-    Chromium-only; Safari/Firefox get a working but different (download-fallback) path, with no
-    advance notice of which browser gets the full experience.
+9. ~~Link the F3 coach docs from the running app.~~ **Done 2026-08-04** — built as a real
+   in-Studio Help overlay (`HelpShell.svelte` + 3 panels), not a link to markdown, per Stefan's
+   direction. Reachable via a "?" button next to Settings from the Library screen onward. Copy is
+   a first draft migrated from the original docs — his to review/edit, not final.
+10. **Discoverability/link-preview metadata — outlined 2026-08-04, not built** (Stefan's explicit
+    ask: outline first). What's needed from him:
+    - **Domain name** — still undecided (predeploy checklist §5.1); can ship title/description
+      now and add `og:url`/canonical once the domain is set.
+    - **Title/description copy sign-off** — draft: title `"EDGES — Choreography Planning for
+      Figure Skating Coaches"`, description `"Plan a program on the rink, time it to music, check
+      compliance, and hand the whole file to another coach."` (~115 chars). His call on tone/wording.
+    - **OG image (1200×630 social card)** — real design work, not something to improvise.
+      `public/brand/edges-wordmark-ink.png` / `-white-thin.png` exist as a possible starting
+      point but a composed card needs actual layout/design judgment.
+    - **The one substantive decision**: index for search engines now, or forwarded-link-only
+      (`robots: noindex`) until he's ready for cold discovery? Repo is still private and coach #1
+      hasn't been contacted yet.
+11. ~~Support/contact channel.~~ **Done 2026-08-04** — `hello.edges.studio@gmail.com`, wired as a
+    persistent footer in the Help modal (all tabs) plus the Privacy & Licensing commercial note.
+12. ~~Compliance-checker liability/accuracy disclaimer.~~ **Done 2026-08-04** — added to
+    `ProtocolPanel.svelte`'s Compliance section.
+13. ~~Browser-capability expectations not stated up front.~~ **Done 2026-08-04** — added the
+    Safari/Firefox branch to the Library empty-state hint.
 
 ## Ideas / Backlog
 

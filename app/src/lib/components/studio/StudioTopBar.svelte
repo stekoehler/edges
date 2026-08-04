@@ -26,6 +26,7 @@
     onGoToLibrary: () => void
     onVersions: () => void
     onOpenSettings: () => void
+    onOpenHelp: () => void
     onClearProgram: () => void
     onClearIce: () => void
     onDeselect: () => void
@@ -52,6 +53,7 @@
     onGoToLibrary,
     onVersions,
     onOpenSettings,
+    onOpenHelp,
     onClearProgram,
     onClearIce,
     onDeselect,
@@ -116,6 +118,9 @@
         {onClearProgram}
         {onStatus}
       />
+      <button type="button" class="icon-btn help-btn" onclick={onOpenHelp} title="Help" aria-label="Help">
+        <span aria-hidden="true">?</span>
+      </button>
       <button
         type="button"
         class="icon-btn settings-btn"
@@ -154,6 +159,9 @@
           {onDeselect}
         />
       </div>
+      <button type="button" class="icon-btn help-btn" onclick={onOpenHelp} title="Help" aria-label="Help">
+        <span aria-hidden="true">?</span>
+      </button>
       <button
         type="button"
         class="icon-btn settings-btn"
@@ -297,6 +305,11 @@
     font-family: inherit;
     cursor: pointer;
     padding: 0;
+  }
+  .help-btn span {
+    font-size: var(--type-base);
+    font-weight: 600;
+    line-height: 1;
   }
   .icon-btn:hover:not(:disabled) {
     background: var(--hover-accent-row);
