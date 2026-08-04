@@ -235,6 +235,11 @@
             </div>
             {#if documentStorage.fsaaAvailable()}
               <p class="empty-hint">Or choose your vault folder from the header to scan for programs.</p>
+            {:else}
+              <p class="empty-hint">
+                Open and save `.edges` files individually here — Chrome or Edge also let you
+                point at a whole folder to auto-detect programs.
+              </p>
             {/if}
           </div>
         {/if}
