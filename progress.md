@@ -1,10 +1,58 @@
 # EDGES — Project Status Tracker
 
-*Last updated: 2026-08-03 (overnight) — closed the sweep's last explicitly-scoped gap
-(`featureGate.ts` mechanism + `data/registry.ts`/`expressions.ts`/`theatricalIntents.ts`
-catalogue loading): both audited clean, no bugs. Verified the Ideas/Backlog grayscale-legibility
-concern is real (quantified below) and flagged it — a design decision, not something to fix
-unprompted.*
+*Last updated: 2026-08-04 — fixed ice coverage heatmap: three interacting bugs made both the
+numeric "stretch index" and the visual heatmap nearly meaningless on real programs. See entry
+below for the full before/after.*
+
+## 2026-08-04 — Ice coverage heatmap: three interacting bugs fixed (zone math, score, visual)
+
+**Why** — Stefan: "can you take a look at the heatmap feature? I don't think it's well
+implemented currently." Investigated with real data (the bundled Junior Ladies FS fixture, a
+full program with 86% of gaps path-drawn) rather than reading the formulas in isolation, and
+found three bugs that compound into "the feature doesn't look right":
+
+1. **Zone-balance percentages didn't sum to 100%** — summed to **18%** on the real fixture.
+   `zoneTime[z] = zoneDwell[z] / totalDwell` divided raw per-sample dwell seconds by a
+   *grid-cell-stamped* total that's ~7x inflated (blade-width discs stamp each sample into ~7
+   neighboring cells). This corrupted `balanceScore`'s entropy math and made the "Sparse zones"
+   note fire on **7 of 8 zones** on a well-covered program — a warning that fires almost always
+   isn't informative. Fixed by tracking raw dwell separately (`rawDwellTotal`) and dividing by
+   that, not the grid sum. `totalDwellSec` (public field) now reports the real ~194s of dwell on
+   a 219s program instead of a nonsensical 1068s.
+2. **`weightedFraction` (55% of the headline `stretchIndex`) was numerically dead** — computed
+   to **0.0099** on the same well-covered program, because its formula
+   (`totalDwell / rinkArea / 60`) had a denominator ~100x too large for any realistic program.
+   Half the score's weighting contributed nothing regardless of actual coverage. Replaced with a
+   per-cell-capped time-weighted measure (`WEIGHTED_COVERAGE_CAP_SEC = 0.5s`): each cell's dwell
+   contributes up to the cap, so one long spin-hold can't dominate the score the way one raw
+   number could, while cells with real but modest dwell (typical glide-through coverage) now
+   contribute meaningfully instead of rounding to ~0.
+3. **The visual heatmap normalized every cell against the single hottest cell** (always a held
+   spin/pose) — checked the real opacity distribution: **90% of touched cells rendered at ~9%
+   opacity** (the floor is 8%), visually indistinguishable from empty ice. Stefan chose the
+   percentile-clipped fix (of three options offered): normalize against the 90th-percentile
+   touched-cell value instead of the max, so the top ~10% (real hotspots) clip to full brightness
+   and the rest of the ice — actual glide-path coverage — becomes visible. Verified live in the
+   browser on the same fixture: the heatmap now clearly traces the drawn paths across the rink
+   instead of a couple of faint blobs.
+
+**Net effect on the real fixture:** `stretchIndex` 14→47, `zoneTimeSum` 18%→100% (was the core
+bug), "sparse zones" 7-of-8→2-of-8 zones flagged (now actually selective), median visible-cell
+heatmap opacity 0.09→0.29.
+
+**Python parity** — `scripts/ice_coverage.py` is a full reference mirror of the TS engine with
+an active parity test (`ice_coverage_parity_test.py`, part of `ci_gate.py`). Had the exact same
+bugs (it's a line-for-line port); ported the same fix (raw dwell tracking, capped weighted sum)
+to keep parity green. The percentile-clip heatmap fix is TS/UI-only — no Python consumer reads
+heatmap data, so nothing to port there.
+
+**Verified**: new `app/scripts/ice-coverage-test.ts` — synthetic 4-zone case proves `zoneTime`
+sums to exactly 1 and matches hand-computed values; a solo-hold cap test proves a 40x-over-cap
+hold scores identically to an at-cap hold (proving the cap works) while stays bounded to [0,1]; a
+graduated-distribution case proves the median heatmap cell is meaningfully visible next to an
+outlier hold. Proved via revert/restore: reverting `iceCoverage.ts` fails 7 of 8 assertions
+against the exact bugs found. Full `ci_gate` green (173 TS tests, vitest, Python↔TS parity incl.
+the ice-coverage parity test, typecheck, build). Local commit only, nothing pushed.
 
 ## 2026-08-03 (overnight) — Coach handoff PDF: grayscale legibility concern confirmed real
 

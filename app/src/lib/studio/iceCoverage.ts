@@ -15,6 +15,13 @@ export const ICE_COVERAGE_ENGINE = 'iceCoverage/v1'
 export const DEFAULT_BLADE_WIDTH_M = 1.5
 export const DEFAULT_CELL_SIZE_M = 0.5
 
+/** Per-cell dwell cap (seconds) for weightedFraction — see computeIceCoverage for reasoning. */
+export const WEIGHTED_COVERAGE_CAP_SEC = 0.5
+
+/** Percentile of touched-cell dwell used as the heatmap's visual "full brightness" reference,
+ *  instead of the single max cell — see buildHeatmap. */
+export const HEATMAP_CLIP_PERCENTILE = 0.9
+
 export const ICE_ZONE_IDS = ['tl', 'tml', 'tmr', 'tr', 'bl', 'bml', 'bmr', 'br'] as const
 export type IceZoneId = (typeof ICE_ZONE_IDS)[number]
 
@@ -201,15 +208,28 @@ function balanceScore(zoneFrac: Record<IceZoneId, number>): number {
   return h / Math.log(ICE_ZONE_IDS.length)
 }
 
+/** 90th-percentile touched-cell value, used as the heatmap's "full brightness" reference instead
+ *  of the single max cell — a held spin/pose can pin one cell far above everything else, which
+ *  would otherwise wash out every glide-covered cell to near-invisible. Clipped hotspots (the
+ *  top ~10%) all render at full brightness rather than one outlier owning the whole scale. */
+function heatmapClipValue(sortedNonzero: number[]): number {
+  const idx = Math.min(sortedNonzero.length - 1, Math.floor(sortedNonzero.length * HEATMAP_CLIP_PERCENTILE))
+  return sortedNonzero[idx]!
+}
+
 function buildHeatmap(grid: Float64Array, cols: number, rows: number, cellSizeM: number): IceCoverageHeatmap {
   let maxDwell = 0
+  const nonzero: number[] = []
   for (let i = 0; i < grid.length; i++) {
     if (grid[i] > maxDwell) maxDwell = grid[i]
+    if (grid[i] > 0) nonzero.push(grid[i])
   }
   const normalized = new Float32Array(grid.length)
-  if (maxDwell > 0) {
+  if (nonzero.length) {
+    nonzero.sort((a, b) => a - b)
+    const clip = heatmapClipValue(nonzero)
     for (let i = 0; i < grid.length; i++) {
-      normalized[i] = grid[i] / maxDwell
+      normalized[i] = Math.min(1, grid[i] / clip)
     }
   }
   return { cols, rows, cellSizeM, maxDwell, normalized }
@@ -247,25 +267,36 @@ export function computeIceCoverage(
   const { samples, pathPairs, connectedPairs } = collectTrajectorySamples(events, speedMps)
   if (!samples.length) return null
 
+  // Raw dwell seconds, one accumulation per sample — the real "time spent" figure. Kept separate
+  // from the grid below, which stamps each sample into every cell within blade-width radius (so a
+  // single sample's dwellSec is counted ~7x over when cellSize=0.5/bladeWidth=1.5) — that
+  // inflation is correct for the grid's own purpose (visualizing blade sweep) but must never be
+  // used as a denominator against zoneDwell's raw seconds, or fractions stop summing to 1.
+  let rawDwellTotal = 0
   for (const s of samples) {
     stampDisc(grid, cols, rows, cellSizeM, s.x, s.y, radiusM, s.dwellSec)
     zoneDwell[iceZoneAt(s.x, s.y)] += s.dwellSec
+    rawDwellTotal += s.dwellSec
   }
 
   let touched = 0
-  let totalDwell = 0
+  // Per-cell dwell capped at WEIGHTED_COVERAGE_CAP_SEC before summing, so one long hold (a spin
+  // can pin ~8s+ into a single cell) can't dominate the score — a cell that clears the cap counts
+  // the same as one that clears it by 10x. Cap calibrated near the observed 90th-percentile
+  // touched-cell dwell on a real full program, so most glide-covered cells contribute meaningful
+  // partial credit instead of rounding to ~0 against an extreme hotspot.
+  let weightedSum = 0
   for (let i = 0; i < grid.length; i++) {
     if (grid[i] > 0) touched++
-    totalDwell += grid[i]
+    weightedSum += Math.min(grid[i], WEIGHTED_COVERAGE_CAP_SEC)
   }
 
   const touchFraction = touched / grid.length
-  const rinkArea = RINK_LENGTH_M * RINK_WIDTH_M
-  const weightedSimple = Math.min(1, totalDwell / rinkArea / 60)
+  const weightedSimple = weightedSum / (WEIGHTED_COVERAGE_CAP_SEC * grid.length)
 
   const zoneTime = {} as Record<IceZoneId, number>
   for (const z of ICE_ZONE_IDS) {
-    zoneTime[z] = totalDwell > 0 ? zoneDwell[z] / totalDwell : 0
+    zoneTime[z] = rawDwellTotal > 0 ? zoneDwell[z] / rawDwellTotal : 0
   }
 
   const balance = balanceScore(zoneTime)
@@ -293,7 +324,7 @@ export function computeIceCoverage(
     stretchIndex,
     pathCoverage,
     zoneTime,
-    totalDwellSec: totalDwell,
+    totalDwellSec: rawDwellTotal,
     bladeWidthM,
     heatmap: buildHeatmap(grid, cols, rows, cellSizeM),
     notes,

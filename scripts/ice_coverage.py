@@ -15,6 +15,9 @@ DEFAULT_BLADE_WIDTH_M = 1.5
 DEFAULT_CELL_SIZE_M = 0.5
 DEFAULT_GLIDE_SPEED_MPS = 5.5
 SNAP_THRESHOLD_M = 1.4
+# Per-cell dwell cap (seconds) for weightedFraction — mirrors iceCoverage.ts's
+# WEIGHTED_COVERAGE_CAP_SEC. Keep these two constants in sync.
+WEIGHTED_COVERAGE_CAP_SEC = 0.5
 
 ICE_ZONE_IDS = ("tl", "tml", "tmr", "tr", "bl", "bml", "bmr", "br")
 
@@ -199,16 +202,26 @@ def compute_ice_coverage(
         return None
 
     radius = blade_width_m / 2
+    # Raw dwell seconds — the real "time spent" figure, kept separate from the grid below, which
+    # stamps each sample into every cell within blade-width radius (so a single sample's dwell is
+    # counted several times over). That inflation is correct for the grid's own purpose (blade
+    # sweep) but must never be used as zone_time's denominator, or the fractions stop summing to 1.
+    raw_dwell_total = 0.0
     for x, y, dwell in samples:
         _stamp_disc(grid, cols, rows, cell_size_m, x, y, radius, dwell)
         zone_dwell[ice_zone_at(x, y)] += dwell
+        raw_dwell_total += dwell
 
     touched = sum(1 for v in grid if v > 0)
-    total_dwell = sum(grid)
+    # Per-cell dwell capped before summing, so one long hold (a spin can pin several seconds into
+    # a single cell) can't dominate the score — see WEIGHTED_COVERAGE_CAP_SEC.
+    weighted_sum = sum(min(v, WEIGHTED_COVERAGE_CAP_SEC) for v in grid)
     touch_fraction = touched / len(grid)
-    weighted = min(1.0, total_dwell / (RINK_LENGTH_M * RINK_WIDTH_M) / 60)
+    weighted = weighted_sum / (WEIGHTED_COVERAGE_CAP_SEC * len(grid))
 
-    zone_time = {z: (zone_dwell[z] / total_dwell if total_dwell else 0) for z in ICE_ZONE_IDS}
+    zone_time = {
+        z: (zone_dwell[z] / raw_dwell_total if raw_dwell_total else 0) for z in ICE_ZONE_IDS
+    }
     ents = [p for p in zone_time.values() if p > 0]
     balance = 0.0
     if len(ents) > 1:
@@ -225,7 +238,7 @@ def compute_ice_coverage(
         "stretchIndex": stretch_index,
         "pathCoverage": path_coverage,
         "zoneTime": zone_time,
-        "totalDwellSec": total_dwell,
+        "totalDwellSec": raw_dwell_total,
         "bladeWidthM": blade_width_m,
         "engine": ICE_COVERAGE_ENGINE,
     }
