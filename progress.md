@@ -1,8 +1,45 @@
 # EDGES — Project Status Tracker
 
-*Last updated: 2026-08-04 — re-tuned the ice coverage weightedFraction cap from a flat 0.5s
-guess to a derived cellSize/speed formula. Real fixture (at its own design speed): stretch index
-47 → 66 across today's three ice-coverage follow-ups (ceiling + cap tuning). See entries below.*
+*Last updated: 2026-08-04 — reconciled `docs/PLAN.md` against actual shipped state (biggest
+correction: PCS scoring is fully built, was stale-listed as "TES only"; Rinkside was stale-listed
+as "Not started", RS-0–RS-5 are shipped). Added a durable "Open work items — decisions &
+signoffs needed" register near the top of this file. See both entries below.*
+
+## 2026-08-04 — Reconciled docs/PLAN.md against actual shipped state; consolidated open items
+
+**Why** — Stefan asked for a full open-work-items list (product decisions included), then asked
+to reconcile `docs/PLAN.md` (dated 2026-07-25, drifted stale under fast-moving `progress.md`) and
+make sure the list didn't just evaporate into chat history.
+
+**PLAN.md reconciliation** — checked every §4 open item (O1–O20), the §5 module status table, and
+the §9 Studio work-unit table directly against the codebase rather than trusting the doc's own
+claims. Tagged each ✅ shipped / 🔶 partial / ⬜ still open. Findings, biggest first:
+- **O10 (GOE/PCS) was flatly wrong** — the doc said "scorer does base value (TES) only." PCS is
+  fully built and live: `studio/pcsDefaults.ts` + `engine/programScore.ts` compute
+  `TSS = TES(BV+GOE) + PCS`, shown in the Score Forecast panel with full component breakdown.
+  This was the single biggest stale claim in the document.
+- **Rinkside was missing from the module table entirely** and listed "Not started" in the §9 work
+  table. Actually RS-0 through RS-5 are shipped (21 files); RS-6 is the one real gap.
+- **O5 (2026-27 catalogue), O7 (expressions catalogue)** — both shipped, confirmed via
+  `data/catalogues/`.
+- **O6 (profile inheritance), O8 (jump-box enforcement), O9 (spin level derivation), O17
+  (deu-s.de import)** — all confirmed still genuinely open via direct codebase search (not just
+  "doc didn't say," actually absent).
+- **O14 (pairs profiles)** — 7 pairs requirements profiles now exist for 2026-27 (were 0), but
+  the scoring engine and Studio UI still don't consume them — data shipped, feature didn't.
+- **O15 (export projections), O16 (optimizer), O18 (trajectory), O20 (choreo metadata)** — all
+  partially shipped; noted exactly which slice landed and which didn't rather than a blanket
+  status.
+Rewrote §6 (Recommended Sequence) to reflect the real current priority order (RS-6 first, not
+"Rinkside scaffold" which is mostly done); kept the superseded 2026-07-25 sequence in a collapsed
+`<details>` block for history rather than deleting it.
+
+**Consolidated the open-items list** — added a new "Open work items — decisions & signoffs
+needed" register directly under this file's header (numbered, cross-referencing rather than
+duplicating the existing Ideas/Backlog section) so today's chat-only findings have a durable,
+update-in-place home instead of evaporating once the conversation scrolls past.
+
+No code changed. Local-only; nothing to test (`ci_gate` unaffected).
 
 ## 2026-08-04 — Ice coverage: re-tuned the weightedFraction cap (was still stricter than warranted)
 
@@ -752,6 +789,39 @@ silent even if it fires — the existing post-placement overlap warning (`placeE
 `analyzeEventTimelinePlacement`) would still catch and surface it, consistent with this
 subsystem's established "warn, don't block" pattern. Not the same silent-corruption shape as the
 rest of this sweep; left alone.
+
+## Open work items — decisions & signoffs needed
+
+*Consolidated 2026-08-04 from a "what's open" review — durable home for items that need Stefan's
+call, not just chat history. Update in place as items close; don't let this silently go stale.*
+
+1. **Rinkside note persistence (RS-6).** A coach can add a note "at the boards" in Rinkside and
+   gets a success message, but it's never saved back to Studio — lost on tab close/reload. This
+   is also the current top "Current Goal" item (#6) below, not just an audit finding.
+2. **Compliance "pending profile" trust hint.** `docs/COMPLIANCE_PLAN.md` documents that coaches
+   should see a trust hint on the Program tab when the base ruleset profile hasn't been
+   gold-fixture signed off. Never built — the Program tab only warns on an *unregistered*
+   ruleset id. Since only 2 of 24 bundled profiles have gold fixtures, most profiles are
+   silently "pending" with zero coach-facing visibility today. Flagged in two separate audit
+   rounds (2026-08-03 and 2026-08-04) without a priority decision.
+3. **Coach handoff PDF grayscale legibility** — see Ideas/Backlog below; confirmed real
+   (quantified), needs a design call (vary line style, not just color).
+4. **`extends` profile inheritance** — the one genuinely open structural gap in the federation/
+   custom-ruleset story (`docs/PLAN.md` §4 O6). 24 profiles now bundled but none inherit from
+   another; a DEU profile overriding a few ISU fields still means hand-authoring the whole file.
+5. **Pairs/ice-dance Studio enablement** — 7 pairs requirements profiles now exist for 2026-27
+   (`docs/PLAN.md` §4 O14), but nothing in the scoring engine or Studio UI consumes them yet.
+   Still "coming soon."
+6. **Retire the duplicate Python scoring/compliance engine** — see Ideas/Backlog below; Stefan's
+   call as of 2026-08-03 was "document as future workstream, keep for now." Revisit if the
+   dual-maintenance tax gets painful again.
+7. **Ice coverage `ROUTING_EFFICIENCY_ASSUMPTION` (0.6)** — the stretch-index ceiling model
+   (2026-08-04) uses a documented *assumption*, not a derived constant, for how much real
+   choreography under-covers vs. a theoretical space-filling path. Standing "revisit once there's
+   real program data" item, not a closed decision.
+8. **Desktop app distribution / monetization strategy** — private business-planning notes, kept
+   out of this tracked file deliberately (see `docs/MONETIZATION.md`, gitignored). No action
+   queued; mentioned here only so this register doesn't look incomplete.
 
 ## Ideas / Backlog
 

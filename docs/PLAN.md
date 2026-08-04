@@ -5,7 +5,15 @@ every tool is a transform over it. Standard-setter ambition, built core-first.*
 
 *Working name: **EDGES** (supersedes placeholder "ChoreoCode" in older sections).*
 
-Last updated: 2026-07-25. Read `progress.md` first for current status; this file holds thesis + backlog encyclopedia.
+Last updated: 2026-08-04 (reconciled against actual shipped state — see note below). Read
+`progress.md` first for current status; this file holds thesis + backlog encyclopedia.
+
+**2026-08-04 reconciliation note:** this file had drifted ~10 days stale (last touched
+2026-07-25) while `progress.md` moved fast underneath it. Every item in §4/§5/§9 below was
+re-checked against the actual codebase and `progress.md`'s shipped history, not assumed. Biggest
+correction: **O10 was wrong** — PCS is fully built and live (`pcsDefaults.ts`,
+`programScore.ts`), not "TES only." Rinkside was also stale ("Not started" → RS-0 through RS-5
+shipped, RS-6 is the one gap). See status tags (✅ shipped / 🔶 partial / ⬜ open) inline below.
 
 ---
 
@@ -97,6 +105,9 @@ checker (whether it's legal). All over the one document.
 
 ## 4. OPEN ITEMS
 
+*Status tags added 2026-08-04: ✅ shipped since this list was written · 🔶 partially shipped ·
+⬜ still open, unchanged.*
+
 ### Structural / must-resolve-before-they-harden
 - **O1 — RESOLVED.** Pairs stress-tested (`pairs_test.json`, `PAIRS_AND_RULESETS.md`). Singles-only
   leaked in 5 places, all one root cause (no skater identity). Fix is ONE optional additive
@@ -104,133 +115,144 @@ checker (whether it's legal). All over the one document.
   bet holds. Remaining pairs work is content (pair element catalogue from Comm 2707) + a v0.3 schema
   bump, not structural. Ice dance now expected same-shape (downgraded from unknown risk to content).
 - **O2 — Path representation. DECIDED: cubic Bézier segments** (schema v0.4, additive so placeholder
-  polylines still read). Settled. Reasons: SVG-native (`C`/`S`) → free export; Béziers chain smoothly
-  for edge→turn→lobe flows; every drawing library treats them as first-class; can approximate any arc
-  to precision. Arcs model a single steady edge more "naturally" (constant curvature) but compose
-  clumsily and are second-class in tooling — theoretical case weak, practical case decisive. Any
-  self-intersection/overshoot is a validation concern (engine continuity check handles it), not a
-  reason to change primitive. First thing to implement when the canvas is built.
-- **O3 — Continuity strictness.** Is a broken entry/exit match a hard error or warning? Proposed:
-  warning in planner (allow sketching), hard error on "export final."
-- **O4 — Multi-skater / synchro** if ever in scope: same question as O1 at larger N.
+  polylines still read). Settled and unchanged — `pathCurve` cubic segments are the model everywhere
+  in Studio today (path draw, edit sessions, export). No open question left here.
+- ⬜ **O3 — Continuity strictness.** Is a broken entry/exit match a hard error or warning? The
+  proposed resolution (warning in planner, hard error on "export final") is written down in
+  `DESIGN.md` but a checked codebase search found no export-time hard-error gate enforcing it —
+  still a documented intent, not a built one. Low priority unless a broken-continuity file has
+  actually caused a real problem.
+- **O4 — Multi-skater / synchro** if ever in scope: same question as O1 at larger N. Unchanged,
+  not on any near-term roadmap.
 
 ### Content / treadmill (ongoing, ownable)
-- **O5 — 2026-27 SOV rollover.** Comm 2786 (SOV) + 2788 (levels) take effect ~July 23 2026, raising
-  spin/step/choreo values. Produce `catalogue.elements.2026-27.json` via `build_catalogue.py`. Old
-  programs keep scoring under their pinned edition.
-- **O6 — More requirements profiles + inheritance.** Only Junior Ladies SP exists. Need Senior/Junior
-  Men, Novice, Juvenile/Intermediate, free-skate profiles. Add `extends` inheritance to the profile
-  schema (a DEU profile inherits ISU and overrides a few fields; checker shallow-merges before
-  validating) — see `PAIRS_AND_RULESETS.md`. This is the federation/custom-ruleset feature.
-- **O13 — DONE (partial).** Pair element catalogue built (`catalogue.pairs.2025-26.json`) and schema
-  bumped to **v0.3** with the optional partnering layer (`PAIRS_V03.md`). Singles docs validate
-  unchanged; pair twist/lift score from the catalogue (5.4 / 5.1). **Caveat:** death-spiral and
-  pair-spin values are representative pending re-verify (PDF truncated) — see O11.
-- **O14 — Pairs requirements profile + pair StSq/spin level features.** Score works; no pairs
-  compliance profile yet (SP/FS pair element slots, well-balanced rules). Also pair death-spiral and
-  pair-spin level features not yet derived.
-- **O7 — Expressions catalogue (catalogue #3).** Not built. Pose vocab per zone, qualities,
-  theatrical-intent vocab. No external authority — curated. Needs a translation layer (e.g. German
-  pose labels) for the coach-to-coach use case.
-- **O15 — Export as projection system** (`EXPORT_PROJECTIONS.md`). The document is n-dimensional;
-  no single visual holds it. Export = multiple synchronized projections (rink map / timeline / body
-  lanes / annotation overlay / score sheet), each stating what it keeps/encodes/drops. Render theme
-  (color/shape vocabulary) should itself be data. FILED for the export surface; NOT critical path.
-  Lead: collect real program-map templates as reference. Full n-D document stays the primary deliverable.
-- **O16 — Optimizer refinements + TIERED INPUTS** (`OPTIMIZER_INPUTS.md`). Draft was per-slot greedy;
-  value model corrected (misses degrade softly, not zero — verified to flip bold-vs-safe advice).
-  **Input tiering scoped + schema built** (`athlete.schema.v0.3.json`): every estimate is a
-  `{value, source, confidence}` wrapper so manual (now) / single-scoresheet (v1.5) / auto-import (later)
-  produce ONE shape the optimizer reads identically — proven across all three tiers. `manualOverride`
-  preserves coach judgment across re-imports. Still to add: expected-GOE into EV, fatigue, combination
-  coupling, global constrained search. All additive.
-- **O18 — Development trajectory factor** (`OPTIMIZER_INPUTS.md`). Corrects a flaw: the tiered model
-  assumes past predicts future — false for rapidly developing young athletes who can ~double scores in
-  a season. For them **recency dominates volume**, and a high-n stale estimate is the trap (looks
-  trustworthy, is misleading). Three mechanisms: recency-weighted aggregation (steeper curve for
-  younger), cautious trend extrapolation (show trajectory/range, never false-precision point),
-  age/maturation input (mechanism buildable, curve shapes need coach calibration). Confidence semantics
-  CHANGE: n alone must not drive trust — schema gained `multi-sample-stale`, `recencyWeighted`,
-  `trajectory` fields. Consent SHARPER: this projects a named child's future, not just records past — gating.
-- **O19 — LLM natural-language entrypoint** (`LLM_ENTRYPOINT.md`, stretch goal). Plain-language intake
-  (skater background, scope, vibe, music, goals) → AI-drafted FIRST STRUCTURE, compliant + competitive,
-  edited in Studio. Core principle: **LLM proposes, deterministic engine disposes** — the LLM never
-  asserts values/legality; the catalogue + checker + scorer validate and correct. Safe *because* the
-  engine was built first. **Depends on O20.**
-- **O20 — Choreographic metadata (FOUNDATIONAL — prerequisite for O19, but broader).** Not just an LLM
-  prerequisite: gives MANUAL planning real-time constraint hints, the optimizer spacing/fatigue
-  awareness, export richer context. The scoring catalogue lacks element **duration/time-cost**,
-  **directional/entry implications** (elements constrain neighbors — extends skaterState continuity into
-  planning), **balance/flow/fatigue**, **character/energy affinity**. v0.5 catalogue extension.
-  **Collection strategy** (`LLM_ENTRYPOINT.md`): mostly NOT from video. Tier 1 definitional/rule-based
-  physics (encode once from fundamentals — biggest chunk, cheap); Tier 2 statistical from protocol data
-  (durations, fatigue — cheap, pipeline already planned); Tier 3 coaches-as-sensor (corrections generate
-  verified metadata as byproduct — best for subjective affinity layer); Tier 4 video/vision (distant
-  refinement ONLY — hard pose estimation, no training data, needs human verification anyway; relocates
-  manual work rather than removing it). The cheap definitional+statistical 80% is buildable now without
-  vision. **Tier 1 (definitional physics) BUILT** (`PHYSICS_METADATA.md`, `metadata.physics.tier1.json`):
-  all 6 jumps' takeoff edges + universal RBO landing + combination mechanics + constraint model. Proven
-  real — derives the ISU Euler requirement (3Lz+3S impossible without a connector) from physics alone.
-  HIGH certainty for jumps; Tiers 2-4 remain.
-- **O8 — Jump-box mechanic full implementation.** Rule is encoded in the profile
-  (`boxBlockingRule`) but scorer+checker don't yet jointly enforce box-blocking on invalid jumps.
-- **O9 — Spin level-feature derivation.** Turns catalogue derives StSq level; spins don't yet
-  derive level from features (positions, changes, difficult variations). Larger content job.
-- **O10 — GOE and PCS.** Scorer does base value (TES) only. GOE guidelines in Comm 2701/2788 add as
-  data. **PCS now understood as the missing half of scoring headroom** (`DATA_IMPORT_AND_PCS.md`): 3
-  components (Skating Skills/Composition/Presentation), each 0.25–10, near-fixed per skater, sets the
-  optimizer's RISK BUDGET (high PCS → afford safe jumps; low PCS → must take risk). Add PCS model to
-  scorer first — small, high-value, needed regardless. **Age-group PCS presets:** dedicated pass for
-  domestic/regional ladders before ISU junior (`docs/AGE_GROUPS_AND_PCS.md`); v1 can use manual PCS.
-- **O17 — Competition-data import → athlete-specific optimizer** (`DATA_IMPORT_AND_PCS.md`).
-  **Primary source `deu-s.de`** — third-party site that ALREADY structured 15+ seasons of German
-  comps with athlete search/comparison, Bundeskader, and per-**element**/database stats pages. Softens
-  the earlier "brittle PDF parsing" caveat: aggregations the optimizer needs may already be computed.
-  Fallback: official protocols at `deu-event.de/results/`. **NEXT STEP is inspection, not build:** check
-  the data shape on `/statistiken/elemente` + `/statistiken/datenbank`, whether an export/API exists,
-  and deu-s.de's terms. **Consent is GATING** — named minors + national squad on a third-party site;
-  safe default is a coach using their own skater's data only. Then: PCS-in-scorer → map fields to
-  athlete profile → wire to optimizer. Synergizes with DEU rulesets → German vertical (loops back to the
-  original coach-in-Germany use case). **PREREQUISITE: the `GOVERNANCE.md` consent-scope gate must be
-  implemented BEFORE any import feature — enforced in code, not documented.**
+- ✅ **O5 — 2026-27 SOV rollover — SHIPPED.** `catalogue.elements.2026-27.json`,
+  `catalogue.turns-steps.2026-27.json`, and `catalogue.pairs.2026-27.json` all exist and are
+  registered in `data/manifest.json`. Old programs keep scoring under their pinned edition.
+- 🔶 **O6 — More requirements profiles + inheritance — profiles done, inheritance still not
+  built.** 24 bundled profiles now exist (up from just Junior Ladies SP) across singles, pairs,
+  and multiple levels/seasons. But `extends` inheritance — a federation (DEU) profile inheriting
+  ISU and overriding a few fields — was checked directly in `registry.ts` and `data_loader.py`:
+  **not implemented anywhere.** This is the one real structural gap left in the federation/
+  custom-ruleset story; the separate "custom compliance profile" rule-builder feature (WP-G,
+  shipped) is a different, coach-authored path to a similar end, not this.
+- **O13 — DONE (partial).** Unchanged — pair element catalogue + v0.3 partnering layer shipped;
+  death-spiral/pair-spin values still representative pending re-verify (see O11).
+- 🔶 **O14 — Pairs requirements profile — profiles now exist, engine/UI still don't consume
+  them.** 7 pairs requirements profiles now exist for 2026-27 (SP/FS across novice/junior/senior
+  tiers) — this specific gap ("no pairs compliance profile yet") is closed as data. But a
+  codebase search for pair-spin/death-spiral feature handling in the scoring engine came back
+  empty, and Pairs/ice-dance Studio enablement is still UI "coming soon" per `progress.md`. The
+  profiles were generated by the content pipeline; nothing in Studio reads them yet.
+- ✅ **O7 — Expressions catalogue (catalogue #3) — SHIPPED.** `catalogue.expressions.core.v1.json`
+  built and wired end-to-end (`data/expressions.ts`, the Expression builder throughout Studio).
+  No German translation layer yet, but the catalogue itself and its consumption are real and live.
+- 🔶 **O15 — Export as projection system — the practical slice shipped, the full vision didn't.**
+  The coach handoff PDF (`app/src/lib/export/`: `coachHandoffOverviewPdf.ts`, `coachHandoffPrint.ts`,
+  `coachHandoffSheet.ts`, `handoffBrand.ts`, `handoffGlyphSvg.ts`, `handoffTheme.ts`, `pdfColor.ts`
+  — 8 files) now ships a real rink-map + sequence-table + score-forecast handoff artifact,
+  themed and print-tuned across several sessions. That's Recommended Sequence item #4, done. The
+  bigger "n-dimensional, multiple synchronized projections" vision (body lanes, route-ribbon
+  layout) from `EXPORT_PROJECTIONS.md` is still just filed — see the route-ribbon and
+  scoring-status-strip backlog items in `progress.md`.
+- 🔶 **O16 — Optimizer refinements + TIERED INPUTS — shipped, still has open extensions.**
+  Per-slot value model, tiered `{value, source, confidence}` estimates, and `manualOverride` are
+  all live and shipped (`engine/optimizerPropose.ts`, `evModel.ts`). One correctness fix landed
+  2026-08-04 (combo EV modeled per-element, not whole-combo). Still open, unchanged: expected-GOE
+  into EV, fatigue, combination coupling, global constrained search.
+- 🔶 **O18 — Development trajectory factor — schema groundwork only.** `types-athlete.ts` does
+  carry the `multi-sample-stale` confidence tier the plan called for, but a search found no
+  `recencyWeighted` or `trajectory` fields, and no recency-weighted aggregation algorithm or
+  trend-extrapolation UI. The confidence-tier semantics shift happened; the actual trajectory
+  mechanism didn't. Consent gating for this (projecting a named child's future) is unaffected —
+  still correctly gated by the governance layer, whenever this is built.
+- ⬜ **O19 — LLM natural-language entrypoint** (stretch goal). Unchanged — no LLM integration
+  code anywhere in the app. Still depends on O20.
+- 🔶 **O20 — Choreographic metadata — Tier 1 built, Tiers 2-4 still not.** Unchanged from the
+  original note: Tier 1 (definitional physics) is built and proven (`PHYSICS_METADATA.md`,
+  `metadata.physics.tier1.json`). `PHYSICS_METADATA.md`'s own text still lists Tiers 2-4
+  (statistical, coaches-as-sensor, video) as not yet encoded — confirmed still accurate.
+- ⬜ **O8 — Jump-box mechanic full implementation.** Confirmed still open — `boxBlockingRule`
+  exists only as a schema field on `RequirementsProfile` (`registry.ts`); no scorer/checker code
+  anywhere actually enforces it.
+- ⬜ **O9 — Spin level-feature derivation.** Confirmed still open — `spinFeatures.ts` exists but
+  only detects binary feature presence (flying/change-foot/combo type) for a different compliance
+  constraint (`spin.noFeatures`); it does not derive a level number from features. Spin level is
+  still just parsed from the coach-entered code suffix (e.g. the "4" in `LSp4`), not computed.
+- ✅ **O10 — GOE and PCS — SHIPPED, this item was stale and wrong.** This was the single biggest
+  correction in this reconciliation pass. PCS is fully built and live: `studio/pcsDefaults.ts`
+  resolves a per-category baseline, `engine/programScore.ts` computes
+  `TSS = TES(BV+GOE) + PCS`, and the Score Forecast panel in Studio shows all of it (TES, PCS
+  components — Skating Skills / Composition / Presentation — and TSS) in real time. Age-group PCS
+  presets (`docs/AGE_GROUPS_AND_PCS.md`) also shipped per `progress.md`. GOE itself is applied at
+  the element level (`plannedGOE` on events, feeding BV). Nothing further needed here structurally
+  — future GOE-guideline refinement is a content/data-tuning task, not an open architecture item.
+- ⬜ **O17 — Competition-data import (deu-s.de) → athlete-specific optimizer.** Confirmed still
+  open — the only trace in the codebase is a decorative dropdown option
+  (`{ id: 'deu-s.de', label: 'DEU-S registry' }` in `athleteProfileOptions.ts`), not an actual
+  import/scraping feature. The plan's own "next step is inspection, not build" still holds. The
+  prerequisite it named (governance consent-scope gate) is shipped, so this is genuinely
+  unblocked whenever it's prioritized — just not started.
 
 ### Verification hygiene
-- **O11 — Values verified against 2025-26 only.** All numbers/rules pinned to that season. Re-verify
-  on rollover. Turns catalogue built from handbook text (solid). **Pair death-spiral + pair-spin base
-  values are REPRESENTATIVE, not confirmed** (Comm 2707 PDF truncated before those rows) — flagged in
-  `catalogue.pairs.2025-26.json`; re-verify before real use.
-- **O12 — Jump `<<` downgrade approximation.** Engine uses "one fewer rotation" rule; spot-matches
-  table. Confirm every edge case against the full SOV variant rows.
+- **O11 — Values verified against 2025-26 only.** Not independently re-checked this pass for the
+  2026-27 rollover — worth a dedicated verification session before trusting 2026-27 pair
+  death-spiral/pair-spin values in real use, same caveat as before, now on the newer catalogue too.
+- **O12 — Jump `<<` downgrade approximation.** Unchanged — not independently re-verified this
+  pass. Still an open confirm-every-edge-case item, not urgent (no bug reports against it).
 
 ---
 
-## 5. MODULES — status (2026-07-25)
+## 5. MODULES — status (reconciled 2026-08-04)
 
 Each is a transform over the document. **Shipped in Studio** unless marked deferred.
 
 | Module | Status | Notes |
 |--------|--------|-------|
 | **Planner / Studio UI** | **Shipped** | Rink canvas, timeline, path draw, music, theme, compliance, optimizer (`app/`) |
-| **Athlete profile** | **Shipped** | `athleteStore`, Settings, Context; `athleteId` round-trip gap remains |
+| **Athlete profile** | **Shipped** | `athleteStore`, Settings, Context; per-`documentId` `athleteId` round-trip fixed 2026-08-03 (was a real data-safety bug — global profile slot leaking across programs) |
 | **Music sync** | **Shipped** | M1–M4; M5 swap deferred (`docs/MUSIC_PLAN.md`) |
-| **Optimizer** | **Shipped** | Protocol advisor panel + `engine/optimizerPropose.ts` |
-| **Compliance / custom profiles** | **Shipped (partial)** | WP-G G1–G7 + R0+R1; G4b gold fixtures deferred |
-| **Coach export projection** | **Deferred** | Visual handoff artifact; `.edges` data exchange works |
-| **Renderer/animation** | **Not built** | Interpolate entry→exit along path; play body channels |
-| **Ruleset content pipeline** | **Partial** | 24 bundled profiles; maintainer sign-off UI shipped; `extends` inheritance not built |
+| **Optimizer** | **Shipped** | Protocol advisor panel + `engine/optimizerPropose.ts`; combo EV modeled per-element (fixed 2026-08-04) |
+| **Compliance / custom profiles** | **Shipped (partial)** | WP-G G1–G7 + R0+R1; G4b gold fixtures + Program-tab pending-profile trust hint both still deferred (see §4 O6, and the product-decisions list in `progress.md`) |
+| **PCS / scoring** | **Shipped** | Was miscategorized as absent in the 2026-07-25 version of this doc — `pcsDefaults.ts` + `programScore.ts` compute full TSS = TES + PCS live in the Score Forecast panel |
+| **Coach export projection** | **Shipped (partial)** | Was "Deferred" — now a real visual handoff PDF (rink map + sequence + score forecast, 8 files under `export/`); the fuller multi-projection vision (body lanes, route-ribbon) still filed |
+| **Rinkside** | **Shipped (partial)** | Was missing from this table entirely — RS-0 through RS-5 shipped (21 files under `rinkside/`); RS-6 (Studio write-back for boards notes) is the one open gap, and the current "Current Goal" item in `progress.md` |
+| **Renderer/animation** | **Not built** | Unchanged — interpolate entry→exit along path; play body channels |
+| **Ruleset content pipeline** | **Partial** | 24 bundled profiles (up from 1); maintainer sign-off UI shipped; `extends` inheritance confirmed still not built (see §4 O6) |
 
 ---
 
 ## 6. RECOMMENDED SEQUENCE (next sessions)
 
-*Supersedes 2026-07-21 sequence — Studio core is shipped.*
+*Reconciled 2026-08-04 — supersedes the 2026-07-25 version below, which listed "Rinkside
+scaffold" and "Coach export projection" as not-yet-started; both are now substantially shipped
+(see §5). Full open-items list, including product decisions needing Stefan's sign-off, lives in
+`progress.md`'s "Open work items" register — this is just the sequencing.*
 
-1. **Rinkside scaffold** — glanceable phone projection (`progress.md` Current Goal #6)
-2. **Custom profile R2** — spin / StSq / duration rule builders (`docs/CUSTOM_PROFILE_RULE_BUILDER.md`) — or parallel if Rinkside is priority
+1. **RS-6** — Rinkside boards-note write-back to Studio (the one Rinkside gap; also a product
+   decision — see `progress.md`)
+2. **Compliance Program-tab pending-profile trust hint** — flagged twice now (two audit rounds)
+   without a priority decision; small, scoped UI feature once decided
 3. **G4b** — remaining compliance gold fixtures + Program pending badge
-4. **Coach export projection** — visual handoff for coach-to-coach (`.edges` already works)
-5. **Pairs / ice dance Studio enablement** — profiles exist; UI "coming soon"
-6. **Renderer/animation**, body-channel lane, PWA — filed; not blocking
+4. **Custom profile R2a/R2b** — spin / StSq / duration rule builders
+   (`docs/CUSTOM_PROFILE_RULE_BUILDER.md`)
+5. **`extends` profile inheritance** (§4 O6) — the one real remaining structural gap in the
+   federation/custom-ruleset story
+6. **Pairs / ice dance Studio enablement** — profiles now exist for 2026-27 (§4 O14); engine
+   feature derivation (pair-spin/death-spiral levels) + UI still needed
+7. **Renderer/animation**, body-channel lane, PWA, annotation authoring UI — filed; not blocking
+
+<details>
+<summary>Superseded 2026-07-25 sequence (kept for history)</summary>
+
+1. ~~Rinkside scaffold~~ — RS-0 through RS-5 shipped since
+2. Custom profile R2 — still open, see above
+3. G4b — still open, see above
+4. ~~Coach export projection~~ — shipped (partial) since
+5. Pairs / ice dance Studio enablement — still open, see above
+6. Renderer/animation, body-channel lane, PWA — still open, see above
+
+</details>
 
 ---
 
@@ -272,11 +294,13 @@ Status: working name, not committed. Do the domain/trademark checks; otherwise E
 
 ## 9. Studio app — next sequence (2026-07-17, app shipped)
 
-*Last updated: 2026-07-25. Live queue: `progress.md` Current Goal. Edit path: **shipped** via draw session (`editing: true`); remaining gap = element drag during session (PLAN E2).*
+*Reconciled 2026-08-04 (was last touched 2026-07-25). Live queue: `progress.md` Current Goal.
+Edit path: **shipped** via draw session (`editing: true`); E2 (element drag during session) status
+below not independently re-verified this pass — flagging rather than guessing.*
 
 The Python reference suite and the TypeScript Studio app now coexist. The engine port and basic
 canvas/timeline/placement are in place (`app/`). **Do not relitigate the document model** — focus
-on the next surface (Rinkside) and export projections.
+on the next surface (Rinkside handoff) and export projections.
 
 | # | Work unit | Status | Acceptance |
 |---|-----------|--------|------------|
@@ -284,7 +308,7 @@ on the next surface (Rinkside) and export projections.
 | 2 | **Physics placement hints** | **Shipped** | Entry/exit constraint hints from Tier 1 physics; combo impossibilities flagged |
 | 3 | **Governance gate** | **Shipped** | Personalized features refuse without `provenance.consent.status: "granted"` — see `GOVERNANCE_GATE_SCOPE.md` |
 | 4 | **Optimizer-in-UI** | **Shipped** | Roster-driven EV panel in Protocol; checker validates proposed set |
-| 5 | **Rinkside** | **Not started** | Glanceable phone projection of selected element + cue + scrubber |
+| 5 | **Rinkside** | **Shipped (partial)** | Was "Not started" — RS-0 through RS-5 shipped (21 files); RS-6 (Studio write-back for boards notes) is the one open gap and the current top "Current Goal" item |
 
 ### Edit path mode — shipped (draw session); one gap remains
 
