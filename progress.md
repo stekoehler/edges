@@ -1,9 +1,61 @@
 # EDGES — Project Status Tracker
 
-*Last updated: 2026-08-04 — reconciled `docs/PLAN.md` against actual shipped state (biggest
-correction: PCS scoring is fully built, was stale-listed as "TES only"; Rinkside was stale-listed
-as "Not started", RS-0–RS-5 are shipped). Added a durable "Open work items — decisions &
-signoffs needed" register near the top of this file. See both entries below.*
+*Last updated: 2026-08-04 — checked `docs/EDGES_PREDEPLOY_PACKAGE.md` (07-27 pre-launch
+checklist) against what's actually shipped: G1–G4, D1–D4, F1–F3 all done. Found one concrete new
+gap — the F3 coach docs exist but aren't linked from the running app anywhere. See entry below.*
+
+## 2026-08-04 — Pre-deploy checklist status check + wider product-gap pass
+
+**Why** — Stefan asked for a critical, wider-aperture product assessment (website before Studio,
+docs, onboarding, etc.). Before inventing a fresh list, checked whether this had already been
+thought through — it had: `docs/EDGES_PREDEPLOY_PACKAGE.md` (2026-07-27) is a thorough pre-launch
+checklist covering almost exactly this ground, with explicit reasoning for what to defer.
+
+**Checked execution status of every gate against the actual repo/deploy, not assumed:**
+- **G1** (personal git identity) — ✅ done, `git log` shows only the personal identity across all
+  history, no corporate trace.
+- **G2** (dependency license audit) — ✅ done, `DEPENDENCY_LICENSE_INVENTORY.md` +
+  `THIRD_PARTY_NOTICES` + `LICENSE` all present.
+- **G3** (privacy/egress sweep) — ✅ done, `docs/PRIVACY.md` shipped.
+- **G4** (CSP/security headers) — ✅ done, in `netlify.toml`.
+- **D1–D3** (personal accounts, Netlify deploy) — ✅ done, `gh repo view` confirms personal
+  GitHub, remotes are personal GitHub + personal VPS only.
+- **D4** (8-point smoke test) — ✅ done, all 8 confirmed per the 2026-08-01 entry below.
+- **F1** (real, fully-choreographed demo program) — ✅ done as of 2026-08-03 (Junior Ladies FS
+  fixture) — this had been flagged repeatedly as "the only real gate to coach #1."
+- **F2** (empty-state first run) — ✅ done.
+- **F3** (three minimum coach docs) — written (`docs/coach/`: `WHAT_IS_EDGES.md`,
+  `SEND_A_PROGRAM.md`, `PRIVACY_AND_LICENSE.md`) but see new finding below.
+- **Repo visibility** — still **private** (`gh repo view` → `PRIVATE`), matching §5's own
+  recommendation to stay private until §1 is green. No coach has seen this yet.
+- **Deliberately deferred, not forgotten** — interactive onboarding tour and a comprehensive doc
+  suite were reasoned rejections in the original doc (can't design a good tour before watching a
+  real coach get confused by something specific; comprehensive docs for zero users answer
+  questions nobody's asked). Not re-litigated.
+
+**New findings, not covered by the existing checklist:**
+1. **The F3 coach docs are completely orphaned from the running app.** Checked directly — no
+   menu item, footer, or link anywhere in the Studio chrome points to `docs/coach/`. The only way
+   to reach them today is already browsing the (private) GitHub repo. Highest-value finding here:
+   cheap to fix (one link), currently silent, and would matter immediately once a link goes to
+   coach #1.
+2. **Zero discoverability/link-preview metadata.** `index.html` has no meta description, no
+   OpenGraph tags — bare `<title>EDGES Studio</title>`. Nothing for a search engine to index;
+   a forwarded link (the actual origin use case — one coach sending EDGES to another) gets a
+   blank/generic preview card instead of anything explaining what it is.
+3. **No support/contact channel anywhere** — no mailto, no contact link, if coach #1 hits a bug
+   there's no path back to Stefan.
+4. **No liability/accuracy disclaimer on the compliance checker specifically.** `PRIVACY.md`
+   covers privacy; nothing states the compliance pass/fail is a planning aid, not a guarantee of
+   ISU legality. Real-consequence domain (a coach could lean on the green check for an actual
+   competition submission).
+5. **No stated browser-capability expectations** — vault/File-System-Access only works on
+   Chromium; Safari/Firefox get a confirmed-working download-fallback path, but nothing tells a
+   coach in advance which browser gets the full experience.
+
+No code changed — this is an assessment pass. Findings 1–3 are small and independent of the
+deferred-tour/docs-suite reasoning; worth a short bundled pass whenever Stefan wants it. 4–5 are
+lower urgency, conscious yes/no rather than must-fix.
 
 ## 2026-08-04 — Reconciled docs/PLAN.md against actual shipped state; consolidated open items
 
@@ -822,6 +874,18 @@ call, not just chat history. Update in place as items close; don't let this sile
 8. **Desktop app distribution / monetization strategy** — private business-planning notes, kept
    out of this tracked file deliberately (see `docs/MONETIZATION.md`, gitignored). No action
    queued; mentioned here only so this register doesn't look incomplete.
+9. **Link the F3 coach docs from the running app.** `docs/coach/` (what-this-is, send-a-program,
+   privacy-and-licensing) exists but nothing in the Studio chrome links to it — found during the
+   2026-08-04 pre-deploy-checklist status check. Cheap, currently silent, matters the moment a
+   link goes to coach #1.
+10. **Discoverability/link-preview metadata.** `index.html` has no meta description or OpenGraph
+    tags. A forwarded link — the actual origin use case — gets a blank preview card.
+11. **Support/contact channel.** No mailto or contact link anywhere if coach #1 hits a bug.
+12. **Compliance-checker liability/accuracy disclaimer.** Nothing states the pass/fail is a
+    planning aid, not a guarantee of ISU legality — real-consequence domain.
+13. **Browser-capability expectations not stated up front.** Vault/File-System-Access is
+    Chromium-only; Safari/Firefox get a working but different (download-fallback) path, with no
+    advance notice of which browser gets the full experience.
 
 ## Ideas / Backlog
 
