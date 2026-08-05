@@ -6,6 +6,21 @@
 [build.environment]
   NODE_VERSION = "22"
 
+# Retire the old address. Setting a primary domain does *not* stop `edges-studio.netlify.app`
+# answering — it keeps serving the site on its own hostname, so the same content lives at two
+# URLs. Netlify exposes no setting for this; an absolute `from` is how a redirect matches on
+# hostname rather than path.
+#
+# `force = true` is required: without it a request whose path resolves to a real file is served
+# directly and never reaches this rule. And it must come FIRST — rules are evaluated in order,
+# so the path-only rules below would otherwise match a netlify.app request and serve the app
+# instead of redirecting it.
+[[redirects]]
+  from = "https://edges-studio.netlify.app/*"
+  to = "https://edges-studio.com/:splat"
+  status = 301
+  force = true
+
 # Multi-page entries. `/` is the landing page; Studio and Rinkside are separate documents.
 # These must precede the catch-all.
 [[redirects]]
