@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  The three real documents this site builds (see app/vite.config.ts rollupOptions.input).
+  No <lastmod>: it is optional, search engines discount values they cannot corroborate, and a
+  hand-maintained date here would go stale the first time it was forgotten.
+-->
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url>
+    <loc>https://edges-studio.netlify.app/</loc>
+    <priority>1.0</priority>
+  </url>
+  <url>
+    <loc>https://edges-studio.netlify.app/studio/</loc>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://edges-studio.netlify.app/rinkside/</loc>
+    <priority>0.5</priority>
+  </url>
+</urlset>

@@ -25,11 +25,14 @@
   to = "/studio/index.html"
   status = 200
 
-# Anything else falls back to the landing page rather than a bare 404.
-[[redirects]]
-  from = "/*"
-  to = "/index.html"
-  status = 200
+# NO catch-all. It used to send /* to /index.html with status 200, which meant every mistyped or
+# invented URL returned the landing page *as a success* — unlimited duplicate pages from a
+# crawler's point of view ("soft 404s"), which suppresses indexing. Unmatched paths now fall
+# through to Netlify's 404 handling, which serves the branded app/public/404.html.
+#
+# The 200 fallbacks above are scoped to /studio/* and /rinkside/* because those are the only
+# places that need one: neither has client-side routing today, but a deep link must still resolve
+# to the app shell rather than 404.
 
 # Security headers — strict CSP matches G3 (near-zero egress after load)
 [[headers]]

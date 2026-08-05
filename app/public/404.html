@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="robots" content="noindex, follow" />
+    <title>Not found — EDGES</title>
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <!-- Deliberately standalone: this page is served by the host when nothing else matched, so it
+         must not depend on the hashed app bundle. Inline styles, one webfont, nothing else. -->
+    <style>
+      @font-face {
+        font-family: 'Nunito Sans';
+        src: url('/fonts/nunito-sans-latin.woff2') format('woff2');
+        font-weight: 200 900;
+        font-display: swap;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        min-height: 100svh;
+        display: grid;
+        place-items: center;
+        padding: 32px;
+        font-family: 'Nunito Sans', system-ui, sans-serif;
+        font-weight: 300;
+        color: #1c1c1e;
+        background-color: #e4eef9;
+        background-image:
+          radial-gradient(120% 80% at 50% 0%, rgba(242, 242, 247, 0.9) 0%, rgba(0, 0, 0, 0) 55%),
+          radial-gradient(90% 60% at 50% 92%, rgba(0, 199, 190, 0.07) 0%, rgba(0, 0, 0, 0) 60%),
+          radial-gradient(circle at 1px 1px, rgba(0, 122, 255, 0.12) 1px, rgba(0, 0, 0, 0) 0);
+        background-size:
+          100% 100%,
+          100% 100%,
+          28px 28px;
+      }
+      main {
+        text-align: center;
+        max-width: 46ch;
+      }
+      img {
+        height: 30px;
+        width: auto;
+        opacity: 0.72;
+        margin-bottom: 30px;
+      }
+      h1 {
+        font-size: clamp(1.5rem, 1.1rem + 1.4vw, 2.1rem);
+        font-weight: 400;
+        line-height: 1.16;
+        letter-spacing: -0.018em;
+        margin: 0 0 0.6em;
+      }
+      p {
+        font-size: 1.0625rem;
+        line-height: 1.6;
+        color: #3f3f42;
+        margin: 0 0 2em;
+        text-wrap: pretty;
+      }
+      a.btn {
+        display: inline-flex;
+        align-items: center;
+        height: 44px;
+        padding-inline: 22px;
+        border-radius: 12px;
+        background: #1c1c1e;
+        color: #fff;
+        font-size: 0.98rem;
+        font-weight: 500;
+        text-decoration: none;
+        box-shadow: 0 1px 2px rgba(28, 28, 30, 0.16), 0 8px 22px rgba(28, 28, 30, 0.14);
+      }
+      a.btn:hover {
+        background: #000;
+      }
+      .alt {
+        margin-top: 1.6em;
+        font-size: 0.9rem;
+        color: #6b6b70;
+      }
+      .alt a {
+        color: #3f3f42;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <img src="/brand/edges-wordmark-ink.png" alt="EDGES" width="1000" height="280" />
+      <h1>That page isn't on the ice.</h1>
+      <p>
+        The link may be old, or mistyped. Nothing has happened to your programs — they're on your
+        device, not here.
+      </p>
+      <a class="btn" href="/">Back to the start</a>
+      <p class="alt">Or go straight to <a href="/studio/">Studio</a>.</p>
+    </main>
+  </body>
+</html>
