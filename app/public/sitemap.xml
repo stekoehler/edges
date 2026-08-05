@@ -6,15 +6,15 @@
 -->
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
-    <loc>https://edges-studio.netlify.app/</loc>
+    <loc>https://edges-studio.com/</loc>
     <priority>1.0</priority>
   </url>
   <url>
-    <loc>https://edges-studio.netlify.app/studio/</loc>
+    <loc>https://edges-studio.com/studio/</loc>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://edges-studio.netlify.app/rinkside/</loc>
+    <loc>https://edges-studio.com/rinkside/</loc>
     <priority>0.5</priority>
   </url>
 </urlset>

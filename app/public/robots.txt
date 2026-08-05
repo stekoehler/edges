@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://edges-studio.netlify.app/sitemap.xml
+Sitemap: https://edges-studio.com/sitemap.xml
