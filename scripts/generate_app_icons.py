@@ -44,9 +44,13 @@ MARGIN_FRAC = 0.15
 SMOOTH = 0.75
 
 LIGHT_GROUND = False
-# Single source for the ground's base tone — the manifest's background/theme colour must match it,
-# or the splash screen flashes a different colour than the icon it came from.
 GROUND_BASE = "#f4f4f6" if LIGHT_GROUND else "#0a1420"
+
+# The manifest's colours track the *app*, not the icon. `background_color` is the splash screen
+# shown while Rinkside loads, and Rinkside loads light — matching it to a dark icon ground gives a
+# dark splash that flashes white the moment the app paints, and contradicts the `theme-color` meta
+# in app/rinkside/index.html. Keep these two in step with each other, not with the artwork.
+APP_COLOR = "#ffffff"
 
 SIZES = [
     ("icon-192.png", 192),
@@ -271,8 +275,8 @@ def main() -> None:
   "start_url": "/rinkside/",
   "scope": "/rinkside/",
   "display": "standalone",
-  "background_color": "{GROUND_BASE}",
-  "theme_color": "{GROUND_BASE}",
+  "background_color": "{APP_COLOR}",
+  "theme_color": "{APP_COLOR}",
   "icons": [
     {{ "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" }},
     {{ "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }}
