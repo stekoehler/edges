@@ -2,6 +2,7 @@
  * Load-time program normalization — migration, documentId stamp, newer-format warnings (WP-02).
  */
 
+import { randomId } from '../crypto/randomId'
 import {
   applyProgramContextPatch,
   legacyCompetitionDefaultsPatch,
@@ -22,10 +23,7 @@ export interface NormalizeProgramResult {
 }
 
 function newDocumentId(): string {
-  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
-    return crypto.randomUUID()
-  }
-  return `doc-${Date.now()}-${Math.random().toString(16).slice(2)}`
+  return randomId()
 }
 
 function ensureDocumentId(doc: ProgramDocument): ProgramDocument {

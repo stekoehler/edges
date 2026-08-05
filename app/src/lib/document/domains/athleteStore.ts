@@ -11,6 +11,7 @@
 
 import { get, derived, writable } from 'svelte/store'
 
+import { randomId } from '../../crypto/randomId'
 import { grantConsent } from '../../governance/consent'
 import { personalizationAllowed } from '../../governance/featureGate'
 import {
@@ -262,10 +263,7 @@ export function importAthleteProfile(raw: AthleteProfile, opts?: { attestConsent
 }
 
 function freshAthleteId(): string {
-  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
-    return crypto.randomUUID()
-  }
-  return `athlete-${Date.now()}-${Math.random().toString(16).slice(2)}`
+  return randomId()
 }
 
 /** "Load demo roster" — only reached when the open program has no linked athlete yet

@@ -2,6 +2,7 @@
 
 import { get } from 'svelte/store'
 
+import { randomId } from '../crypto/randomId'
 import { updateProgram, program } from '../document/core'
 import { loadCoachPrefsDocument, saveCoachPrefsDocument } from '../preferences/coachPrefs'
 import { DEFAULT_STUDIO_CONFIG } from '../studio/studioConfig'
@@ -51,7 +52,7 @@ export function duplicateCustomProfileTemplate(source: ComplianceOverlay): Compl
 }
 
 export function newCustomProfileId(): string {
-  return crypto.randomUUID()
+  return randomId()
 }
 
 export function newCustomProfileTemplate(label = 'New custom profile'): ComplianceOverlay {

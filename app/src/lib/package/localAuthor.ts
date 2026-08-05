@@ -3,15 +3,14 @@
  * Future account system can replace `local:{id}` without a format change.
  */
 
+import { randomId } from '../crypto/randomId'
+
 const INSTALL_ID_KEY = 'edges.install.id'
 
 let nodeInstallId: string | null = null
 
 function newInstallId(): string {
-  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
-    return crypto.randomUUID()
-  }
-  return `install-${Date.now()}-${Math.random().toString(16).slice(2)}`
+  return randomId()
 }
 
 /** Stable per-browser install id (localStorage). Node/tests use in-process fallback. */

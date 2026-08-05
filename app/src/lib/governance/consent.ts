@@ -1,5 +1,6 @@
 /** Per-athlete consent — gates personalization, not program construction. */
 
+import { randomId } from '../crypto/randomId'
 import type { AthleteProfile } from '../types-athlete'
 
 export type ConsentStatus = 'granted' | 'none'
@@ -38,7 +39,7 @@ export function getAttestorId(): string {
   try {
     let id = localStorage.getItem(ATTESTOR_KEY)
     if (!id) {
-      id = `device-${crypto.randomUUID()}`
+      id = `device-${randomId()}`
       localStorage.setItem(ATTESTOR_KEY, id)
     }
     return id

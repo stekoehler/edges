@@ -2,6 +2,8 @@
  * Multi-tab guard — one active editor per origin via BroadcastChannel.
  */
 
+import { randomId } from '../../crypto/randomId'
+
 const CHANNEL = 'edges-studio-tab'
 
 export interface TabLockHandle {
@@ -12,7 +14,7 @@ export interface TabLockHandle {
 export function initTabLock(onConflict: (blocked: boolean) => void): TabLockHandle | null {
   if (typeof BroadcastChannel === 'undefined') return null
 
-  const tabId = crypto.randomUUID()
+  const tabId = randomId()
   const bc = new BroadcastChannel(CHANNEL)
 
   const onMessage = (event: MessageEvent<{ type: string; tabId: string }>) => {
