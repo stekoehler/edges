@@ -1,50 +1,68 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 600" fill="none" role="img" aria-label="The bundled demo program: a junior ladies free skate laid out on the rink">
 <path class="rink-ice" d="M 160 0 H 1040 A 160 160 0 0 1 1200 160 V 440 A 160 160 0 0 1 1040 600 H 160 A 160 160 0 0 1 0 440 V 160 A 160 160 0 0 1 160 0 Z"/>
-<path class="rink-boards" d="M 160 0 H 1040 A 160 160 0 0 1 1200 160 V 440 A 160 160 0 0 1 1040 600 H 160 A 160 160 0 0 1 0 440 V 160 A 160 160 0 0 1 160 0 Z" fill="none" stroke="#d8e4f3" stroke-width="2"/>
-<line class="rink-center" x1="600" y1="0" x2="600" y2="600"/>
-<line class="rink-blue" x1="300" y1="0" x2="300" y2="600"/>
-<line class="rink-blue" x1="900" y1="0" x2="900" y2="600"/>
+<path class="rink-boards" d="M 160 0 H 1040 A 160 160 0 0 1 1200 160 V 440 A 160 160 0 0 1 1040 600 H 160 A 160 160 0 0 1 0 440 V 160 A 160 160 0 0 1 160 0 Z" fill="none" pathLength="1" stroke="#d8e4f3" stroke-width="2"/>
+<line class="rink-center" pathLength="1" x1="600" y1="0" x2="600" y2="600"/>
+<line class="rink-blue" pathLength="1" x1="300" y1="0" x2="300" y2="600"/>
+<line class="rink-blue" pathLength="1" x1="900" y1="0" x2="900" y2="600"/>
 <g class="traces">
-<path class="trace" data-order="0" data-kind="theatrical" data-start="0.02" stroke="#ff3b30" pathLength="1" d="M 600 200 C 541.57 243.78 566.41 297.17 550 350 C 528.47 414.59 457 410.76 400 448 C 367.96 468.93 338 455.44 300 460"/>
-<path class="trace" data-order="1" data-kind="step" data-start="0.05" stroke="#32ade6" pathLength="1" d="M 300 460 C 256.27 462.91 290.98 553.13 200 500"/>
-<path class="trace" data-order="2" data-kind="element" data-start="0.07" stroke="#32ade6" pathLength="1" d="M 200 500 C 0 416.35 422.66 385.96 440 340"/>
-<path class="trace" data-order="3" data-kind="choreo" data-start="0.11" stroke="#64d6ce" pathLength="1" d="M 440 340 C 507.74 319.72 484.36 273.01 502 252 C 522.65 216.82 503.17 170.05 564 138 C 629.5 92.78 662.09 74.71 750 94 C 816.68 119.49 843 110.12 900 120"/>
-<path class="trace" data-order="4" data-kind="element" data-start="0.15" stroke="#32ade6" pathLength="1" d="M 900 120 C 1025.96 128.12 1084.61 134.33 1000 260"/>
-<path class="trace" data-order="5" data-kind="step" data-start="0.2" stroke="#32ade6" pathLength="1" d="M 1000 260 C 912.34 393.58 504.3 20.17 240 200"/>
-<path class="trace" data-order="6" data-kind="element" data-start="0.23" stroke="#32ade6" pathLength="1" d="M 240 200 C 135.69 344.35 495.65 406.23 700 360"/>
-<path class="trace" data-order="7" data-kind="element" data-start="0.27" stroke="#32ade6" pathLength="1" d="M 700 360 C 853.75 393.08 413.38 417.95 400 500"/>
-<path class="trace" data-order="8" data-kind="choreo" data-start="0.34" stroke="#64d6ce" pathLength="1" d="M 400 500 C 392.66 600 605.43 597.96 600 500"/>
-<path class="trace" data-order="9" data-kind="step" data-start="0.36" stroke="#32ade6" pathLength="1" d="M 600 500 C 602.44 444.99 664.52 453.77 720 460"/>
-<path class="trace" data-order="10" data-kind="element" data-start="0.36" stroke="#32ade6" pathLength="1" d="M 644 260 C 580.38 193.62 880.73 317.22 900 500"/>
-<path class="trace" data-order="11" data-kind="step" data-start="0.37" stroke="#32ade6" pathLength="1" d="M 720 460 C 785.09 479.03 839.97 414.95 800 380"/>
-<path class="trace" data-order="12" data-kind="step" data-start="0.39" stroke="#32ade6" pathLength="1" d="M 800 380 C 779.63 335.38 771.43 313.79 720 300"/>
-<path class="trace" data-order="13" data-kind="step" data-start="0.41" stroke="#32ade6" pathLength="1" d="M 720 300 C 674.4 284.8 689.6 275.2 644 260"/>
-<path class="trace" data-order="14" data-kind="choreo" data-start="0.46" stroke="#64d6ce" pathLength="1" d="M 900 500 C 921.13 547.39 1184.86 540.15 1040 360"/>
-<path class="trace" data-order="15" data-kind="element" data-start="0.48" stroke="#32ade6" pathLength="1" d="M 1040 360 C 885.11 334.98 945.34 88.25 760 140"/>
-<path class="trace" data-order="16" data-kind="element" data-start="0.53" stroke="#32ade6" pathLength="1" d="M 760 140 C 689.61 179.06 643.52 162.1 552 206"/>
-<path class="trace" data-order="17" data-kind="step" data-start="0.58" stroke="#32ade6" pathLength="1" d="M 552 206 C 438.05 305.16 0 116.25 160 460"/>
-<path class="trace" data-order="18" data-kind="element" data-start="0.61" stroke="#32ade6" pathLength="1" d="M 160 460 C 286.11 528.14 382.01 590.19 500 540"/>
-<path class="trace" data-order="19" data-kind="choreo" data-start="0.67" stroke="#64d6ce" pathLength="1" d="M 500 540 C 685.81 589.76 752.35 565.73 800 460"/>
-<path class="trace" data-order="20" data-kind="element" data-start="0.71" stroke="#32ade6" pathLength="1" d="M 800 460 C 953.56 376.22 826.96 244.77 962 142"/>
-<path class="trace" data-order="21" data-kind="element" data-start="0.76" stroke="#32ade6" pathLength="1" d="M 962 142 C 900.67 22.64 674.64 32.22 554 60"/>
-<path class="trace" data-order="22" data-kind="step" data-start="0.82" stroke="#32ade6" pathLength="1" d="M 554 60 C 488.57 29.15 453.22 86.9 316 60 C 216.18 50.62 160.14 130.07 248 172"/>
-<path class="trace" data-order="23" data-kind="element" data-start="0.86" stroke="#32ade6" pathLength="1" d="M 248 172 C 331.52 207.54 310 244.12 348 292 C 383.38 343.09 450.32 281.16 600 300"/>
-<path class="trace" data-order="24" data-kind="choreo" data-start="0.91" stroke="#64d6ce" pathLength="1" d="M 600 300 C 612.26 263.97 458.21 299.42 480 220"/>
-<path class="trace" data-order="25" data-kind="element" data-start="0.91" stroke="#32ade6" pathLength="1" d="M 680 140 C 711.56 193.65 688.5 226.78 600 240"/>
-<path class="trace" data-order="26" data-kind="choreo" data-start="0.93" stroke="#64d6ce" pathLength="1" d="M 480 220 C 481.28 118.03 635.99 59.93 680 140"/>
+<path class="trace" data-order="0" data-kind="theatrical" data-start="0.02" style="--kind-c:#ff3b30" data-ambient="1" data-d0="M 0 345.93 C 133.33 364.47 266.67 359.47 400 335.42 C 533.33 311.38 666.67 272.62 800 254.07 C 933.33 235.53 1066.67 240.53 1200 264.58" stroke="#ff3b30" pathLength="1" d="M 600 200 C 541.57 243.78 566.41 297.17 550 350 C 528.47 414.59 457 410.76 400 448 C 367.96 468.93 338 455.44 300 460"/>
+<path class="trace" data-order="1" data-kind="step" data-start="0.05" style="--kind-c:#32ade6" stroke="#32ade6" pathLength="1" d="M 300 460 C 256.27 462.91 290.98 553.13 200 500"/>
+<path class="trace" data-order="2" data-kind="element" data-start="0.07" style="--kind-c:#32ade6" stroke="#32ade6" pathLength="1" d="M 200 500 C 0 416.35 422.66 385.96 440 340"/>
+<path class="trace" data-order="3" data-kind="choreo" data-start="0.11" style="--kind-c:#64d6ce" data-ambient="1" data-d0="M 0 580.77 C 100 575.53 200 557.53 300 537.11 C 400 516.69 500 495.07 600 484.67 C 700 474.28 800 475.73 900 488.2 C 1000 500.67 1100 523.4 1200 543.33" stroke="#64d6ce" pathLength="1" d="M 440 340 C 507.74 319.72 484.36 273.01 502 252 C 522.65 216.82 503.17 170.05 564 138 C 629.5 92.78 662.09 74.71 750 94 C 816.68 119.49 843 110.12 900 120"/>
+<path class="trace" data-order="4" data-kind="element" data-start="0.15" style="--kind-c:#32ade6" stroke="#32ade6" pathLength="1" d="M 900 120 C 1025.96 128.12 1084.61 134.33 1000 260"/>
+<path class="trace" data-order="5" data-kind="step" data-start="0.2" style="--kind-c:#32ade6" data-ambient="1" data-d0="M 0 433.89 C 400 465.56 800 504.46 1200 472.78" stroke="#32ade6" pathLength="1" d="M 1000 260 C 912.34 393.58 504.3 20.17 240 200"/>
+<path class="trace" data-order="6" data-kind="element" data-start="0.23" style="--kind-c:#32ade6" data-ambient="1" data-d0="M 0 182.02 C 400 185.73 800 268.36 1200 264.65" stroke="#32ade6" pathLength="1" d="M 240 200 C 135.69 344.35 495.65 406.23 700 360"/>
+<path class="trace" data-order="7" data-kind="element" data-start="0.27" style="--kind-c:#32ade6" stroke="#32ade6" pathLength="1" d="M 700 360 C 853.75 393.08 413.38 417.95 400 500"/>
+<path class="trace" data-order="8" data-kind="choreo" data-start="0.34" style="--kind-c:#64d6ce" stroke="#64d6ce" pathLength="1" d="M 400 500 C 392.66 600 605.43 597.96 600 500"/>
+<path class="trace" data-order="9" data-kind="step" data-start="0.36" style="--kind-c:#32ade6" stroke="#32ade6" pathLength="1" d="M 600 500 C 602.44 444.99 664.52 453.77 720 460"/>
+<path class="trace" data-order="10" data-kind="element" data-start="0.36" style="--kind-c:#32ade6" stroke="#32ade6" pathLength="1" d="M 644 260 C 580.38 193.62 880.73 317.22 900 500"/>
+<path class="trace" data-order="11" data-kind="step" data-start="0.37" style="--kind-c:#32ade6" stroke="#32ade6" pathLength="1" d="M 720 460 C 785.09 479.03 839.97 414.95 800 380"/>
+<path class="trace" data-order="12" data-kind="step" data-start="0.39" style="--kind-c:#32ade6" stroke="#32ade6" pathLength="1" d="M 800 380 C 779.63 335.38 771.43 313.79 720 300"/>
+<path class="trace" data-order="13" data-kind="step" data-start="0.41" style="--kind-c:#32ade6" stroke="#32ade6" pathLength="1" d="M 720 300 C 674.4 284.8 689.6 275.2 644 260"/>
+<path class="trace" data-order="14" data-kind="choreo" data-start="0.46" style="--kind-c:#64d6ce" stroke="#64d6ce" pathLength="1" d="M 900 500 C 921.13 547.39 1184.86 540.15 1040 360"/>
+<path class="trace" data-order="15" data-kind="element" data-start="0.48" style="--kind-c:#32ade6" stroke="#32ade6" pathLength="1" d="M 1040 360 C 885.11 334.98 945.34 88.25 760 140"/>
+<path class="trace" data-order="16" data-kind="element" data-start="0.53" style="--kind-c:#32ade6" stroke="#32ade6" pathLength="1" d="M 760 140 C 689.61 179.06 643.52 162.1 552 206"/>
+<path class="trace" data-order="17" data-kind="step" data-start="0.58" style="--kind-c:#32ade6" data-ambient="1" data-d0="M 0 368.66 C 400 320.18 800 336.19 1200 384.67" stroke="#32ade6" pathLength="1" d="M 552 206 C 438.05 305.16 0 116.25 160 460"/>
+<path class="trace" data-order="18" data-kind="element" data-start="0.61" style="--kind-c:#32ade6" stroke="#32ade6" pathLength="1" d="M 160 460 C 286.11 528.14 382.01 590.19 500 540"/>
+<path class="trace" data-order="19" data-kind="choreo" data-start="0.67" style="--kind-c:#64d6ce" stroke="#64d6ce" pathLength="1" d="M 500 540 C 685.81 589.76 752.35 565.73 800 460"/>
+<path class="trace" data-order="20" data-kind="element" data-start="0.71" style="--kind-c:#32ade6" stroke="#32ade6" pathLength="1" d="M 800 460 C 953.56 376.22 826.96 244.77 962 142"/>
+<path class="trace" data-order="21" data-kind="element" data-start="0.76" style="--kind-c:#32ade6" data-ambient="1" data-d0="M 0 182.16 C 400 141.66 800 70.68 1200 111.17" stroke="#32ade6" pathLength="1" d="M 962 142 C 900.67 22.64 674.64 32.22 554 60"/>
+<path class="trace" data-order="22" data-kind="step" data-start="0.82" style="--kind-c:#32ade6" data-ambient="1" data-d0="M 0 70 C 200 98.24 400 115.4 600 95.43 C 800 75.46 1000 34.04 1200 34.04" stroke="#32ade6" pathLength="1" d="M 554 60 C 488.57 29.15 453.22 86.9 316 60 C 216.18 50.62 160.14 130.07 248 172"/>
+<path class="trace" data-order="23" data-kind="element" data-start="0.86" style="--kind-c:#32ade6" stroke="#32ade6" pathLength="1" d="M 248 172 C 331.52 207.54 310 244.12 348 292 C 383.38 343.09 450.32 281.16 600 300"/>
+<path class="trace" data-order="24" data-kind="choreo" data-start="0.91" style="--kind-c:#64d6ce" stroke="#64d6ce" pathLength="1" d="M 600 300 C 612.26 263.97 458.21 299.42 480 220"/>
+<path class="trace" data-order="25" data-kind="element" data-start="0.91" style="--kind-c:#32ade6" stroke="#32ade6" pathLength="1" d="M 680 140 C 711.56 193.65 688.5 226.78 600 240"/>
+<path class="trace" data-order="26" data-kind="choreo" data-start="0.93" style="--kind-c:#64d6ce" stroke="#64d6ce" pathLength="1" d="M 480 220 C 481.28 118.03 635.99 59.93 680 140"/>
 </g>
 <g class="markers">
-<g class="marker" data-kind="element" data-start="0.07"><circle cx="200" cy="500" r="7"/><text x="212" y="504">2A</text></g>
-<g class="marker" data-kind="element" data-start="0.15"><circle cx="900" cy="120" r="7"/><text x="912" y="124">3Lz+3T</text></g>
-<g class="marker" data-kind="element" data-start="0.23"><circle cx="240" cy="200" r="7"/><text x="252" y="204">3F</text></g>
-<g class="marker" data-kind="element" data-start="0.27"><circle cx="700" cy="360" r="7"/><text x="712" y="364">FCSp3</text></g>
-<g class="marker" data-kind="element" data-start="0.36"><circle cx="600" cy="500" r="7"/><text x="612" y="504">StSq3</text></g>
-<g class="marker" data-kind="element" data-start="0.48"><circle cx="1040" cy="360" r="7"/><text x="1052" y="364">3Lo</text></g>
-<g class="marker" data-kind="element" data-start="0.53"><circle cx="760" cy="140" r="7"/><text x="772" y="144">CCoSp4</text></g>
-<g class="marker" data-kind="element" data-start="0.61"><circle cx="160" cy="460" r="7"/><text x="172" y="464">3S+2T+2Lo</text></g>
-<g class="marker" data-kind="element" data-start="0.71"><circle cx="800" cy="460" r="7"/><text x="812" y="464">3Lz</text></g>
-<g class="marker" data-kind="element" data-start="0.76"><circle cx="962" cy="142" r="7"/><text x="974" y="146">LSp4</text></g>
-<g class="marker" data-kind="element" data-start="0.86"><circle cx="248" cy="172" r="7"/><text x="260" y="176">2A+1Eu+3S</text></g>
-<g class="marker" data-kind="element" data-start="0.91"><circle cx="600" cy="300" r="7"/><text x="612" y="304">ChSq1</text></g>
+<g class="marker marker-beat" data-kind="theatrical" data-start="0.02" style="--kind-c:#ff3b30"><circle cx="600" cy="200" r="5"/></g>
+<g class="marker marker-node" data-kind="step" data-start="0.05" style="--kind-c:#32ade6"><circle cx="300" cy="460" r="4"/></g>
+<g class="marker" data-kind="element" data-start="0.07" style="--kind-c:#32ade6"><circle cx="200" cy="500" r="7"/><text x="212" y="504">2A</text></g>
+<g class="marker marker-beat" data-kind="choreo" data-start="0.11" style="--kind-c:#64d6ce"><circle cx="440" cy="340" r="5"/></g>
+<g class="marker" data-kind="element" data-start="0.15" style="--kind-c:#32ade6"><circle cx="900" cy="120" r="7"/><text x="912" y="124">3Lz+3T</text></g>
+<g class="marker marker-node" data-kind="step" data-start="0.2" style="--kind-c:#32ade6"><circle cx="1000" cy="260" r="4"/></g>
+<g class="marker" data-kind="element" data-start="0.23" style="--kind-c:#32ade6"><circle cx="240" cy="200" r="7"/><text x="252" y="204">3F</text></g>
+<g class="marker" data-kind="element" data-start="0.27" style="--kind-c:#32ade6"><circle cx="700" cy="360" r="7"/><text x="712" y="364">FCSp3</text></g>
+<g class="marker marker-beat" data-kind="choreo" data-start="0.34" style="--kind-c:#64d6ce"><circle cx="400" cy="500" r="5"/></g>
+<g class="marker marker-node" data-kind="step" data-start="0.36" style="--kind-c:#32ade6"><circle cx="600" cy="500" r="4"/></g>
+<g class="marker" data-kind="element" data-start="0.36" style="--kind-c:#32ade6"><circle cx="600" cy="500" r="7"/><text x="612" y="504">StSq3</text></g>
+<g class="marker marker-node" data-kind="step" data-start="0.37" style="--kind-c:#32ade6"><circle cx="720" cy="460" r="4"/></g>
+<g class="marker marker-node" data-kind="step" data-start="0.39" style="--kind-c:#32ade6"><circle cx="800" cy="380" r="4"/></g>
+<g class="marker marker-node" data-kind="step" data-start="0.41" style="--kind-c:#32ade6"><circle cx="720" cy="300" r="4"/></g>
+<g class="marker marker-node" data-kind="step" data-start="0.43" style="--kind-c:#32ade6"><circle cx="644" cy="260" r="4"/></g>
+<g class="marker marker-beat" data-kind="choreo" data-start="0.46" style="--kind-c:#64d6ce"><circle cx="900" cy="500" r="5"/></g>
+<g class="marker" data-kind="element" data-start="0.48" style="--kind-c:#32ade6"><circle cx="1040" cy="360" r="7"/><text x="1052" y="364">3Lo</text></g>
+<g class="marker" data-kind="element" data-start="0.53" style="--kind-c:#32ade6"><circle cx="760" cy="140" r="7"/><text x="772" y="144">CCoSp4</text></g>
+<g class="marker marker-node" data-kind="step" data-start="0.58" style="--kind-c:#32ade6"><circle cx="552" cy="206" r="4"/></g>
+<g class="marker" data-kind="element" data-start="0.61" style="--kind-c:#32ade6"><circle cx="160" cy="460" r="7"/><text x="172" y="464">3S+2T+2Lo</text></g>
+<g class="marker marker-beat" data-kind="choreo" data-start="0.67" style="--kind-c:#64d6ce"><circle cx="500" cy="540" r="5"/></g>
+<g class="marker" data-kind="element" data-start="0.71" style="--kind-c:#32ade6"><circle cx="800" cy="460" r="7"/><text x="812" y="464">3Lz</text></g>
+<g class="marker" data-kind="element" data-start="0.76" style="--kind-c:#32ade6"><circle cx="962" cy="142" r="7"/><text x="974" y="146">LSp4</text></g>
+<g class="marker marker-node" data-kind="step" data-start="0.82" style="--kind-c:#32ade6"><circle cx="554" cy="60" r="4"/></g>
+<g class="marker" data-kind="element" data-start="0.86" style="--kind-c:#32ade6"><circle cx="248" cy="172" r="7"/><text x="260" y="176">2A+1Eu+3S</text></g>
+<g class="marker marker-beat" data-kind="choreo" data-start="0.91" style="--kind-c:#64d6ce"><circle cx="600" cy="300" r="5"/></g>
+<g class="marker" data-kind="element" data-start="0.91" style="--kind-c:#32ade6"><circle cx="600" cy="300" r="7"/><text x="612" y="304">ChSq1</text></g>
+<g class="marker marker-beat" data-kind="choreo" data-start="0.93" style="--kind-c:#64d6ce"><circle cx="480" cy="220" r="5"/></g>
+<g class="marker marker-beat" data-kind="choreo" data-start="0.95" style="--kind-c:#64d6ce"><circle cx="680" cy="140" r="5"/></g>
+<g class="marker marker-beat" data-kind="pose" data-start="0.98" style="--kind-c:#64d6ce"><circle cx="600" cy="240" r="4"/></g>
 </g>
 </svg>

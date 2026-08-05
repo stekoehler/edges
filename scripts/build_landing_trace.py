@@ -12,6 +12,7 @@ Output is generated — never hand-edit it, fix this script instead.
 from __future__ import annotations
 
 import json
+import math
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
@@ -64,6 +65,105 @@ def path_d(event: dict) -> str | None:
     return " ".join(parts)
 
 
+def curve_length(event: dict) -> float:
+    """Rough arc length of an event's path, by sampling each cubic. Only used for ranking."""
+    curve = event.get("pathCurve") or {}
+    segments = curve.get("segments") or []
+    total = 0.0
+    for seg in segments:
+        pts = [seg["p0"], seg["p1"], seg["p2"], seg["p3"]]
+        prev = None
+        for i in range(17):
+            t = i / 16
+            u = 1 - t
+            x = (
+                u**3 * pts[0]["x"]
+                + 3 * u * u * t * pts[1]["x"]
+                + 3 * u * t * t * pts[2]["x"]
+                + t**3 * pts[3]["x"]
+            )
+            y = (
+                u**3 * pts[0]["y"]
+                + 3 * u * u * t * pts[1]["y"]
+                + 3 * u * t * t * pts[2]["y"]
+                + t**3 * pts[3]["y"]
+            )
+            if prev is not None:
+                total += ((x - prev[0]) ** 2 + (y - prev[1]) ** 2) ** 0.5
+            prev = (x, y)
+    return total
+
+
+# The landing page opens on an ambient ice field — a handful of long, calm tracings behind the
+# wordmark — and then morphs those exact lines into this program's glide paths as the sheet
+# arrives. The longest paths are the ones marked: they read as a field rather than as legible
+# choreography, and they have the most room to swirl on the way in.
+AMBIENT_COUNT = 7
+
+# The decorative sweep each ambient path starts as, in rink coordinates. The rink's 1200x600
+# viewBox fills roughly the width of the viewport at that point in the reel, so a sweep has to run
+# well past the boards in x, and cover more than the sheet's height in y, to read as an open field
+# rather than as lines already sitting on a rink. Tuned against the hand-drawn `<g id="field">` the
+# hero used to carry.
+# Authored across the sheet's own width; main.ts widens it about the centre to cover the viewport
+# exactly (see `sweepScale`). The sheet is capped at ~1460 px on screen however wide the display
+# is, so a span baked in here would either stop short of the edges on a large monitor or paint
+# thousands of pixels past them on a small one.
+SWEEP_X0, SWEEP_X1 = 0.0, 1200.0
+# A tighter band than the sheet itself: spread over the full 0-600 the outer lines sit at the very
+# edge of the viewport or past it, which reads as an off-centre field with a bare middle.
+SWEEP_Y0, SWEEP_Y1 = 70.0, 530.0
+SWEEP_AMP = 58.0
+# Cycles across the authored span. The runtime stretch widens the wavelength with it, which is what
+# keeps the field looking the same at any display width.
+SWEEP_CYCLES = 1.0
+# A cubic renders about half a wave faithfully and no more, so a sweep gets at most half a cycle
+# per segment it is allowed. A one-segment sweep therefore bows once across the whole frame while
+# a four-segment one undulates — which is the variety the hand-drawn field had. Forcing every
+# sweep to the same cycle count instead makes the short ones ruler-straight.
+SWEEP_CYCLES_PER_SEGMENT = 0.5
+
+
+def sweep_d(index: int, count: int, segments: int) -> str:
+    """A gentle horizontal ice tracing with exactly `segments` cubics.
+
+    Matching the segment count of the real path it will become is the whole trick: two paths with
+    the same structure interpolate control point by control point, so the morph needs no path
+    matching at runtime — just a lerp. Deterministic; the variation comes from the index, never
+    from randomness, so regenerating produces the same field.
+    """
+    spread = index / max(1, count - 1)
+    y_base = SWEEP_Y0 + (SWEEP_Y1 - SWEEP_Y0) * spread
+    # Vary amplitude and phase per line so they cross rather than run as parallel rails.
+    amp = SWEEP_AMP * (0.62 + 0.38 * ((index * 3) % 5) / 4)
+    phase = (index * 2.399) % (2 * math.pi)
+    cycles = min(
+        SWEEP_CYCLES * (0.75 + 0.5 * ((index * 2) % 3) / 2),
+        segments * SWEEP_CYCLES_PER_SEGMENT,
+    )
+    span = SWEEP_X1 - SWEEP_X0
+    omega = cycles * 2 * math.pi / span
+
+    def y_at(x: float) -> float:
+        return y_base + amp * math.sin(phase + omega * (x - SWEEP_X0))
+
+    def slope_at(x: float) -> float:
+        return amp * omega * math.cos(phase + omega * (x - SWEEP_X0))
+
+    step = span / segments
+    parts = [f"M {fmt(SWEEP_X0)} {fmt(y_at(SWEEP_X0))}"]
+    for i in range(segments):
+        xa = SWEEP_X0 + step * i
+        xb = xa + step
+        # Hermite → Bezier: the inner control points sit a third of the span along the tangent.
+        p1 = (xa + step / 3, y_at(xa) + slope_at(xa) * step / 3)
+        p2 = (xb - step / 3, y_at(xb) - slope_at(xb) * step / 3)
+        parts.append(
+            f"C {fmt(p1[0])} {fmt(p1[1])} {fmt(p2[0])} {fmt(p2[1])} {fmt(xb)} {fmt(y_at(xb))}"
+        )
+    return " ".join(parts)
+
+
 def trace_color(kind: str, has_element: bool) -> str:
     """Mirrors lib/rink/coords.ts:eventColor, resolved to literal hex for a standalone asset."""
     if has_element:
@@ -109,8 +209,10 @@ def build() -> str:
     )
 
     out.append(f'<path class="rink-ice" d="{boards_path()}"/>')
+    # `pathLength="1"` on the boards and the markings lets the landing page draw the sheet itself
+    # as a stroke, in the same language as the program that lands on it.
     out.append(
-        f'<path class="rink-boards" d="{boards_path()}" fill="none" '
+        f'<path class="rink-boards" d="{boards_path()}" fill="none" pathLength="1" '
         f'stroke="{COLOR_BOARDS}" stroke-width="2"/>'
     )
 
@@ -120,48 +222,79 @@ def build() -> str:
         top = to_svg(xm, half)
         bottom = to_svg(xm, -half)
         out.append(
-            f'<line class="{cls}" x1="{fmt(top[0])}" y1="{fmt(top[1])}" '
+            f'<line class="{cls}" pathLength="1" x1="{fmt(top[0])}" y1="{fmt(top[1])}" '
             f'x2="{fmt(bottom[0])}" y2="{fmt(bottom[1])}"/>'
         )
 
+    drawable = [e for e in events if path_d(e)]
+    longest = sorted(drawable, key=curve_length, reverse=True)[:AMBIENT_COUNT]
+    # Field order runs down the sheet, not by length, so the sweeps fan out evenly.
+    ambient = {
+        id(e): i
+        for i, e in enumerate(sorted(longest, key=lambda e: -(e["entry"] or {}).get("pos", {}).get("y", 0)))
+    }
+
     out.append('<g class="traces">')
-    order = 0
-    for event in events:
-        d = path_d(event)
-        if not d:
-            continue
+    for order, event in enumerate(drawable):
         element = event.get("element") or {}
         color = trace_color(event["kind"], bool(element))
         start = event["time"]["startSec"]
+        d = path_d(event)
+        extra = f' style="--kind-c:{color}"'
+        if id(event) in ambient:
+            segments = len((event["pathCurve"] or {}).get("segments") or [])
+            sweep = sweep_d(ambient[id(event)], len(ambient), segments)
+            extra += f' data-ambient="1" data-d0="{sweep}"'
         out.append(
             f'<path class="trace" data-order="{order}" data-kind="{event["kind"]}" '
-            f'data-start="{fmt(start / duration)}" '
+            f'data-start="{fmt(start / duration)}"{extra} '
             f'stroke="{color}" pathLength="1" d="{d}"/>'
         )
-        order += 1
     out.append("</g>")
 
-    # Element markers — the codes a coach actually reads. Transitions (Ro, Tw, Ch, …) also carry
-    # codes, but at landing-page scale their labels collide; the scored elements are the story.
+    # Markers, in three tiers — the same distinction Studio makes between what is scored, what
+    # connects it, and what is performed but carries no edge:
+    #
+    #   element     scored element, labelled with the code a coach actually reads
+    #   step        turn or step: a small solid node. 9 more labels would collide with the 12 that
+    #               carry the story, but without them the paths run into nothing at each junction
+    #   choreo /    expressive beats — choreographic sequences, theatrical beats and poses. They
+    #   theatrical  have no code by design, so they get a hollow ring: present on the ice, not part
+    #   / pose      of the technical score.
+    MARKER_TIERS = {
+        "element": ("marker", 7),
+        "step": ("marker marker-node", 4),
+        "choreo": ("marker marker-beat", 5),
+        "theatrical": ("marker marker-beat", 5),
+        "pose": ("marker marker-beat", 4),
+    }
+
     out.append('<g class="markers">')
     for event in events:
-        if event["kind"] != "element":
-            continue
         element = event.get("element") or {}
         code = element.get("code")
-        if not code:
-            continue
         pos = (event.get("entry") or {}).get("pos")
-        if not pos:
+        kind = event["kind"]
+        tier = MARKER_TIERS.get(kind)
+        if not pos or tier is None:
             continue
+        # A step without a code is just path, not a notated turn.
+        if kind == "step" and not code:
+            continue
+        cls, radius = tier
         cx, cy = to_svg(pos["x"], pos["y"])
         start = event["time"]["startSec"]
-        out.append(
-            f'<g class="marker" data-kind="{event["kind"]}" '
-            f'data-start="{fmt(start / duration)}">'
-            f'<circle cx="{fmt(cx)}" cy="{fmt(cy)}" r="7"/>'
+        color = trace_color(kind, bool(element))
+        label = (
             f'<text x="{fmt(cx + 12)}" y="{fmt(cy + 4)}">{code}</text>'
-            f"</g>"
+            if kind == "element" and code
+            else ""
+        )
+        out.append(
+            f'<g class="{cls}" data-kind="{kind}" data-start="{fmt(start / duration)}" '
+            f'style="--kind-c:{color}">'
+            f'<circle cx="{fmt(cx)}" cy="{fmt(cy)}" r="{radius}"/>'
+            f"{label}</g>"
         )
     out.append("</g>")
 
@@ -175,8 +308,14 @@ def main() -> None:
     OUTPUT.parent.mkdir(parents=True, exist_ok=True)
     OUTPUT.write_text(svg, encoding="utf-8")
     traces = svg.count('class="trace"')
-    markers = svg.count('class="marker"')
-    print(f"[PROGRESS]: {traces} path traces, {markers} element markers.")
+    labelled = svg.count('class="marker"')
+    nodes = svg.count('class="marker marker-node"')
+    beats = svg.count('class="marker marker-beat"')
+    ambient = svg.count('data-ambient="1"')
+    print(
+        f"[PROGRESS]: {traces} path traces ({ambient} ambient), {labelled} labelled elements, "
+        f"{nodes} turn nodes, {beats} expressive beats."
+    )
     print(f"[SUCCESS]: Wrote {OUTPUT.relative_to(REPO)} ({len(svg):,} bytes).")
 
 

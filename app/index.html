@@ -36,7 +36,7 @@
     <meta name="twitter:image" content="https://edges-studio.netlify.app/og-image.png" />
   </head>
   <body class="landing">
-    <a class="skip-link" href="#outro">Skip to content</a>
+    <a class="skip-link" href="#end">Skip the animation</a>
 
     <!-- The Studio canvas, continued: every act of the reel is staged on this one grid. -->
     <div class="field" aria-hidden="true"></div>
@@ -46,7 +46,6 @@
         <img src="/brand/edges-wordmark-ink.png" alt="EDGES" width="1000" height="280" />
       </a>
       <nav class="topbar-nav" aria-label="Primary">
-        <a href="#outro">How it works</a>
         <a class="btn btn-primary btn-sm" href="/studio/">Open Studio</a>
       </nav>
     </header>
@@ -55,7 +54,9 @@
       <!-- ── The reel ────────────────────────────────────────────────────────
            One sticky stage, one scroll-driven timeline. The page assembles
            Studio: the mark is written, the sheet comes forward and the program
-           draws on it, then the panes fly in around it and carry the pitch.
+           draws on it, the panes fly in around it in Studio's own arrangement,
+           then the two side panes hand over to the trust argument before the
+           call to action. Everything stays around the one rink.
            Narrow screens and reduced-motion get the same markup, stacked. -->
       <section class="reel" data-reel>
         <div class="reel-stage" data-stage>
@@ -262,8 +263,10 @@
                         </g>
                       </defs>
 
-                      <!-- 1 · the ice -->
-                      <use href="#field" />
+                      <!-- 1 · the ice. Only for the stacked, no-JS page: in the reel the ambient
+                           lines behind the mark are the program's own traces, lifted off the
+                           sheet below (see .js-reel .hero-field in landing.css). -->
+                      <use class="hero-field" href="#field" />
 
                       <!-- 2 · the field, magnified and bent, seen only through the glyph -->
                       <g class="wm-glass">
@@ -301,9 +304,10 @@
             </div>
           </div>
 
-          <!-- Acts II & III — the sheet arrives, then the desk assembles around it.
-               One grid, so the panes land in a real Studio arrangement rather than floating
-               at the edges of the viewport. -->
+          <!-- Acts II–IV — the sheet arrives, the desk assembles around it, then the two side
+               panes hand over to the trust argument. One grid in Studio's own arrangement:
+               Design along the top, Context left, Protocol right, Timeline along the bottom,
+               the program in the middle throughout. -->
           <div class="layer layer-desk">
             <div class="desk">
               <article class="deskpane desk-sheet" data-sheet>
@@ -316,7 +320,20 @@
                 </div>
               </article>
 
-              <article class="deskpane desk-context" data-pane="0">
+              <article class="deskpane desk-design" data-pane="0">
+                <header class="pane-head">
+                  <span class="pane-title">Design</span>
+                </header>
+                <div class="pane-body strip-body">
+                  <h2>Built element by element.</h2>
+                  <p>
+                    Jumps, spins, steps and choreo, placed on the ice and shaped where they sit.
+                    The optimizer proposes alternatives one slot at a time — you decide.
+                  </p>
+                </div>
+              </article>
+
+              <article class="deskpane desk-context" data-pane="1">
                 <header class="pane-head">
                   <span class="pane-title">Context</span>
                 </header>
@@ -331,10 +348,13 @@
                     <li>Notes, anchored where they belong</li>
                     <li>The ruleset it was planned against</li>
                   </ul>
+                  <p class="pane-foot">
+                    The same file opens in Rinkside — the boards view, glanceable on a phone.
+                  </p>
                 </div>
               </article>
 
-              <article class="deskpane desk-protocol" data-pane="1">
+              <article class="deskpane desk-protocol" data-pane="2">
                 <header class="pane-head">
                   <span class="pane-title">Protocol</span>
                   <span class="pane-meta">TSS 93.60</span>
@@ -343,20 +363,10 @@
                   <h2>Checked while you build.</h2>
                   <p>
                     Requirements, repetitions and element counts, live against a bundled ruleset.
-                    A planning aid that catches the obvious — not a guarantee of legality.
                   </p>
-                </div>
-              </article>
-
-              <article class="deskpane desk-design" data-pane="2">
-                <header class="pane-head">
-                  <span class="pane-title">Design</span>
-                </header>
-                <div class="pane-body">
-                  <h2>Built element by element.</h2>
                   <p>
-                    Jumps, spins, steps and choreo, placed on the ice and shaped where they sit.
-                    The optimizer proposes alternatives one slot at a time — you decide.
+                    A planning aid that catches the obvious — not a guarantee of legality. The
+                    referee's call is still the one that counts.
                   </p>
                 </div>
               </article>
@@ -366,7 +376,7 @@
                   <span class="pane-title">Timeline</span>
                   <span class="pane-meta">3:39.3</span>
                 </header>
-                <div class="pane-body">
+                <div class="pane-body strip-body">
                   <h2>Timed to the music, to the beat.</h2>
                   <p>
                     Load the track and place every element against the waveform — chapters, notes
@@ -374,70 +384,77 @@
                   </p>
                 </div>
               </article>
+
+              <!-- Act IV — a row that opens under the Timeline once the desk is built: what
+                   happens to what you built. Two equal cards on the desk's own gutter. -->
+              <div class="desk-trust">
+              <article class="deskpane desk-storage" data-trust>
+                <header class="pane-head">
+                  <span class="pane-title">Where your work lives</span>
+                </header>
+                <div class="pane-body">
+                  <h2>On your device. That's the architecture, not a promise.</h2>
+                  <p>
+                    The host delivers the app — code, fonts, rules data. Your programs, notes,
+                    skaters and music stay in your browser. No accounts, no backend holding your
+                    work.
+                  </p>
+                  <p>
+                    Studio opens on your library: programs grouped by skater, the one you had open
+                    last, and the folder you keep them in.
+                  </p>
+                  <p>
+                    To hand one over you send the file. The other coach opens it and sees exactly
+                    what you saw — or export a PDF handoff sheet if they have no app.
+                  </p>
+                </div>
+              </article>
+
+              <article class="deskpane desk-privacy" data-trust>
+                <header class="pane-head">
+                  <span class="pane-title">Who can see your programs</span>
+                </header>
+                <div class="pane-body">
+                  <h2>Nobody, unless you hand them the file.</h2>
+                  <table class="visibility-table">
+                    <caption class="sr-only">Who can see your program content</caption>
+                    <tbody>
+                      <tr>
+                        <th scope="row">EDGES / the app's author</th>
+                        <td><span class="no">No</span> — by architecture, not policy</td>
+                      </tr>
+                      <tr>
+                        <th scope="row">The hosting provider</th>
+                        <td>Only ordinary web logs for loading the app</td>
+                      </tr>
+                      <tr>
+                        <th scope="row">Another coach</th>
+                        <td>Only if you send them the file</td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+              </article>
+              </div>
             </div>
           </div>
 
           <!-- Act IV — you have just watched Studio assemble; here is the real one -->
           <div class="layer layer-cta" data-cta>
             <p class="cta-kicker">That's Studio.</p>
-            <p class="cta-line">The demo program above is already loaded in it.</p>
+            <p class="cta-line">Open it and you land in your library — this program is the first row.</p>
             <a class="btn btn-primary btn-lg" href="/studio/">Open Studio</a>
             <p class="cta-note">No account. Nothing uploaded. It stays on your device.</p>
-          </div>
-        </div>
-      </section>
-
-      <!-- ── After the show: the trust argument, in plain words ─────────────── -->
-      <section class="section section-outro" id="outro">
-        <div class="wrap outro-wrap">
-          <div class="pane">
-            <header class="pane-head">
-              <span class="pane-title">Where your work lives</span>
-            </header>
-            <div class="pane-body">
-            <h2 class="section-title">On your device. That's the architecture, not a promise.</h2>
-            <p class="section-lead">
-              The host delivers the app — the HTML, the code, the fonts, the rules data. After that,
-              your programs, your notes, your skaters and your music stay in your browser. There are
-              no accounts and no backend that stores your work.
+            <p class="cta-more">
+              Also inside: ice coverage for Composition, chapters, notes anchored where they happen,
+              custom federation rulesets, and a Studio you can theme, light or dark.
             </p>
-            <p class="section-lead">
-              To hand a program over, you send the file the way you already send things. The other
-              coach opens it and sees exactly what you saw. No app on their end? Export a PDF
-              handoff sheet instead.
-            </p>
-            </div>
-          </div>
-
-          <div class="pane">
-            <header class="pane-head">
-              <span class="pane-title">Who can see your programs</span>
-            </header>
-            <div class="pane-body">
-              <table class="visibility-table">
-                <caption class="sr-only">Who can see your program content</caption>
-                <tbody>
-                  <tr>
-                    <th scope="row">EDGES / the app's author</th>
-                    <td><span class="no">No</span> — by architecture, not policy</td>
-                  </tr>
-                  <tr>
-                    <th scope="row">The hosting provider</th>
-                    <td>Only ordinary web logs for loading the app</td>
-                  </tr>
-                  <tr>
-                    <th scope="row">Another coach</th>
-                    <td>Only if you send them the file</td>
-                  </tr>
-                </tbody>
-              </table>
-            </div>
           </div>
         </div>
       </section>
     </main>
 
-    <footer class="footer">
+    <footer class="footer" id="end">
       <div class="wrap footer-wrap">
         <img
           class="footer-mark"

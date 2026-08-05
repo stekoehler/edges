@@ -34,7 +34,6 @@
   --wrap: 1120px;
   --gutter: clamp(20px, 5vw, 56px);
 
-  --type-title: clamp(1.6rem, 1.1rem + 1.9vw, 2.5rem);
   --type-lead: clamp(1.05rem, 0.98rem + 0.35vw, 1.25rem);
   --type-body: 1.0625rem;
 
@@ -142,7 +141,10 @@ code {
   background-color: var(--canvas-void);
   background-image:
     radial-gradient(120% 80% at 50% 0%, rgba(242, 242, 247, 0.9) 0%, rgba(0, 0, 0, 0) 55%),
-    radial-gradient(90% 60% at 15% 85%, rgba(0, 199, 190, 0.07) 0%, rgba(0, 0, 0, 0) 60%),
+    /* Centred, not at 15%. Anchored bottom-left this wash put ~30% more visual weight in the
+       bottom-left quadrant than the bottom-right — measured off the rendered frame, and the reason
+       the opening reads left-heavy. The traces themselves are symmetric to the pixel. */
+    radial-gradient(90% 60% at 50% 88%, rgba(0, 199, 190, 0.07) 0%, rgba(0, 0, 0, 0) 60%),
     radial-gradient(circle at 1px 1px, rgba(0, 122, 255, 0.12) 1px, rgba(0, 0, 0, 0) 0);
   background-size:
     100% 100%,
@@ -150,11 +152,10 @@ code {
     28px 28px;
 }
 
-/* ── Panes (shared vocabulary) ───────────────────────────────────────────── */
+/* ── Panes ───────────────────────────────────────────────────────────────── */
 
 /* Studio's panes carry no fill at all — they can afford it over an empty canvas. Long-form
    reading can't, so these take a light fill on top of the same backdrop treatment. */
-.pane,
 .deskpane {
   position: relative;
   isolation: isolate;
@@ -426,6 +427,13 @@ code {
   margin-inline: auto;
 }
 
+/* Layout-only wrapper: it exists so the reel can treat the two trust cards as one desk cell and
+   size them identically. On the stacked page it must not exist at all. */
+.desk-trust {
+  display: contents;
+}
+
+
 .sheet-body {
   padding: clamp(8px, 1vw, 14px);
 }
@@ -450,24 +458,28 @@ code {
   stroke-width: 3;
 }
 
+/* Kind opacity is held in a variable rather than set directly: the reel multiplies it by each
+   trace's own draw progress, so a trace that has not started yet is genuinely absent. Left as a
+   plain `opacity` it would paint a round line-cap dot at its start point — 27 stray dots
+   scattered over the ice before anything is drawn. */
 .traces .trace {
   fill: none;
   stroke-width: 2.6;
   stroke-linecap: round;
   stroke-linejoin: round;
-  opacity: 0.9;
+  opacity: var(--kind-o, 0.9);
 }
 
 .traces .trace[data-kind='step'],
 .traces .trace[data-kind='choreo'] {
   stroke-width: 2;
-  opacity: 0.62;
+  --kind-o: 0.62;
 }
 
 /* The opening's ember red is correct in Studio, where it's one cue among many. Blown up to
    landing scale it hijacks the whole figure, so it sits back here. */
 .traces .trace[data-kind='theatrical'] {
-  opacity: 0.4;
+  --kind-o: 0.4;
 }
 
 .markers .marker {
@@ -477,8 +489,25 @@ code {
 
 .markers circle {
   fill: #ffffff;
-  stroke: var(--jump);
+  stroke: var(--kind-c, var(--jump));
   stroke-width: 2;
+}
+
+/* Turns and steps: nodes, not labels. They exist to cap the paths where one leg ends and the next
+   begins — without them the figure reads as loose ends — so they stay quieter than the twelve
+   scored elements that carry the actual story. */
+.markers .marker-node circle {
+  stroke-width: 1.5;
+  opacity: 0.75;
+}
+
+/* Expressive beats — choreographic sequences, theatrical beats, poses. Hollow rather than solid,
+   because the distinction they carry is exactly that: performed on the ice, carrying no edge and
+   no technical value. Solid-filled nodes are the scored vocabulary. */
+.markers .marker-beat circle {
+  fill: none;
+  stroke-width: 1.5;
+  opacity: 0.62;
 }
 
 .markers text {
@@ -502,6 +531,25 @@ code {
   font-size: 0.93rem;
   color: var(--edge);
   text-wrap: pretty;
+}
+
+/* Design and Timeline are Studio's full-width strips, so their copy runs along the strip rather
+   than stacking down it — headline first, sentence beside it. */
+.strip-body {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px clamp(18px, 2vw, 32px);
+}
+
+.strip-body h2 {
+  margin-bottom: 0;
+  flex: 0 1 auto;
+}
+
+.strip-body p {
+  flex: 1 1 26ch;
+  max-width: 80ch;
 }
 
 .carry-list {
@@ -550,17 +598,67 @@ code {
   margin: 0.9em 0 0;
 }
 
+/* The depth the reel had no room to show, named rather than demonstrated. Deliberately the
+   quietest line on the page: it is for the visitor who is already convinced and wondering how far
+   this goes, not part of the pitch. */
+.cta-more {
+  font-size: 0.82rem;
+  color: var(--muted);
+  max-width: 58ch;
+  margin: 1.6em auto 0;
+  text-wrap: pretty;
+}
+
 /* ── The reel proper ─────────────────────────────────────────────────────────
    Everything below is a pure function of the custom properties main.ts writes on
    [data-stage]; no per-element JS runs per frame. */
 
 @media (min-width: 901px) and (prefers-reduced-motion: no-preference) {
   .js-reel .reel {
+    /* Long on purpose: the program drawing itself onto the rink is the point of the page, and it
+       is given roughly a third of the whole travel. */
     position: relative;
-    height: 620svh;
+    height: 860svh;
   }
 
+  /* The desk's geometry lives on the stage, not on the desk, because the CTA layer has to know it
+     too: once the desk pans up for the trust row, "centre of the stage" is no longer "over the
+     rink", and the CTA has to follow the rink. */
   .js-reel .reel-stage {
+    --side-w: clamp(250px, 20vw, 336px);
+    /* Deep enough for the strip copy to run to two lines at a narrow desk without being clipped
+       by its own cell — measured at 1440x900, where the sentence wraps. */
+    --strip-h: clamp(122px, 14vh, 164px);
+    /* Deep enough for the taller of the two trust cards to hold all its copy: they are clipped by
+       their own cell, so an undersized row silently swallows the last paragraph. */
+    --trust-h: clamp(258px, 28vh, 330px);
+    /* The gutter scales with the desk: a fixed 16px reads as crowded once the panes are large. */
+    --desk-gap: clamp(22px, 1.9vw, 48px);
+    /* Only the track's own height: the gutter above it is already in the grid at every stage
+       (a zero-height fourth row still has a gap before it), so adding it here again would take
+       exactly one gutter out of the program cell as the row opens. */
+    --trust-row: calc(var(--trust-h) * var(--trust, 0));
+    --desk-h: min(90svh, 940px);
+    /* The desk is measured in svh, so its copy has to be too. Panes are fixed-height cells that
+       clip, and a viewport 200px shorter does not give the text 200px less to say — sizing the
+       ramp on vw alone is what left the Context pane silently clipped on a 13" laptop. */
+    --pane-type: clamp(0.76rem, 0.5rem + 0.62vh, 0.95rem);
+    --pane-h2-type: clamp(0.92rem, 0.62rem + 0.72vh, 1.16rem);
+    /* How far the desk rides up so the new row is on screen: nothing while the taller desk still
+       fits the stage — on a large display it simply grows and stays centred — and no more than
+       half the new row once it doesn't, which is the point where the desk is centred on its own
+       new shape rather than its old one. */
+    /* Never so far that the program itself starts leaving the top of the stage — on a short
+       viewport the desk would otherwise ride up past the sheet to make room for the new row. */
+    --pan-max: min(
+      calc(var(--trust-row) / 2),
+      calc((100svh - var(--desk-h) - var(--trust-row)) / 2 + var(--strip-h) + var(--desk-gap))
+    );
+    --pan: clamp(
+      0px,
+      calc((var(--desk-h) + var(--trust-row) - 100svh) / 2 + var(--desk-gap)),
+      var(--pan-max)
+    );
     position: sticky;
     top: 0;
     height: 100svh;
@@ -579,23 +677,47 @@ code {
     transform-style: preserve-3d;
   }
 
-  /* Act I — the mark, which recedes into the canvas as the sheet arrives. */
+  /* Act I — the mark. It does not leave: as the sheet arrives it shrinks and rides up into the
+     band above the desk and stays there, so the top of the frame is never empty. Only at the very
+     end, when the desk pans up for the trust row, does it scroll away with everything else.
+
+     The lift is derived rather than eyeballed: the hero sits roughly half the intro copy's height
+     above the centre of the stage, and it needs to land in the middle of the band above the desk,
+     which is (100svh - desk height) / 4 from the top. */
   .js-reel .layer-mark {
+    --mark-lift: calc(25svh + var(--desk-h) / 4 - 110px);
     will-change: transform, opacity;
     grid-auto-rows: min-content;
     align-content: center;
     gap: clamp(4px, 1.5vh, 22px);
-    opacity: calc(1 - var(--mark-out, 0));
-    transform: translateZ(calc(var(--mark-out, 0) * -620px));
+    opacity: calc(1 - var(--trust, 0));
+    transform: translateY(
+      calc(var(--mark-out, 0) * var(--mark-lift) * -1 - var(--pan))
+    );
     pointer-events: none;
+  }
+
+  /* Only the intro copy leaves with the mark's exit — the mark itself is what stays. */
+  .js-reel .mark-copy {
+    opacity: calc(1 - var(--mark-out, 0));
+  }
+
+  /* Parked, it is a header mark rather than the hero: small enough to sit above the desk without
+     competing with it. */
+  .js-reel .hero-svg {
+    height: clamp(230px, 34svh, 420px);
+    transform: scale(calc(1 - var(--mark-out, 0) * 0.58));
   }
 
   .js-reel .layer-mark > * {
     pointer-events: auto;
   }
 
-  .js-reel .hero-svg {
-    height: clamp(230px, 34svh, 420px);
+  /* Only once it has scrolled away for good: stop rasterising the displacement and specular
+     filters altogether. It stays on screen for most of the reel now, so this fires at the end
+     rather than as soon as the sheet arrives. */
+  .js-reel .layer-mark.is-spent {
+    visibility: hidden;
   }
 
   .js-reel .mark-hint {
@@ -609,13 +731,10 @@ code {
     opacity: calc(1 - var(--mark-out, 0) * 3);
   }
 
-  /* Acts II & III — one desk grid. The sheet lands in its final cell straight away and the
-     whole grid slides to keep it centred while the side and bottom cells are still empty, so
-     nothing has to be re-scaled and the panes arrive into a real arrangement. */
+  /* Acts II–IV — one desk grid, in Studio's own arrangement: Design along the top, Context left,
+     Protocol right, Timeline along the bottom, the program in the middle. The program sits in its
+     final cell from the first frame; what changes is how much room the cells around it take. */
   .js-reel .layer-desk {
-    --side-w: clamp(230px, 19vw, 310px);
-    --bottom-h: clamp(120px, 13vh, 168px);
-    --desk-gap: 16px;
     display: grid;
     /* place-items alone leaves the base rule's `align-content: start` in force, which pins the
        desk to the top of the stage. place-content is the one that centres the track. */
@@ -623,26 +742,55 @@ code {
     place-items: center;
     padding: 0;
     pointer-events: none;
-    opacity: calc(1 - var(--cta, 0) * 0.55);
+    /* The finish: the assembled desk dims back as the CTA comes forward — far enough that the
+       closing lines read cleanly over the traces they sit on. */
+    opacity: calc(1 - var(--cta, 0) * 0.62);
   }
 
+  /* The desk opens out of the sheet. While `--desk` is 0 the side columns and the top and bottom
+     strips have no width at all, so the program has the whole surface to itself; they grow as the
+     panes arrive and the program gives up exactly the room the tools need. The layout is
+     symmetric, so the program stays centred the whole way without any counter-translation.
+
+     The fourth row is the trust argument, which opens the same way and pushes the desk up by
+     exactly its own height — the desk scrolls, rather than anything being displaced or swapped. */
   .js-reel .desk {
-    width: min(1460px, 92vw);
-    height: min(78svh, 780px);
+    width: min(1520px, 94vw);
+    /* Grows by the new row rather than squeezing the program cell to fit it — the sheet must not
+       change size this late in the reel. The stage centres the desk, so half the growth would sit
+       above the fold; the pan below cancels that and puts the new row on screen. */
+    height: calc(var(--desk-h) + var(--trust-row));
+    gap: calc(var(--desk-gap) * var(--desk, 0));
+    grid-template-columns:
+      calc(var(--side-w) * var(--desk, 0))
+      1fr
+      calc(var(--side-w) * var(--desk, 0));
+    grid-template-rows:
+      calc(var(--strip-h) * var(--desk, 0))
+      1fr
+      calc(var(--strip-h) * var(--desk, 0))
+      calc(var(--trust-h) * var(--trust, 0));
+    transform: translateY(calc(var(--pan) * -1));
+  }
+
+  /* One cell holding two equal halves, rather than two cells on the desk's asymmetric columns —
+     this is what keeps the pair the same size and flush with the desk's outer edges. */
+  .js-reel .desk-trust {
+    grid-area: 4 / 1 / 5 / 4;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
     gap: var(--desk-gap);
-    grid-template-columns: 1fr 1fr var(--side-w);
-    grid-template-rows: 1fr 1fr var(--bottom-h);
-    /* Centre the sheet while the other cells are empty; relax to the true grid as they fill. */
-    transform: translate(
-      calc((var(--side-w) + var(--desk-gap)) / 2 * (1 - var(--desk, 0))),
-      calc((var(--bottom-h) + var(--desk-gap)) / 2 * (1 - var(--desk, 0)))
-    );
+    min-height: 0;
+    width: 100%;
+    height: 100%;
   }
 
   .js-reel .deskpane {
     will-change: transform, opacity;
     pointer-events: auto;
     min-height: 0;
+    /* Cells start at zero size; nothing may spill out of one on the way in. */
+    overflow: hidden;
     opacity: var(--p, 0);
     transform: translate3d(
         calc(var(--dx, 0px) * (1 - var(--p, 0))),
@@ -652,82 +800,243 @@ code {
       rotateY(calc(var(--ry, 0deg) * (1 - var(--p, 0))));
   }
 
+  /* ── The handover ────────────────────────────────────────────────────────
+     The page opens on a field of calm ice tracings behind the wordmark. They are not a picture of
+     the product and they are not the program either — not yet. They are seven decorative sweeps
+     that run past the edges of the frame, and as the mark recedes they swirl into the seven
+     longest glide paths of the real program while the sheet materialises around them. Same
+     elements throughout: the geometry is interpolated in main.ts, the colour and weight here.
+
+     This is why the sheet does not fly in as a card. It is already here — you have been looking at
+     part of it since the first frame. */
   .js-reel .desk-sheet {
-    grid-area: 1 / 1 / 3 / 3;
-    --p: var(--sheet, 0);
+    grid-area: 2 / 2 / 3 / 3;
     display: grid;
     grid-template-rows: auto 1fr;
-    transform: translateZ(calc((1 - var(--sheet, 0)) * -760px))
-      rotateX(calc((1 - var(--sheet, 0)) * 14deg));
+    /* The paths are on this pane from the first frame, so the pane itself can never fade or fly:
+       only its glass does (::before), and its own chrome is stripped to let that happen. */
+    opacity: 1;
+    transform: none;
+    background: none;
+    border-color: transparent;
+    box-shadow: none;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    /* Act I deliberately overflows this pane — the field is a crop of the sheet, so the stage's
+       own overflow does the cropping instead. */
+    overflow: visible;
+    /* And this pane never transforms and never fades (the two declarations above), so it has no
+       business being promoted to its own compositing layer. */
+    will-change: auto;
+  }
+
+  .js-reel .desk-sheet::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    border: 1px solid var(--pane-border);
+    border-top-color: var(--pane-highlight);
+    background: rgba(253, 254, 255, 0.66);
+    backdrop-filter: var(--pane-backdrop);
+    -webkit-backdrop-filter: var(--pane-backdrop);
+    box-shadow:
+      var(--pane-inset),
+      0 1px 2px rgba(46, 74, 99, 0.06),
+      0 22px 60px rgba(46, 74, 99, 0.14);
+    opacity: var(--sheet, 0);
+  }
+
+  .js-reel .desk-sheet .pane-head,
+  .js-reel .rink-ice {
+    opacity: var(--sheet, 0);
   }
 
   .js-reel .sheet-body {
     display: grid;
     place-items: center;
     min-height: 0;
+    padding: clamp(10px, 1vw, 18px);
   }
 
+  /* Fit, don't stretch: the sheet is a fixed 2:1, its cell is not. Handing the SVG both dimensions
+     lets its own viewBox letterbox the rink inside the pane instead of overflowing it. */
   .js-reel .rink-svg-host {
     width: 100%;
+    height: 100%;
+    min-height: 0;
   }
 
+  /* The opening sweeps run well past the 1200x600 sheet — that is what makes them a field rather
+     than lines already sitting on a rink — so the SVG must not clip its own viewBox. This is safe
+     now: what truncated them was never overflow, it was `non-scaling-stroke` (see below). */
   .js-reel .rink-svg-host svg {
-    max-height: 100%;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
+
+  /* NO `vector-effect: non-scaling-stroke` here, deliberately.
+     It held line weight constant as the sheet resized, which was nice to have — and it cost the
+     opening frame. Screen-space stroking makes the renderer estimate a path's paint bounds rather
+     than derive them, and on Chrome's Graphite/Metal rasteriser that estimate falls short for a
+     path this wide: the last sixth of every sweep was culled, always on the right, always the same
+     fraction of the sheet whatever the display width. Invisible to software rasterisation, which
+     is why it survived a whole evening of measuring geometry that was never wrong.
+     Stroke widths below are in user units and scale with the sheet, as they did before. */
+
+  /* In the reel the mark's own field would be a second, unrelated line system on top of the
+     program's. It stays for the stacked page, which has no sheet to lift lines off. */
+  .js-reel .hero-field {
+    display: none;
+  }
+
+  /* The sheet draws itself rather than appearing: the boards run round as one stroke while the
+     pane arrives, the markings follow, and the program lands on top of them. One continuous act,
+     which is the whole reason `--sheet` and `--trace` overlap in the cue sheet. */
+  .js-reel .rink-boards {
+    stroke-dasharray: 1px;
+    stroke-dashoffset: calc((1 - clamp(0, (var(--sheet, 0) - 0.45) / 0.55, 1)) * 1px);
+  }
+
+  .js-reel .rink-center,
+  .js-reel .rink-blue {
+    stroke-dasharray: 1px;
+    stroke-dashoffset: calc((1 - clamp(0, (var(--sheet, 0) - 0.7) / 0.3, 1)) * 1px);
+  }
+
+  /* Each trace carries `--s` (its position in the music), so the program lays itself down in the
+     order the skater performs it as `--trace` advances. The stagger is tight — each trace draws
+     in a tenth of the window — because the program's paths run end to end: drawn in close
+     sequence they read as one blade crossing the ice, where a loose stagger reads as unrelated
+     arcs appearing all over the sheet at once. */
+  .js-reel .traces .trace {
+    --tp: clamp(0, (var(--trace, 0) - var(--s, 0) * 0.9) / 0.1, 1);
+    stroke-dasharray: 1px;
+    stroke-dashoffset: calc((1 - var(--tp)) * 1px);
+    opacity: calc(var(--kind-o, 0.9) * clamp(0, var(--tp) * 60, 1));
+  }
+
+  /* The seven that open as the field don't draw — they are already there. They take on their
+     category colour and weight as they become real paths. Starting them in the field's own pale
+     blue is what stops the program's ember-red and rink-blue reading as stray rink markings before
+     the rink exists; `--kind-c` is emitted per trace by the generator, so the category colours are
+     not duplicated here. The opening opacity matches the field the hero used to draw by hand —
+     these lines are decoration at that point and have to carry the frame. */
+  .js-reel .traces .trace[data-ambient] {
+    --tp: 1;
+    opacity: calc(0.8 + (var(--kind-o, 0.9) - 0.8) * var(--sheet, 0));
+    /* User units now, not screen pixels — the sheet is at full-desk size for the whole opening, so
+       these render at roughly the weight they did before, and they thicken as they become real. */
+    stroke-width: calc(1.5px + 1.1px * var(--sheet, 0));
+    stroke: color-mix(
+      in oklab,
+      #b4cde9 calc((1 - var(--sheet, 0)) * 100%),
+      var(--kind-c, #32ade6)
+    );
+  }
+
+
+  .js-reel .markers .marker {
+    opacity: clamp(0, (var(--trace, 0) - var(--s, 0) * 0.9 - 0.08) / 0.1, 1);
+  }
+
+  .js-reel .desk-design {
+    grid-area: 1 / 1 / 2 / 4;
+    --p: var(--p0, 0);
+    --dy: -120px;
   }
 
   .js-reel .desk-context {
-    grid-area: 1 / 3 / 2 / 4;
-    --p: var(--p0, 0);
-    --dx: 150px;
-    --ry: -20deg;
+    grid-area: 2 / 1 / 3 / 2;
+    --p: var(--p1, 0);
+    --dx: -160px;
+    --ry: 20deg;
   }
 
   .js-reel .desk-protocol {
     grid-area: 2 / 3 / 3 / 4;
-    --p: var(--p1, 0);
-    --dx: 150px;
+    --p: var(--p2, 0);
+    --dx: 160px;
     --ry: -20deg;
   }
 
-  .js-reel .desk-design {
-    grid-area: 3 / 1 / 4 / 2;
-    --p: var(--p2, 0);
-    --dy: 130px;
+  .js-reel .desk-timeline {
+    grid-area: 3 / 1 / 4 / 4;
+    --p: var(--p3, 0);
+    --dy: 120px;
   }
 
-  .js-reel .desk-timeline {
-    grid-area: 3 / 2 / 4 / 4;
-    --p: var(--p3, 0);
-    --dy: 130px;
+  /* Act IV — the desk scrolls, and the trust argument rises into the row that opens beneath the
+     Timeline. Nothing already on the desk moves aside for it. */
+  .js-reel .desk-storage,
+  .js-reel .desk-privacy {
+    --p: var(--trust, 0);
+    --dy: 90px;
   }
 
   /* At reel scale the pane copy has to hold at a glance. */
+  .js-reel .deskpane .pane-head {
+    padding: 11px clamp(14px, 1.4vw, 20px);
+  }
+
   .js-reel .deskpane .pane-body {
-    padding: clamp(12px, 1.2vw, 18px);
+    padding: clamp(16px, 1.5vw, 28px);
+  }
+
+  /* The strips are the shallowest cells on the desk; they spend their height on copy, not padding. */
+  .js-reel .strip-body {
+    padding-block: 12px;
+  }
+
+  /* Same reasoning for the footnote rule inside a pane that has to fit its cell. */
+  .js-reel .pane-foot {
+    margin-top: 0.9em;
+    padding-top: 0.7em;
   }
 
   .js-reel .deskpane h2 {
-    font-size: clamp(0.98rem, 0.85rem + 0.32vw, 1.12rem);
+    font-size: var(--pane-h2-type);
   }
 
   .js-reel .deskpane p,
+  .js-reel .carry-list,
+  .js-reel .visibility-table {
+    font-size: var(--pane-type);
+  }
+
+  /* Leading and rhythm follow the same constraint — on a short viewport the cell is what gives. */
+  .js-reel .deskpane p {
+    margin-bottom: 0.85em;
+  }
+
   .js-reel .carry-list {
-    font-size: clamp(0.82rem, 0.74rem + 0.2vw, 0.92rem);
+    gap: 0.45em;
+    margin-top: 0.85em;
   }
 
-  /* Act IV — you have just watched Studio assemble; here is the real one. */
-  /* The finish: the assembled desk dims back as the CTA comes forward. */
-  .js-reel .layer-desk {
-    opacity: calc(1 - var(--cta, 0) * 0.55);
+  /* The trust cards are half the desk wide, so the table keeps its two columns — one line per
+     row instead of two, which is most of the height this pane was overrunning by. */
+  .js-reel .visibility-table th,
+  .js-reel .visibility-table td {
+    padding-block: 10px;
   }
 
+  /* Rides up with the desk so it stays over the rink rather than landing on the Timeline strip.
+     The offset is the desk's pan plus half a gutter — derived, not eyeballed: the program cell's
+     centre sits exactly that far above the centre of the stage once the trust row has opened. */
   .js-reel .layer-cta {
     grid-auto-rows: min-content;
     align-content: center;
     justify-items: center;
     gap: 10px;
     opacity: var(--cta, 0);
-    transform: translateZ(calc((1 - var(--cta, 0)) * -180px));
+    transform: translate3d(
+      0,
+      calc(var(--trust-row) / -2 - var(--pan) - var(--desk-gap) / 2),
+      calc((1 - var(--cta, 0)) * -180px)
+    );
     pointer-events: none;
   }
 
@@ -736,39 +1045,7 @@ code {
   }
 }
 
-/* ── Outro ───────────────────────────────────────────────────────────────── */
-
-.section {
-  padding-block: clamp(64px, 8vw, 104px);
-}
-
-.eyebrow {
-  font-size: 0.76rem;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  color: #1f8f89;
-  margin-bottom: 1.1em;
-  font-weight: 500;
-}
-
-.section-title {
-  font-size: var(--type-title);
-  max-width: 20ch;
-  margin-bottom: 0.7em;
-}
-
-.section-lead {
-  font-size: var(--type-lead);
-  color: var(--edge);
-  max-width: 58ch;
-}
-
-.outro-wrap {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: clamp(28px, 5vw, 64px);
-  align-items: center;
-}
+/* ── The visibility table (inside the Who-can-see pane) ──────────────────── */
 
 .visibility-table {
   width: 100%;
@@ -802,12 +1079,6 @@ code {
 .visibility-table .no {
   color: var(--ink);
   font-weight: 500;
-}
-
-@media (max-width: 860px) {
-  .outro-wrap {
-    grid-template-columns: 1fr;
-  }
 }
 
 /* ── Footer ──────────────────────────────────────────────────────────────── */
@@ -901,15 +1172,14 @@ code {
     display: none;
   }
 
-  .traces .trace {
+  .traces .trace,
+  .rink-boards,
+  .rink-center,
+  .rink-blue {
     stroke-dashoffset: 0;
   }
 
   .markers .marker {
-    opacity: 1;
-  }
-
-  .sheet-caption {
     opacity: 1;
   }
 
