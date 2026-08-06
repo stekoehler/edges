@@ -104,3 +104,6 @@ docs/coach/
 docs/progress_archive/
 docs/shipping-themes/README.md
 progress.md
+
+# Wrangler local state/cache (Cloudflare dev server). Never source.
+.wrangler/
