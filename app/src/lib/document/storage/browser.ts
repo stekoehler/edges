@@ -33,6 +33,7 @@ import {
   fsaaAvailable,
   pickOpenFileHandle,
   pickSaveFileHandle,
+  takePendingOpenHandle,
 } from './nativeFile'
 import { clearFileBinding, loadFileBinding } from './fileBindings'
 import { writeProgramToBoundFile as writeBoundFile } from './writeThrough'
@@ -98,6 +99,7 @@ export const documentStorage: DocumentStorage = {
   getFileBinding: loadFileBinding,
   pickOpenFileHandle,
   pickSaveFileHandle,
+  takePendingOpenHandle,
   bindFile: bindHandleForDocument,
   clearFileBinding,
   writeProgramToBoundFile: packAndWriteProgramToBoundFile,

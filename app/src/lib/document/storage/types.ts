@@ -97,6 +97,8 @@ export interface DocumentStorage {
   getFileBinding(documentId: string): Promise<FileBindingRecord | null>
   pickOpenFileHandle(): Promise<FileSystemFileHandle | null>
   pickSaveFileHandle(suggestedName: string): Promise<FileSystemFileHandle | null>
+  /** A file the OS asked us to open (double-clicked). Always null on the web. */
+  takePendingOpenHandle(): Promise<FileSystemFileHandle | null>
   bindFile(
     documentId: string,
     handle: FileSystemFileHandle,

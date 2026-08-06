@@ -46,3 +46,13 @@ export async function backendPickSave(suggestedName: string): Promise<FileSystem
     return null
   }
 }
+
+/**
+ * A file the OS asked us to open (double-clicked in a file manager), if one is waiting.
+ *
+ * Always null in a browser — there is no such concept. It exists on this side of the seam so the
+ * shared code path is identical on both platforms and callers need no capability check.
+ */
+export async function backendTakePendingOpen(): Promise<FileSystemFileHandle | null> {
+  return null
+}

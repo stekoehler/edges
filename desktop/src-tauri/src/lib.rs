@@ -11,8 +11,20 @@
 use std::fs;
 use std::io::Write;
 use std::path::{Path, PathBuf};
+use std::sync::Mutex;
 
+use tauri::{Emitter, Manager};
 use tauri_plugin_dialog::DialogExt;
+
+/// Paths handed to us by the OS that the frontend has not collected yet.
+///
+/// Double-clicking a .edges file in Finder launches the app and delivers the path immediately —
+/// well before the webview has booted, let alone attached an event listener. An event alone would
+/// be emitted into the void and the app would open empty, looking broken. So the path is queued
+/// here and the frontend drains it when it is ready (`take_pending_open`), while the event covers
+/// the warm case where the app is already running.
+#[derive(Default)]
+struct PendingOpen(Mutex<Vec<String>>);
 
 /// Write bytes so the destination is either the old file or the complete new one, never a
 /// truncated mix (E7 — coaches' programs are the product; a partial write is data loss).
@@ -85,9 +97,16 @@ fn pick_save_file(app: tauri::AppHandle, suggested_name: String) -> Option<Strin
         .map(|p| p.to_string_lossy().to_string())
 }
 
+/// Drain one queued path, if any. Called by the frontend once its storage layer is ready.
+#[tauri::command]
+fn take_pending_open(state: tauri::State<PendingOpen>) -> Option<String> {
+    state.0.lock().ok()?.pop()
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
+        .manage(PendingOpen::default())
         .plugin(tauri_plugin_dialog::init())
         .setup(|app| {
             if cfg!(debug_assertions) {
@@ -104,10 +123,33 @@ pub fn run() {
             write_file_atomic,
             file_exists,
             pick_open_file,
-            pick_save_file
+            pick_save_file,
+            take_pending_open
         ])
-        .run(tauri::generate_context!())
-        .expect("error while running tauri application");
+        .build(tauri::generate_context!())
+        .expect("error while building tauri application")
+        .run(|app, event| {
+            // macOS delivers double-clicked documents here, both at launch and while running.
+            if let tauri::RunEvent::Opened { urls } = event {
+                let paths: Vec<String> = urls
+                    .iter()
+                    .filter_map(|u| u.to_file_path().ok())
+                    .map(|p| p.to_string_lossy().to_string())
+                    .collect();
+                if paths.is_empty() {
+                    return;
+                }
+                // Queue first, then notify. If the webview is not up yet the event is lost, but
+                // the queue is not — and if it is up, the listener fires and finds the queue
+                // already populated. The other order would race.
+                if let Some(state) = app.try_state::<PendingOpen>() {
+                    if let Ok(mut queued) = state.0.lock() {
+                        queued.extend(paths.clone());
+                    }
+                }
+                let _ = app.emit("edges://open-file", paths);
+            }
+        });
 }
 
 #[cfg(test)]

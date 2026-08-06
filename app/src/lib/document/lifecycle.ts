@@ -96,6 +96,21 @@ export async function openEdgesViaNativePicker(options?: {
   return openEdgesFile(file, { ...options, handle })
 }
 
+/**
+ * Open a `.edges` the operating system handed us — a file double-clicked in Finder.
+ *
+ * Returns null on the web and whenever nothing is waiting, so the boot path is identical on both
+ * platforms and no caller has to ask which one it is running on.
+ */
+export async function openPendingOsFile(options?: {
+  checkpointBefore?: ProgramDocument | null
+}): Promise<OpenEdgesResult | null> {
+  const handle = await documentStorage.takePendingOpenHandle()
+  if (!handle) return null
+  const file = await handle.getFile()
+  return openEdgesFile(file, { ...options, handle })
+}
+
 /** Load bundled demo/sample program; optional checkpoint first. */
 export async function openSampleProgram(options?: {
   checkpointBefore?: ProgramDocument | null

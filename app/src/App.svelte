@@ -42,6 +42,7 @@
     grantFileWriteConsent,
     openEdgesFile,
     openEdgesViaNativePicker,
+    openPendingOsFile,
     openSampleProgram,
     openLibraryProgramRow,
     recordLibraryRecent,
@@ -930,6 +931,17 @@
 
     void (async () => {
       await ensureAthleteProfile()
+      // A .edges double-clicked in Finder. Resolves to nothing on the web and whenever the OS
+      // handed us no file, so this is a no-op there rather than a branch.
+      //
+      // Deliberately swallowed: a corrupt or unreadable file must leave the coach in the library
+      // with a working app, never on a white screen at the boards (E7). The failure surfaces
+      // through the normal open path when they try it themselves.
+      try {
+        await openPendingOsFile()
+      } catch {
+        /* fall through to the library */
+      }
       bootComplete = true
     })()
 

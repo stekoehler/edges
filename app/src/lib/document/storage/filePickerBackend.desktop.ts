@@ -103,3 +103,12 @@ export async function backendPickSave(suggestedName: string): Promise<FileSystem
     return null
   }
 }
+
+export async function backendTakePendingOpen(): Promise<FileSystemFileHandle | null> {
+  try {
+    const path = await invoke<string | null>('take_pending_open')
+    return path ? pathHandle(path) : null
+  } catch {
+    return null
+  }
+}

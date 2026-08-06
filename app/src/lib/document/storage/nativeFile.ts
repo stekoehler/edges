@@ -4,7 +4,12 @@
 
 import { saveFileBinding, type FileBindingRecord } from './fileBindings'
 import { FileStorageError, resolveFileError } from './fileStorageError'
-import { backendAvailable, backendPickOpen, backendPickSave } from './filePickerBackend'
+import {
+  backendAvailable,
+  backendPickOpen,
+  backendPickSave,
+  backendTakePendingOpen,
+} from './filePickerBackend'
 import type { FilePermissionState, WriteFailurePoint } from './fileStorageError'
 
 // Re-exported so the eight modules importing these from './nativeFile' need no change.
@@ -56,6 +61,17 @@ export async function verifyFilePermission(
 export async function pickOpenFileHandle(): Promise<FileSystemFileHandle | null> {
   if (!fsaaAvailable()) return null
   return backendPickOpen()
+}
+
+/**
+ * A file the operating system asked us to open — a .edges double-clicked in Finder.
+ *
+ * Returns null on the web, where nothing can hand the app a file this way, so callers can run the
+ * same boot path on both platforms without asking which one they are on.
+ */
+export async function takePendingOpenHandle(): Promise<FileSystemFileHandle | null> {
+  if (!fsaaAvailable()) return null
+  return backendTakePendingOpen()
 }
 
 export async function pickSaveFileHandle(suggestedName: string): Promise<FileSystemFileHandle | null> {
