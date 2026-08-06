@@ -57,3 +57,13 @@ uv run python scripts/ci_gate.py
 ```
 
 The gate runs manifest validation, modularity scans, ~116 Python/TS test steps, theme build, Python↔TypeScript parity, license inventory, and `npm run check` + `build`.
+
+## Licensing
+
+EDGES is **open-core**. Studio, the document model, the engine, and the storage interface are
+licensed **AGPL-3.0-or-later** (`LICENSE` holds the full text). **Rinkside**, the phone boards
+surface under `app/rinkside/**` and `app/src/rinkside/**`, is a separate commercial tier — its
+source is published here for transparency, not under the AGPL grant.
+
+**`LICENSING.md` is authoritative on which files are which.** Read it before relying on the AGPL
+grant for any file. Commercial terms: <hello.edges.studio@gmail.com>.
