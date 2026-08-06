@@ -10,6 +10,7 @@
     "beforeBuildCommand": "EDGES_TARGET=desktop npm --prefix ../app run build"
   },
   "app": {
+    "withGlobalTauri": true,
     "windows": [
       {
         "title": "EDGES",

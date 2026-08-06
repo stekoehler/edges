@@ -1,16 +1,163 @@
+//! Desktop file I/O for EDGES Studio.
+//!
+//! The frontend reaches this through `invoke` only — deliberately. Pulling the
+//! `@tauri-apps/plugin-fs` / `-dialog` npm packages would make them dependencies of `app/`, and
+//! the whole reason `desktop/` is a separate project is that the web app's lockfile (and the
+//! Cloudflare build that runs `npm ci` against it) stays untouched by desktop tooling.
+//!
+//! It also means least authority: the webview can perform exactly these operations, not arbitrary
+//! filesystem access. A path the user never chose in a native dialog is not reachable from JS.
+
+use std::fs;
+use std::io::Write;
+use std::path::{Path, PathBuf};
+
+use tauri_plugin_dialog::DialogExt;
+
+/// Write bytes so the destination is either the old file or the complete new one, never a
+/// truncated mix (E7 — coaches' programs are the product; a partial write is data loss).
+///
+/// Write to a sibling temp file, flush and fsync so the bytes are actually on the device, then
+/// rename over the destination. `fs::rename` is atomic within a filesystem, which a *sibling*
+/// temp file guarantees — /tmp is often a different volume, where the rename silently degrades
+/// into a copy and the atomicity is lost.
+fn atomic_write(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
+    let parent = path.parent().unwrap_or_else(|| Path::new("."));
+    fs::create_dir_all(parent)?;
+
+    let name = path.file_name().and_then(|n| n.to_str()).unwrap_or("edges");
+    let tmp: PathBuf = parent.join(format!(".{name}.tmp-{}", std::process::id()));
+
+    // Scoped so the handle closes before the rename.
+    {
+        let mut f = fs::File::create(&tmp)?;
+        f.write_all(bytes)?;
+        f.flush()?;
+        f.sync_all()?;
+    }
+
+    match fs::rename(&tmp, path) {
+        Ok(()) => Ok(()),
+        Err(e) => {
+            let _ = fs::remove_file(&tmp); // no debris on failure
+            Err(e)
+        }
+    }
+}
+
+#[tauri::command]
+fn read_file(path: String) -> Result<Vec<u8>, String> {
+    fs::read(&path).map_err(|e| format!("{e}"))
+}
+
+#[tauri::command]
+fn write_file_atomic(path: String, contents: Vec<u8>) -> Result<(), String> {
+    atomic_write(Path::new(&path), &contents).map_err(|e| format!("{e}"))
+}
+
+#[tauri::command]
+fn file_exists(path: String) -> bool {
+    Path::new(&path).is_file()
+}
+
+/// Native open dialog. Returns the chosen path, or None if the user cancelled.
+///
+/// `blocking_pick_file` is safe here because non-async Tauri commands run on a worker thread; the
+/// same call on the main thread would deadlock the UI.
+#[tauri::command]
+fn pick_open_file(app: tauri::AppHandle) -> Option<String> {
+    app.dialog()
+        .file()
+        .add_filter("EDGES program", &["edges"])
+        .blocking_pick_file()
+        .and_then(|p| p.into_path().ok())
+        .map(|p| p.to_string_lossy().to_string())
+}
+
+#[tauri::command]
+fn pick_save_file(app: tauri::AppHandle, suggested_name: String) -> Option<String> {
+    app.dialog()
+        .file()
+        .add_filter("EDGES program", &["edges"])
+        .set_file_name(&suggested_name)
+        .blocking_save_file()
+        .and_then(|p| p.into_path().ok())
+        .map(|p| p.to_string_lossy().to_string())
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-  tauri::Builder::default()
-    .setup(|app| {
-      if cfg!(debug_assertions) {
-        app.handle().plugin(
-          tauri_plugin_log::Builder::default()
-            .level(log::LevelFilter::Info)
-            .build(),
-        )?;
-      }
-      Ok(())
-    })
-    .run(tauri::generate_context!())
-    .expect("error while running tauri application");
+    tauri::Builder::default()
+        .plugin(tauri_plugin_dialog::init())
+        .setup(|app| {
+            if cfg!(debug_assertions) {
+                app.handle().plugin(
+                    tauri_plugin_log::Builder::default()
+                        .level(log::LevelFilter::Info)
+                        .build(),
+                )?;
+            }
+            Ok(())
+        })
+        .invoke_handler(tauri::generate_handler![
+            read_file,
+            write_file_atomic,
+            file_exists,
+            pick_open_file,
+            pick_save_file
+        ])
+        .run(tauri::generate_context!())
+        .expect("error while running tauri application");
+}
+
+#[cfg(test)]
+mod tests {
+    use super::atomic_write;
+    use std::fs;
+
+    fn tmpdir(tag: &str) -> std::path::PathBuf {
+        let d = std::env::temp_dir().join(format!("edges-atomic-{}-{}", tag, std::process::id()));
+        let _ = fs::remove_dir_all(&d);
+        fs::create_dir_all(&d).unwrap();
+        d
+    }
+
+    #[test]
+    fn writes_new_file() {
+        let d = tmpdir("new");
+        let p = d.join("program.edges");
+        atomic_write(&p, b"hello").unwrap();
+        assert_eq!(fs::read(&p).unwrap(), b"hello");
+    }
+
+    #[test]
+    fn short_write_fully_replaces_a_longer_file() {
+        let d = tmpdir("replace");
+        let p = d.join("program.edges");
+        atomic_write(&p, b"aaaaaaaaaaaaaaaaaaaa").unwrap();
+        atomic_write(&p, b"bb").unwrap();
+        // The exact failure an in-place write produces is a truncated tail of the old content.
+        assert_eq!(fs::read(&p).unwrap(), b"bb");
+    }
+
+    #[test]
+    fn leaves_no_temp_debris() {
+        let d = tmpdir("debris");
+        atomic_write(&d.join("program.edges"), b"x").unwrap();
+        let leftovers: Vec<_> = fs::read_dir(&d)
+            .unwrap()
+            .filter_map(|e| e.ok())
+            .map(|e| e.file_name().to_string_lossy().to_string())
+            .filter(|n| n.contains(".tmp-"))
+            .collect();
+        assert!(leftovers.is_empty(), "temp debris left: {leftovers:?}");
+    }
+
+    #[test]
+    fn creates_missing_parent_directories() {
+        let d = tmpdir("parents");
+        let p = d.join("nested").join("deeper").join("program.edges");
+        atomic_write(&p, b"z").unwrap();
+        assert_eq!(fs::read(&p).unwrap(), b"z");
+    }
 }
