@@ -1,7 +1,7 @@
 /** Unit checks for floating left-edge icon rail collapse/restore. */
 
 import { defaultDockLayout } from '../src/lib/studio/dockLayout'
-import { loadPaneLayout } from '../src/lib/studio/layout'
+import { loadPaneLayout, PANE_MIN_H } from '../src/lib/studio/layout'
 import {
   applyFloatingRailLayout,
   collapseFloatingPaneToRail,
@@ -84,5 +84,29 @@ assert(
   'timeline (lower band) ignores rail gutter',
 )
 assert(paneOverlapsRailColumn(basePanes.timeline, railActive) === false, 'timeline misses rail column')
+
+// Default placement of the Design pane. It regressed once to a bottom-anchored y, which put it
+// near the floor of the workspace instead of beside Context — these pin the intent so it cannot
+// drift back silently. Checked at two workspace sizes because the old value was an anchor, and
+// an anchor bug only shows when viewH changes.
+for (const [w, h] of [
+  [1200, 800],
+  [1920, 1080],
+] as const) {
+  const p = loadPaneLayout(w, h)
+  assert(p.builder.y === p.athlete.y, `design top aligns with context top @${w}x${h}`)
+  assert(
+    p.builder.x >= p.athlete.x + p.athlete.w,
+    `design sits right of context @${w}x${h}`,
+  )
+  assert(
+    p.builder.y + p.builder.h <= p.timeline.y,
+    `design clears the timeline @${w}x${h}`,
+  )
+  // Guards the height against falling back to the PANE_MIN_H floor it used to sit at. That 120
+  // was a workaround for the old bottom anchor, not a chosen size — the default should stay the
+  // docked layout's designed target for the same content.
+  assert(p.builder.h > PANE_MIN_H, `design opens taller than the minimum @${w}x${h}`)
+}
 
 console.log('float-pane-rail-test: ok')

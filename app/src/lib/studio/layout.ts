@@ -36,13 +36,31 @@ export interface SnapGuide {
 
 const DEFAULT: PaneLayout = {
   athlete: { x: 16, y: 72, w: 280, h: 460 },
-  // y is bottom-anchored (see resolveAnchors) — must clear the timeline's own top edge
-  // (viewH - 233 below) or the two overlap on every fresh open. -260 leaves a real gap
-  // (measured live, not just derived — a banner/chrome offset made the exact arithmetic
-  // unreliable, so this errs generous rather than chasing the last few px on paper).
-  // h matches PANE_MIN_H exactly — anything smaller gets silently grown back down by
-  // clampPane (below), re-introducing the same overlap from the other direction.
-  builder: { x: 312, y: -260, w: 640, h: PANE_MIN_H },
+  // Design sits immediately right of Context and shares its top edge: x = athlete.x +
+  // athlete.w + PANE_EDGE_MARGIN_PX (16 + 280 + 16), y = athlete.y.
+  //
+  // This used to be `y: -260` — bottom-anchored, resolving to viewH - 380 — to stop it
+  // overlapping the timeline. That put Design near the floor of the workspace instead of
+  // beside the pane it belongs next to. Anchoring to the top removes the overlap concern
+  // rather than dodging it: at y 72 with h 120 its bottom edge is 192, and the timeline's
+  // top is viewH - 233, so they cannot meet at any workspace height Studio supports.
+  //
+  // h is the docked layout's own target for this pane (DOCK_TARGET_PX_AT_REFERENCE.builder in
+  // dockLayout.ts) rather than a fresh guess — same content, so the height that was designed for
+  // it docked is the height it wants floating. Not imported, because dockLayout.ts already
+  // imports from this module and the cycle is not worth one number.
+  //
+  // It used to be PANE_MIN_H (120), which was never a design decision — it was the floor that
+  // stopped clampPane growing the pane back into the timeline while it was bottom-anchored. With
+  // the anchor gone that constraint went with it: at y 72 the bottom edge is 291, and the
+  // timeline's top is viewH - 233, so they clear each other down to a 524px workspace.
+  // w is a fixed 760, not an anchor. Anchoring it to the gap between Context and the
+  // right-anchored Protocol pane would size it correctly at every width, but on a wide display
+  // that gap is ~1900px and a Design pane that wide is absurd. A fixed width keeps it sane where
+  // most of the work happens, at the cost of overlapping Protocol below ~1433px of workspace —
+  // a first-open aesthetic issue on small laptops, not a functional one, since floating panes
+  // are draggable by nature. Proper fix if it ever bites: min(760, viewW - 689).
+  builder: { x: 312, y: 72, w: 760, h: 219 },
   timeline: { x: 16, y: -1, w: -32, h: 232 },
   protocol: { x: -1, y: 64, w: 360, h: 480 },
 }
