@@ -13,6 +13,21 @@
 {
   "name": "edges",
   "compatibility_date": "2026-08-06",
+
+  // The site is reached only at edges-studio.com. Without this, Cloudflare also serves it at
+  // edges.<subdomain>.workers.dev — a second, indexable copy of the whole product at a URL nobody
+  // should be linking to. Pages could never switch its equivalent (pages.dev) off; Workers can, so
+  // the duplicate stops existing rather than being merely de-indexed by rel="canonical".
+  //
+  // Setting this to false removes the Worker's only route unless a custom domain is attached
+  // first. It is, so this is safe — but flipping it back on is the recovery if a domain ever
+  // comes off.
+  //
+  // preview_urls is deliberately left at its default (on): non-production branch builds are
+  // enabled, and those per-version URLs are how you look at a branch before merging. They are
+  // ephemeral and unlinked, and every entry HTML carries a rel="canonical" pointing home.
+  "workers_dev": false,
+
   "assets": {
     // Relative to this file. Vite writes here, and copies app/public/* — including _headers
     // and _redirects — into its root.
