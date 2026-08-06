@@ -5,6 +5,12 @@
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
     <link rel="manifest" href="/manifest.rinkside.json" />
+    <!-- Both, deliberately. `mobile-web-app-capable` is the standardised name and the one
+         Chrome wants; iOS Safari still reads the `apple-` prefixed form, and that is the
+         surface that matters here — Rinkside is installed to a phone home screen and runs in
+         standalone display mode at the boards. Dropping the Apple tag to silence Chrome's
+         deprecation warning would risk the install behaving as a plain tab on iOS. -->
+    <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-title" content="Rinkside" />
     <meta name="theme-color" content="#ffffff" />
