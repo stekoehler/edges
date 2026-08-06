@@ -4,6 +4,7 @@
 
 import { saveFileBinding, type FileBindingRecord } from './fileBindings'
 import { FileStorageError, resolveFileError } from './fileStorageError'
+import { backendAvailable, backendPickOpen, backendPickSave } from './filePickerBackend'
 import type { FilePermissionState, WriteFailurePoint } from './fileStorageError'
 
 // Re-exported so the eight modules importing these from './nativeFile' need no change.
@@ -19,12 +20,7 @@ export function _setTestFsaaAvailable(available: boolean | null): void {
 
 export function fsaaAvailable(): boolean {
   if (_testFsaaAvailable !== null) return _testFsaaAvailable
-  return (
-    typeof window !== 'undefined' &&
-    'showOpenFilePicker' in window &&
-    'showSaveFilePicker' in window &&
-    typeof FileSystemFileHandle !== 'undefined'
-  )
+  return backendAvailable()
 }
 
 export async function queryFilePermission(
@@ -57,36 +53,14 @@ export async function verifyFilePermission(
   return (await queryFilePermission(handle, mode)) === 'granted'
 }
 
-const EDGES_FILE_TYPES: FilePickerAcceptType[] = [
-  {
-    description: 'EDGES program',
-    accept: { 'application/zip': ['.edges'] },
-  },
-]
-
 export async function pickOpenFileHandle(): Promise<FileSystemFileHandle | null> {
-  if (!fsaaAvailable() || !window.showOpenFilePicker) return null
-  try {
-    const handles = await window.showOpenFilePicker({
-      multiple: false,
-      types: EDGES_FILE_TYPES,
-    })
-    return handles[0] ?? null
-  } catch {
-    return null
-  }
+  if (!fsaaAvailable()) return null
+  return backendPickOpen()
 }
 
 export async function pickSaveFileHandle(suggestedName: string): Promise<FileSystemFileHandle | null> {
-  if (!fsaaAvailable() || !window.showSaveFilePicker) return null
-  try {
-    return await window.showSaveFilePicker({
-      suggestedName,
-      types: EDGES_FILE_TYPES,
-    })
-  } catch {
-    return null
-  }
+  if (!fsaaAvailable()) return null
+  return backendPickSave(suggestedName)
 }
 
 /** Write full package bytes — createWritable replaces file atomically on close. */

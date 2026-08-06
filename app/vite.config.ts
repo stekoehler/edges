@@ -57,6 +57,20 @@ export default defineConfig({
   resolve: {
     alias: {
       '@data': fileURLToPath(new URL('../data', import.meta.url)),
+      // Desktop swaps the one platform-specific module in the storage seam. WKWebView has no
+      // File System Access API, so the browser backend cannot work there. Everything else in
+      // nativeFile.ts — permissions, atomic write, error translation, mock handles — is shared,
+      // because it all works through the FileSystemFileHandle interface.
+      //
+      // Capability is decided by what gets imported at build time, never by an `if (isTauri)`
+      // branch (R4). A web build cannot reach the Tauri bridge because it does not contain it.
+      ...(DESKTOP
+        ? {
+            './filePickerBackend': fileURLToPath(
+              new URL('./src/lib/document/storage/filePickerBackend.desktop.ts', import.meta.url),
+            ),
+          }
+        : {}),
     },
   },
   server: {
