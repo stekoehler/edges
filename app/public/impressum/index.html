@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!-- noindex is deliberate and lawful: § 5 DDG requires the notice be easily recognisable,
+         directly reachable and permanently available *from the site* — a footer link on every page
+         satisfies that. It does not require search engines to index it, and keeping it out of the
+         index keeps the address away from the scrapers that work off search results. -->
+    <meta name="robots" content="noindex, follow" />
+    <title>Impressum — EDGES</title>
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <style>
+      @font-face {
+        font-family: 'Nunito Sans';
+        src: url('/fonts/nunito-sans-latin.woff2') format('woff2');
+        font-weight: 200 900;
+        font-display: swap;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        min-height: 100svh;
+        padding: clamp(32px, 7vw, 80px) 24px 64px;
+        font-family: 'Nunito Sans', system-ui, sans-serif;
+        font-weight: 300;
+        font-size: 1.0625rem;
+        line-height: 1.62;
+        color: #1c1c1e;
+        background-color: #e4eef9;
+        background-image:
+          radial-gradient(120% 80% at 50% 0%, rgba(242, 242, 247, 0.9) 0%, rgba(0, 0, 0, 0) 55%),
+          radial-gradient(90% 60% at 50% 92%, rgba(0, 199, 190, 0.07) 0%, rgba(0, 0, 0, 0) 60%),
+          radial-gradient(circle at 1px 1px, rgba(0, 122, 255, 0.12) 1px, rgba(0, 0, 0, 0) 0);
+        background-size:
+          100% 100%,
+          100% 100%,
+          28px 28px;
+      }
+      main {
+        max-width: 62ch;
+        margin-inline: auto;
+      }
+      a.home {
+        display: inline-block;
+        margin-bottom: 34px;
+      }
+      a.home img {
+        height: 26px;
+        width: auto;
+        opacity: 0.72;
+        display: block;
+      }
+      h1 {
+        font-size: clamp(1.6rem, 1.2rem + 1.5vw, 2.2rem);
+        font-weight: 400;
+        line-height: 1.14;
+        letter-spacing: -0.018em;
+        margin: 0 0 1em;
+      }
+      h2 {
+        font-size: 1.06rem;
+        font-weight: 500;
+        margin: 2.2em 0 0.5em;
+      }
+      p {
+        margin: 0 0 1em;
+        color: #3f3f42;
+        text-wrap: pretty;
+      }
+      address {
+        font-style: normal;
+        color: #1c1c1e;
+      }
+      a {
+        color: #1c1c1e;
+      }
+      .foot {
+        margin-top: 3em;
+        padding-top: 1.4em;
+        border-top: 1px solid rgba(216, 228, 243, 0.9);
+        font-size: 0.9rem;
+        color: #6b6b70;
+      }
+      .foot a {
+        color: #3f3f42;
+        margin-right: 18px;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <a class="home" href="/" aria-label="EDGES"
+        ><img src="/brand/edges-wordmark-ink.png" alt="EDGES" width="1000" height="280"
+      /></a>
+
+      <h1>Impressum</h1>
+
+      <h2>Angaben gemäß § 5 DDG</h2>
+      <address>
+        <!-- FILL BEFORE DEPLOY — a ladungsfähige Anschrift, no PO box. -->
+        Stefan Köhler<br />
+        [Straße und Hausnummer]<br />
+        [PLZ] [Ort]<br />
+        Deutschland
+      </address>
+
+      <h2>Kontakt</h2>
+      <p>
+        E-Mail:
+        <a href="mailto:hello.edges.studio@gmail.com">hello.edges.studio@gmail.com</a>
+      </p>
+
+      <h2>Verantwortlich für den Inhalt nach § 18 Abs. 2 MStV</h2>
+      <p>Stefan Köhler, Anschrift wie oben.</p>
+
+      <h2>Umsatzsteuer</h2>
+      <p>
+        Kleinunternehmer im Sinne von § 19 UStG. Es wird keine Umsatzsteuer ausgewiesen und keine
+        Umsatzsteuer-Identifikationsnummer geführt.
+      </p>
+
+      <h2>Streitschlichtung</h2>
+      <p>
+        Wir sind nicht bereit und nicht verpflichtet, an Streitbeilegungsverfahren vor einer
+        Verbraucherschlichtungsstelle teilzunehmen.
+      </p>
+
+      <h2>Haftung für Inhalte und Links</h2>
+      <p>
+        Die Inhalte dieser Seiten wurden mit Sorgfalt erstellt. Für die Richtigkeit, Vollständigkeit
+        und Aktualität der Inhalte kann jedoch keine Gewähr übernommen werden. EDGES ist ein
+        Planungswerkzeug: die Regelprüfung ersetzt keine offizielle Beurteilung, und die Entscheidung
+        des technischen Panels ist maßgeblich.
+      </p>
+      <p>
+        Diese Seite enthält Links zu externen Websites Dritter, auf deren Inhalte wir keinen Einfluss
+        haben. Für die Inhalte der verlinkten Seiten ist stets der jeweilige Anbieter verantwortlich.
+      </p>
+
+      <h2>Urheberrecht</h2>
+      <p>
+        EDGES Studio und die zugrundeliegende Engine stehen unter der AGPL-3.0. Die Quelltexte und
+        Lizenzbedingungen sind im
+        <a href="https://github.com/stekoehler/edges">öffentlichen Repository</a> einsehbar.
+      </p>
+
+      <p class="foot">
+        <a href="/">Start</a><a href="/datenschutz/">Datenschutz</a>
+      </p>
+    </main>
+  </body>
+</html>
