@@ -263,6 +263,15 @@
             <button type="button" class="rinkside-btn" disabled={loadBusy} role="menuitem" onclick={() => { closeMenu(); openAppearanceFile() }}>
               Import display settings…
             </button>
+            <!-- § 5 DDG needs the notice reachable from every surface, and Rinkside has no footer
+                 to put it in. A quiet row under a rule keeps the menu's actions uncluttered.
+                 target="_blank" is not politeness: installed as a PWA this runs in standalone
+                 display mode with no back button, so navigating in place would strand a coach at
+                 the boards with their program gone. -->
+            <div class="rinkside-menu-legal">
+              <a href="/impressum/" target="_blank" rel="noopener">Impressum</a>
+              <a href="/datenschutz/" target="_blank" rel="noopener">Datenschutz</a>
+            </div>
           </RinksideMenuPanel>
         </div>
       </div>

@@ -63,6 +63,16 @@
     <a href="mailto:hello.edges.studio@gmail.com">hello.edges.studio@gmail.com</a>.
   </p>
 
+  <h3>Legal notices</h3>
+  <p>
+    EDGES is operated from Germany, so it carries the notices German law requires. Both open in a
+    new tab — your open program stays exactly where it is.
+  </p>
+  <ul class="help-links">
+    <li><a href="/impressum/" target="_blank" rel="noopener">Impressum</a></li>
+    <li><a href="/datenschutz/" target="_blank" rel="noopener">Datenschutzerklärung</a></li>
+  </ul>
+
   <h3>Related</h3>
   <ul class="help-links">
     <li>

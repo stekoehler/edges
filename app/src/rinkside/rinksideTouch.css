@@ -422,6 +422,25 @@ html.rinkside-root {
   width: 100%;
 }
 
+/* Legal notices, required on every surface but not an action — so they sit under the menu's
+   actions as a quiet row rather than competing with them as full-height menu items. */
+.rinkside-menu-legal {
+  display: flex;
+  gap: var(--space-4, 16px);
+  padding: 10px var(--space-4, 16px);
+  border-top: 1px solid color-mix(in oklab, var(--ink) 10%, transparent);
+}
+
+.rinkside-menu-legal a {
+  font-size: 0.8rem;
+  color: color-mix(in oklab, var(--ink) 62%, transparent);
+  text-decoration: none;
+}
+
+.rinkside-menu-legal a:active {
+  color: var(--ink);
+}
+
 @media (max-width: 380px) {
   .rinkside-btn--label {
     padding: 0 var(--space-1);
