@@ -191,6 +191,64 @@ Requires the Rust toolchain (`rustup`). The CI gate builds the desktop frontend 
 Rust tests when cargo is present, and **skips them when it is not**, so a fresh clone or a web-only
 contributor is not blocked on installing Rust.
 
+## Email on the domain (not set up — decided 2026-08-06)
+
+Owning `edges-studio.com` gives **addressing, not mailboxes**. As of writing the domain has no MX,
+SPF or DMARC records — nothing accepts mail for it. A contact address at the domain needs a mail
+provider; the registrar does not supply one.
+
+### Recommended shape
+
+**Receiving: Cloudflare Email Routing.** Free, unlimited aliases, five minutes, and the domain is
+already in that account. `hello@edges-studio.com` forwards to an existing inbox. Reversible.
+
+**Sending is the harder half** and forwarding does not cover it. Either accept replying from the
+existing address, or add a real mailbox — Zoho Mail has a free tier with a custom domain, Fastmail
+and Google Workspace are ~$5–7/month.
+
+### Do not self-host this address
+
+A homelab on a residential connection cannot deliver mail reliably, for reasons that are structural
+rather than skill-related: outbound port 25 is blocked by essentially every consumer ISP;
+residential ranges are pre-listed on Spamhaus PBL *by design* and cannot be delisted; PTR/rDNS is
+not settable; and the IP is usually dynamic. Receiving is more forgiving than sending, but sending
+is where it fails.
+
+A VPS is a different question — a datacenter IP means settable rDNS and port 25 usually available
+on request, so a real mail server is viable. It is still an ongoing commitment (TLS, spam filtering,
+patching, and a misconfigured relay gets the domain blacklisted).
+
+**Regardless: this particular address should not be self-hosted**, because it is the **Impressum
+contact and the commercial-licensing contact**. German law requires it to work, and the failure mode
+is silent — mail does not bounce back to you, it simply never arrives. Boring reliability is the
+entire requirement. Self-host something with no consequences instead.
+
+### Order of operations when this is done
+
+1. Set up forwarding, send a test, **confirm it arrives**.
+2. Only then swap the address. It is committed in seven files, two of which are legally required to
+   be accurate:
+   - `app/public/impressum/index.html` — § 5 DDG contact
+   - `app/public/datenschutz/index.html` — controller contact
+   - `LICENSING.md` — commercial licensing contact
+   - `README.md`, `app/index.html`, `app/src/lib/components/studio/HelpShell.svelte`,
+     `app/src/lib/components/help/HelpPrivacyLicensing.svelte`
+3. Never swap first. A legally-required contact address that bounces is worse than a Gmail one.
+
+### Anti-spoofing while no mail is sent
+
+With no SPF or DMARC published, anyone can forge mail *from* this domain — and the domain now
+carries a real legal identity. Two records shut that down:
+
+```
+edges-studio.com.        TXT   "v=spf1 -all"
+_dmarc.edges-studio.com. TXT   "v=DMARC1; p=reject; rua=mailto:<your inbox>"
+```
+
+`-all` says "this domain sends no mail, reject anything claiming to be from it". Compatible with
+Cloudflare Email Routing, which only *receives*. **It must be relaxed before sending from the domain
+through any provider**, or your own mail will be rejected.
+
 ### Smoke checklist (root-domain deploy)
 
 1. `cd app && npm ci && npm run build`
