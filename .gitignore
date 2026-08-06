@@ -116,3 +116,7 @@ desktop/node_modules/
 
 # Desktop (Tauri) build flavour output — Studio-only bundle, see vite.config.ts
 app/dist-desktop/
+
+# Generated desktop icon intermediates — rebuild with scripts/generate_desktop_icons.py.
+# The shipped icons live in desktop/src-tauri/icons/ and are tracked; these are the workings.
+build/desktop-icons/
