@@ -3,16 +3,12 @@
  */
 
 import { saveFileBinding, type FileBindingRecord } from './fileBindings'
+import { FileStorageError, resolveFileError } from './fileStorageError'
+import type { FilePermissionState, WriteFailurePoint } from './fileStorageError'
 
-export class FileStorageError extends Error {
-  readonly code: 'permission_denied' | 'file_missing' | 'write_failed' | 'unsupported'
-
-  constructor(code: FileStorageError['code'], message: string) {
-    super(message)
-    this.name = 'FileStorageError'
-    this.code = code
-  }
-}
+// Re-exported so the eight modules importing these from './nativeFile' need no change.
+export { FileStorageError, resolveFileError }
+export type { FilePermissionState, WriteFailurePoint }
 
 let _testFsaaAvailable: boolean | null = null
 
@@ -30,8 +26,6 @@ export function fsaaAvailable(): boolean {
     typeof FileSystemFileHandle !== 'undefined'
   )
 }
-
-export type FilePermissionState = 'granted' | 'denied' | 'prompt'
 
 export async function queryFilePermission(
   handle: FileSystemFileHandle,
@@ -61,29 +55,6 @@ export async function verifyFilePermission(
   mode: FileSystemPermissionMode = 'readwrite',
 ): Promise<boolean> {
   return (await queryFilePermission(handle, mode)) === 'granted'
-}
-
-export function resolveFileError(err: unknown): { message: string; code: FileStorageError['code'] } {
-  if (err instanceof FileStorageError) {
-    return { message: err.message, code: err.code }
-  }
-  const name = err instanceof Error ? err.name : ''
-  if (name === 'NotFoundError') {
-    return {
-      code: 'file_missing',
-      message: 'The file was moved or deleted. Choose the file again or pick a new location.',
-    }
-  }
-  if (name === 'NotAllowedError' || name === 'SecurityError') {
-    return {
-      code: 'permission_denied',
-      message: 'Permission to save this file was denied. Choose the file again to re-authorize.',
-    }
-  }
-  return {
-    code: 'write_failed',
-    message: err instanceof Error ? err.message : 'Could not save to file.',
-  }
 }
 
 const EDGES_FILE_TYPES: FilePickerAcceptType[] = [
@@ -119,7 +90,6 @@ export async function pickSaveFileHandle(suggestedName: string): Promise<FileSys
 }
 
 /** Write full package bytes — createWritable replaces file atomically on close. */
-export type WriteFailurePoint = 'after_createWritable' | 'mid_write' | 'before_close'
 
 const MOCK_HANDLE = Symbol('mockFileHandle')
 
