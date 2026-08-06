@@ -1,0 +1,23 @@
+# Security headers.
+#
+# This mirrors the [[headers]] block in netlify.toml exactly. Both Netlify and Cloudflare Pages
+# read a _headers file from the root of the publish directory with identical syntax, so keeping
+# the two in step means switching hosts is a DNS change and not a behaviour change.
+#
+# If you edit one, edit the other. A CSP that differs between hosts is precisely how you get a
+# white screen that no local build can reproduce.
+#
+# Format: a path pattern on its own line, then indented `Name: value` pairs. Comments must start
+# at column 0 — an indented `#` line risks being parsed as a header name.
+#
+# On media-src below: it must list blob:. Coach audio is held in memory as a Blob and played via
+# URL.createObjectURL (musicStore), and read for duration (audioMeta). Without blob: here, media
+# falls back to default-src 'self', which rejects it and surfaces to the user as
+# "Could not read audio duration".
+
+/*
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: DENY
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()
+  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; media-src 'self' blob:; connect-src 'self'; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'

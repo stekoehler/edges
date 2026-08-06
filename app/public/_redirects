@@ -1,0 +1,34 @@
+# Intentionally empty of rules. This file exists to record *why* — the rules that netlify.toml
+# needs are actively harmful here, and the next person to migrate will otherwise re-add them.
+#
+# netlify.toml has three path rewrites (`/studio` and `/studio/*` and `/rinkside/*` -> the app
+# shell with status 200). Netlify needs them: it has no implicit directory index, so a request
+# for /studio would otherwise 404.
+#
+# Cloudflare Pages does that natively, and REJECTS the rules if you write them anyway:
+#
+#   Infinite loop detected in this rule and has been ignored. This will cause a redirect to
+#   strip `.html` or `/index` and end up triggering this rule again.
+#     at _redirects:23 | /rinkside/*  /rinkside/index.html  200
+#
+# Pages canonicalises URLs by stripping `/index.html`, so `/studio/* -> /studio/index.html`
+# rewrites to `/studio/`, which re-matches `/studio/*`. It detects that statically and drops the
+# rule — so those lines would log a build warning forever and change nothing.
+#
+# What Pages does instead, verified against `wrangler pages dev` on a real build:
+#   /studio      -> 308 -> /studio/      -> 200   (also /rinkside, /impressum, /datenschutz)
+#   /studio/     -> 200
+# The 308 lands on the trailing-slash form, which is exactly what the rel="canonical" tags in
+# index.html, studio/index.html and rinkside/index.html already point at.
+#
+# Deep links (/studio/deep/link) 404 here where Netlify serves the app shell. That is correct
+# today — neither Studio nor Rinkside has client-side routing — and it is better for indexing.
+# IF EITHER EVER GAINS CLIENT-SIDE ROUTING, this is the file that has to change, and the naive
+# splat rewrite above is not the answer: use a fallback file whose name Pages will not strip
+# (not `index.html`), or a Function scoped by _routes.json to that path prefix only. Do not add
+# a functions/_middleware.js — middleware runs on every route, and a request that invokes a
+# Function stops being a free static request and counts against the Workers quota of 100k/day.
+#
+# The edges-studio.netlify.app -> edges-studio.com hostname redirect is not here either:
+# _redirects matches on path only, on both hosts. It stays in netlify.toml. Cloudflare's
+# equivalent duplicate (<project>.pages.dev) is handled by those same rel="canonical" tags.
