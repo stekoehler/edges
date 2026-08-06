@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <!-- Tauri's fileAssociations registers the .edges type but has no field for a document icon,
+       so Finder falls back to a generic page. Tauri merges this file into the generated
+       Info.plist, which is the only place the icon can be named. -->
+  <key>CFBundleDocumentTypes</key>
+  <array>
+    <dict>
+      <key>CFBundleTypeName</key>
+      <string>EDGES Program</string>
+      <key>CFBundleTypeExtensions</key>
+      <array><string>edges</string></array>
+      <key>CFBundleTypeRole</key>
+      <string>Editor</string>
+      <key>LSHandlerRank</key>
+      <string>Owner</string>
+      <key>CFBundleTypeIconFile</key>
+      <string>doc.icns</string>
+    </dict>
+  </array>
+</dict>
+</plist>

@@ -55,6 +55,9 @@
         "role": "Editor",
         "mimeType": "application/zip"
       }
-    ]
+    ],
+    "resources": {
+      "icons/doc.icns": "doc.icns"
+    }
   }
 }
