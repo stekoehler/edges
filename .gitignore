@@ -107,3 +107,12 @@ progress.md
 
 # Wrangler local state/cache (Cloudflare dev server). Never source.
 .wrangler/
+
+# Desktop (Tauri) shell. src-tauri/.gitignore already covers the Rust /target dir; this is the
+# npm side. desktop/package-lock.json IS committed — the desktop toolchain is pinned like any
+# other, and it is deliberately separate from app/package-lock.json so desktop tooling can never
+# reach the web app's dependency tree or its Cloudflare build.
+desktop/node_modules/
+
+# Desktop (Tauri) build flavour output — Studio-only bundle, see vite.config.ts
+app/dist-desktop/

@@ -1,0 +1,14 @@
+{
+  "name": "edges-desktop",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Tauri shell for EDGES Studio. Kept out of app/ so the web app's dependency tree and its Cloudflare build stay untouched by desktop tooling.",
+  "scripts": {
+    "dev": "tauri dev",
+    "build": "tauri build",
+    "tauri": "tauri"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2.9.5"
+  }
+}

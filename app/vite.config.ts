@@ -37,6 +37,21 @@ function mpaEntryRewrite(): import('vite').Plugin {
   }
 }
 
+/**
+ * Desktop (Tauri) build flavour, set by `EDGES_TARGET=desktop`. Two reasons it exists:
+ *
+ * 1. A desktop app that opens on the marketing landing page is absurd — it should be Studio and
+ *    nothing else.
+ * 2. Rinkside is the commercial tier (see LICENSING.md). Shipping its source inside a freely
+ *    distributed binary would blur the boundary E5 calls architectural. Excluding the entry keeps
+ *    it out by construction rather than by policy.
+ *
+ * It writes to its own `dist-desktop/` so a desktop build can never leave `dist/` in a
+ * Studio-only state that a later deploy might pick up. Unset (the default, and what CI and
+ * Cloudflare run) is unchanged: all three entries into `dist/`.
+ */
+const DESKTOP = process.env.EDGES_TARGET === 'desktop'
+
 export default defineConfig({
   plugins: [svelte(), mpaEntryRewrite()],
   resolve: {
@@ -48,13 +63,16 @@ export default defineConfig({
     fs: { allow: ['..'] },
   },
   build: {
+    outDir: DESKTOP ? 'dist-desktop' : 'dist',
     rollupOptions: {
-      input: {
-        // `/` is the landing page; Studio and Rinkside are their own entries.
-        main: fileURLToPath(new URL('./index.html', import.meta.url)),
-        studio: fileURLToPath(new URL('./studio/index.html', import.meta.url)),
-        rinkside: fileURLToPath(new URL('./rinkside/index.html', import.meta.url)),
-      },
+      input: DESKTOP
+        ? { studio: fileURLToPath(new URL('./studio/index.html', import.meta.url)) }
+        : {
+            // `/` is the landing page; Studio and Rinkside are their own entries.
+            main: fileURLToPath(new URL('./index.html', import.meta.url)),
+            studio: fileURLToPath(new URL('./studio/index.html', import.meta.url)),
+            rinkside: fileURLToPath(new URL('./rinkside/index.html', import.meta.url)),
+          },
     },
   },
 })
