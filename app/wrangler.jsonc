@@ -1,0 +1,30 @@
+// Cloudflare Workers Static Assets config.
+//
+// Cloudflare retired the Pages project-creation flow from the dashboard; new git-connected
+// projects are Workers with static assets. Functionally this is the same deal for us —
+// "Requests to static assets are free and unlimited", and `_headers` / `_redirects` use the
+// same syntax and the same location as Pages — but the config lives here instead of in
+// dashboard fields.
+//
+// There is deliberately NO "main" entrypoint. This is an assets-only Worker: with no script,
+// every request is served as a static asset and none of them are billed as Worker
+// invocations. Adding a Worker script later would change that for any route it handles, so
+// weigh it against the 100,000/day free request quota before you do.
+{
+  "name": "edges",
+  "compatibility_date": "2026-08-06",
+  "assets": {
+    // Relative to this file. Vite writes here, and copies app/public/* — including _headers
+    // and _redirects — into its root.
+    "directory": "./dist",
+
+    // Unmatched paths serve the nearest 404.html with a real 404 status.
+    //
+    // The alternative, "single-page-application", returns index.html with 200 for anything
+    // unmatched. Do not use it: it hands the landing page back as a *success* for every
+    // mistyped URL, which reads to a crawler as unlimited duplicate pages ("soft 404s") and
+    // suppresses indexing. That rule was removed from netlify.toml for exactly this reason.
+    // Neither Studio nor Rinkside has client-side routing, so nothing needs the SPA fallback.
+    "not_found_handling": "404-page"
+  }
+}

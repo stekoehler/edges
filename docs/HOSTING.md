@@ -92,18 +92,34 @@ read them, so this repo builds correctly on either — see those files for the p
 
 ### Setup steps
 
-1. Cloudflare dashboard → **Workers & Pages** → **Create** → **Pages** → **Connect to Git**.
+**Cloudflare has retired the Pages project-creation flow from the dashboard** — "Workers & Pages"
+now offers only *Create application*, which is the Workers importer. Existing Pages projects still
+run; new ones are Workers with static assets. That is why `app/wrangler.jsonc` exists: the settings
+that used to be dashboard fields (output directory, 404 behaviour) now live in the repo.
+
+This is not a downgrade. Cloudflare's wording is explicit — *"Requests to static assets are free and
+unlimited"* — and `_headers` / `_redirects` use the same syntax and location as Pages. Verified
+against a real build with `wrangler dev`.
+
+1. Cloudflare dashboard → **Workers & Pages** → **Create application** → **Import a repository**.
 2. Pick the `edges` repo. Production branch `main`.
-3. Build settings — these differ from Netlify's, because Pages' *root directory* replaces `base`:
-   - Framework preset: **None**
+3. Build settings:
+   - Project / Worker name: **`edges`** (must match `name` in `app/wrangler.jsonc`)
+   - **Root directory: `app`** — not optional. `package.json` and `wrangler.jsonc` are both there,
+     and at the repo root `npm ci` finds nothing and the build dies immediately. Same job as
+     `base = "app"` in `netlify.toml`.
    - Build command: **`npm ci && npm run build`**
-   - Build output directory: **`dist`**
-   - Root directory: **`app`**
+   - Deploy command: **`npx wrangler@4.119.0 deploy`**
+   - There is **no build-output-directory field** here. `assets.directory` in `wrangler.jsonc`
+     replaces it, and is relative to that file — `./dist`, not `app/dist`.
 4. Environment variables → add **`NODE_VERSION` = `22`** (matches `netlify.toml`; without it the
    build image default applies and may drift).
-5. **Save and Deploy.** Note the `<project>.pages.dev` URL.
+5. **Save and Deploy.** Note the `<name>.<subdomain>.workers.dev` URL.
 
-### Verify on `pages.dev` BEFORE touching DNS
+The wrangler version is pinned in the deploy command rather than floating on `@latest`, so a
+Cloudflare release cannot change the deploy step under us. Bump it deliberately.
+
+### Verify on `workers.dev` BEFORE touching DNS
 
 Nothing is live yet at this point — the domain still serves Netlify, so this is a zero-downtime
 rehearsal. Do all of it:
@@ -118,7 +134,7 @@ rehearsal. Do all of it:
 
 ### Cut over
 
-12. Pages project → **Custom domains** → **Set up a domain** → `edges-studio.com`. Cloudflare writes
+12. Worker → **Settings** → **Domains & Routes** → **Add** → **Custom domain** → `edges-studio.com`. Cloudflare writes
     the DNS record itself (same account), replacing the record pointing at Netlify.
 13. Wait for the certificate — usually minutes.
 14. Confirm the live domain is served by Cloudflare: `curl -sI https://edges-studio.com | grep -i cf-ray`
@@ -132,10 +148,13 @@ rehearsal. Do all of it:
 - **Do not enable Cloudflare Web Analytics.** It is a one-click offer during setup, and
   `app/public/datenschutz/index.html` and Studio's help panel both state that no analytics or
   tracking service is used. Enabling it makes those statements false.
-- Cloudflare's equivalent duplicate URL (`<project>.pages.dev`) is handled by the `rel="canonical"`
-  tags in each entry HTML, not a redirect. Do not add a `functions/_middleware.js` to force it: a
-  request that invokes a Function stops being a free static request and counts against the Workers
-  free quota of 100,000/day — trading away the reason for moving.
+- Cloudflare's equivalent duplicate URL (`<name>.<subdomain>.workers.dev`) is handled by the
+  `rel="canonical"` tags in each entry HTML, not a redirect. Do not add a Worker script to force it:
+  a request that invokes Worker code stops being a free static request and counts against the free
+  quota of 100,000/day — trading away the reason for moving.
+- **Workers can switch that duplicate off entirely, which Pages could not.** Once the custom domain
+  serves, disable the `workers.dev` route (Settings → Domains & Routes) and the duplicate URL stops
+  existing. Do it *after* cutover, not before — it is the URL the pre-DNS verification runs against.
 
 ### Smoke checklist (root-domain deploy)
 
