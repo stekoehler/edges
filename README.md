@@ -48,6 +48,7 @@ cd app && npm run build    # production bundle → app/dist/
 
 - **Studio** — rink canvas, timeline, Bézier path draw/edit, music M1–M4, theme/appearance, compliance (custom profiles + ISU sign-off), optimizer advisor, governance consent gate, program library
 - **Rinkside** — phone boards surface (session-shaped panes, transport, live notes); AGPL/commercial bundle boundary
+- **Desktop (macOS)** — Tauri shell around Studio: runs fully offline, native file save with no permission prompts, `.edges` opens by double-click. Built from `desktop/`; see `docs/HOSTING.md`
 - **Programs** — local `.edges` files; no backend in v1
 
 ## Verify before merge

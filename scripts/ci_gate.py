@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import os
 import re
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -82,14 +83,58 @@ def scan_script_opens() -> list[str]:
     return errors
 
 
-def run_cmd(label: str, cmd: list[str], cwd: Path | None = None) -> int:
+def run_cmd(
+    label: str,
+    cmd: list[str],
+    cwd: Path | None = None,
+    env_extra: dict[str, str] | None = None,
+) -> int:
     print(f"\n[CI]: {label}")
-    result = subprocess.run(cmd, cwd=cwd or ROOT)
+    env = {**os.environ, **env_extra} if env_extra else None
+    result = subprocess.run(cmd, cwd=cwd or ROOT, env=env)
     if result.returncode != 0:
         print(f"[ERROR]: {label} failed (exit {result.returncode})")
     else:
         print(f"[OK]: {label}")
     return result.returncode
+
+
+def run_desktop_checks() -> int:
+    """Desktop shell checks — skipped, not failed, when the Rust toolchain is absent.
+
+    Only 0.17% of the app is desktop-specific, so parity is nearly free. What is *not* free is
+    noticing when the desktop build breaks: the steps above build the web flavour only, so a
+    change could break the Tauri build and nobody would find out until they built it by hand.
+
+    Skipping when cargo is missing is deliberate. A fresh clone, a web-only contributor, or CI
+    that never touches desktop should not be blocked on installing Rust to run the gate. On a
+    machine that has it, breakage surfaces the same day.
+    """
+    desktop = ROOT / "desktop"
+    if not (desktop / "src-tauri" / "Cargo.toml").is_file():
+        print("\n[CI]: desktop shell — skipped (no desktop/ project)")
+        return 0
+
+    # rustup installs to ~/.cargo/bin and only edits interactive shell profiles, so PATH lookup
+    # alone reports "not installed" on a machine that has it — and the gate would then print a
+    # green skip forever. A skip that hides breakage is worse than no check at all.
+    cargo_path = shutil.which("cargo")
+    if cargo_path is None:
+        fallback = Path.home() / ".cargo" / "bin" / "cargo"
+        cargo_path = str(fallback) if fallback.is_file() else None
+    if cargo_path is None:
+        print("\n[CI]: desktop shell — skipped (no Rust toolchain; see docs/PLAN.md §10)")
+        return 0
+    cargo = cargo_path
+
+    code = run_cmd(
+        "desktop frontend flavour",
+        ["npm", "run", "build"],
+        cwd=ROOT / "app",
+        env_extra={"EDGES_TARGET": "desktop"},
+    )
+    code |= run_cmd("desktop rust tests", [cargo, "test", "--lib"], cwd=desktop / "src-tauri")
+    return code
 
 
 def run_ts_script_tests() -> int:
@@ -325,6 +370,8 @@ def main() -> int:
         ["npm", "run", "build"],
         cwd=ROOT / "app",
     )
+
+    code |= run_desktop_checks()
 
     if code:
         print("\n[ERROR]: CI gate failed")

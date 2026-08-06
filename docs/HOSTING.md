@@ -156,6 +156,41 @@ rehearsal. Do all of it:
   serves, disable the `workers.dev` route (Settings → Domains & Routes) and the duplicate URL stops
   existing. Do it *after* cutover, not before — it is the URL the pre-DNS verification runs against.
 
+## Desktop delivery — deliberately not a download (yet)
+
+The macOS app is **published to GitHub Releases and not linked from the landing page.** Anyone who
+wants it can find it; nobody is offered it. Three reasons, worst first:
+
+1. **No auto-update.** Every copy downloaded is frozen at the version it was built from. On the web
+   a fix is live on the next deploy; a download you cannot update is the opposite property.
+2. **Not notarized, so it looks broken.** Ad-hoc signing lets the app *run* (macOS refuses to
+   execute a wholly unsigned binary on Apple Silicon), but without notarization Gatekeeper tells the
+   user it cannot be verified. Some will read that as malware. On a landing page that trades a
+   working web app for a scary dialog.
+3. **It splits a funnel that works.** "Open Studio" is one click to the real thing. A download is
+   choose, download, drag, right-click-open, dismiss a warning.
+
+**Gate for putting a download on the landing page, in order:** notarization (Apple Developer,
+$99/yr — deliberately deferred while monetization is unproven) → auto-update channel → then
+advertise. Until all three, desktop is something you hand to a coach, not something you publish.
+
+Distributing the binary through GitHub Releases is also clean on licensing: the desktop build is
+Studio-only (see `app/vite.config.ts`), which is entirely the AGPL layer, so the binary and its
+source sit together. See `LICENSING.md`.
+
+### Building a release
+
+```bash
+cd desktop && npm run build -- --target universal-apple-darwin
+```
+
+Universal (x86_64 + arm64) because the maintainer's Mac is Intel and most coaches' are not. Output
+is `desktop/src-tauri/target/universal-apple-darwin/release/bundle/` — `.app` and `.dmg`.
+
+Requires the Rust toolchain (`rustup`). The CI gate builds the desktop frontend flavour and runs the
+Rust tests when cargo is present, and **skips them when it is not**, so a fresh clone or a web-only
+contributor is not blocked on installing Rust.
+
 ### Smoke checklist (root-domain deploy)
 
 1. `cd app && npm ci && npm run build`
