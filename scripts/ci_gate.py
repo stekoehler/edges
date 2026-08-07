@@ -127,12 +127,31 @@ def run_desktop_checks() -> int:
         return 0
     cargo = cargo_path
 
+    # The frontend flavour is plain Vite and builds anywhere, so it always runs — and it is the
+    # half that catches most breakage, since nearly all desktop-specific code is TypeScript.
     code = run_cmd(
         "desktop frontend flavour",
         ["npm", "run", "build"],
         cwd=ROOT / "app",
         env_extra={"EDGES_TARGET": "desktop"},
     )
+
+    # The Rust half only runs where the app is actually built. Tauri links against the host's
+    # native webview: on Linux that is webkit2gtk, and glib-sys/gio-sys/gobject-sys fail their
+    # build scripts without the GTK dev packages. GitHub's ubuntu runner ships cargo but not
+    # those, so the cargo check above passes and the build then dies on a platform EDGES does not
+    # ship to at all (the bundle is macOS-only: app + dmg, minimumSystemVersion 10.15).
+    #
+    # Installing GTK on the runner would buy nothing but minutes. Skipping is honest here in a way
+    # a silent skip would not be — it is narrow (this step, this platform) and it is loud.
+    if sys.platform != "darwin":
+        print(
+            f"\n[CI]: desktop rust tests — skipped on {sys.platform} "
+            "(Tauri needs the host webview's dev libraries; the desktop app is macOS-only). "
+            "They run on macOS, which is where the bundle is built."
+        )
+        return code
+
     code |= run_cmd("desktop rust tests", [cargo, "test", "--lib"], cwd=desktop / "src-tauri")
     return code
 
