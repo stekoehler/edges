@@ -1,6 +1,0 @@
-# Keep large datasets out of the model's context
-data/inputs/
-data/outputs/
-outputs/
-*.pkl
-*.zip
