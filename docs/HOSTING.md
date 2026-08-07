@@ -230,6 +230,27 @@ source sit together. See `LICENSING.md`.
   fine. That combination reads as "the desktop file code is broken" when nothing is wrong but the
   dev command. Only `beforeBuildCommand` had it.
 
+### Known desktop costs (measured, deliberately not fixed)
+
+Both come from the same place: bytes crossing the JS↔Rust bridge are serialised as a JSON array of
+numbers by default. Neither is a correctness bug and neither is on the receive path; they are the
+first things to look at if the desktop library ever drags with real programs in it.
+
+- **The vault scan reads every file whole to extract a small manifest.** A music-embedded program
+  is ~4.5 MB on disk and ~16 MB as JSON on the wire, to pull out roughly 1 KB. Measured at ~400 ms
+  per such file on a fast machine. The scan is O(all files in the folder) on every library refresh,
+  so a folder of embedded-audio programs is the bad case. Since the 2026-08-07 threading fix this
+  no longer freezes the window — it shows the scanning state — and the per-file 3 s timeout now
+  actually works, but a timed-out program is one missing from the library. The clean fix is a Rust
+  command that reads only the zip's manifest entry; the reason not to is that it would put `.edges`
+  format knowledge into a third language alongside Python and TypeScript, against the parity
+  discipline (E2, `scripts/ci_gate.py` parity check). Do it only if the scan actually annoys.
+- **Saving a music-embedded program builds a multi-million-element JS array** (`Array.from` over
+  the bytes in `filePickerBackend.desktop.ts`) before handing it to `write_file_atomic`. That runs
+  in the web content process, so it cannot freeze the window, but it can make the page unresponsive
+  briefly on save. The fix is Tauri v2's raw binary IPC (`tauri::ipc::Response` / a raw request
+  body) instead of JSON on both directions, which would also fix the scan cost above.
+
 ### Building a release
 
 ```bash
