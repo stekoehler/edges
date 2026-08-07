@@ -37,6 +37,15 @@ export interface VaultBindingRecord {
   displayName: string
   handle: FileSystemDirectoryHandle
   boundAt: number
+  /**
+   * Filesystem path, on platforms that have one (desktop).
+   *
+   * A desktop directory handle carries functions, so IndexedDB cannot structured-clone it and the
+   * whole record fails to persist — the vault would be forgotten on every restart. The path is
+   * what survives; the handle is rebuilt from it on load. Absent in a browser, where a handle is
+   * opaque and clones fine on its own.
+   */
+  path?: string
 }
 
 /** Newest browser recovery copy — surfaced as Library “Continue” (not a blocking modal). */

@@ -33,9 +33,11 @@ import {
   fsaaAvailable,
   pickOpenFileHandle,
   pickSaveFileHandle,
+  subscribePendingOpen,
   takePendingOpenHandle,
 } from './nativeFile'
 import { clearFileBinding, loadFileBinding } from './fileBindings'
+import { stashIncomingProgram, takeIncomingProgram } from './incomingProgram'
 import { writeProgramToBoundFile as writeBoundFile } from './writeThrough'
 import { buildLibraryList } from '../library/libraryList'
 import { bindVaultDirectory, getVaultBinding, pickVaultDirectory } from '../library/vault'
@@ -100,6 +102,9 @@ export const documentStorage: DocumentStorage = {
   pickOpenFileHandle,
   pickSaveFileHandle,
   takePendingOpenHandle,
+  subscribePendingOpen,
+  stashIncomingProgram,
+  takeIncomingProgram,
   bindFile: bindHandleForDocument,
   clearFileBinding,
   writeProgramToBoundFile: packAndWriteProgramToBoundFile,

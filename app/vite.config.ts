@@ -3,8 +3,8 @@ import type { Connect } from 'vite'
 import { defineConfig } from 'vite'
 import { svelte } from '@sveltejs/vite-plugin-svelte'
 
-/** Dev/preview: /studio and /rinkside → their index.html (MPA has no implicit directory index). */
-const MPA_ENTRIES = ['studio', 'rinkside'] as const
+/** Dev/preview: /studio, /rinkside and /open → their index.html (MPA has no implicit directory index). */
+const MPA_ENTRIES = ['studio', 'rinkside', 'open'] as const
 
 function mpaEntryRewrite(): import('vite').Plugin {
   const rewrite: Connect.NextHandleFunction = (req, res, next) => {
@@ -82,10 +82,13 @@ export default defineConfig({
       input: DESKTOP
         ? { studio: fileURLToPath(new URL('./studio/index.html', import.meta.url)) }
         : {
-            // `/` is the landing page; Studio and Rinkside are their own entries.
+            // `/` is the landing page; Studio, Rinkside and the receive surface are their own
+            // entries. `/open` is web-only — the desktop app is handed files by the OS and has no
+            // use for a page whose job is to get bytes across a navigation.
             main: fileURLToPath(new URL('./index.html', import.meta.url)),
             studio: fileURLToPath(new URL('./studio/index.html', import.meta.url)),
             rinkside: fileURLToPath(new URL('./rinkside/index.html', import.meta.url)),
+            open: fileURLToPath(new URL('./open/index.html', import.meta.url)),
           },
     },
   },

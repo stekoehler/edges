@@ -48,6 +48,36 @@ export async function backendPickSave(suggestedName: string): Promise<FileSystem
 }
 
 /**
+ * The coach's library folder.
+ *
+ * Asked for read access only: the stronger "edit files in this folder" prompt is requested lazily,
+ * and only for a coach who actually keeps a program someone sent her (see `vaultDirectoryWriteAccess`).
+ */
+export async function backendPickDirectory(): Promise<FileSystemDirectoryHandle | null> {
+  if (!backendAvailable() || !window.showDirectoryPicker) return null
+  try {
+    return await window.showDirectoryPicker({ mode: 'read' })
+  } catch {
+    return null
+  }
+}
+
+/**
+ * A browser directory handle is an opaque object, not a path — it is persisted by structured
+ * clone, so there is nothing to rebuild it *from*. Both of these exist so the vault binding can
+ * take one code path on either platform instead of asking which one it is on.
+ */
+export function backendDirectoryPath(
+  _handle: FileSystemDirectoryHandle | null | undefined,
+): string | null {
+  return null
+}
+
+export function backendDirectoryFromPath(_path: string): FileSystemDirectoryHandle | null {
+  return null
+}
+
+/**
  * A file the OS asked us to open (double-clicked in a file manager), if one is waiting.
  *
  * Always null in a browser — there is no such concept. It exists on this side of the seam so the
@@ -55,4 +85,15 @@ export async function backendPickSave(suggestedName: string): Promise<FileSystem
  */
 export async function backendTakePendingOpen(): Promise<FileSystemFileHandle | null> {
   return null
+}
+
+/**
+ * Notify when the OS hands us a file *while the app is already running*.
+ *
+ * A browser is never handed a file by the OS, so this never fires here and the teardown is a
+ * no-op. Same reasoning as `backendTakePendingOpen`: the shared boot path stays identical on both
+ * platforms and no caller has to ask which one it is running on.
+ */
+export function backendSubscribePendingOpen(_onPending: () => void): () => void {
+  return () => {}
 }

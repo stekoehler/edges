@@ -57,26 +57,86 @@ fn atomic_write(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
     }
 }
 
-#[tauri::command]
+// ── Threading ────────────────────────────────────────────────────────────────────────────────
+//
+// Every command below that touches the filesystem is `#[tauri::command(async)]`, and that is
+// load-bearing rather than decorative.
+//
+// Tauri's default execution context is `Blocking`, which runs the command *inline on the main
+// thread* — see tauri-macros' `ExecutionContext::Blocking`. Reading one small program that way is
+// imperceptible, which is why opening and saving a file always felt fine. Scanning a library
+// folder is not one small read: it reads every `.edges` in the folder, and on the main thread that
+// is a beachball for as long as the scan takes, with the whole window frozen.
+//
+// `(async)` on a sync fn runs it on Tauri's threadpool instead, so the run loop stays free.
+//
+// The dialog commands need it for a second, harder reason: `blocking_pick_*` is documented
+// "should *NOT* be used when running on the main thread", and the mechanism is a rendezvous
+// channel — `sync_channel(0)`, where the callback's `send` blocks until the receiver takes it
+// while `recv()` blocks the caller. Run both on the main thread and it waits on itself the moment
+// the panel interacts. That is a hard deadlock, not slowness: the beachball starts as the dialog
+// opens and never ends.
+//
+// So: every command in this file runs off the main thread. There is no exception, and adding one
+// is how the app locks up.
+
+#[tauri::command(async)]
 fn read_file(path: String) -> Result<Vec<u8>, String> {
     fs::read(&path).map_err(|e| format!("{e}"))
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 fn write_file_atomic(path: String, contents: Vec<u8>) -> Result<(), String> {
     atomic_write(Path::new(&path), &contents).map_err(|e| format!("{e}"))
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 fn file_exists(path: String) -> bool {
     Path::new(&path).is_file()
 }
 
-/// Native open dialog. Returns the chosen path, or None if the user cancelled.
+/// Names of the entries directly inside a directory — one level, no recursion.
 ///
-/// `blocking_pick_file` is safe here because non-async Tauri commands run on a worker thread; the
-/// same call on the main thread would deadlock the UI.
-#[tauri::command]
+/// Returns names rather than paths because the caller joins them back onto the directory it
+/// already holds; handing out absolute paths would let the webview walk anywhere it could guess.
+/// Unreadable entries are skipped rather than failing the whole listing: one bad file in the
+/// coach's folder must not make her library unopenable.
+#[tauri::command(async)]
+fn list_dir(path: String) -> Result<Vec<String>, String> {
+    let entries = fs::read_dir(&path).map_err(|e| format!("{e}"))?;
+    let mut names = Vec::new();
+    for entry in entries.flatten() {
+        if entry.file_type().map(|t| t.is_file()).unwrap_or(false) {
+            if let Some(name) = entry.file_name().to_str() {
+                names.push(name.to_string());
+            }
+        }
+    }
+    Ok(names)
+}
+
+/// Delete one file. Used to clear up a file created and then not written (E7).
+#[tauri::command(async)]
+fn remove_file(path: String) -> Result<(), String> {
+    fs::remove_file(&path).map_err(|e| format!("{e}"))
+}
+
+/// Native folder dialog. Returns the chosen path, or None if the user cancelled.
+///
+/// The web build reaches the same capability through `showDirectoryPicker`, which WKWebView does
+/// not implement at all — which is why choosing a library folder silently did nothing on desktop
+/// until this existed.
+#[tauri::command(async)]
+fn pick_directory(app: tauri::AppHandle) -> Option<String> {
+    app.dialog()
+        .file()
+        .blocking_pick_folder()
+        .and_then(|p| p.into_path().ok())
+        .map(|p| p.to_string_lossy().to_string())
+}
+
+/// Native open dialog. Returns the chosen path, or None if the user cancelled.
+#[tauri::command(async)]
 fn pick_open_file(app: tauri::AppHandle) -> Option<String> {
     app.dialog()
         .file()
@@ -86,7 +146,7 @@ fn pick_open_file(app: tauri::AppHandle) -> Option<String> {
         .map(|p| p.to_string_lossy().to_string())
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 fn pick_save_file(app: tauri::AppHandle, suggested_name: String) -> Option<String> {
     app.dialog()
         .file()
@@ -98,7 +158,7 @@ fn pick_save_file(app: tauri::AppHandle, suggested_name: String) -> Option<Strin
 }
 
 /// Drain one queued path, if any. Called by the frontend once its storage layer is ready.
-#[tauri::command]
+#[tauri::command(async)]
 fn take_pending_open(state: tauri::State<PendingOpen>) -> Option<String> {
     state.0.lock().ok()?.pop()
 }
@@ -122,8 +182,11 @@ pub fn run() {
             read_file,
             write_file_atomic,
             file_exists,
+            list_dir,
+            remove_file,
             pick_open_file,
             pick_save_file,
+            pick_directory,
             take_pending_open
         ])
         .build(tauri::generate_context!())
@@ -201,5 +264,37 @@ mod tests {
         let p = d.join("nested").join("deeper").join("program.edges");
         atomic_write(&p, b"z").unwrap();
         assert_eq!(fs::read(&p).unwrap(), b"z");
+    }
+
+    #[test]
+    fn lists_only_files_in_the_directory_itself() {
+        let d = tmpdir("list");
+        atomic_write(&d.join("a.edges"), b"a").unwrap();
+        atomic_write(&d.join("b.edges"), b"b").unwrap();
+        // A subdirectory, and a program inside it. The vault scan is one level: a nested folder
+        // is not a program, and its contents are not this folder's contents.
+        atomic_write(&d.join("nested").join("c.edges"), b"c").unwrap();
+
+        let mut got = super::list_dir(d.to_string_lossy().to_string()).unwrap();
+        got.sort();
+        assert_eq!(got, vec!["a.edges".to_string(), "b.edges".to_string()]);
+    }
+
+    #[test]
+    fn listing_a_missing_directory_is_an_error_not_an_empty_folder() {
+        // An empty Vec would read as "your library is empty" — the one answer that must never be
+        // guessed, since it invites the coach to conclude her programs are gone.
+        let d = tmpdir("absent");
+        let missing = d.join("not-here");
+        assert!(super::list_dir(missing.to_string_lossy().to_string()).is_err());
+    }
+
+    #[test]
+    fn removes_a_file() {
+        let d = tmpdir("remove");
+        let p = d.join("program.edges");
+        atomic_write(&p, b"x").unwrap();
+        super::remove_file(p.to_string_lossy().to_string()).unwrap();
+        assert!(!p.exists());
     }
 }

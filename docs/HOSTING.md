@@ -58,6 +58,44 @@ Only if we need accounts, cross-device sync, or a shared program library. Explic
   handoff sheet exists as a lossy fallback for coaches without the app
 - Starting native Swift/UIKit before the web app is proven
 
+## Share links — declined for now, and what would reopen it (2026-08-06)
+
+The obvious next step from a coach's point of view is a **share link**: send a URL, no attachment.
+It was considered properly and not taken. Recording why, so it is not relitigated from scratch.
+
+**A link that carries the program needs one of three transports.**
+
+1. *Hosted blob.* Encrypt in the browser, upload the ciphertext, put the key in the URL fragment —
+   fragments are never transmitted to a server, so we would hold bytes we genuinely cannot read.
+   The strongest claim (*"the author cannot see program content by architecture, not policy"*)
+   survives. **`"No backend holds your work"` does not.** It also means a first backend, a retention
+   policy, abuse limits, a cost line, and processor status under GDPR — we serve Impressum and
+   Datenschutz pages, so that is a real change of posture, not a checkbox.
+2. *Program inside the URL fragment.* Architecturally clean — nothing is hosted and the privacy page
+   stays literally true. Measured on real files: a reference-only program is **3.7–4.4 KB**, which is
+   **5,300–10,700 characters** of base64. Unusable as something a coach pastes into WhatsApp, and
+   flatly impossible once music is embedded (**4.7 MB**).
+3. *The link as an entrypoint, the file still travelling by their own channel.* What shipped:
+   `/open`. Costs the recipient one drag.
+
+**The sharpest argument against hosting** is not the cryptography, which is fine — it is that
+encryption protects the program from *us* and does nothing about a forwarded link. A URL pasted into
+a coaches' group chat is in that group's hands. Hosting makes the leak scenario in `PRIVACY.md`
+*worse* than an attachment, because it mints a durable URL that works for anyone who ever sees it.
+
+**What would reopen it**, in order of how much it would move the decision:
+
+- `.edges` attachments not arriving. It is an extension no mail scanner recognises, and it may be
+  stripped or quarantined. **Unknown, and cheap to test** — send real programs to real coaches.
+- iPad. Dragging from Mail into Safari is genuinely poor there, and that is the Rinkside audience.
+- Propagation evidence: a link in a group of forty coaches is a different distribution object from
+  an attachment.
+
+If it is reopened, `/open` is the surface it lands on — a hosted link would fetch, decrypt, and hand
+bytes to the flow that already exists. Constraints to lock **before** any of it is built:
+reference-only and athlete-stripped packages only (never embedded music — copyright; never athlete
+data — minors), hard expiry, and the privacy claim rewritten up front rather than retrofitted.
+
 ## Deploy (Netlify)
 
 Repo includes `netlify.toml`. Connect the Git repo in Netlify:
@@ -177,6 +215,20 @@ advertise. Until all three, desktop is something you hand to a coach, not someth
 Distributing the binary through GitHub Releases is also clean on licensing: the desktop build is
 Studio-only (see `app/vite.config.ts`), which is entirely the AGPL layer, so the binary and its
 source sit together. See `LICENSING.md`.
+
+### Two config settings that are load-bearing and easy to lose
+
+`tauri.conf.json` is strict JSON and cannot carry comments, so the reasoning lives here.
+
+- **`app.windows[0].dragDropEnabled: false`.** Tauri v2 defaults this to `true`, which makes the
+  *native* layer swallow OS file drops — the webview never receives an HTML5 `drop` event, so
+  dropping a `.edges` on the window silently does nothing while working perfectly on the web. False
+  hands drops to the webview, where `programDrop.ts` handles them the same way on both platforms.
+- **`build.beforeDevCommand` must set `EDGES_TARGET=desktop`.** Without it, `tauri dev` serves the
+  *web* flavour into WKWebView, which has no File System Access API at all — so
+  `fsaaAvailable()` is false and **every file operation is dead in dev** while the built app is
+  fine. That combination reads as "the desktop file code is broken" when nothing is wrong but the
+  dev command. Only `beforeBuildCommand` had it.
 
 ### Building a release
 

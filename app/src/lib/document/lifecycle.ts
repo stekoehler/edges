@@ -38,6 +38,19 @@ export {
 export interface OpenEdgesResult {
   pkg: LoadedPackage
   consent?: FileWriteConsent
+  /** The name of the file actually opened. Absent when the program came from recovery, which has
+   *  no file behind it — callers fall back to a name derived from the title. */
+  fileName?: string
+}
+
+/** A program that arrived from the receive surface and has not been kept yet. */
+export interface ReceivedProgram extends OpenEdgesResult {
+  /**
+   * The exact bytes received. Held so that keeping the program writes the file she was *sent*
+   * rather than a re-pack — a newer sender's app may carry fields this one does not understand,
+   * and re-packing would quietly drop them (E6).
+   */
+  bytes: Uint8Array
 }
 
 /** Recovery candidates for boot prompt — newest first. */
@@ -81,9 +94,9 @@ export async function openEdgesFile(
       options.handle,
       packPolicy,
     )
-    return { pkg, consent: consent ?? undefined }
+    return { pkg, consent: consent ?? undefined, fileName: file.name }
   }
-  return { pkg }
+  return { pkg, fileName: file.name }
 }
 
 /** Chromium FSAA open picker; falls back to null when cancelled or unavailable. */
@@ -107,8 +120,37 @@ export async function openPendingOsFile(options?: {
 }): Promise<OpenEdgesResult | null> {
   const handle = await documentStorage.takePendingOpenHandle()
   if (!handle) return null
+
+  // Drain whatever else the OS queued. Selecting three files and hitting Open delivers three
+  // paths, but only one program can be on screen — and anything left in the queue would surface
+  // at the *next* launch as a file the coach never asked to open. The queue is last-in-first-out,
+  // so the handle already taken is the most recent one; the rest are discarded deliberately.
+  // Bounded, because an unbounded drain loop is exactly the shape that hangs a boot.
+  for (let i = 0; i < 32; i++) {
+    if (!(await documentStorage.takePendingOpenHandle())) break
+  }
+
   const file = await handle.getFile()
   return openEdgesFile(file, { ...options, handle })
+}
+
+/**
+ * Open a `.edges` handed over by the receive surface, or dropped on the landing page.
+ *
+ * Deliberately passes **no handle**. Nothing has been written to disk yet, so durability reads
+ * honestly as a browser recovery copy until the coach chooses to keep it — the whole point of the
+ * receive flow is that she sees the program before committing to anything.
+ *
+ * Returns null when nothing is waiting, so every entry point runs the same boot path.
+ */
+export async function openIncomingProgram(options?: {
+  checkpointBefore?: ProgramDocument | null
+}): Promise<ReceivedProgram | null> {
+  const incoming = await documentStorage.takeIncomingProgram()
+  if (!incoming) return null
+  const file = new File([incoming.bytes as unknown as BlobPart], incoming.name)
+  const result = await openEdgesFile(file, { ...options, handle: null })
+  return { ...result, bytes: incoming.bytes }
 }
 
 /** Load bundled demo/sample program; optional checkpoint first. */

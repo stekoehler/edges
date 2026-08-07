@@ -23,6 +23,11 @@
   import TimelineTransportBar from './lib/components/studio/TimelineTransportBar.svelte'
   import TimelineRippleToggle from './lib/components/studio/TimelineRippleToggle.svelte'
   import FileSaveConsentDialog from './lib/components/studio/FileSaveConsentDialog.svelte'
+  import ReceiveBanner from './lib/components/studio/ReceiveBanner.svelte'
+  import DuplicateProgramDialog from './lib/components/studio/DuplicateProgramDialog.svelte'
+  import { keepProgram, type ExistingProgram } from './lib/document/library/keepProgram'
+  import type { PackPolicy } from './lib/document/storage/packPolicy'
+  import { installProgramDropTarget } from './lib/receive/programDrop'
   import NewProgramDialog from './lib/components/studio/NewProgramDialog.svelte'
   import LibraryScreen from './lib/components/studio/LibraryScreen.svelte'
   import SurfaceHandoffOverlay from './lib/components/studio/SurfaceHandoffOverlay.svelte'
@@ -42,6 +47,7 @@
     grantFileWriteConsent,
     openEdgesFile,
     openEdgesViaNativePicker,
+    openIncomingProgram,
     openPendingOsFile,
     openSampleProgram,
     openLibraryProgramRow,
@@ -186,7 +192,7 @@
     updateProgram,
     type PendingCategorySync,
   } from './lib/store'
-  import type { ProgramDocument } from './lib/types'
+  import type { LoadedPackage, ProgramDocument } from './lib/types'
   import { physicsHintClass, type PlacementPhysicsHint } from './lib/studio/placementPhysics'
   import { studioStatusAnnouncement } from './lib/studio/statusAnnouncement'
 
@@ -264,6 +270,23 @@
   let newProgramSuggestedName = $state('program.edges')
   /** Blocks late workspace snapshot from clobbering an explicit New/Open during boot. */
   let bootUserAction = $state(false)
+  /**
+   * The program that arrived from the receive surface and has not been kept yet.
+   *
+   * Held as an id rather than a boolean so opening anything else clears it for free — no reset
+   * scattered through every open path.
+   */
+  let receivedDocumentId = $state<string | null>(null)
+  /** Bytes exactly as received — kept so the Keep action writes the file she was sent (E6). */
+  let receivedBytes = $state<Uint8Array | null>(null)
+  let receivedFileName = $state('program.edges')
+  let receivedPackPolicy = $state<PackPolicy | undefined>(undefined)
+  /** Drives the Keep label: "my library" means nothing to a coach who has none yet. */
+  let receiveHasLibrary = $state(false)
+  let keepBusy = $state(false)
+  let duplicateExisting = $state<ExistingProgram | null>(null)
+  /** A file is being dragged over the window — drives the "drop it here" affordance. */
+  let programDropActive = $state(false)
   let scrubbing = $state(false)
   let spaceArmedForPlay = $state(false)
   let musicWarn = $state<string | null>(null)
@@ -271,14 +294,26 @@
   let hasFileBinding = $state(false)
   let fsaaNudgeDismissed = $state(readFsaaNudgeDismissed())
 
+  /** A received program, still on screen and still unkept. */
+  const showReceiveBanner = $derived(
+    Boolean(doc) &&
+      !libraryActive &&
+      receivedBytes != null &&
+      receivedDocumentId != null &&
+      doc?.documentId === receivedDocumentId,
+  )
+
   const showFsaaNudge = $derived(
-    shouldShowFsaaNudge({
-      fsaaAvailable: documentStorage.fsaaAvailable(),
-      hasFileBinding,
-      studioActive: !libraryActive && Boolean(doc),
-      durabilityState,
-      dismissed: fsaaNudgeDismissed,
-    }),
+    // Suppressed while the Keep action is up. Both live in the same strip of screen and say
+    // roughly the same thing; two competing nudges is worse than either alone.
+    !showReceiveBanner &&
+      shouldShowFsaaNudge({
+        fsaaAvailable: documentStorage.fsaaAvailable(),
+        hasFileBinding,
+        studioActive: !libraryActive && Boolean(doc),
+        durabilityState,
+        dismissed: fsaaNudgeDismissed,
+      }),
   )
 
   const durabilityHintText = $derived(
@@ -933,17 +968,29 @@
       await ensureAthleteProfile()
       // A .edges double-clicked in Finder. Resolves to nothing on the web and whenever the OS
       // handed us no file, so this is a no-op there rather than a branch.
-      //
-      // Deliberately swallowed: a corrupt or unreadable file must leave the coach in the library
-      // with a working app, never on a white screen at the boards (E7). The failure surfaces
-      // through the normal open path when they try it themselves.
-      try {
-        await openPendingOsFile()
-      } catch {
-        /* fall through to the library */
-      }
+      const osOpened = await openOsHandedFile()
+      // A .edges handed over by the receive surface or a drop on the landing page. Only when the
+      // OS did not already give us one — two programs cannot be on screen, and the file the coach
+      // just double-clicked is the more deliberate of the two.
+      if (!osOpened) await openReceivedProgram()
       bootComplete = true
     })()
+
+    // The same double-click while the app is *already running*. onMount fires once, so without
+    // this the OS queued a path that nothing ever popped and the window just sat there.
+    const stopPendingOpen = documentStorage.subscribePendingOpen(() => {
+      void openOsHandedFile()
+    })
+
+    // Drag a .edges from Mail or Finder straight onto the window. Also suppresses the browser's
+    // default, which is to navigate away to the dropped file and take the app with it.
+    const stopProgramDrop = installProgramDropTarget(document, {
+      onFile: (file) => void onProgramDropped(file),
+      onDragChange: (active) => {
+        programDropActive = active
+      },
+      onReject: (message) => onExportStatus(message, 'error'),
+    })
 
     window.addEventListener(LAYOUT_GEOMETRY_RESET_EVENT, onLayoutGeometryReset)
     const stopRippleHold = installRippleHoldListeners(() => get(studioShortcuts).rippleHoldCode)
@@ -952,6 +999,8 @@
       stopAutosave()
       tabLock?.close()
       stopRippleHold()
+      stopPendingOpen()
+      stopProgramDrop()
       window.removeEventListener(LAYOUT_GEOMETRY_RESET_EVENT, onLayoutGeometryReset)
     }
   })
@@ -1018,6 +1067,191 @@
     }
   }
 
+  /**
+   * Open a `.edges` the OS handed us — double-clicked in Finder, at launch or while running.
+   *
+   * Deliberately swallows failures: a corrupt or unreadable file must leave the coach in the
+   * library with a working app, never on a white screen at the boards (E7). The failure surfaces
+   * through the normal open path when they try it themselves.
+   */
+  async function openOsHandedFile(): Promise<boolean> {
+    try {
+      const result = await openPendingOsFile({ checkpointBefore: get(program) })
+      if (!result) return false
+      // Only once a file actually opened. Setting it on the empty path would block the normal
+      // boot restore for every launch that was not a double-click.
+      bootUserAction = true
+      onExportStatus(null)
+      if (result.consent) fileSaveConsent = result.consent
+      await recordLibraryRecent(
+        result.pkg,
+        result.fileName ?? documentStorage.exportFilename(result.pkg.program.meta?.title),
+      )
+      await ensureAthleteProfile()
+      return true
+    } catch {
+      /* fall through to the library */
+      return false
+    }
+  }
+
+  /**
+   * Open a `.edges` handed over by the receive surface, or dropped on the landing page.
+   *
+   * No `recordLibraryRecent` here, deliberately: it is not in her library until she keeps it. It
+   * has no file behind it either, so durability reads honestly as a browser copy and the Keep
+   * action stays on screen.
+   *
+   * Failures are shown rather than swallowed — unlike the OS path, she just dropped this file, so
+   * silence would read as the app ignoring her.
+   */
+  async function openReceivedProgram(): Promise<boolean> {
+    try {
+      const result = await openIncomingProgram({ checkpointBefore: get(program) })
+      if (!result) return false
+      await adoptReceivedProgram(result.pkg, result.bytes, result.fileName ?? 'program.edges')
+      return true
+    } catch (err) {
+      onExportStatus(
+        err instanceof Error ? err.message : 'Could not open that program',
+        'error',
+      )
+      return false
+    }
+  }
+
+  /**
+   * Put a just-arrived program into the "received but not kept" state.
+   *
+   * Shared by the two ways one can arrive: handed over by the receive surface, or dropped straight
+   * onto the Studio window.
+   */
+  async function adoptReceivedProgram(
+    pkg: LoadedPackage,
+    bytes: Uint8Array,
+    fileName: string,
+  ): Promise<void> {
+    bootUserAction = true
+    receivedDocumentId = pkg.program.documentId ?? null
+    receivedBytes = bytes
+    receivedFileName = fileName
+    // Carried from what actually arrived, so a file sent with music keeps its music on save.
+    receivedPackPolicy = {
+      embedAudio: Boolean(pkg.audioBlob),
+      embedAthlete: Boolean(pkg.athleteProfile),
+    }
+    receiveHasLibrary = await coachHasPrograms(receivedDocumentId)
+    onExportStatus(null)
+    await ensureAthleteProfile()
+  }
+
+  /** A `.edges` dropped onto the Studio window — no navigation needed, it opens in place. */
+  async function onProgramDropped(file: File): Promise<void> {
+    try {
+      const bytes = new Uint8Array(await file.arrayBuffer())
+      const result = await openEdgesFile(file, { checkpointBefore: get(program) })
+      await adoptReceivedProgram(result.pkg, bytes, file.name)
+    } catch (err) {
+      onExportStatus(
+        err instanceof Error ? err.message : 'Could not open that program',
+        'error',
+      )
+    }
+  }
+
+  /**
+   * Has this coach anything of her own yet? Decides Keep's wording, nothing else.
+   *
+   * `exceptDocumentId` is the program that just arrived. By the time this runs, autosave has
+   * already written its browser recovery copy, so it appears in the library list — and without
+   * excluding it a first-time coach is told to "Add to my library" when the only thing in that
+   * library is the file she is being asked about.
+   */
+  async function coachHasPrograms(exceptDocumentId: string | null): Promise<boolean> {
+    try {
+      const vault = await documentStorage.getVaultBinding()
+      if (vault) return true
+      const list = await documentStorage.listLibraryPrograms()
+      return list.programs.some(
+        (row) => !row.isDemoSample && row.documentId !== exceptDocumentId,
+      )
+    } catch {
+      return false
+    }
+  }
+
+  function clearReceived() {
+    receivedDocumentId = null
+    receivedBytes = null
+    receivedPackPolicy = undefined
+    duplicateExisting = null
+  }
+
+  /**
+   * Land the received program on disk. `resolution` is set only on the second pass, after she has
+   * answered the duplicate question.
+   */
+  async function onKeepProgram(resolution?: 'replace' | 'keep-both') {
+    if (!receivedBytes || !receivedDocumentId || keepBusy) return
+    // Captured before the await. The state can be cleared while the save dialog is open, and the
+    // download below must not end up reading a null that used to be a program.
+    const bytes = receivedBytes
+    const documentId = receivedDocumentId
+    keepBusy = true
+    try {
+      const outcome = await keepProgram({
+        documentId,
+        bytes,
+        displayName: receivedFileName,
+        packPolicy: receivedPackPolicy,
+        resolution,
+      })
+
+      if (outcome.kind === 'duplicate') {
+        duplicateExisting = outcome.existing
+        return
+      }
+      // She dismissed the save dialog or declined the folder prompt — leave the banner up so the
+      // program is not silently stranded.
+      if (outcome.kind === 'cancelled') {
+        duplicateExisting = null
+        return
+      }
+
+      // Safari and Firefox cannot bind a file, so the honest outcome is a download. Durability is
+      // untouched by that — the hint keeps saying the program is a browser copy, because it is.
+      if (outcome.kind === 'unsupported') {
+        documentStorage.downloadPackage(bytes, outcome.displayName)
+      }
+
+      const pkg = get(loaded)
+      if (pkg) await recordLibraryRecent(pkg, outcome.displayName)
+      hasFileBinding = outcome.kind === 'kept'
+      onExportStatus(
+        outcome.kind === 'kept'
+          ? `Saved to ${outcome.displayName}${outcome.inVault ? ' in your programs folder' : ''}`
+          : `Downloaded ${outcome.displayName} — keep it somewhere you will find it again`,
+      )
+      clearReceived()
+      await libraryScreen?.refreshLibrary()
+    } catch (err) {
+      onExportStatus(
+        err instanceof Error ? err.message : 'Could not save that program',
+        'error',
+      )
+    } finally {
+      keepBusy = false
+    }
+  }
+
+  /**
+   * Dismissing only takes the bar away — the program stays open and editable, held in the browser
+   * recovery copy. The durability hint keeps telling the truth about it not being on disk.
+   */
+  function onDismissReceive() {
+    clearReceived()
+  }
+
   function onOpen() {
     bootUserAction = true
     void (async () => {
@@ -1029,7 +1263,9 @@
           if (result.consent) fileSaveConsent = result.consent
           await recordLibraryRecent(
             result.pkg,
-            result.consent?.fileName ?? documentStorage.exportFilename(result.pkg.program.meta?.title),
+            result.fileName ??
+              result.consent?.fileName ??
+              documentStorage.exportFilename(result.pkg.program.meta?.title),
           )
           await ensureAthleteProfile()
           return
@@ -1459,6 +1695,21 @@
   </StudioTopBar>
 
   <VersionHistoryPanel open={versionsOpen} onClose={() => (versionsOpen = false)} />
+  {#if programDropActive}
+    <div class="drop-veil" aria-hidden="true">
+      <p class="drop-veil-label">Drop the program to open it</p>
+    </div>
+  {/if}
+
+  {#if duplicateExisting}
+    <DuplicateProgramDialog
+      existing={duplicateExisting}
+      onReplace={() => void onKeepProgram('replace')}
+      onKeepBoth={() => void onKeepProgram('keep-both')}
+      onCancel={() => (duplicateExisting = null)}
+    />
+  {/if}
+
   {#if fileSaveConsent}
     <FileSaveConsentDialog
       consent={fileSaveConsent}
@@ -1540,6 +1791,19 @@
       in:studioSurfaceIn
       out:studioSurfaceOut
     >
+      <!-- Inside the studio surface, not the app root: `.studio-root` is the positioned box that
+           starts *below* the top bar, so absolute placement here clears the title and controls
+           without anyone having to hard-code the top bar's height. -->
+      {#if showReceiveBanner}
+        <ReceiveBanner
+          fileName={receivedFileName}
+          hasLibrary={receiveHasLibrary}
+          canBindFile={documentStorage.fsaaAvailable()}
+          busy={keepBusy}
+          onKeep={() => void onKeepProgram()}
+          onDismiss={onDismissReceive}
+        />
+      {/if}
       {#if paneLayoutMode === 'docked'}
         <DockStudioShell
           {dockState}
@@ -1779,6 +2043,31 @@
 </div>
 
 <style>
+  /* Drag affordance. pointer-events:none is load-bearing — a veil that swallows the drop would
+     make the whole feature silently do nothing. */
+  .drop-veil {
+    position: fixed;
+    inset: 0;
+    z-index: 1300;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+    background: var(--surface-ink-muted);
+    outline: 2px dashed var(--edge);
+    outline-offset: -10px;
+  }
+
+  .drop-veil-label {
+    margin: 0;
+    padding: 10px 14px;
+    border-radius: var(--window-radius, 12px);
+    background: var(--ice);
+    color: var(--ink);
+    font-size: var(--type-base);
+    box-shadow: var(--shadow-overlay, 0 12px 40px rgba(0, 0, 0, 0.18));
+  }
+
   .app {
     display: flex;
     flex-direction: column;

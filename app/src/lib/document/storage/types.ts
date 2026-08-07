@@ -99,6 +99,12 @@ export interface DocumentStorage {
   pickSaveFileHandle(suggestedName: string): Promise<FileSystemFileHandle | null>
   /** A file the OS asked us to open (double-clicked). Always null on the web. */
   takePendingOpenHandle(): Promise<FileSystemFileHandle | null>
+  /** Fires when the OS hands us a file while the app is already running. No-op on the web. */
+  subscribePendingOpen(onPending: () => void): () => void
+  /** Hold a received program across the navigation from the receive surface into Studio. */
+  stashIncomingProgram(bytes: Uint8Array, name: string): Promise<void>
+  /** Collect — and consume — a program handed over by another page on this origin. */
+  takeIncomingProgram(): Promise<import('./incomingProgram').IncomingProgram | null>
   bindFile(
     documentId: string,
     handle: FileSystemFileHandle,

@@ -334,5 +334,50 @@ function initReel(morphs: Morph[]): void {
   )
 }
 
+/**
+ * A coach who arrives here holding a program someone sent her.
+ *
+ * This is the likeliest wrong door — the note said "edges-studio.com", so she lands on the
+ * marketing page with the file in hand and nothing here knows files exist. Dropping it should
+ * carry her through rather than dead-end. Same stash-and-navigate handoff as `/open`, and the same
+ * guarantee: the bytes go into this browser's own storage and nowhere else.
+ *
+ * Loaded lazily so a visitor who is only reading the page never downloads the receive path.
+ */
+function initProgramDrop(): void {
+  let armed = false
+
+  const arm = async (file: File) => {
+    if (armed) return
+    armed = true
+    try {
+      const { stashIncomingProgram } = await import(
+        '../lib/document/storage/incomingProgram'
+      )
+      const bytes = new Uint8Array(await file.arrayBuffer())
+      await stashIncomingProgram(bytes, file.name)
+      window.location.assign('/studio/')
+    } catch {
+      armed = false
+      // Nothing to show on a page with no status line — send her to the surface built for this,
+      // which can explain itself properly.
+      window.location.assign('/open')
+    }
+  }
+
+  void import('../lib/receive/programDrop').then(({ installProgramDropTarget }) => {
+    installProgramDropTarget(document.body, {
+      onFile: (file) => void arm(file),
+      onDragChange: (active) => {
+        document.body.dataset.programDrop = active ? 'true' : 'false'
+      },
+      onReject: () => {
+        window.location.assign('/open')
+      },
+    })
+  })
+}
+
 initTopbar()
 initReel(initRink())
+initProgramDrop()

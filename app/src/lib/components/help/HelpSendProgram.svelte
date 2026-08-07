@@ -17,8 +17,8 @@
   <h3>Before you send</h3>
   <ol>
     <li>
-      <strong>Save or export</strong> your program as <code>.edges</code> from Studio (File →
-      Export, or save to your vault).
+      <strong>Share the program</strong> as <code>.edges</code> from Studio (File →
+      <strong>Share .edges</strong>, then Download — or send the file already saved in your vault).
     </li>
     <li>
       Confirm the package includes what the receiver needs: program layout and timeline, notes
@@ -29,6 +29,12 @@
 
   <h3>Send the file</h3>
   <p>Use whatever you already use to share files with coaches — email attachment, AirDrop, Google Drive/iCloud/Dropbox/club shared folder, or a USB stick at the boards.</p>
+  <p>
+    Tell them where to open it. One line is enough:
+    <strong>“Open edges-studio.com/open and drop this file in.”</strong> That page does one thing —
+    it takes the file and shows them the program. They do not need an account, and they do not need
+    to have used EDGES before.
+  </p>
   <p class="help-note">EDGES does not host your program. The <code>.edges</code> file is the faithful artifact.</p>
 
   <h3>PDF handoff sheet (no software required)</h3>
@@ -50,10 +56,17 @@
 
   <h3>Receiver opens .edges (full fidelity)</h3>
   <ol>
-    <li>Open EDGES in a browser.</li>
-    <li>On the Library screen, click <strong>Open .edges…</strong> (or use the File menu).</li>
-    <li>Select the file you sent.</li>
+    <li>They open <strong>edges-studio.com/open</strong> and drop the file on it.</li>
+    <li>The program appears straight away — nothing is asked of them first.</li>
+    <li>
+      One button, <strong>Keep this program</strong>, saves it to their computer and puts it in
+      their library. From then on it behaves like anything they wrote themselves.
+    </li>
   </ol>
+  <p>
+    Already using EDGES? Dropping a <code>.edges</code> anywhere on Studio works too, as does
+    <strong>File → Open .edges…</strong>, and double-clicking the file if they have the desktop app.
+  </p>
   <p>They get your program — elements, timing, notes, paths, compliance snapshot — not a PDF reconstruction.</p>
 
   <h3>Verify the handoff (recommended)</h3>

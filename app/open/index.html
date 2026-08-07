@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+    <!-- A utility surface, not a page to index. It has no content of its own: everything here is
+         about a file the visitor already has. -->
+    <meta name="robots" content="noindex, follow" />
+    <link rel="canonical" href="https://edges-studio.com/open" />
+
+    <title>Open a program — EDGES</title>
+    <meta
+      name="description"
+      content="Open an EDGES program someone sent you. The file stays on your device."
+    />
+  </head>
+  <body>
+    <!--
+      Deliberately static markup. A coach who has never heard of EDGES arrives here holding a file
+      from a colleague, and the first thing she should see is somewhere to put it — not a spinner
+      while a bundle downloads. The drop target below paints from HTML and CSS alone; the script
+      only gives it behaviour.
+    -->
+    <!-- The ice the product sits on — same treatment as the landing page and Studio's canvas. -->
+    <div class="field" aria-hidden="true"></div>
+
+    <main class="receive" data-receive>
+      <header class="receive-head">
+        <a class="topbar-mark" href="/" aria-label="EDGES home">
+          <img src="/brand/edges-wordmark-ink.png" alt="EDGES" width="1000" height="280" />
+        </a>
+      </header>
+
+      <div class="drop-zone" data-drop-zone>
+        <h1 class="headline">Open a program someone sent you</h1>
+        <p class="lead">
+          Drag the <code>.edges</code> file here — from your email, or wherever you saved it.
+        </p>
+
+        <p class="or">or</p>
+
+        <!-- Works with no JavaScript beyond the change handler, and is the whole path on a phone,
+             where dragging a file is not really a thing. -->
+        <label class="choose">
+          <input type="file" accept=".edges,application/zip" data-file-input hidden />
+          <span class="btn btn-primary">Choose a file…</span>
+        </label>
+
+        <p class="status" data-status role="status" aria-live="polite"></p>
+      </div>
+
+      <footer class="receive-foot">
+        <p>
+          The file opens on your device. EDGES has no account to make and no server that holds
+          your programs — nothing here is uploaded anywhere.
+        </p>
+        <div class="footer-links">
+          <a href="/studio/">Open Studio</a>
+          <a href="mailto:hello.edges.studio@gmail.com">Contact</a>
+          <!-- § 5 DDG: leicht erkennbar, unmittelbar erreichbar, ständig verfügbar. This page is a
+               direct-entry surface — a coach reaches it from a colleague's link without ever
+               passing the landing page, so the front door's footer does not cover it. -->
+          <a href="/impressum/">Impressum</a>
+          <a href="/datenschutz/">Datenschutz</a>
+        </div>
+      </footer>
+    </main>
+
+    <script type="module" src="/src/receive/main.ts"></script>
+  </body>
+</html>

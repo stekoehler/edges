@@ -1,0 +1,225 @@
+/* EDGES brand foundation — the shared language behind every standalone page.
+ *
+ * The landing page and the receive surface (`/open`) are both framework-free HTML: a cold visitor
+ * downloads a page, not the Studio bundle. That means neither can reach Studio's theme layer, and
+ * without a shared file they each re-declare the palette, the type and the button vocabulary —
+ * which is exactly how two pages of the same product start looking like two products.
+ *
+ * What belongs here: tokens, type, the field treatment, and the control vocabulary. What does not:
+ * anything page-specific. The landing reel and the receive drop zone stay in their own files.
+ *
+ * Studio itself does NOT consume this — it derives its runtime values through studioTheme.ts
+ * (OKLCH). The literals below are the static mirror of that intent for pages outside the app.
+ *
+ * Which is also why this lives here and not in `lib/theme/`: the colour and height literal guards
+ * ratchet `src/lib/**` down towards derived tokens, and a page that cannot reach the runtime theme
+ * has nothing to derive from. Same reason `landing.css` has always sat outside `lib/`. Keep static
+ * page styling on this side of the line so the guards keep meaning what they say about Studio.
+ * (Not to be confused with `lib/brand/`, which holds wordmark *geometry* for the app to render.)
+ */
+
+@import "../lib/theme/fonts.css";
+
+:root {
+  --ice: #f2f2f7;
+  --ice-deep: #e4eef9;
+  --canvas-void: #e4eef9;
+  --ink: #1c1c1e;
+  --edge: #3f3f42;
+  --muted: #6b6b70;
+  --accent: #007aff;
+  --accent-teal: #00c7be;
+  --jump: #32ade6;
+  --error: #c0392b;
+
+  /* Studio's control grammar: window 20px, control 12px. */
+  --radius-window: 20px;
+  --radius-control: 12px;
+
+  --type-lead: clamp(1.05rem, 0.98rem + 0.35vw, 1.25rem);
+  --type-body: 1.0625rem;
+
+  color-scheme: light;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: "Nunito Sans", system-ui, sans-serif;
+  font-weight: 300;
+  font-size: var(--type-body);
+  line-height: 1.6;
+  color: var(--ink);
+  -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2,
+h3 {
+  font-weight: 400;
+  line-height: 1.14;
+  letter-spacing: -0.018em;
+  margin: 0;
+  text-wrap: balance;
+}
+
+p {
+  margin: 0 0 1em;
+}
+
+p:last-child {
+  margin-bottom: 0;
+}
+
+a {
+  color: inherit;
+}
+
+code {
+  font-family: ui-monospace, "SF Mono", Menlo, monospace;
+  font-size: 0.9em;
+  background: rgba(0, 122, 255, 0.08);
+  border-radius: 5px;
+  padding: 0.1em 0.36em;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* ── The field ─────────────────────────────────────────────────────────────
+   The ice the product sits on: a cool wash with Studio's dot grid over it. The signature that
+   makes a standalone page read as part of the app rather than a webpage about it. */
+.field {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-color: var(--canvas-void);
+  background-image:
+    radial-gradient(
+      120% 80% at 50% 0%,
+      rgba(242, 242, 247, 0.9) 0%,
+      rgba(0, 0, 0, 0) 55%
+    ),
+    /* Centred, not at 15%. Anchored bottom-left this wash put ~30% more visual weight in the
+       bottom-left quadrant than the bottom-right — measured off the rendered frame, and the reason
+       the opening reads left-heavy. The traces themselves are symmetric to the pixel. */
+    radial-gradient(
+        90% 60% at 50% 88%,
+        rgba(0, 199, 190, 0.07) 0%,
+        rgba(0, 0, 0, 0) 60%
+      ),
+    radial-gradient(
+      circle at 1px 1px,
+      rgba(0, 122, 255, 0.12) 1px,
+      rgba(0, 0, 0, 0) 0
+    );
+  background-size:
+    100% 100%,
+    100% 100%,
+    28px 28px;
+}
+
+/* ── Controls ──────────────────────────────────────────────────────────────
+   One button vocabulary across every standalone page. */
+.btn {
+  --btn-h: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: var(--btn-h);
+  padding-inline: 22px;
+  border-radius: var(--radius-control);
+  font-size: 0.98rem;
+  font-weight: 500;
+  text-decoration: none;
+  white-space: nowrap;
+  border: 1px solid transparent;
+  transition:
+    transform 160ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 200ms ease,
+    background-color 160ms ease;
+}
+
+.btn:hover {
+  transform: translateY(-1px);
+}
+
+.btn:active {
+  transform: translateY(0);
+}
+
+.btn-primary {
+  background: var(--ink);
+  color: #fff;
+  box-shadow:
+    0 1px 2px rgba(28, 28, 30, 0.16),
+    0 8px 22px rgba(28, 28, 30, 0.14);
+}
+
+.btn-primary:hover {
+  background: #000;
+  box-shadow:
+    0 2px 4px rgba(28, 28, 30, 0.18),
+    0 14px 30px rgba(28, 28, 30, 0.18);
+}
+
+.btn-sm {
+  --btn-h: 34px;
+  padding-inline: 15px;
+  font-size: 0.9rem;
+}
+
+/* The wordmark, wherever a page carries it. */
+.topbar-mark img {
+  display: block;
+  height: 26px;
+  width: auto;
+}
+
+/* ── The legal footer ──────────────────────────────────────────────────────
+   § 5 DDG wants the Impressum leicht erkennbar, unmittelbar erreichbar und ständig verfügbar —
+   from every page someone can land on, not just the front door. Any standalone page a link can
+   drop a stranger onto carries this row, which is why it lives here rather than on the landing
+   page alone. */
+.footer-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 22px;
+  font-size: 0.94rem;
+}
+
+.footer-links a {
+  color: var(--edge);
+  text-decoration: none;
+}
+
+.footer-links a:hover {
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .btn {
+    transition: none;
+  }
+
+  .btn:hover,
+  .btn:active {
+    transform: none;
+  }
+}

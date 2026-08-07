@@ -6,8 +6,12 @@ import { saveFileBinding, type FileBindingRecord } from './fileBindings'
 import { FileStorageError, resolveFileError } from './fileStorageError'
 import {
   backendAvailable,
+  backendDirectoryFromPath,
+  backendDirectoryPath,
+  backendPickDirectory,
   backendPickOpen,
   backendPickSave,
+  backendSubscribePendingOpen,
   backendTakePendingOpen,
 } from './filePickerBackend'
 import type { FilePermissionState, WriteFailurePoint } from './fileStorageError'
@@ -74,9 +78,48 @@ export async function takePendingOpenHandle(): Promise<FileSystemFileHandle | nu
   return backendTakePendingOpen()
 }
 
+/**
+ * Run `onPending` when the OS hands the app a file while it is already running.
+ *
+ * Returns a teardown. Deliberately not gated on `fsaaAvailable()` — both backends already
+ * self-guard, and gating here would silently drop the subscription whenever a test overrides
+ * capability detection.
+ */
+export function subscribePendingOpen(onPending: () => void): () => void {
+  return backendSubscribePendingOpen(onPending)
+}
+
 export async function pickSaveFileHandle(suggestedName: string): Promise<FileSystemFileHandle | null> {
   if (!fsaaAvailable()) return null
   return backendPickSave(suggestedName)
+}
+
+/**
+ * The coach's library folder.
+ *
+ * This is the seam directories were missing. `vault.ts` used to call `window.showDirectoryPicker`
+ * itself, which WKWebView does not implement — so on desktop "Choose folder…" silently did nothing
+ * while every *file* operation worked, because files went through the backend and directories went
+ * around it.
+ */
+export async function pickDirectoryHandle(): Promise<FileSystemDirectoryHandle | null> {
+  if (!fsaaAvailable()) return null
+  return backendPickDirectory()
+}
+
+/**
+ * The path behind a directory handle, where the platform has one.
+ *
+ * Null in a browser, where a handle is opaque and persists by structured clone. On desktop the
+ * handle carries functions and cannot be cloned into IndexedDB at all, so the path is what gets
+ * stored and `directoryFromPath` rebuilds the handle on the next launch.
+ */
+export function directoryPath(handle: FileSystemDirectoryHandle | null | undefined): string | null {
+  return backendDirectoryPath(handle)
+}
+
+export function directoryFromPath(path: string): FileSystemDirectoryHandle | null {
+  return backendDirectoryFromPath(path)
 }
 
 /** Write full package bytes — createWritable replaces file atomically on close. */

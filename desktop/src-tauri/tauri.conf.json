@@ -6,7 +6,7 @@
   "build": {
     "frontendDist": "../../app/dist-desktop",
     "devUrl": "http://localhost:5173",
-    "beforeDevCommand": "npm --prefix ../app run dev",
+    "beforeDevCommand": "EDGES_TARGET=desktop npm --prefix ../app run dev",
     "beforeBuildCommand": "EDGES_TARGET=desktop npm --prefix ../app run build"
   },
   "app": {
@@ -21,7 +21,8 @@
         "minHeight": 640,
         "resizable": true,
         "fullscreen": false,
-        "center": true
+        "center": true,
+        "dragDropEnabled": false
       }
     ],
     "security": {

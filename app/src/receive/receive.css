@@ -1,0 +1,137 @@
+/* The receive surface — `/open`.
+ *
+ * Palette, type, the field and the button vocabulary come from the shared brand base, so a coach
+ * arriving here from a colleague's email lands on the same ice the product sits on rather than a
+ * webpage about it. Only what is specific to this page lives below: the drop zone. */
+
+@import "../brand/pageBase.css";
+
+body {
+  min-height: 100vh;
+  background: var(--canvas-void);
+}
+
+.receive {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(20px, 4vh, 40px);
+  min-height: 100vh;
+  max-width: 46rem;
+  margin: 0 auto;
+  padding: clamp(20px, 5vw, 40px);
+}
+
+.receive-head {
+  flex-shrink: 0;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+/* ── The drop zone ──────────────────────────────────────────────────────────
+   This is the page. Sized to be impossible to miss with a file in hand — a small dashed rectangle
+   reads as an afterthought, and it is the only thing here. Pane material is lifted from Studio's
+   glass-card so it reads as a surface of the app. */
+.drop-zone {
+  display: flex;
+  /* Grows to fill the page, but capped — left to stretch on a tall display the copy floats in the
+     middle of a mostly empty rectangle, which reads as a layout bug rather than as generosity. */
+  flex: 1 1 auto;
+  max-height: 30rem;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  padding: clamp(28px, 6vw, 56px) clamp(20px, 5vw, 40px);
+  border: 2px dashed rgba(63, 63, 66, 0.24);
+  border-radius: var(--radius-window);
+  background: rgba(253, 254, 255, 0.5);
+  backdrop-filter: blur(8px) saturate(1.4);
+  -webkit-backdrop-filter: blur(8px) saturate(1.4);
+  text-align: center;
+  transition:
+    border-color 160ms ease,
+    background-color 160ms ease;
+}
+
+.drop-zone[data-dragging="true"] {
+  border-color: var(--accent);
+  border-style: solid;
+  background: rgba(0, 122, 255, 0.06);
+}
+
+.headline {
+  font-size: clamp(1.5rem, 1.15rem + 1.5vw, 2.2rem);
+}
+
+.lead {
+  max-width: 30rem;
+  margin: 0;
+  font-size: var(--type-lead);
+  color: var(--edge);
+  text-wrap: pretty;
+}
+
+.or {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.choose {
+  cursor: pointer;
+}
+
+/* Focus lives on the visually hidden input, so the ring has to be drawn on its label. */
+.choose:focus-within .btn {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.status {
+  margin: 0;
+  min-height: 1.4em;
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+
+.status[data-kind="error"] {
+  color: var(--error);
+}
+
+.receive-foot {
+  display: flex;
+  flex-shrink: 0;
+  flex-direction: column;
+  gap: 12px;
+  color: var(--muted);
+  font-size: 0.9rem;
+  line-height: 1.55;
+}
+
+/* The privacy sentence is the one that has to be read, so it keeps a measure. The legal row
+   below it does not — it is scanned, not read. */
+.receive-foot p {
+  max-width: 34rem;
+}
+
+/* Slightly tighter than the landing footer: this row sits under a single paragraph rather than
+   closing a long page. */
+.receive-foot .footer-links {
+  gap: 18px;
+  font-size: 0.9rem;
+}
+
+[data-busy="true"] .drop-zone {
+  opacity: 0.6;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .drop-zone {
+    transition: none;
+  }
+}

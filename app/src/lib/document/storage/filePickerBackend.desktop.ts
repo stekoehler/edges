@@ -20,6 +20,9 @@
 
 interface TauriGlobal {
   core: { invoke: <T>(cmd: string, args?: Record<string, unknown>) => Promise<T> }
+  event?: {
+    listen: (event: string, handler: () => void) => Promise<() => void>
+  }
 }
 
 function invoke<T>(cmd: string, args?: Record<string, unknown>): Promise<T> {
@@ -86,6 +89,77 @@ function pathHandle(path: string): FileSystemFileHandle {
   } as unknown as FileSystemFileHandle
 }
 
+/**
+ * A path-backed stand-in for FileSystemDirectoryHandle — the coach's library folder.
+ *
+ * Same trade as `pathHandle`: permissions collapse to constants because a folder the user chose in
+ * a native dialog stays readable and writable, and a path survives a restart where a browser
+ * directory handle does not.
+ *
+ * `path` is exposed deliberately. The vault binding persists *that* rather than this object, which
+ * carries functions and so cannot be structured-cloned into IndexedDB — the reason a desktop vault
+ * would otherwise be forgotten on every restart.
+ */
+function dirHandle(path: string): FileSystemDirectoryHandle {
+  const join = (name: string) => `${path.replace(/[/\\]$/, '')}/${name}`
+
+  return {
+    name: baseName(path),
+    kind: 'directory' as const,
+    path,
+    queryPermission: async () => 'granted' as PermissionState,
+    requestPermission: async () => 'granted' as PermissionState,
+
+    // The vault scan iterates this. One level only, matching the browser's behaviour for the
+    // folder the coach actually picked.
+    async *values() {
+      const names = await invoke<string[]>('list_dir', { path })
+      for (const name of names) yield pathHandle(join(name))
+    },
+
+    getFileHandle: async (name: string, options?: { create?: boolean }) => {
+      const target = join(name)
+      if (!options?.create) {
+        const exists = await invoke<boolean>('file_exists', { path: target })
+        if (!exists) {
+          // Must present exactly as the browser does, so resolveFileError maps it to
+          // 'file_missing' and the coach is offered the file again rather than a raw OS string.
+          throw Object.assign(new Error(`${name} not found`), { name: 'NotFoundError' })
+        }
+      }
+      // No file is created here even when `create` is set: write_file_atomic makes it on commit.
+      // Nothing observes the difference, and a failed write leaves no empty file behind (E7).
+      return pathHandle(target)
+    },
+
+    removeEntry: async (name: string) => {
+      await invoke<void>('remove_file', { path: join(name) })
+    },
+  } as unknown as FileSystemDirectoryHandle
+}
+
+/** The path behind a desktop directory handle, if it is one. Null for a browser handle. */
+export function backendDirectoryPath(
+  handle: FileSystemDirectoryHandle | null | undefined,
+): string | null {
+  const path = (handle as unknown as { path?: unknown } | null | undefined)?.path
+  return typeof path === 'string' && path ? path : null
+}
+
+/** Rebuild a directory handle from a persisted path — no dialog, no user gesture. */
+export function backendDirectoryFromPath(path: string): FileSystemDirectoryHandle | null {
+  return path ? dirHandle(path) : null
+}
+
+export async function backendPickDirectory(): Promise<FileSystemDirectoryHandle | null> {
+  try {
+    const path = await invoke<string | null>('pick_directory')
+    return path ? dirHandle(path) : null
+  } catch {
+    return null
+  }
+}
+
 export async function backendPickOpen(): Promise<FileSystemFileHandle | null> {
   try {
     const path = await invoke<string | null>('pick_open_file')
@@ -110,5 +184,43 @@ export async function backendTakePendingOpen(): Promise<FileSystemFileHandle | n
     return path ? pathHandle(path) : null
   } catch {
     return null
+  }
+}
+
+/**
+ * Double-clicking a .edges while the app is *already running*.
+ *
+ * The cold-launch case is covered by draining the queue once at boot, but `onMount` runs exactly
+ * once — so without this, a second double-click queued a path that nothing ever popped and the app
+ * simply sat there looking broken.
+ *
+ * The payload is deliberately ignored. Rust pushes onto the queue *before* it emits, so the queue
+ * is the authority and this is only a nudge to go drain it. That also makes the cold-launch race
+ * harmless: if boot and this listener both drain, `take_pending_open` pops under a mutex, so one
+ * gets the path and the other gets nothing.
+ */
+export function backendSubscribePendingOpen(onPending: () => void): () => void {
+  const tauri = (globalThis as { __TAURI__?: TauriGlobal }).__TAURI__
+  if (!tauri?.event) return () => {}
+
+  let unlisten: (() => void) | null = null
+  let stopped = false
+
+  void tauri.event
+    .listen('edges://open-file', onPending)
+    .then((fn) => {
+      // Teardown can win the race against listen() resolving — then we unlisten immediately
+      // rather than leaking a listener into the next document.
+      if (stopped) fn()
+      else unlisten = fn
+    })
+    .catch(() => {
+      /* no listener is survivable: cold-boot drain still works */
+    })
+
+  return () => {
+    stopped = true
+    unlisten?.()
+    unlisten = null
   }
 }
