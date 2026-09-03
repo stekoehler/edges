@@ -82,6 +82,10 @@ export function isJumpTypeKnown(
   rotations: number | undefined,
   keys: Set<string>,
 ): boolean {
+  // Euler is never on the roster grid (it isn't an individually scored jump), so
+  // "not in roster" can't mean "unknown" for it — every skater who can do the combo
+  // can do the connecting half-loop.
+  if (type === 'Eu') return true
   if (keys.size === 0) return true
   if (rotations != null) return isJumpInRoster(rotations, type, keys)
   for (let r = 0; r <= 4; r++) {
@@ -95,6 +99,7 @@ export function isRotationKnown(
   type: JumpType | undefined,
   keys: Set<string>,
 ): boolean {
+  if (type === 'Eu') return true
   if (keys.size === 0) return true
   if (type) return isJumpInRoster(rotations, type, keys)
   return JUMP_TYPES.some((t) => isJumpInRoster(rotations, t, keys))

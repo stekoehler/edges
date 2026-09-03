@@ -27,7 +27,6 @@ const cases: Array<{ label: string; event: ProgramEvent; want: string }> = [
   { label: 'jump', event: elementEv('3Lz', 'triple_jump'), want: 'jump' },
   { label: 'spin', event: elementEv('CSSp4', 'spin'), want: 'spin' },
   { label: 'step StSq', event: elementEv('StSq4', 'step_sequence'), want: 'step' },
-  { label: 'step Cho', event: elementEv('Cho4', 'step_sequence'), want: 'expressive' },
   { label: 'ChSq', event: elementEv('ChSq4', 'step_sequence'), want: 'expressive' },
   { label: 'theatrical', event: kindEv('theatrical'), want: 'expressive' },
   { label: 'choreo', event: kindEv('choreo'), want: 'expressive' },

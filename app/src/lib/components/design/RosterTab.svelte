@@ -20,6 +20,7 @@
     type RosterFilterKind,
   } from '../../studio/rosterCandidates'
   import type { BuilderMode } from '../../studio/placement'
+  import { studioConfig } from '../../studio/studioConfig'
   import type { AthleteProfile } from '../../types-athlete'
   import type { ProgramDocument } from '../../types'
 
@@ -34,9 +35,13 @@
   let doc = $state<ProgramDocument | null>(null)
   let filter = $state<RosterFilterKind>('jump')
   let lastFilterSync = $state<string | null>(null)
+  let ignoreRosterGating = $state(false)
 
   athleteProfile.subscribe((v) => {
     profile = v
+  })
+  studioConfig.subscribe((v) => {
+    ignoreRosterGating = v.ignoreRosterGating
   })
   program.subscribe((v) => {
     doc = v
@@ -136,7 +141,14 @@
     </div>
 
     {#if !profile}
-      <span class="hint">Load an athlete profile to browse roster.</span>
+      <span class="hint">
+        {#if ignoreRosterGating}
+          No athlete profile loaded — use the builder below to place any element.
+        {:else}
+          Load an athlete profile to browse roster, or turn off known-element gating under
+          Settings → Studio.
+        {/if}
+      </span>
     {:else if rosterCodes.length === 0}
       <span class="hint">{emptyLabel}</span>
     {:else}

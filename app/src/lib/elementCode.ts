@@ -3,7 +3,7 @@
 export type JumpType = 'A' | 'T' | 'S' | 'Lo' | 'F' | 'Lz' | 'Eu'
 export type SpinType = 'USp' | 'LSp' | 'CSp' | 'SSp' | 'CoSp'
 export type SpinLevel = '0' | 'B' | '1' | '2' | '3' | '4'
-export type StepSeqType = 'StSq' | 'ChSq' | 'Cho'
+export type StepSeqType = 'StSq' | 'ChSq'
 export type StepLevel = '1' | '2' | '3' | '4'
 export type StepKind = 'sequence' | 'turn'
 
@@ -37,7 +37,6 @@ export interface TurnOption {
 export const STEP_SEQ_TYPES: { id: StepSeqType; label: string }[] = [
   { id: 'StSq', label: 'Step seq' },
   { id: 'ChSq', label: 'Choreo seq' },
-  { id: 'Cho', label: 'Choreo' },
 ]
 
 export function buildJumpFromSegments(segments: JumpSegment[]): string {

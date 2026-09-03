@@ -59,6 +59,14 @@ assert('3Lz alone info', lutzAlone?.severity === 'info')
 const lutzTakeoff = takeoffForJumpType('Lz')
 assert('Lutz takeoff LBO', lutzTakeoff?.foot === 'L' && lutzTakeoff?.edge === 'BO')
 
+// Euler's takeoff is the universal RBO jump landing (not its LBI landing) — it directly
+// follows any prior jump, so a standalone Euler placed after one must not warn.
+const eulerTakeoff = takeoffForJumpType('Eu')
+assert('Euler takeoff RBO, not its LBI landing', eulerTakeoff?.foot === 'R' && eulerTakeoff?.edge === 'BO')
+
+const eulerAfterAxel = analyzePlacementPhysics(jumpEvent('2A'), { code: '1Eu', mode: 'jump' })
+assert('1Eu after 2A does not warn (RBO matches RBO)', eulerAfterAxel?.severity !== 'warn')
+
 // non-jump mode silent
 assert('spin mode null', analyzePlacementPhysics(jumpEvent('3Lz'), { code: 'CCoSp4', mode: 'spin' }) === null)
 

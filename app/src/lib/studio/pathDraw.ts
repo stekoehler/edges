@@ -223,7 +223,15 @@ export function splitPathIntoLegs(
       events,
       Math.max(toleranceM, PATH_REPAIR_TOLERANCE_M),
     )
-    if (hit && hit.id !== fromId) legs.set(fromId, legSegs)
+    if (hit && hit.id !== fromId) {
+      legs.set(fromId, legSegs)
+    } else if (!movementTimeSuccessor(fromId, events)) {
+      // Nothing has been placed after fromId yet — this is a leg drawn ahead of its
+      // target (the "anchor, then draw, then place the next element" workflow), not
+      // stale geometry. Keep it so repairPathLegs can harvest it once the next
+      // element lands, instead of erasing the coach's strokes on the spot.
+      legs.set(fromId, legSegs)
+    }
   }
   return legs
 }

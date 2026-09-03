@@ -110,8 +110,6 @@ def _is_compiled_step_sequence(event: dict[str, Any], events: list[dict[str, Any
 def _seq_prefix(code: str) -> str:
     if code.startswith("ChSq"):
         return "ChSq"
-    if code.startswith("Cho"):
-        return "Cho"
     return "StSq"
 
 

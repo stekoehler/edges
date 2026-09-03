@@ -41,7 +41,8 @@ export function studioSectionAtDefaults(current = get(studioConfig)): boolean {
     current.showTimelineChapters === d.showTimelineChapters &&
     current.showTimelineNotes === d.showTimelineNotes &&
     current.minimizeMusicLane === d.minimizeMusicLane &&
-    current.uiScale === d.uiScale
+    current.uiScale === d.uiScale &&
+    current.ignoreRosterGating === d.ignoreRosterGating
   )
 }
 

@@ -26,6 +26,7 @@
   } from '../../rosterIntel'
   import { hasSpinCapability } from '../../studio/spinRoster'
   import { isStepCodeKnown } from '../../studio/stepRoster'
+  import { studioConfig } from '../../studio/studioConfig'
   import { resolveTurnsCatalogue, turnStepOptions } from '../../data/registry'
   import { detailOptionTooltip } from '../../studio/turnDisplay'
   import { suggestComboConnectorSegment } from '../../studio/placementPhysics'
@@ -64,6 +65,7 @@
   }: Props = $props()
 
   let profile = $state<AthleteProfile | null>(null)
+  let ignoreRosterGating = $state(false)
 
   let segments = $state<JumpSegment[]>([{ rotations: 1 }])
   let suggestedEulerIndex = $state<number | null>(null)
@@ -75,6 +77,9 @@
 
   athleteProfile.subscribe((v) => {
     profile = v
+  })
+  studioConfig.subscribe((v) => {
+    ignoreRosterGating = v.ignoreRosterGating
   })
 
   const jumpTypes: { id: JumpType; label: string }[] = [
@@ -106,7 +111,7 @@
   let detailFamily = $state<'turn' | 'step'>('turn')
   const detailOptions = $derived(detailFamily === 'turn' ? turnFamilyOptions : stepFamilyOptions)
   const rosterActive = $derived(
-    jumpKeys.size > 0 || spinRoster.length > 0 || stepRoster.length > 0,
+    !ignoreRosterGating && (jumpKeys.size > 0 || spinRoster.length > 0 || stepRoster.length > 0),
   )
 
   const builtCode = $derived.by(() => {

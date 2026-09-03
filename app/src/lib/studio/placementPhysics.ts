@@ -53,6 +53,14 @@ const JUMP_TYPE_TO_NAME: Record<JumpType, string> = {
 
 const VALID_EDGES = new Set<EdgeCode>(['FI', 'FO', 'BI', 'BO'])
 
+/**
+ * Euler takes off from the universal jump-landing edge (RBO) — that's what lets it
+ * connect any jump to a Salchow/Flip continuation — and lands on LBI, opposite foot.
+ * Not in metadata.physics.tier1.json's `jumps` table (it's a connector, not a scored
+ * jump), so both ends are hardcoded here rather than looked up.
+ */
+const EULER_LANDING: FootEdge = { foot: 'L', edge: 'BI' }
+
 export function formatFootEdge(fe: FootEdge): string {
   return `${fe.foot}${fe.edge}`
 }
@@ -72,7 +80,9 @@ export function footEdgesMatch(a: FootEdge, b: FootEdge): boolean {
 
 export function takeoffForJumpType(type: JumpType): FootEdge | null {
   if (type === 'Eu') {
-    return { foot: 'L', edge: 'BI' }
+    // Euler's takeoff is the universal jump landing (RBO) — it directly follows
+    // whatever jump preceded it, same as any other connecting leg.
+    return { foot: physics.universalLanding.foot, edge: physics.universalLanding.edge }
   }
   const name = JUMP_TYPE_TO_NAME[type]
   const jump = name ? physics.jumps[name] : undefined
@@ -123,7 +133,7 @@ export function validateComboInternalLegs(code: string): PlacementPhysicsHint | 
       // An Euler connects the universal RBO jump-landing to an LBI takeoff (that's its whole
       // purpose — enabling a Salchow/Flip to follow) — carry that forward as the new landing,
       // not the RBO landing it started from.
-      landing = takeoffForJumpType(legs[i].type) ?? landing
+      landing = EULER_LANDING
       continue
     }
     const takeoff = takeoffForJumpType(legs[i].type)

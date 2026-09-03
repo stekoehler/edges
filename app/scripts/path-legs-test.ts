@@ -191,6 +191,41 @@ const noAuto = repairPathLegs([tw6, ch6, mo6])
 assert('repair does not auto-draw Tw→Ch', !noAuto.find((e) => e.id === 'tw6')?.pathCurve?.segments?.length)
 assert('repair does not auto-draw Ch→Mo', !noAuto.find((e) => e.id === 'ch6')?.pathCurve?.segments?.length)
 
+// Path drawn ahead of any placed element (coach's "anchor, draw, place next" flow)
+// must survive normalize — not be wiped just because nothing exists to snap onto yet.
+const tw7 = step('tw7', 90, 0, 0)
+tw7.pathCurve = {
+  kind: 'bezier',
+  segments: [{ p0: { x: 0, y: 0 }, p1: { x: 2, y: 1 }, p2: { x: 3, y: 1 }, p3: { x: 5, y: 0 } }],
+}
+const drawnAhead = normalizePathStorage([tw7])
+assert(
+  'path drawn into empty space survives normalize (no successor placed yet)',
+  drawnAhead.find((e) => e.id === 'tw7')?.pathCurve?.segments?.length === 1,
+)
+
+// Once the next element lands nearby, repair harvests the preserved leg onto it.
+const ch7 = step('ch7', 92, 6, 1.5)
+const recovered = repairPathLegs([tw7, ch7])
+const recoveredClips = pathConnectorClips(recovered, 5.5)
+assert(
+  'path recovered once the next element is placed nearby',
+  recoveredClips.some((c) => c.ownerEventId === 'tw7' && c.targetEventId === 'ch7'),
+)
+
+// A leg that already has a placed successor it doesn't reach stays stale (unchanged).
+const tw8 = step('tw8', 100, 0, 0)
+const ch8 = step('ch8', 102, 5, 0)
+tw8.pathCurve = {
+  kind: 'bezier',
+  segments: [{ p0: { x: 0, y: 0 }, p1: { x: 2, y: 5 }, p2: { x: 3, y: 5 }, p3: { x: 5, y: 8 } }],
+}
+const staleUnreached = normalizePathStorage([tw8, ch8])
+assert(
+  'leg with a placed but unreached successor still gets cleared',
+  !staleUnreached.find((e) => e.id === 'tw8')?.pathCurve?.segments?.length,
+)
+
 // Bend handle closer than endpoint wins hit test.
 const bendHit = hitTestPathControl(
   [

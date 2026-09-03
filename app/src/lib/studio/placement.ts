@@ -143,7 +143,7 @@ function isExpressiveMarker(event: Pick<ProgramEvent, 'kind' | 'element'>): bool
   if (event.kind === 'theatrical' || event.kind === 'choreo') return true
   if (event.element?.type === 'step_sequence') {
     const prefix = seqPrefixFromCode(event.element.code ?? '')
-    return prefix === 'ChSq' || prefix === 'Cho'
+    return prefix === 'ChSq'
   }
   return false
 }

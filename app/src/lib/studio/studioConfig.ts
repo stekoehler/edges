@@ -67,6 +67,8 @@ export interface StudioConfig {
   minimizeMusicLane: boolean
   /** UI density preset — typography + control geometry scale. */
   uiScale: UiScale
+  /** Skip "unknown to this athlete" warnings on element chips (no profile, or coach doesn't track one). */
+  ignoreRosterGating: boolean
 }
 
 /** @deprecated Legacy key — reads migrate into coachPrefs.v1 on first load. */
@@ -96,6 +98,7 @@ export const DEFAULT_STUDIO_CONFIG: StudioConfig = {
   showTimelineNotes: true,
   minimizeMusicLane: true,
   uiScale: 'default',
+  ignoreRosterGating: false,
 }
 
 export function normalizeStudioConfig(config: StudioConfig): StudioConfig {

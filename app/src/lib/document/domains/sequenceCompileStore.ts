@@ -42,7 +42,7 @@ export function compileStepSequence(
 
   if (turns.length < 2) return null
 
-  let seqPrefix: 'StSq' | 'ChSq' | 'Cho' = options?.seqType ?? 'StSq'
+  let seqPrefix: 'StSq' | 'ChSq' = options?.seqType ?? 'StSq'
   let containerId = options?.containerId ?? null
 
   if (!containerId) {

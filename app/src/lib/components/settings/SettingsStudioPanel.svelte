@@ -9,9 +9,10 @@
     studioShortcuts,
   } from '../../preferences/shortcutPrefs'
   import { resetPreferencesSection, studioSectionAtDefaults } from '../../preferences/reset'
-  import { DEFAULT_STUDIO_CONFIG, studioConfig, type StudioConfig } from '../../studio/studioConfig'
+  import { DEFAULT_STUDIO_CONFIG, setStudioConfig, studioConfig, type StudioConfig } from '../../studio/studioConfig'
   import ShortcutKeyField from './ShortcutKeyField.svelte'
   import SettingsSection from './SettingsSection.svelte'
+  import SettingsToggleRow from './SettingsToggleRow.svelte'
   import './settingsForm.css'
 
   let prefs = $state<StudioConfig>({ ...DEFAULT_STUDIO_CONFIG })
@@ -57,6 +58,18 @@
       <strong>P</strong> draw path on selection. See <code>docs/STUDIO_SHORTCUTS.md</code> for the full
       list and backlog.
     </p>
+  </SettingsSection>
+
+  <SettingsSection
+    title="Roster & compliance gating"
+    description="Off by default only once an athlete profile with a roster is loaded. Turn this on if you don't track athlete profiles, or want every element available regardless of what's marked known."
+  >
+    <SettingsToggleRow
+      label="Ignore known-element gating"
+      checked={prefs.ignoreRosterGating}
+      footnote="When on, jump/spin/step chips never grey out as 'not yet landed' — every element is placeable."
+      onchange={(checked) => setStudioConfig({ ignoreRosterGating: checked })}
+    />
   </SettingsSection>
 
   <SettingsSection

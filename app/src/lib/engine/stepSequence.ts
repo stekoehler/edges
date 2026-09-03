@@ -124,9 +124,8 @@ export function assessStSqFromEvents(
   return assessStSqLevel(turns, rules, seqPrefix)
 }
 
-export function seqPrefixFromCode(code: string): 'StSq' | 'ChSq' | 'Cho' {
+export function seqPrefixFromCode(code: string): 'StSq' | 'ChSq' {
   if (code.startsWith('ChSq')) return 'ChSq'
-  if (code.startsWith('Cho')) return 'Cho'
   return 'StSq'
 }
 
