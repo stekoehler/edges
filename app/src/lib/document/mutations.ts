@@ -43,6 +43,7 @@ export {
   beginPathDrawSession,
     cancelPathDrawSession,
     disarmPathDrawSession,
+    draftFreehandStroke,
     draftPathDrawPoint,
     savePathDrawSession,
     tryAutoSavePathDrawSession,

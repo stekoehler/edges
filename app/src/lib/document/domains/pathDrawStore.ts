@@ -4,6 +4,7 @@ import { get, writable } from 'svelte/store'
 
 import {
   appendBezierPoint,
+  appendFreehandStroke,
   appendPathDrawPoint,
   checkEndpointLink,
   collectSnapAnchorsWithOwners,
@@ -17,6 +18,7 @@ import {
   snapToAnchorsWithOwners,
   truncatePathToFirstTarget,
   updateSegmentControl,
+  type SnapAnchor,
 } from '../../studio/pathDraw'
 import { repairPathLegsForProgram } from '../../studio/pathPlacement'
 import { applyGlideRefitAfterPathSave } from '../../studio/pathSaveEffects'
@@ -31,6 +33,8 @@ import { rinkMenu } from './contextMenuStore'
 import { placementGhost, placementAnchorPos, registerPlacementArmHook } from './placementStore'
 
 export const drawMode = writable(false)
+/** When true, a drag in draw mode is captured as a freehand stroke instead of one clicked point. */
+export const freehandDrawMode = writable(false)
 
 export interface SavedEventPath {
   pathCurve?: PathCurve
@@ -61,6 +65,7 @@ export const pathDrawSession = writable<PathDrawSession | null>(null)
 export function clearPathDrawState() {
   pathDrawSession.set(null)
   drawMode.set(false)
+  freehandDrawMode.set(false)
 }
 
 export function addPathPoint(eventId: string, point: { x: number; y: number }) {
@@ -202,6 +207,7 @@ export function disarmPathDrawSession(): PathDrawDisarmResult {
   const session = get(pathDrawSession)
   if (!session) {
     drawMode.set(false)
+    freehandDrawMode.set(false)
     return 'idle'
   }
   if (get(studioConfig).autoSavePaths && pathDrawSessionCanSave(session)) {
@@ -235,6 +241,7 @@ export function savePathDrawSession() {
   const session = get(pathDrawSession)
   if (!session) {
     drawMode.set(false)
+    freehandDrawMode.set(false)
     return
   }
   if (!session.draftSegments.length && !session.editing) {
@@ -302,27 +309,21 @@ export function undoPathDrawPoint() {
   })
 }
 
-export function draftPathDrawPoint(point: Point, visibleEventIds?: Set<string>) {
-  const doc = get(program)
-  const initial = get(pathDrawSession)
-  if (!doc || !initial) return
-  let session = initial
-
-  const event = doc.events.find((e) => e.id === session.eventId)
-  if (!event) return
-
-  const anchors = collectSnapAnchorsWithOwners(doc.events, session.eventId, visibleEventIds)
-  const { point: snapped, snapped: anchor } = snapToAnchorsWithOwners(point, anchors)
-  const prevOwnerId = session.eventId
-  const prevDraft = session.draftSegments
-
-  const { ownerEventId, draftSegments } = appendPathDrawPoint(
-    session,
-    event,
-    snapped,
-    anchor,
-    doc.events,
-  )
+/**
+ * Shared bookkeeping after any append (click or freehand stroke): harvest the previous owner's
+ * completed leg if ownership handed off mid-draw, surface an endpoint-link warning, and advance
+ * lastSnapEventId. Ends by committing the new session state.
+ */
+function finalizeDraftAppend(
+  initialSession: PathDrawSession,
+  doc: { events: ProgramEvent[] },
+  ownerEventId: string,
+  draftSegments: CubicSegment[],
+  anchor: SnapAnchor | undefined,
+) {
+  let session = initialSession
+  const prevOwnerId = initialSession.eventId
+  const prevDraft = initialSession.draftSegments
 
   if (ownerEventId !== prevOwnerId && prevDraft.length) {
     const completed = truncatePathToFirstTarget(prevOwnerId, prevDraft, doc.events)
@@ -367,6 +368,56 @@ export function draftPathDrawPoint(point: Point, visibleEventIds?: Set<string>) 
     warnings,
     lastSnapEventId,
   })
+}
+
+export function draftPathDrawPoint(point: Point, visibleEventIds?: Set<string>) {
+  const doc = get(program)
+  const session = get(pathDrawSession)
+  if (!doc || !session) return
+
+  const event = doc.events.find((e) => e.id === session.eventId)
+  if (!event) return
+
+  const anchors = collectSnapAnchorsWithOwners(doc.events, session.eventId, visibleEventIds)
+  const { point: snapped, snapped: anchor } = snapToAnchorsWithOwners(point, anchors)
+
+  const { ownerEventId, draftSegments } = appendPathDrawPoint(
+    session,
+    event,
+    snapped,
+    anchor,
+    doc.events,
+  )
+
+  finalizeDraftAppend(session, doc, ownerEventId, draftSegments, anchor)
+}
+
+/** Freehand counterpart to draftPathDrawPoint: fits a whole stroke instead of one point. Only
+ * the stroke's release point is anchor-snap-checked (see appendFreehandStroke). */
+export function draftFreehandStroke(rawPoints: Point[], visibleEventIds?: Set<string>) {
+  const doc = get(program)
+  const session = get(pathDrawSession)
+  if (!doc || !session || rawPoints.length < 2) return
+
+  const event = doc.events.find((e) => e.id === session.eventId)
+  if (!event) return
+
+  const anchors = collectSnapAnchorsWithOwners(doc.events, session.eventId, visibleEventIds)
+  const { point: snapped, snapped: anchor } = snapToAnchorsWithOwners(
+    rawPoints[rawPoints.length - 1],
+    anchors,
+  )
+
+  const { ownerEventId, draftSegments } = appendFreehandStroke(
+    session,
+    event,
+    rawPoints,
+    snapped,
+    anchor,
+    doc.events,
+  )
+
+  finalizeDraftAppend(session, doc, ownerEventId, draftSegments, anchor)
 }
 
 export function updatePathDrawHandle(

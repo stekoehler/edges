@@ -38,6 +38,7 @@ export {
   deleteChapter,
   deleteEvent,
   disarmPathDrawSession,
+  draftFreehandStroke,
   draftPathDrawPoint,
   finishRinkElementDrag,
   moveEventOnRink,
@@ -134,6 +135,7 @@ export {
 } from './document/domains/placementStore'
 export {
   drawMode,
+  freehandDrawMode,
   pathDrawSession,
   type PathDrawSession,
   type SavedEventPath,

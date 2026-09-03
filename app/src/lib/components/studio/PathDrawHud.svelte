@@ -6,6 +6,7 @@
   } from '../../studio/pathMetrics'
   import {
     cancelPathDrawSession,
+    freehandDrawMode,
     programDesignSpeedMps,
     pathDrawSession,
     program,
@@ -27,9 +28,13 @@
   let session = $state<import('../../store').PathDrawSession | null>(null)
   let speedMps = $state(5.5)
   let events = $state<import('../../types').ProgramEvent[]>([])
+  let freehand = $state(false)
 
   pathDrawSession.subscribe((v) => {
     session = v
+  })
+  freehandDrawMode.subscribe((v) => {
+    freehand = v
   })
   program.subscribe((doc) => {
     events = doc?.events ?? []
@@ -80,7 +85,9 @@
     const guide =
       session && unsnapped && !session.draftSegments.length && hasPredecessor
         ? 'Draw from target toward the previous element on the timeline'
-        : 'Click to add · drag to bend · snaps to anchors'
+        : freehand
+          ? 'Drag to sketch a smooth stroke · snaps to anchors at release'
+          : 'Click to add · drag to bend · snaps to anchors'
     const stats = [
       `${pointCount} pt${pointCount === 1 ? '' : 's'}`,
       ...(pathStat ? [formatPathMetrics(pathStat), `${speedMps.toFixed(1)} m/s`] : []),
@@ -116,6 +123,15 @@
         {/if}
       </div>
       <div class="actions">
+        <button
+          type="button"
+          class="freehand-toggle inline-btn"
+          class:active={freehand}
+          aria-pressed={freehand}
+          onclick={() => freehandDrawMode.update((v) => !v)}
+        >
+          Freehand
+        </button>
         <button type="button" class="clear inline-btn btn-error-outline" onclick={cancelPathDrawSession}>
           Cancel
         </button>
@@ -270,5 +286,16 @@
     background: transparent;
     color: var(--edge);
     font-size: var(--type-caption);
+  }
+  .freehand-toggle {
+    border: 1px solid var(--border-frost-strong);
+    background: transparent;
+    color: var(--edge);
+    font-size: var(--type-caption);
+  }
+  .freehand-toggle.active {
+    border-color: var(--border-teal);
+    color: var(--accent-teal);
+    background: var(--surface-teal-light);
   }
 </style>

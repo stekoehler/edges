@@ -25,8 +25,10 @@
   import {
     beginSpatialEdit,
     commitPlacementGhost,
+    draftFreehandStroke,
     draftPathDrawPoint,
     finishRinkElementDrag,
+    freehandDrawMode,
     moveEventOnRink,
     movePlacementGhost,
     openElementMenu,
@@ -60,7 +62,7 @@
   } from '../../studio/skaterTrajectory'
   import { skaterDisplayInitial, SKATER_PIN_DEFAULT_SIZE_PX } from '../../studio/skaterMarker'
   import { athleteProfile, programDesignSpeedMps, placementAnchorPos, studioConfig } from '../../store'
-  import type { ProgramChapter, ProgramDocument, ProgramEvent } from '../../types'
+  import type { Point, ProgramChapter, ProgramDocument, ProgramEvent } from '../../types'
   import type { PathRevealProgress } from '../../studio/skaterTrajectory'
   import { pathDirectionMarkersForEvent } from '../../studio/pathDirectionMarkers'
   import type { CanvasNav } from '../../studio/canvasNav'
@@ -141,6 +143,9 @@
   let ghostDragging = $state(false)
   let svgEl = $state<SVGSVGElement | undefined>(undefined)
   let drawSession = $state<import('../../store').PathDrawSession | null>(null)
+  let freehandMode = $state(false)
+  let freehandActive = $state(false)
+  let freehandPoints = $state<Point[]>([])
   let snapPreview = $state<{ x: number; y: number } | null>(null)
   let handleDrag = $state<{ segIdx: number; which: 'p0' | 'p1' | 'p2' | 'p3' } | null>(null)
   let elementDrag = $state<string | null>(null)
@@ -227,6 +232,8 @@
   }
 
   const MARKER_HIT_PX_SQ = 400
+  /** Minimum spacing between captured freehand samples — keeps a long stroke's raw point count sane. */
+  const FREEHAND_MIN_STEP_M = 0.15
 
   placementGhost.subscribe((v) => {
     ghost = v
@@ -237,6 +244,9 @@
   })
   pathDrawSession.subscribe((v) => {
     drawSession = v
+  })
+  freehandDrawMode.subscribe((v) => {
+    freehandMode = v
   })
 
   const elementOrder = $derived.by(() => {
@@ -302,6 +312,13 @@
         e.preventDefault()
         return
       }
+      if (freehandMode) {
+        freehandActive = true
+        freehandPoints = [rink]
+        svg.setPointerCapture(e.pointerId)
+        e.preventDefault()
+        return
+      }
       draftPathDrawPoint(rink, visibleEventIds)
       e.preventDefault()
       return
@@ -347,7 +364,12 @@
 
     if (drawMode && drawSession && svgEl) {
       const rink = clientToRink(e, svgEl)
-      if (handleDrag) {
+      if (freehandActive) {
+        const last = freehandPoints[freehandPoints.length - 1]
+        if (!last || Math.hypot(rink.x - last.x, rink.y - last.y) >= FREEHAND_MIN_STEP_M) {
+          freehandPoints = [...freehandPoints, rink]
+        }
+      } else if (handleDrag) {
         updatePathDrawHandle(handleDrag.segIdx, handleDrag.which, rink, visibleEventIds)
         snapPreview = null
       } else {
@@ -389,6 +411,20 @@
       } catch {
         /* ignore */
       }
+      return
+    }
+
+    if (freehandActive) {
+      const points = freehandPoints
+      freehandActive = false
+      freehandPoints = []
+      const svg = e.currentTarget as SVGSVGElement
+      try {
+        svg.releasePointerCapture(e.pointerId)
+      } catch {
+        /* ignore */
+      }
+      if (points.length >= 2) draftFreehandStroke(points, visibleEventIds)
       return
     }
 
@@ -473,6 +509,18 @@
 
   const draftPathD = $derived(
     drawSession ? segmentsToSvgD(drawSession.draftSegments, width, height) : null,
+  )
+
+  /** Raw stroke while dragging in freehand mode — cheap live preview, no fitting until release. */
+  const freehandPreviewD = $derived(
+    freehandActive && freehandPoints.length > 1
+      ? freehandPoints
+          .map((p, i) => {
+            const { sx, sy } = toSvg(p.x, p.y, width, height)
+            return `${i === 0 ? 'M' : 'L'} ${sx} ${sy}`
+          })
+          .join(' ')
+      : null,
   )
 
   function progIndex(eventId: string) {
@@ -628,6 +676,21 @@
     {/if}
   {/each}
 
+  {#if freehandPreviewD}
+    <path
+      d={freehandPreviewD}
+      fill="none"
+      stroke="var(--accent-teal)"
+      stroke-width="1.6"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+      stroke-dasharray="2 3"
+      opacity="0.65"
+      pointer-events="none"
+      class="freehand-preview"
+    />
+  {/if}
+
   {#if draftPathD}
     <path
       d={draftPathD}
@@ -639,7 +702,7 @@
       opacity="0.92"
       class="draft-path"
     />
-    {#if drawSession}
+    {#if drawSession && !freehandActive}
       {#each drawSession.draftSegments as seg, i (i)}
         {@const p0 = toSvg(seg.p0.x, seg.p0.y, width, height)}
         {@const p3 = toSvg(seg.p3.x, seg.p3.y, width, height)}

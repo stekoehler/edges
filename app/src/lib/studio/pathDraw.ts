@@ -4,6 +4,7 @@ import { clampToRink, translateEventAnchors } from './placement'
 import { isCompiledStepSequence } from '../engine/stepSequence'
 import { isCompiledChoreoSequence } from '../engine/choreoSequence'
 import { toSvg } from '../rink/coords'
+import { fitFreehandStroke } from './curveFit'
 import type { CubicSegment, Point, ProgramEvent } from '../types'
 
 import {
@@ -718,6 +719,89 @@ export function appendPathDrawPoint(
   return { ownerEventId: ownerId, draftSegments: merged }
 }
 
+/** Outward start-tangent for a fresh append: continues the last segment if there is one. */
+function startTangentFor(baseSegments: CubicSegment[], startFacing: number | undefined): Point | undefined {
+  const prev = baseSegments[baseSegments.length - 1]
+  if (prev) return outboundTangent(prev)
+  return startFacing != null ? facingToUnit(startFacing) : undefined
+}
+
+function optionalFacingUnit(facingDeg: number | undefined): Point | undefined {
+  return facingDeg != null ? facingToUnit(facingDeg) : undefined
+}
+
+/**
+ * Freehand counterpart to appendPathDrawPoint: same ownership/snap decision (only the stroke's
+ * *release point* is anchor-checked — an interior point passing near another element's anchor is
+ * v1-out-of-scope), but fits the whole stroke to a handful of smooth Bézier segments instead of
+ * appending one.
+ */
+export function appendFreehandStroke(
+  session: PathDrawAppendInput,
+  drawEvent: ProgramEvent,
+  rawPoints: Point[],
+  snappedPoint: Point,
+  anchor: SnapAnchor | undefined,
+  events: ProgramEvent[],
+): PathDrawAppendResult {
+  const anchorId = anchor?.eventId
+  const drawId = session.eventId
+
+  const lastSeg = session.draftSegments[session.draftSegments.length - 1]
+  const legEnd =
+    lastSeg != null
+      ? findEventAtAnchorPos(lastSeg.p3, events, drawId, getPathSnapRadiusM())
+      : null
+
+  if (legEnd && anchorId && anchorId !== legEnd.id) {
+    const fromEvent = events.find((e) => e.id === legEnd.id) ?? drawEvent
+    const startRef = fromEvent.exit?.pos ?? fromEvent.entry?.pos
+    const startFacing = fromEvent.exit?.facing ?? fromEvent.entry?.facing
+    const draftSegments = fitFreehandStroke(rawPoints, startRef ?? snappedPoint, snappedPoint, {
+      start: startTangentFor([], startFacing),
+      end: optionalFacingUnit(facingAtAnchor(events, anchor)),
+    })
+    return { ownerEventId: legEnd.id, draftSegments }
+  }
+
+  if (anchorId && anchorId !== drawId && isEarlier(anchorId, drawId, events)) {
+    const earlier = events.find((e) => e.id === anchorId)!
+    const later = drawEvent
+    const startRef = earlier.exit?.pos ?? earlier.entry?.pos
+    const endPoint = clampToRink(later.entry?.pos ?? later.exit?.pos ?? snappedPoint)
+    const base = [...(earlier.pathCurve?.segments ?? [])]
+    const startFacing = earlier.exit?.facing ?? earlier.entry?.facing
+    const endFacing = later.entry?.facing ?? later.exit?.facing
+    const fitted = fitFreehandStroke(rawPoints, startRef ?? endPoint, endPoint, {
+      start: startTangentFor(base, startFacing),
+      end: optionalFacingUnit(endFacing),
+    })
+    const merged = [...base, ...fitted]
+    const draftSegments = truncatePathToFirstTarget(anchorId, merged, events)
+    return { ownerEventId: anchorId, draftSegments }
+  }
+
+  const ownerId = pathOwnerForLink(drawId, anchorId, events)
+  const ownerEvent = events.find((e) => e.id === ownerId) ?? drawEvent
+  let baseSegments = session.draftSegments
+  if (ownerId !== drawId) {
+    const existing = ownerEvent.pathCurve?.segments ?? []
+    baseSegments = existing.length
+      ? truncatePathToFirstTarget(ownerId, existing, events)
+      : []
+  }
+
+  const startRef = ownerEvent.exit?.pos ?? ownerEvent.entry?.pos
+  const startFacing = ownerEvent.exit?.facing ?? ownerEvent.entry?.facing
+  const endFacing = facingAtAnchor(events, anchor)
+  const p0 = baseSegments.length ? baseSegments[baseSegments.length - 1].p3 : (startRef ?? snappedPoint)
+  const fitted = fitFreehandStroke(rawPoints, p0, snappedPoint, {
+    start: startTangentFor(baseSegments, startFacing),
+    end: optionalFacingUnit(endFacing),
+  })
+  return { ownerEventId: ownerId, draftSegments: [...baseSegments, ...fitted] }
+}
+
 /** Rink axes: 0° = +x (long), 90° = +y (short). Matches step-seq facing in fixtures. */
 export function facingToUnit(facingDeg: number): Point {
   const rad = (facingDeg * Math.PI) / 180
@@ -734,7 +818,7 @@ function chordUnit(p0: Point, p3: Point): Point {
   return normalize(p3.x - p0.x, p3.y - p0.y)
 }
 
-function outboundTangent(seg: CubicSegment): Point {
+export function outboundTangent(seg: CubicSegment): Point {
   return normalize(seg.p3.x - seg.p2.x, seg.p3.y - seg.p2.y)
 }
 
