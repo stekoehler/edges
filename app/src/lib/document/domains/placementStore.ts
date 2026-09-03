@@ -23,6 +23,8 @@ import { canvasRinkScale, canvasView } from '../../studio/canvasView'
 import { buildRinkViewportContext } from '../../studio/rinkViewport'
 import { studioLayoutContext } from '../../studio/studioLayoutContext'
 import { applyAutoPathAfterPlacement } from '../../studio/pathPlacement'
+import { danglingLegTargetPoint } from '../../studio/pathDraw'
+import { studioConfig } from '../../studio/studioConfig'
 import { defaultDurationForPlacement, eventDurationSec } from '../../studio/durationDefaults'
 import {
   formatPlacementHint,
@@ -156,6 +158,10 @@ function resolvePlacementPos(
   if (explicit !== undefined) return clampToRink(explicit)
   const anchored = takePlacementAnchorPos()
   if (anchored) return clampToRink(anchored)
+  if (get(studioConfig).autoPathOnPlacement) {
+    const danglingTarget = danglingLegTargetPoint(docEvents)
+    if (danglingTarget) return clampToRink(danglingTarget)
+  }
   const layout = get(studioLayoutContext)
   const view = get(canvasView)
   const rinkScale = get(canvasRinkScale)

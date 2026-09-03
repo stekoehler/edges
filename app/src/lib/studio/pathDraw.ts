@@ -236,6 +236,48 @@ export function splitPathIntoLegs(
   return legs
 }
 
+/**
+ * Trailing leg of an owner's outgoing pathCurve that has no resolved target and no
+ * placed successor yet — geometry drawn ahead of the next element in the "anchor, draw,
+ * place next" workflow, kept by splitPathIntoLegs's harvest-friendly branch instead of
+ * being erased. The rink needs to show this leg is waiting, not silently resolved.
+ */
+export function danglingOutgoingLeg(
+  owner: ProgramEvent,
+  events: ProgramEvent[],
+): CubicSegment[] | null {
+  const segments = owner.pathCurve?.segments
+  if (!segments?.length || !pathStartsAtOwner(owner, segments)) return null
+
+  const legs = splitPathIntoLegs(owner.id, segments, events)
+  const last = [...legs.entries()].pop()
+  if (!last) return null
+  const [fromId, legSegs] = last
+  if (movementTimeSuccessor(fromId, events)) return null
+
+  const hit = snappedLegTarget(
+    fromId,
+    legSegs,
+    events,
+    Math.max(getPathSnapRadiusM(), PATH_REPAIR_TOLERANCE_M),
+  )
+  return hit ? null : legSegs
+}
+
+/**
+ * Rink point where a dangling leg is waiting for its target. At most one exists at a
+ * time — only the trailing movement-lane event can lack a placed successor — so newly
+ * staged elements can default straight there instead of the generic staging band.
+ */
+export function danglingLegTargetPoint(events: ProgramEvent[]): Point | null {
+  const movement = movementLaneEvents(events)
+  const last = movement[movement.length - 1]
+  if (!last) return null
+  const leg = danglingOutgoingLeg(last, events)
+  if (!leg?.length) return null
+  return leg[leg.length - 1].p3
+}
+
 /** Event id if this element owns an outgoing pathCurve starting at its anchor. */
 export function outgoingPathOwnerId(eventId: string, events: ProgramEvent[]): string | null {
   const self = events.find((e) => e.id === eventId)

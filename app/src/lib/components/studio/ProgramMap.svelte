@@ -38,6 +38,7 @@
   } from '../../store'
   import {
     collectSnapAnchorsWithOwners,
+    danglingOutgoingLeg,
     hitTestPathControl,
     segmentsToSvgD,
     snapToAnchorsWithOwners,
@@ -556,7 +557,12 @@
     {@const reveal = pathRevealAtSec(ev)}
     {@const pathLen =
       ev.pathCurve?.segments?.length ? pathCurveLengthSvg(ev.pathCurve.segments, width, height) : 0}
-    {@const stroke = selected === ev.id ? 'var(--accent)' : 'var(--accent-teal)'}
+    {@const dangling = danglingOutgoingLeg(ev, doc.events)}
+    {@const stroke = dangling
+      ? 'var(--warn)'
+      : selected === ev.id
+        ? 'var(--accent)'
+        : 'var(--accent-teal)'}
     {@const strokeW = selected === ev.id ? 2.4 : 1.6}
     {#if d}
       {#if isPlaying && reveal.revealedFraction < 1}
@@ -586,8 +592,18 @@
           stroke={stroke}
           stroke-width={strokeW}
           stroke-linecap="round"
+          stroke-dasharray={dangling ? '5 5' : undefined}
+          class:path-dangling={!!dangling}
           opacity={0.88}
         />
+      {/if}
+      {#if dangling}
+        {@const tail = dangling[dangling.length - 1].p3}
+        {@const { sx, sy } = toSvg(tail.x, tail.y, width, height)}
+        <g class="dangling-tail" pointer-events="none">
+          <circle cx={sx} cy={sy} r="10" class="dangling-ring" />
+          <circle cx={sx} cy={sy} r="4" class="dangling-dot" />
+        </g>
       {/if}
       {#if showPathDirectionMarkers}
         {#each pathDirectionMarkersForEvent(ev) as marker (marker.x + ',' + marker.y)}
@@ -1013,6 +1029,20 @@
     stroke-dasharray: 3 6;
     opacity: 0.45;
     pointer-events: none;
+  }
+  .path-dangling {
+    animation: anchor-pulse 1.4s ease-in-out infinite;
+  }
+  .dangling-ring {
+    fill: none;
+    stroke: var(--warn);
+    stroke-width: 1.5;
+    stroke-dasharray: 3 3;
+    animation: anchor-pulse 1.4s ease-in-out infinite;
+  }
+  .dangling-dot {
+    fill: var(--warn);
+    opacity: 0.85;
   }
   @keyframes anchor-pulse {
     0%,

@@ -1,5 +1,7 @@
 import {
   appendPathDrawPoint,
+  danglingLegTargetPoint,
+  danglingOutgoingLeg,
   hitTestPathControl,
   normalizePathStorage,
   outgoingPathOwnerId,
@@ -204,6 +206,17 @@ assert(
   drawnAhead.find((e) => e.id === 'tw7')?.pathCurve?.segments?.length === 1,
 )
 
+// That same drawn-ahead leg must read as "dangling" — waiting for a target — so the
+// rink can show it, not silently treat it as a resolved path.
+assert('drawn-ahead leg reports as dangling', danglingOutgoingLeg(tw7, [tw7]) != null)
+
+// A newly staged element should default to landing right on that dangling tip.
+const tw7TargetPoint = danglingLegTargetPoint([tw7])
+assert(
+  'dangling leg exposes its tip as the staging target',
+  tw7TargetPoint != null && tw7TargetPoint.x === 5 && tw7TargetPoint.y === 0,
+)
+
 // Once the next element lands nearby, repair harvests the preserved leg onto it.
 const ch7 = step('ch7', 92, 6, 1.5)
 const recovered = repairPathLegs([tw7, ch7])
@@ -212,6 +225,11 @@ assert(
   'path recovered once the next element is placed nearby',
   recoveredClips.some((c) => c.ownerEventId === 'tw7' && c.targetEventId === 'ch7'),
 )
+assert(
+  'leg is no longer dangling once its target is placed and resolved',
+  danglingOutgoingLeg(recovered.find((e) => e.id === 'tw7')!, recovered) === null,
+)
+assert('no dangling target once resolved', danglingLegTargetPoint(recovered) === null)
 
 // A leg that already has a placed successor it doesn't reach stays stale (unchanged).
 const tw8 = step('tw8', 100, 0, 0)
