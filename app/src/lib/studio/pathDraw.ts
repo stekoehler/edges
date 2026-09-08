@@ -91,7 +91,7 @@ export function movementTimeSuccessor(fromId: string, events: ProgramEvent[]): P
     if (e.kind === 'element' && e.element?.type === 'step_sequence') continue
     if (e.kind === 'element' && e.element?.type === 'choreo_sequence') continue
     if (e.kind === 'element' && !e.element) continue
-    if (['transition', 'step', 'choreo', 'pose', 'element'].includes(e.kind)) return e
+    if (['transition', 'step', 'choreo', 'pose', 'element', 'theatrical'].includes(e.kind)) return e
   }
   return null
 }
@@ -111,6 +111,41 @@ export function movementTimePredecessor(fromId: string, events: ProgramEvent[]):
   return null
 }
 
+/** Does eventId already have its own valid, resolved outgoing connection to some other event? */
+function hasAnyResolvedOutgoingLeg(eventId: string, events: ProgramEvent[]): boolean {
+  const event = events.find((e) => e.id === eventId)
+  if (!event?.pathCurve?.segments?.length || !pathStartsAtOwner(event, event.pathCurve.segments)) {
+    return false
+  }
+  const synced = resyncPathEndpointPositions(event, event.pathCurve.segments, events)
+  const leg = truncatePathToFirstTarget(eventId, synced, events)
+  return snappedLegTarget(eventId, leg, events) != null
+}
+
+/**
+ * A leg can never resolve backward onto something that already happened before its source —
+ * paths are edges that move forward through the program, never back in time (project.md's path
+ * model). Nor can it skip past an intervening element that is already wired into the chain via
+ * its own resolved outgoing leg: candidate would then have two incoming edges — one from
+ * fromId, one from the skipped element's own successor — and project.md is explicit that paths
+ * "can't branch." Skipping past an untouched bystander (no leg of its own) remains a real,
+ * intentional workflow — see path-snap-radius-test.ts, path-time-conflict-test.ts — this only
+ * blocks skipping past a *connected* node.
+ */
+function isValidLegTarget(fromId: string, candidate: ProgramEvent, events: ProgramEvent[]): boolean {
+  const from = events.find((e) => e.id === fromId)
+  if (!from) return true
+  if (candidate.time.startSec < from.time.startSec) return false
+  const between = movementLaneEvents(events).filter(
+    (e) =>
+      e.id !== from.id &&
+      e.id !== candidate.id &&
+      e.time.startSec > from.time.startSec &&
+      e.time.startSec < candidate.time.startSec,
+  )
+  return !between.some((mid) => hasAnyResolvedOutgoingLeg(mid.id, events))
+}
+
 /** Target element when the leg endpoint is snapped to an anchor (not heuristic). */
 export function snappedLegTarget(
   fromId: string,
@@ -125,7 +160,8 @@ export function snappedLegTarget(
   const synced = resyncPathEndpointPositions(from, legSegments, events)
   const end = synced[synced.length - 1].p3
   const hit = findEventAtAnchorPos(end, events, fromId, toleranceM)
-  return hit && hit.id !== fromId ? hit : null
+  if (!hit || hit.id === fromId) return null
+  return isValidLegTarget(fromId, hit, events) ? hit : null
 }
 
 /** Resolve leg target — snap first; optional successor fallback for timeline repair only. */
@@ -175,7 +211,8 @@ export function segmentEndsAtElement(
   toleranceM: number = getPathSnapRadiusM(),
 ): ProgramEvent | null {
   const hit = findEventAtAnchorPos(seg.p3, events, ownerId, toleranceM)
-  return hit && hit.id !== ownerId ? hit : null
+  if (!hit || hit.id === ownerId) return null
+  return isValidLegTarget(ownerId, hit, events) ? hit : null
 }
 /** Keep segments until the first snap to a different element (allows multi-point curves). */
 export function truncatePathToFirstTarget(
@@ -422,7 +459,7 @@ function findStoredLeg(
 }
 
 /** Pull a drawn sub-chain from any storage owner when endpoints aim at from→to. */
-function harvestLegBetween(
+export function harvestLegBetween(
   from: ProgramEvent,
   to: ProgramEvent,
   events: ProgramEvent[],
@@ -444,9 +481,17 @@ function harvestLegBetween(
           p2: { ...s.p2 },
           p3: { ...s.p3 },
         }))
-        const score =
-          Math.hypot(collected[0].p0.x - fromPos.x, collected[0].p0.y - fromPos.y) +
-          Math.hypot(collected[collected.length - 1].p3.x - toPos.x, collected[collected.length - 1].p3.y - toPos.y)
+        const endDist = Math.hypot(
+          collected[collected.length - 1].p3.x - toPos.x,
+          collected[collected.length - 1].p3.y - toPos.y,
+        )
+        // Evidence, not a scavenger hunt: a fragment whose start happens to be near fromPos but
+        // whose far end drifts well past toPos isn't proof it was ever meant for this pair —
+        // without this bound the "best of what's on offer" is still selected even when nothing
+        // on offer is actually close, silently grafting an unrelated element's curve onto
+        // whatever the coach just dragged nearby.
+        if (endDist > PATH_EVIDENCE_M) continue
+        const score = Math.hypot(collected[0].p0.x - fromPos.x, collected[0].p0.y - fromPos.y) + endDist
         if (score < (best?.score ?? Infinity)) best = { segs: collected, score }
       }
     }
@@ -983,9 +1028,21 @@ export function resyncPathEndpointPositions(
     shiftBezierEndpoint(segs[0], 'p0', startPos)
   }
 
+  // This runs on every document update (normalizePathStorage -> applySequenceSync ->
+  // updateProgram), so it's the one place that actually decides where every stored segment
+  // endpoint sits — every higher-level guard is downstream of it and can't undo a bad snap
+  // baked in here. An internal freehand waypoint that numerically coincides with some
+  // unrelated (non-adjacent, or backward-in-time) element's anchor must never be treated as
+  // touching it, or that element's later moves silently warp a curve it has nothing to do
+  // with (see the Attitude/CoSp2 repro: an internal midpoint exactly matched a spin's old
+  // position, and the spin's own moves kept dragging that unrelated segment along with it).
+  let fromId = owner.id
   for (let i = 0; i < segs.length; i++) {
-    const { point: p3 } = snapToAnchorsWithOwners(segs[i].p3, anchors)
-    shiftBezierEndpoint(segs[i], 'p3', p3)
+    const { point, snapped } = snapToAnchorsWithOwners(segs[i].p3, anchors)
+    const candidate = snapped ? events.find((e) => e.id === snapped.eventId) : undefined
+    const valid = candidate && isValidLegTarget(fromId, candidate, events)
+    shiftBezierEndpoint(segs[i], 'p3', valid ? point : clampToRink(segs[i].p3))
+    if (valid && candidate) fromId = candidate.id
     if (i + 1 < segs.length) {
       segs[i + 1].p0 = segs[i].p3
     }
@@ -1016,28 +1073,40 @@ export function collectPathEndpointLinks(events: ProgramEvent[]): PathEndpointLi
       })
     } else {
       const snap0 = snapToAnchorsWithOwners(segs[0].p0, anchors)
-      if (snap0.snapped) {
+      const candidate0 = snap0.snapped && events.find((e) => e.id === snap0.snapped!.eventId)
+      // p0 is where this leg starts, so whatever it's snapped to must not sit chronologically
+      // after the owner it's feeding into — a live drag passing near a much-later element must
+      // not retroactively rewrite this leg's origin onto it.
+      if (candidate0 && isValidLegTarget(candidate0.id, owner, events)) {
         links.push({
           ownerEventId: owner.id,
           segIdx: 0,
           end: 'p0',
-          anchorEventId: snap0.snapped.eventId,
-          anchorRole: snap0.snapped.role,
+          anchorEventId: snap0.snapped!.eventId,
+          anchorRole: snap0.snapped!.role,
         })
       }
     }
 
     for (let i = 0; i < segs.length; i++) {
       const snap3 = snapToAnchorsWithOwners(segs[i].p3, anchors)
-      if (snap3.snapped) {
-        links.push({
-          ownerEventId: owner.id,
-          segIdx: i,
-          end: 'p3',
-          anchorEventId: snap3.snapped.eventId,
-          anchorRole: snap3.snapped.role,
-        })
-      }
+      if (!snap3.snapped) continue
+      // segIdx 0's leg starts at the owner; a later segment starts wherever the prior one
+      // ended, so find that leg's true source — a live drag near a much-earlier element's
+      // curve must not retroactively snap that curve's endpoint backward onto it.
+      const legSourceId =
+        i === 0
+          ? owner.id
+          : (findEventAtAnchorPos(segs[i].p0, events, undefined, getPathSnapRadiusM())?.id ?? owner.id)
+      const candidate3 = events.find((e) => e.id === snap3.snapped!.eventId)
+      if (!candidate3 || !isValidLegTarget(legSourceId, candidate3, events)) continue
+      links.push({
+        ownerEventId: owner.id,
+        segIdx: i,
+        end: 'p3',
+        anchorEventId: snap3.snapped.eventId,
+        anchorRole: snap3.snapped.role,
+      })
     }
   }
   return links
@@ -1129,17 +1198,25 @@ export function resyncPathSegments(
   const startPos = owner.exit?.pos ?? owner.entry?.pos
   if (startPos) segs[0].p0 = clampToRink(startPos)
 
+  // Same guard as resyncPathEndpointPositions — an internal freehand waypoint that merely
+  // coincides in position with an unrelated (non-adjacent, or backward-in-time) element must
+  // never be treated as touching it.
+  let fromId = owner.id
   for (let i = 0; i < segs.length; i++) {
-    const { point: p3, snapped } = snapToAnchorsWithOwners(segs[i].p3, anchors)
+    const { point, snapped } = snapToAnchorsWithOwners(segs[i].p3, anchors)
+    const candidate = snapped ? events.find((e) => e.id === snapped.eventId) : undefined
+    const valid = candidate && isValidLegTarget(fromId, candidate, events)
+    const p3 = valid ? point : clampToRink(segs[i].p3)
     segs[i].p3 = p3
     const prev = i > 0 ? segs[i - 1] : undefined
     const { p1, p2 } = tangentHandles(segs[i].p0, p3, {
       startFacing: i === 0 ? (owner.exit?.facing ?? owner.entry?.facing) : undefined,
-      endFacing: snapped ? facingAtAnchor(events, snapped) : undefined,
+      endFacing: valid && snapped ? facingAtAnchor(events, snapped) : undefined,
       prevSegment: prev,
     })
     segs[i].p1 = p1
     segs[i].p2 = p2
+    if (valid && candidate) fromId = candidate.id
     if (i + 1 < segs.length) segs[i + 1].p0 = p3
   }
   return segs

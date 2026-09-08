@@ -51,7 +51,9 @@
     showChapterMarkerColors: true,
     rinkLinePreset: 'isu_quarter' as RinkLinePreset,
     showHockeyMarkers: false,
-    autoPathOnPlacement: true,
+    autoPathOnPlacement: false,
+    placeAtDanglingPathTip: true,
+    freehandPathDrawDefault: true,
     autoSavePaths: true,
     pathSnapRadiusM: PATH_SNAP_RADIUS_DEFAULT_M,
     autoRefitPathGlide: true,
@@ -76,6 +78,8 @@
       rinkLinePreset: v.rinkLinePreset,
       showHockeyMarkers: v.showHockeyMarkers,
       autoPathOnPlacement: v.autoPathOnPlacement,
+      placeAtDanglingPathTip: v.placeAtDanglingPathTip,
+      freehandPathDrawDefault: v.freehandPathDrawDefault,
       autoSavePaths: v.autoSavePaths,
       pathSnapRadiusM: v.pathSnapRadiusM,
       autoRefitPathGlide: v.autoRefitPathGlide,
@@ -140,6 +144,16 @@
           onchange={(checked) => setStudioConfig({ autoPathOnPlacement: checked })}
         />
         <SettingsToggleRow
+          label="Place new elements at a drawn path's dangling tip"
+          checked={studioPrefs.placeAtDanglingPathTip}
+          onchange={(checked) => setStudioConfig({ placeAtDanglingPathTip: checked })}
+        />
+        <SettingsToggleRow
+          label="Draw paths freehand by default"
+          checked={studioPrefs.freehandPathDrawDefault}
+          onchange={(checked) => setStudioConfig({ freehandPathDrawDefault: checked })}
+        />
+        <SettingsToggleRow
           label="Save paths when leaving draw mode"
           checked={studioPrefs.autoSavePaths}
           onchange={(checked) => setStudioConfig({ autoSavePaths: checked })}
@@ -174,6 +188,14 @@
       <p class="settings-footnote">
         Auto-connect draws a straight blade path from the previous element when you stage on ice.
         While auto-connect is on, Clear path is disabled — paths are managed by placement.<br /><br />
+        Place at dangling tip is the "anchor, draw ahead, then place" workflow: draw and save a
+        path before the next element exists, and the next element you stage lands right where
+        that path ends — your hand-drawn geometry resolves onto it instead of getting dropped as
+        stale on the next repair. Turn this off and new elements ignore drawn-ahead paths
+        entirely.<br /><br />
+        Freehand default controls how a new "Draw path" session starts — sketch a stroke, or click
+        to add points one at a time. The Freehand button on the draw HUD still switches for that
+        one session.<br /><br />
         Auto-save commits path edits when you leave draw mode — Esc still cancels.<br /><br />
         Glide refit nudges the path target later on the timeline when the gap is too short (warns or
         blocks if that would overlap the next event).<br /><br />

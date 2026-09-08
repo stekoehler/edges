@@ -13,6 +13,6 @@ export function applyAutoPathAfterPlacement(newEventId: string, events: ProgramE
 
 export function repairPathLegsForProgram(events: ProgramEvent[]): ProgramEvent[] {
   return repairPathLegs(events, {
-    harvestInferredLegs: get(studioConfig).autoPathOnPlacement,
+    harvestInferredLegs: get(studioConfig).placeAtDanglingPathTip,
   })
 }

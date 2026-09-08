@@ -56,6 +56,8 @@ export function personalizationSectionAtDefaults(
     | 'rinkLinePreset'
     | 'showHockeyMarkers'
     | 'autoPathOnPlacement'
+    | 'placeAtDanglingPathTip'
+    | 'freehandPathDrawDefault'
     | 'autoSavePaths'
     | 'autoRefitPathGlide'
     | 'rippleTimelineMoves'
@@ -66,6 +68,8 @@ export function personalizationSectionAtDefaults(
     current.rinkLinePreset === d.rinkLinePreset &&
     current.showHockeyMarkers === d.showHockeyMarkers &&
     current.autoPathOnPlacement === d.autoPathOnPlacement &&
+    current.placeAtDanglingPathTip === d.placeAtDanglingPathTip &&
+    current.freehandPathDrawDefault === d.freehandPathDrawDefault &&
     current.autoSavePaths === d.autoSavePaths &&
     current.autoRefitPathGlide === d.autoRefitPathGlide &&
     current.rippleTimelineMoves === d.rippleTimelineMoves
@@ -152,6 +156,8 @@ export function resetPreferencesSection(section: PreferenceSection): void {
     nextStudio.rinkLinePreset = DEFAULT_STUDIO_CONFIG.rinkLinePreset
     nextStudio.showHockeyMarkers = DEFAULT_STUDIO_CONFIG.showHockeyMarkers
     nextStudio.autoPathOnPlacement = DEFAULT_STUDIO_CONFIG.autoPathOnPlacement
+    nextStudio.placeAtDanglingPathTip = DEFAULT_STUDIO_CONFIG.placeAtDanglingPathTip
+    nextStudio.freehandPathDrawDefault = DEFAULT_STUDIO_CONFIG.freehandPathDrawDefault
     nextStudio.autoSavePaths = DEFAULT_STUDIO_CONFIG.autoSavePaths
     nextStudio.autoRefitPathGlide = DEFAULT_STUDIO_CONFIG.autoRefitPathGlide
     nextStudio.rippleTimelineMoves = DEFAULT_STUDIO_CONFIG.rippleTimelineMoves

@@ -12,6 +12,7 @@ import {
   findPathOwnerEventId,
   lastSnapEventIdInDraft,
   outgoingPathOwnerId,
+  repairPathLegs,
   resyncPathEndpointPositions,
   resolvePathLegTarget,
   snappedLegTarget,
@@ -20,7 +21,6 @@ import {
   updateSegmentControl,
   type SnapAnchor,
 } from '../../studio/pathDraw'
-import { repairPathLegsForProgram } from '../../studio/pathPlacement'
 import { applyGlideRefitAfterPathSave } from '../../studio/pathSaveEffects'
 import { studioConfig } from '../../studio/studioConfig'
 import { extractLegSegments } from '../../studio/skaterTrajectory'
@@ -35,6 +35,19 @@ import { placementGhost, placementAnchorPos, registerPlacementArmHook } from './
 export const drawMode = writable(false)
 /** When true, a drag in draw mode is captured as a freehand stroke instead of one clicked point. */
 export const freehandDrawMode = writable(false)
+
+/**
+ * repairPathLegs, but never harvests inferred legs onto/from a freehand stroke. Auto-harvest
+ * infers a leg's owner from geometric proximity alone; a freehand stroke is an imprecise,
+ * hand-drawn gesture that can pass close to unrelated elements in the middle of the rink without
+ * meaning to connect to them, so it opts out of placeAtDanglingPathTip's harvesting rather than
+ * risk auto-claiming/reassigning legs it didn't intend.
+ */
+function repairPathLegsAfterDraw(events: ProgramEvent[]): ProgramEvent[] {
+  return repairPathLegs(events, {
+    harvestInferredLegs: get(studioConfig).placeAtDanglingPathTip && !get(freehandDrawMode),
+  })
+}
 
 export interface SavedEventPath {
   pathCurve?: PathCurve
@@ -65,7 +78,7 @@ export const pathDrawSession = writable<PathDrawSession | null>(null)
 export function clearPathDrawState() {
   pathDrawSession.set(null)
   drawMode.set(false)
-  freehandDrawMode.set(false)
+  freehandDrawMode.set(get(studioConfig).freehandPathDrawDefault)
 }
 
 export function addPathPoint(eventId: string, point: { x: number; y: number }) {
@@ -179,6 +192,7 @@ export function beginPathDrawSession(eventId: string, options?: { edit?: boolean
     warnings: [],
   })
   drawMode.set(true)
+  freehandDrawMode.set(get(studioConfig).freehandPathDrawDefault)
   rinkMenu.set(null)
   placementGhost.set(null)
   placementAnchorPos.set(null)
@@ -207,7 +221,7 @@ export function disarmPathDrawSession(): PathDrawDisarmResult {
   const session = get(pathDrawSession)
   if (!session) {
     drawMode.set(false)
-    freehandDrawMode.set(false)
+    freehandDrawMode.set(get(studioConfig).freehandPathDrawDefault)
     return 'idle'
   }
   if (get(studioConfig).autoSavePaths && pathDrawSessionCanSave(session)) {
@@ -241,7 +255,7 @@ export function savePathDrawSession() {
   const session = get(pathDrawSession)
   if (!session) {
     drawMode.set(false)
-    freehandDrawMode.set(false)
+    freehandDrawMode.set(get(studioConfig).freehandPathDrawDefault)
     return
   }
   if (!session.draftSegments.length && !session.editing) {
@@ -288,7 +302,7 @@ export function savePathDrawSession() {
         }
       })
     }
-    return { ...doc, events: repairPathLegsForProgram(events) }
+    return { ...doc, events: repairPathLegsAfterDraw(events) }
   })
   syncProgramIceCoverage()
 
@@ -336,7 +350,7 @@ function finalizeDraftAppend(
       updateProgram(
         (d) => ({
           ...d,
-          events: repairPathLegsForProgram(
+          events: repairPathLegsAfterDraw(
             d.events.map((e) =>
               e.id === prevOwnerId
                 ? {

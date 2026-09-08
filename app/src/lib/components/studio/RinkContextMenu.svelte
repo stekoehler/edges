@@ -72,7 +72,7 @@
   let clipboard = $state<ProgramEvent | null>(null)
   let playhead = $state(0)
   let speedMps = $state(5.5)
-  let autoPathOnPlacement = $state(true)
+  let autoPathOnPlacement = $state(false)
 
   rinkMenu.subscribe((v) => {
     menu = v

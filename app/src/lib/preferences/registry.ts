@@ -22,6 +22,18 @@ export const PREFERENCE_REGISTRY: readonly PreferenceDef[] = [
     label: 'Auto-connect paths when staging',
   },
   {
+    id: 'studio.placeAtDanglingPathTip',
+    scope: 'coach-local',
+    section: 'studio',
+    label: "Place new elements at a drawn path's dangling tip",
+  },
+  {
+    id: 'studio.freehandPathDrawDefault',
+    scope: 'coach-local',
+    section: 'studio',
+    label: 'Draw paths freehand by default',
+  },
+  {
     id: 'studio.autoSavePaths',
     scope: 'coach-local',
     section: 'studio',

@@ -158,7 +158,7 @@ function resolvePlacementPos(
   if (explicit !== undefined) return clampToRink(explicit)
   const anchored = takePlacementAnchorPos()
   if (anchored) return clampToRink(anchored)
-  if (get(studioConfig).autoPathOnPlacement) {
+  if (get(studioConfig).placeAtDanglingPathTip) {
     const danglingTarget = danglingLegTargetPoint(docEvents)
     if (danglingTarget) return clampToRink(danglingTarget)
   }

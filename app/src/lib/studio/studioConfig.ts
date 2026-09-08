@@ -49,8 +49,21 @@ export interface StudioConfig {
   floatPanesManual: boolean
   /** User explicitly chose fixed dock — blocks auto-float on narrow viewport. */
   dockPanesManual: boolean
-  /** Draw a straight path from the previous element when staging on ice. */
+  /**
+   * Auto-draw a straight blade path from the previous element when staging a new one with no
+   * hand-drawn path already reaching it. Distinct from placeAtDanglingPathTip: this one invents
+   * geometry that was never drawn.
+   */
   autoPathOnPlacement: boolean
+  /**
+   * "Anchor, draw ahead, then place" workflow: a newly staged element defaults onto the tip of
+   * an already-drawn-but-unresolved (dangling) path, and that hand-drawn geometry then resolves
+   * onto it instead of being dropped as stale on repair. Distinct from autoPathOnPlacement, which
+   * invents brand-new straight geometry the coach never drew.
+   */
+  placeAtDanglingPathTip: boolean
+  /** New draw sessions start in freehand (sketch a stroke) rather than click-to-add-point mode. */
+  freehandPathDrawDefault: boolean
   /** Commit path edits when leaving draw mode (Esc still cancels). */
   autoSavePaths: boolean
   /** How close a drawn point must be to an element anchor to link to it (metres). */
@@ -89,7 +102,9 @@ export const DEFAULT_STUDIO_CONFIG: StudioConfig = {
   paneLayoutMode: 'floating',
   floatPanesManual: true,
   dockPanesManual: false,
-  autoPathOnPlacement: true,
+  autoPathOnPlacement: false,
+  placeAtDanglingPathTip: true,
+  freehandPathDrawDefault: true,
   autoSavePaths: true,
   pathSnapRadiusM: PATH_SNAP_RADIUS_DEFAULT_M,
   autoRefitPathGlide: true,

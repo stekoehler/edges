@@ -228,6 +228,8 @@ export const COACH_LOCAL_REGISTRY_SECTION: Readonly<Record<string, CoachLocalSec
   'studio.blockPathTimeOverlap': 'coachPrefs',
   'studio.showIceCoverageHeatmap': 'coachPrefs',
   'studio.autoPathOnPlacement': 'coachPrefs',
+  'studio.placeAtDanglingPathTip': 'coachPrefs',
+  'studio.freehandPathDrawDefault': 'coachPrefs',
   'studio.autoSavePaths': 'coachPrefs',
   'studio.autoRefitPathGlide': 'coachPrefs',
   'studio.rippleTimelineMoves': 'coachPrefs',

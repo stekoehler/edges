@@ -82,7 +82,7 @@
   // Own outgoing leg only — an incoming leg belongs to whichever earlier element owns it,
   // not to this one (each element owns the path that follows it).
   const canEditPath = $derived(Boolean(outgoingPathOwnerId(event.id, doc.events)))
-  let autoPathOnPlacement = $state(true)
+  let autoPathOnPlacement = $state(false)
   studioConfig.subscribe((cfg) => {
     autoPathOnPlacement = cfg.autoPathOnPlacement
   })
