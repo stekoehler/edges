@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { onDestroy, onMount, untrack } from 'svelte'
+  import { onDestroy, onMount, tick, untrack } from 'svelte'
   import { get } from 'svelte/store'
   import {
     applyBuilderToSelected,
@@ -11,60 +11,101 @@
   } from '../../store'
   import {
     defaultDurationForToken,
-    expressionTokenGroups,
-    EXPRESSION_SECTION_HINTS,
     placementModeForFamily,
     resolveExpressionsCatalogue,
-    tokensByFamily,
+    searchExpressionTokens,
     type ExpressionBuildDetail,
-    type ExpressionFamily,
-    type ExpressionSection,
     type ExpressionToken,
   } from '../../data/expressions'
   import { snapDecimal } from '../../studio/decimalStep'
   import { formatDecimal } from '../../studio/formatNumber'
   import { encodePlacementPayload, PLACEMENT_MIME } from '../../studio/placement'
+  import { portal } from '../../studio/portalAction'
   import DecimalStepper from './DecimalStepper.svelte'
 
   const DURATION_STEP = 0.5
   const DURATION_MIN = 0.5
   const DURATION_MAX = 30
+  const MAX_RESULTS = 12
 
   interface Props {
     selected?: string | null
     replaceTargetId?: string | null
     horizontal?: boolean
-    section?: ExpressionSection
     onPreview?: (detail: ExpressionBuildDetail | null) => void
     onBuilt?: (detail: ExpressionBuildDetail & { replaced?: boolean }) => void
   }
 
-  let {
-    selected = null,
-    replaceTargetId = null,
-    horizontal = false,
-    section = $bindable('moves'),
-    onPreview,
-    onBuilt,
-  }: Props = $props()
-
-  const SECTION_FAMILY: Record<ExpressionSection, ExpressionFamily> = {
-    moves: 'skating_choreo',
-    beats: 'theatrical_intent',
-    poses: 'body_pose',
-  }
+  let { selected = null, replaceTargetId = null, horizontal = false, onPreview, onBuilt }: Props =
+    $props()
 
   const cat = resolveExpressionsCatalogue()
+  let query = $state('')
   let selectedToken = $state<ExpressionToken | null>(null)
-  let customLabel = $state('')
+  let customChoreoEligible = $state(false)
   let durationSec = $state(3)
   let staged = $state(false)
   let dragStarted = $state(false)
 
-  let dropdownId = $state('')
+  const results = $derived(
+    query.trim() ? searchExpressionTokens(cat, query).slice(0, MAX_RESULTS) : [],
+  )
+  /** Only offer the custom fallback once nothing in the catalogue matches. */
+  const showCustomRow = $derived(query.trim().length > 0 && results.length === 0)
+  let dropdownDismissed = $state(false)
+  const showDropdown = $derived(!dropdownDismissed && (results.length > 0 || showCustomRow))
 
-  const sectionTokens = $derived(tokensByFamily(cat, SECTION_FAMILY[section]))
-  const tokenGroups = $derived(expressionTokenGroups(sectionTokens))
+  let searchWrapEl: HTMLDivElement | undefined = $state()
+  let dropdownEl: HTMLDivElement | undefined = $state()
+  let dropdownPos = $state({ left: 0, top: 0, width: 0 })
+
+  function syncDropdownPos() {
+    if (!searchWrapEl) return
+    const tr = searchWrapEl.getBoundingClientRect()
+    const gap = 4
+    let top = tr.bottom + gap
+    const dh = dropdownEl?.offsetHeight ?? 0
+    if (top + dh + 8 > window.innerHeight) top = Math.max(8, tr.top - dh - gap)
+    dropdownPos = { left: tr.left, top, width: tr.width }
+  }
+
+  function containsDropdownTarget(target: Node | null): boolean {
+    if (!target) return false
+    return Boolean(searchWrapEl?.contains(target) || dropdownEl?.contains(target))
+  }
+
+  function onDocPointerDown(e: PointerEvent) {
+    if (!containsDropdownTarget(e.target as Node)) dropdownDismissed = true
+  }
+
+  function onDocKey(e: KeyboardEvent) {
+    if (e.key === 'Escape') dropdownDismissed = true
+  }
+
+  $effect(() => {
+    if (!showDropdown) return
+    // Re-run (and resync height/position) whenever the result set itself changes shape.
+    void results.length
+    void showCustomRow
+    let cancelled = false
+    void (async () => {
+      await tick()
+      if (cancelled) return
+      syncDropdownPos()
+    })()
+    const onLayout = () => syncDropdownPos()
+    window.addEventListener('resize', onLayout)
+    window.addEventListener('scroll', onLayout, true)
+    document.addEventListener('pointerdown', onDocPointerDown)
+    document.addEventListener('keydown', onDocKey)
+    return () => {
+      cancelled = true
+      window.removeEventListener('resize', onLayout)
+      window.removeEventListener('scroll', onLayout, true)
+      document.removeEventListener('pointerdown', onDocPointerDown)
+      document.removeEventListener('keydown', onDocKey)
+    }
+  })
 
   const built = $derived.by((): ExpressionBuildDetail | null => {
     if (selectedToken) {
@@ -77,8 +118,16 @@
         focus: selectedToken.focus,
       }
     }
-    const label = customLabel.trim()
-    if (section === 'beats' && label) {
+    const label = query.trim()
+    if (showCustomRow && label) {
+      if (customChoreoEligible) {
+        return {
+          code: label,
+          mode: 'choreo',
+          expressionId: label,
+          durationSec: snapDecimal(durationSec, DURATION_STEP, DURATION_MIN, DURATION_MAX),
+        }
+      }
       return {
         code: label,
         mode: 'theatrical',
@@ -107,31 +156,25 @@
     untrack(() => onPreview?.(null))
   })
 
-  function selectToken(token: ExpressionToken | null) {
+  function selectToken(token: ExpressionToken) {
     selectedToken = token
-    customLabel = ''
-    dropdownId = token?.id ?? ''
-    if (token) {
-      durationSec = defaultDurationForToken(token)
-      staged = true
-    }
+    query = token.label
+    durationSec = defaultDurationForToken(token)
+    staged = true
     emitPreview()
   }
 
-  function onSectionChange(next: ExpressionSection) {
-    section = next
+  function onQueryInput(e: Event) {
+    query = (e.target as HTMLInputElement).value
     selectedToken = null
-    customLabel = ''
-    dropdownId = ''
-    durationSec = 3
-    staged = false
+    customChoreoEligible = false
+    dropdownDismissed = false
     emitPreview()
   }
 
-  function onTokenSelect(e: Event) {
-    const id = (e.target as HTMLSelectElement).value
-    const token = sectionTokens.find((t) => t.id === id) ?? null
-    selectToken(token)
+  function toggleCustomChoreo() {
+    customChoreoEligible = !customChoreoEligible
+    emitPreview()
   }
 
   function onDurationChange(value: number) {
@@ -179,9 +222,10 @@
   }
 
   function clearEntry() {
+    query = ''
     selectedToken = null
-    customLabel = ''
-    dropdownId = ''
+    customChoreoEligible = false
+    dropdownDismissed = false
     durationSec = 3
     staged = false
     if (get(builderReplaceTargetId)) clearBuilderReplace()
@@ -209,84 +253,68 @@
   function fmtDur(n: number): string {
     return formatDecimal(n, 1)
   }
-
-  const pickPlaceholder = $derived(
-    section === 'moves' ? 'Pick move…' : section === 'beats' ? 'Pick beat…' : 'Pick pose…',
-  )
 </script>
+
+{#snippet resultRow(token: ExpressionToken)}
+  <button
+    type="button"
+    class="result-row"
+    class:selected={selectedToken?.id === token.id}
+    title={token.aliases?.length ? `${token.label} · also: ${token.aliases.join(', ')}` : token.label}
+    onclick={() => selectToken(token)}
+  >
+    <span class="result-label">{token.label}</span>
+    {#if token.family === 'skating_choreo'}
+      <span class="pill pill-choreo">Choreo seq</span>
+    {/if}
+  </button>
+{/snippet}
+
+{#snippet customRow()}
+  <div class="result-row custom-row-item">
+    <span class="result-label">Use as custom: "{query.trim()}"</span>
+    <button
+      type="button"
+      class="pill pill-choreo pill-toggle"
+      class:active={customChoreoEligible}
+      aria-pressed={customChoreoEligible}
+      title="Counts toward Choreographic Sequence"
+      onclick={toggleCustomChoreo}
+    >
+      Choreo seq
+    </button>
+  </div>
+{/snippet}
 
 <div class="builder" class:horizontal>
   {#if horizontal}
     <div class="expr-inline">
-      <div class="design-segment-control" role="group" aria-label="Expression type">
-        <button
-          type="button"
-          class="design-segment-btn"
-          class:active={section === 'moves'}
-          aria-pressed={section === 'moves'}
-          onclick={() => onSectionChange('moves')}
-        >
-          Moves
-        </button>
-        <button
-          type="button"
-          class="design-segment-btn"
-          class:active={section === 'beats'}
-          aria-pressed={section === 'beats'}
-          onclick={() => onSectionChange('beats')}
-        >
-          Beats
-        </button>
-        <button
-          type="button"
-          class="design-segment-btn"
-          class:active={section === 'poses'}
-          aria-pressed={section === 'poses'}
-          onclick={() => onSectionChange('poses')}
-        >
-          Poses
-        </button>
-      </div>
-
-      <span class="sep" aria-hidden="true"></span>
-
-      <select
-        class="ui-select token-select"
-        bind:value={dropdownId}
-        onchange={onTokenSelect}
-        aria-label="Expression catalogue"
-      >
-        <option value="">{pickPlaceholder}</option>
-        {#each tokenGroups as group (group.id)}
-          <optgroup label={group.label}>
-            {#each group.tokens as token (token.id)}
-              <option
-                value={token.id}
-                title={token.aliases?.length ? `${token.label} · also: ${token.aliases.join(', ')}` : token.label}
-              >
-                {token.label}
-              </option>
-            {/each}
-          </optgroup>
-        {/each}
-      </select>
-
-      {#if section === 'beats'}
+      <div class="search-wrap" bind:this={searchWrapEl}>
         <input
-          class="custom-input"
-          placeholder="Custom label"
-          title="Optional custom beat label"
-          value={customLabel}
-          oninput={(e) => {
-            customLabel = (e.target as HTMLInputElement).value
-            if (customLabel.trim()) {
-              selectedToken = null
-              dropdownId = ''
-            }
-            emitPreview()
-          }}
+          class="search-input"
+          type="text"
+          placeholder="Search moves, poses & beats…"
+          value={query}
+          oninput={onQueryInput}
         />
-      {/if}
+        {#if showDropdown}
+          <div
+            bind:this={dropdownEl}
+            use:portal
+            class="result-dropdown overlay-shell overlay-shell--dropdown"
+            style:left="{dropdownPos.left}px"
+            style:top="{dropdownPos.top}px"
+            style:width="{dropdownPos.width}px"
+          >
+            {#each results as token (token.id)}
+              {@render resultRow(token)}
+            {/each}
+            {#if showCustomRow}
+              {@render customRow()}
+            {/if}
+          </div>
+        {/if}
+      </div>
 
       <span class="sep" aria-hidden="true"></span>
 
@@ -321,66 +349,25 @@
       {/if}
     </div>
   {:else}
-    <div class="sections">
-      <button
-        type="button"
-        class:active={section === 'moves'}
-        title={EXPRESSION_SECTION_HINTS.moves}
-        onclick={() => onSectionChange('moves')}
-      >
-        Moves
-      </button>
-      <button
-        type="button"
-        class:active={section === 'beats'}
-        title={EXPRESSION_SECTION_HINTS.beats}
-        onclick={() => onSectionChange('beats')}
-      >
-        Beats
-      </button>
-      <button
-        type="button"
-        class:active={section === 'poses'}
-        title={EXPRESSION_SECTION_HINTS.poses}
-        onclick={() => onSectionChange('poses')}
-      >
-        Poses
-      </button>
-      <span class="count data">{sectionTokens.length}</span>
+    <div class="search-wrap-block">
+      <input
+        class="search-input search-input-block"
+        type="text"
+        placeholder="Search moves, poses & beats…"
+        value={query}
+        oninput={onQueryInput}
+      />
+      {#if showDropdown}
+        <div class="result-list" role="listbox" aria-label="Expression search results">
+          {#each results as token (token.id)}
+            {@render resultRow(token)}
+          {/each}
+          {#if showCustomRow}
+            {@render customRow()}
+          {/if}
+        </div>
+      {/if}
     </div>
-
-    <div class="chip-grid" role="listbox" aria-label="Expression catalogue">
-      {#each sectionTokens as token (token.id)}
-        <button
-          type="button"
-          class="chip"
-          class:selected={selectedToken?.id === token.id}
-          title={token.aliases?.length ? `${token.label} · also: ${token.aliases.join(', ')}` : token.label}
-          onclick={() => selectToken(token)}
-        >
-          {token.label}
-        </button>
-      {/each}
-    </div>
-
-    {#if section === 'beats'}
-      <label class="custom-row">
-        <span class="label-field">Custom label</span>
-        <input
-          class="custom-input"
-          placeholder="e.g. Opening suspension"
-          value={customLabel}
-          oninput={(e) => {
-            customLabel = (e.target as HTMLInputElement).value
-            if (customLabel.trim()) {
-              selectedToken = null
-              dropdownId = ''
-            }
-            emitPreview()
-          }}
-        />
-      </label>
-    {/if}
 
     <div class="controls">
       <span class="label-field">Duration</span>
@@ -444,7 +431,7 @@
     flex: 0 0 auto;
     padding: var(--design-tab-pad-y) var(--design-tab-pad-x);
     gap: 0;
-    overflow: hidden;
+    overflow: visible;
     justify-content: flex-start;
   }
   .builder.horizontal .expr-inline {
@@ -468,12 +455,108 @@
     margin: 0 2px;
     align-self: center;
   }
-  .token-select {
-    flex: 1 1 140px;
-    min-width: 120px;
-    max-width: 220px;
+  .search-wrap {
+    position: relative;
+    flex: 1 1 180px;
+    min-width: 140px;
+    max-width: 260px;
+  }
+  .search-wrap-block {
+    position: relative;
+  }
+  .search-input {
+    width: 100%;
     height: var(--control-height-chip);
     box-sizing: border-box;
+    padding: 0 var(--control-padding-x);
+    border: 1px solid var(--border-frost);
+    background: var(--surface-input);
+    border-radius: var(--control-radius);
+    font-size: var(--type-md);
+    font-family: inherit;
+    color: var(--ink);
+  }
+  .search-input-block {
+    height: var(--control-height-chip);
+  }
+  .result-dropdown {
+    position: fixed;
+    z-index: 5000;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    /* Cap at ~8 visible rows, then scroll — independent of pane height (portaled). */
+    max-height: calc(8 * var(--control-height-chip) + 7 * 2px);
+    overflow-y: auto;
+    padding: 4px;
+    box-sizing: border-box;
+    /* This is portaled straight to <body>, escaping the pane's own (transformed) stacking
+       context — backdrop-filter can't see "through" that boundary to blur what's underneath,
+       so the shared glass overlay tier doesn't actually read clearly here. A solid, always-
+       opaque surface sidesteps the problem entirely rather than fighting it. */
+    background: var(--ice-surface);
+  }
+  .result-list {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    max-height: calc(8 * var(--control-height-chip) + 7 * 2px);
+    overflow-y: auto;
+    padding: 2px 0;
+  }
+  .result-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 5px 8px;
+    font-size: var(--type-sm);
+    border: 1px solid var(--border-frost-chip);
+    background: var(--surface-input-soft);
+    border-radius: var(--control-radius);
+    color: var(--ink);
+    cursor: pointer;
+    font-family: inherit;
+    line-height: 1.2;
+    text-align: left;
+    width: 100%;
+    box-sizing: border-box;
+  }
+  .result-row.selected {
+    border-color: var(--border-teal-muted);
+    background: var(--surface-teal-selected);
+    font-weight: 600;
+  }
+  .result-label {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .custom-row-item {
+    cursor: default;
+  }
+  .pill {
+    flex: 0 0 auto;
+    padding: 2px 7px;
+    font-size: var(--type-caption);
+    font-weight: 600;
+    letter-spacing: 0.2px;
+    border-radius: var(--control-radius);
+    border: 1px solid var(--border-teal-muted);
+    background: var(--surface-teal-chip);
+    color: var(--ink);
+  }
+  .pill-toggle {
+    cursor: pointer;
+    font-family: inherit;
+    opacity: 0.5;
+  }
+  .pill-toggle.active {
+    opacity: 1;
+  }
+  .label-field {
+    font-size: var(--type-caption);
+    color: var(--edge);
   }
   .dur-stepper {
     flex: 0 0 68px;
@@ -486,87 +569,6 @@
     font-size: var(--type-sm);
     color: var(--edge);
     flex: 0 0 auto;
-  }
-  .sections {
-    display: flex;
-    align-items: center;
-    gap: 4px;
-    flex-wrap: wrap;
-  }
-  .sections button {
-    padding: 4px 9px;
-    font-size: var(--type-caption);
-    font-weight: 500;
-    letter-spacing: 0.5px;
-    text-transform: uppercase;
-    color: var(--edge);
-    background: transparent;
-    border: 1px solid transparent;
-    border-radius: var(--control-radius);
-    cursor: pointer;
-    font-family: inherit;
-  }
-  .sections button.active {
-    color: var(--ink);
-    border-color: var(--border-frost);
-    background: var(--surface-input);
-  }
-  .count {
-    font-size: var(--type-caption);
-    color: var(--edge);
-    margin-left: auto;
-  }
-  .chip-grid {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 5px;
-    max-height: 72px;
-    overflow-y: auto;
-    padding: 2px 0;
-  }
-  .chip {
-    padding: 4px 8px;
-    font-size: var(--type-sm);
-    border: 1px solid var(--border-frost-chip);
-    background: var(--surface-input-soft);
-    border-radius: var(--control-radius);
-    color: var(--ink);
-    cursor: pointer;
-    font-family: inherit;
-    line-height: 1.2;
-  }
-  .chip.selected {
-    border-color: var(--border-teal-muted);
-    background: var(--surface-teal-selected);
-    font-weight: 600;
-  }
-  .custom-row {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-  }
-  .label-field {
-    font-size: var(--type-caption);
-    color: var(--edge);
-  }
-  .custom-input {
-    width: min(120px, 22vw);
-    flex: 0 1 120px;
-    min-width: 88px;
-    box-sizing: border-box;
-    height: var(--control-height-chip);
-    padding: 0 var(--control-padding-x);
-    border: 1px solid var(--border-frost);
-    background: var(--surface-input);
-    border-radius: var(--control-radius);
-    font-size: var(--type-md);
-    font-family: inherit;
-  }
-  .custom-row .custom-input {
-    flex: 1 1 160px;
-    min-width: 120px;
-    max-width: 240px;
-    width: auto;
   }
   .controls {
     display: flex;

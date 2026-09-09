@@ -97,6 +97,7 @@
     { id: 'CSp', label: 'CSp', hint: 'Camel' },
     { id: 'SSp', label: 'SSp', hint: 'Sit' },
     { id: 'CoSp', label: 'CoSp', hint: 'Combo' },
+    { id: 'ChSp', label: 'ChSp', hint: 'Choreo' },
   ]
   const spinLevels: SpinLevel[] = ['0', 'B', '1', '2', '3', '4']
   const stepLevels: StepLevel[] = ['1', '2', '3', '4']
@@ -423,47 +424,51 @@
     </div>
   {:else if mode === 'spin'}
     <div class="spin-inline">
-      <div class="spin-cluster">
-        <button
-          type="button"
-          class="feat-btn {spinFeatureClass(!!spin.flyIn, { flyIn: true, changeFoot: spin.changeFoot, type: spin.type, level: spin.level })}"
-          title="Fly-in"
-          onclick={() => (spin = { ...spin, flyIn: !spin.flyIn })}
-        >
-          <span class="feat-code">F</span>
-        </button>
-        <button
-          type="button"
-          class="feat-btn {spinFeatureClass(!!spin.changeFoot, { flyIn: spin.flyIn, changeFoot: true, type: spin.type, level: spin.level })}"
-          title="Change foot"
-          onclick={() => (spin = { ...spin, changeFoot: !spin.changeFoot })}
-        >
-          <span class="feat-code">C</span>
-        </button>
-      </div>
-      <span class="sep"></span>
+      {#if spin.type !== 'ChSp'}
+        <div class="spin-cluster">
+          <button
+            type="button"
+            class="feat-btn {spinFeatureClass(!!spin.flyIn, { flyIn: true, changeFoot: spin.changeFoot, type: spin.type, level: spin.level })}"
+            title="Fly-in"
+            onclick={() => (spin = { ...spin, flyIn: !spin.flyIn })}
+          >
+            <span class="feat-code">F</span>
+          </button>
+          <button
+            type="button"
+            class="feat-btn {spinFeatureClass(!!spin.changeFoot, { flyIn: spin.flyIn, changeFoot: true, type: spin.type, level: spin.level })}"
+            title="Change foot"
+            onclick={() => (spin = { ...spin, changeFoot: !spin.changeFoot })}
+          >
+            <span class="feat-code">C</span>
+          </button>
+        </div>
+        <span class="sep"></span>
+      {/if}
       <div class="spin-cluster">
         {#each spinTypes as t}
           <button
             type="button"
             class="feat-btn {spinTypeClass(t.id)}"
             title={t.hint}
-            onclick={() => (spin = { ...spin, type: t.id })}
+            onclick={() => (spin = t.id === 'ChSp' ? { type: 'ChSp', level: '1' } : { ...spin, type: t.id })}
           >
             <span class="feat-code">{t.label}</span>
           </button>
         {/each}
       </div>
-      <span class="sep"></span>
-      <div class="spin-cluster">
-        {#each spinLevels as lv}
-          <button
-            type="button"
-            class="lv-btn {spinLevelClass(lv)}"
-            onclick={() => (spin = { ...spin, level: lv })}
-          >{lv}</button>
-        {/each}
-      </div>
+      {#if spin.type !== 'ChSp'}
+        <span class="sep"></span>
+        <div class="spin-cluster">
+          {#each spinLevels as lv}
+            <button
+              type="button"
+              class="lv-btn {spinLevelClass(lv)}"
+              onclick={() => (spin = { ...spin, level: lv })}
+            >{lv}</button>
+          {/each}
+        </div>
+      {/if}
       {#if horizontal && !showModeTabs}
         <span class="sep"></span>
         <button type="button" class="clear inline-btn btn-error-outline" onclick={clearEntry}>Clear</button>

@@ -38,6 +38,14 @@
           "op": "contains",
           "value": "Co"
         }
+      },
+      {
+        "id": "choreo_spin",
+        "must": "Choreographic Spin",
+        "match": {
+          "op": "prefix",
+          "value": "ChSp"
+        }
       }
     ]
   },

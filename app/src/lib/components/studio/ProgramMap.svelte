@@ -124,6 +124,7 @@
 
   function markerLabel(ev: ProgramEvent, glyph: ReturnType<typeof markerGlyphForEvent>): string {
     if (glyph === 'pose') return ev.label ?? 'pose'
+    if (glyph === 'choreo') return ev.element?.code ?? ev.label ?? 'choreo'
     if (glyph === 'expressive') {
       return ev.element?.code ?? ev.label ?? ev.beat?.intent?.split('.').pop() ?? 'beat'
     }

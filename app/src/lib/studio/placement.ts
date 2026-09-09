@@ -137,10 +137,11 @@ export function programElementsPlacementComplete(doc: ProgramDocument): boolean 
   return elements.every(eventIsPlaced)
 }
 
-export type MarkerGlyph = 'jump' | 'spin' | 'step' | 'expressive' | 'pose' | 'element'
+export type MarkerGlyph = 'jump' | 'spin' | 'step' | 'expressive' | 'pose' | 'choreo' | 'element'
 
-function isExpressiveMarker(event: Pick<ProgramEvent, 'kind' | 'element'>): boolean {
-  if (event.kind === 'theatrical' || event.kind === 'choreo') return true
+/** Choreographic-Sequence-eligible: a raw `choreo` movement, or its compiled ChSq1 container. */
+function isChoreoGlyphMarker(event: Pick<ProgramEvent, 'kind' | 'element'>): boolean {
+  if (event.kind === 'choreo') return true
   if (event.element?.type === 'step_sequence') {
     const prefix = seqPrefixFromCode(event.element.code ?? '')
     return prefix === 'ChSq'
@@ -148,8 +149,13 @@ function isExpressiveMarker(event: Pick<ProgramEvent, 'kind' | 'element'>): bool
   return false
 }
 
+function isExpressiveMarker(event: Pick<ProgramEvent, 'kind' | 'element'>): boolean {
+  return event.kind === 'theatrical'
+}
+
 export function markerGlyphForEvent(event: ProgramEvent): MarkerGlyph {
   if (event.kind === 'pose') return 'pose'
+  if (isChoreoGlyphMarker(event)) return 'choreo'
   if (isExpressiveMarker(event)) return 'expressive'
   if (event.element?.type?.includes('jump')) return 'jump'
   if (event.element?.type === 'spin') return 'spin'
@@ -163,6 +169,7 @@ export function markerGlyphFromInferred(
   inferred: Pick<ProgramEvent, 'kind' | 'element'>,
 ): MarkerGlyph {
   if (inferred.kind === 'pose') return 'pose'
+  if (isChoreoGlyphMarker(inferred)) return 'choreo'
   if (isExpressiveMarker(inferred)) return 'expressive'
   if (inferred.element?.type?.includes('jump')) return 'jump'
   if (inferred.element?.type === 'spin') return 'spin'

@@ -6,11 +6,7 @@
   import PcsTab from './design/PcsTab.svelte'
   import RosterTab from './design/RosterTab.svelte'
   import type { ProgramDocument } from '../types'
-  import {
-    EXPRESSION_SECTION_HINTS,
-    type ExpressionBuildDetail,
-    type ExpressionSection,
-  } from '../data/expressions'
+  import { type ExpressionBuildDetail } from '../data/expressions'
   import {
     builderPaneRequest,
     builderPreview,
@@ -46,12 +42,12 @@
     jump: 'Build a jump or combination, then Stage onto the rink or timeline.',
     spin: 'Set spin features and level, then Stage or Replace.',
     step: 'Seq — step sequences with level; Detail — turns and step movements.',
-    theatrical: '',
+    theatrical:
+      'Search moves, poses & beats — Choreo seq marks matter for the Choreographic Sequence. No match? Type it as a custom label.',
     pcs: 'Program component scores — manual overrides persist in the document.',
   }
   let activeTab = $state<Tab>('jump')
   let statusMsg = $state('')
-  let expressionSection = $state<ExpressionSection>('moves')
   let physicsHint = $state<PlacementPhysicsHint | null>(null)
   let speedMps = $state(5.5)
   let anchorActive = $state(false)
@@ -245,9 +241,6 @@
         class: physicsHintClass(physicsHint.severity),
       }
     }
-    if (activeTab === 'theatrical') {
-      return { message: EXPRESSION_SECTION_HINTS[expressionSection], class: 'physics-info' }
-    }
     if (activeTab === 'edit' && editableEvent) {
       const pathStat = eventPathMetrics(editableEvent, speedMps)
       if (pathStat) {
@@ -342,7 +335,6 @@
           {selected}
           replaceTargetId={replaceTargetId}
           horizontal
-          bind:section={expressionSection}
           onBuilt={onBuilt}
           onPreview={onExpressionPreview}
         />

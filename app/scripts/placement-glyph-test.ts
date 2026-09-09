@@ -1,5 +1,5 @@
 /**
- * Rink glyph classification — expressive vs step vs spin.
+ * Rink glyph classification — expressive vs choreo vs step vs spin.
  * Run: npx vite-node scripts/placement-glyph-test.ts
  */
 import { markerGlyphForEvent } from '../src/lib/studio/placement'
@@ -27,9 +27,9 @@ const cases: Array<{ label: string; event: ProgramEvent; want: string }> = [
   { label: 'jump', event: elementEv('3Lz', 'triple_jump'), want: 'jump' },
   { label: 'spin', event: elementEv('CSSp4', 'spin'), want: 'spin' },
   { label: 'step StSq', event: elementEv('StSq4', 'step_sequence'), want: 'step' },
-  { label: 'ChSq', event: elementEv('ChSq4', 'step_sequence'), want: 'expressive' },
+  { label: 'ChSq', event: elementEv('ChSq4', 'step_sequence'), want: 'choreo' },
   { label: 'theatrical', event: kindEv('theatrical'), want: 'expressive' },
-  { label: 'choreo', event: kindEv('choreo'), want: 'expressive' },
+  { label: 'choreo', event: kindEv('choreo'), want: 'choreo' },
   { label: 'pose', event: kindEv('pose'), want: 'pose' },
   { label: 'generic element', event: elementEv('USp4', 'unknown'), want: 'element' },
   { label: 'transition', event: kindEv('transition'), want: 'step' },

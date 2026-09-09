@@ -4,6 +4,7 @@ import type { MarkerGlyph } from './placement'
 import {
   ANNOTATION_MARK,
   EXPRESSIVE_MARK,
+  GLYPH_SYMBOL_FOUR_POINTED_STAR,
   JUMP_MARK,
   POSE_MARK,
   SPIN_MARK,
@@ -94,6 +95,12 @@ export const CANONICAL_GLYPH_SPECS: Record<RinkGlyphKind, GlyphSpec> = {
     shapeColor: 'path',
     symbolColor: 'text',
   },
+  choreo: {
+    shape: 'diamond',
+    symbol: GLYPH_SYMBOL_FOUR_POINTED_STAR,
+    shapeColor: 'path',
+    symbolColor: 'text',
+  },
   pose: {
     shape: 'circle',
     symbol: POSE_MARK,
@@ -118,6 +125,7 @@ export const GLYPH_KIND_LABELS: Record<RinkGlyphKind, string> = {
   spin: 'Spin',
   step: 'Step / movement',
   expressive: 'Expressive',
+  choreo: 'Choreo seq eligible',
   pose: 'Pose',
   element: 'Generic element',
   annotation: 'Annotation',

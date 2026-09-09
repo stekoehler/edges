@@ -1,7 +1,7 @@
 /** Modular ISU element code assembly for the Design tab builder. */
 
 export type JumpType = 'A' | 'T' | 'S' | 'Lo' | 'F' | 'Lz' | 'Eu'
-export type SpinType = 'USp' | 'LSp' | 'CSp' | 'SSp' | 'CoSp'
+export type SpinType = 'USp' | 'LSp' | 'CSp' | 'SSp' | 'CoSp' | 'ChSp'
 export type SpinLevel = '0' | 'B' | '1' | '2' | '3' | '4'
 export type StepSeqType = 'StSq' | 'ChSq'
 export type StepLevel = '1' | '2' | '3' | '4'

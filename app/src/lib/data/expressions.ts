@@ -86,6 +86,15 @@ export function tokensByFamily(
   return cat.tokens.filter((t) => t.family === family)
 }
 
+/** Case-insensitive substring match on label + aliases, across every family. */
+export function searchExpressionTokens(cat: ExpressionsCatalogue, query: string): ExpressionToken[] {
+  const q = query.trim().toLowerCase()
+  if (!q) return []
+  return cat.tokens.filter(
+    (t) => t.label.toLowerCase().includes(q) || t.aliases?.some((a) => a.toLowerCase().includes(q)),
+  )
+}
+
 const GROUP_LABELS: Record<string, string> = {
   spiral: 'Spirals',
   spread_eagle: 'Spread eagle',
