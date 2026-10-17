@@ -324,6 +324,23 @@ export function undoPathDrawPoint() {
 }
 
 /**
+ * Empty the draft so the coach can redraw a leg from scratch. Editing preloads the existing leg
+ * as the draft, so new points would otherwise append past its target and be truncated back off
+ * on save. Cancel still restores the snapshot; saving without drawing anything deletes the path.
+ */
+export function clearPathDrawDraft() {
+  pathDrawSession.update((session) => {
+    if (!session || !session.draftSegments.length) return session
+    return {
+      ...session,
+      draftSegments: [],
+      warnings: [],
+      lastSnapEventId: session.armedEventId ?? session.startEventId,
+    }
+  })
+}
+
+/**
  * Shared bookkeeping after any append (click or freehand stroke): harvest the previous owner's
  * completed leg if ownership handed off mid-draw, surface an endpoint-link warning, and advance
  * lastSnapEventId. Ends by committing the new session state.

@@ -6,6 +6,7 @@
   } from '../../studio/pathMetrics'
   import {
     cancelPathDrawSession,
+    clearPathDrawDraft,
     freehandDrawMode,
     programDesignSpeedMps,
     pathDrawSession,
@@ -141,6 +142,11 @@
         <button type="button" class="replace inline-btn" disabled={!canUndo} onclick={undoPathDrawPoint}>
           Undo
         </button>
+        {#if session.editing}
+          <button type="button" class="replace inline-btn" disabled={!canUndo} onclick={clearPathDrawDraft}>
+            Redraw
+          </button>
+        {/if}
       </div>
     </div>
     <p class="footnote data" role="status">{footnoteLine}</p>

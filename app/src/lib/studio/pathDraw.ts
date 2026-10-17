@@ -566,6 +566,9 @@ export function repairPathLegs(
     const from = movement[i]
     const to = movement[i + 1]
     if (hasResolvedLeg(from.id, to.id, result)) continue
+    // from already connects onward to something off the movement lane (an StSq/ChSq shell the
+    // coach routed through) — rewiring it to `to` would erase that leg.
+    if (hasAnyResolvedOutgoingLeg(from.id, result)) continue
 
     const stored = findStoredLeg(from.id, to.id, result)
     if (stored) {
@@ -590,6 +593,8 @@ export function autoConnectPathLeg(newEventId: string, events: ProgramEvent[]): 
   const pred = movementTimePredecessor(newEventId, events)
   if (!newer || !pred) return events
   if (hasResolvedLeg(pred.id, newer.id, events)) return events
+  // pred's leg already lands on a lane-skipped element (e.g. StSq): leave it, don't overwrite.
+  if (hasAnyResolvedOutgoingLeg(pred.id, events)) return events
   const fromPos = anchorPoint(pred)
   const toPos = anchorPoint(newer)
   if (!fromPos || !toPos) return events

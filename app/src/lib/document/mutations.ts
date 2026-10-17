@@ -47,6 +47,7 @@ export {
     draftPathDrawPoint,
     savePathDrawSession,
     tryAutoSavePathDrawSession,
+  clearPathDrawDraft,
   undoPathDrawPoint,
   updatePathDrawHandle,
 } from './domains/pathDrawStore'

@@ -8,6 +8,8 @@ import { setPackage, updateProgram } from '../src/lib/document/core'
 import { beginPlacementGhost } from '../src/lib/document/domains/placementStore'
 import {
   beginPathDrawSession,
+  clearPathDrawDraft,
+  draftPathDrawPoint,
   cancelPathDrawSession,
   clearPathDrawState,
   disarmPathDrawSession,
@@ -125,6 +127,20 @@ async function main() {
   savePathDrawSession()
   check('edit session save with empty draft clears path', get(program)?.events[0]?.pathCurve == null)
 
+  tw.pathCurve = { kind: 'bezier', segments: [leg] }
+  updateProgram((doc) => ({ ...doc, events: [tw, ch] }), { recordHistory: false })
+
+  // Redraw: empty the preloaded leg, draw a different route to the same target, save.
+  beginPathDrawSession('tw', { edit: true })
+  clearPathDrawDraft()
+  check('redraw empties the draft', get(pathDrawSession)?.draftSegments.length === 0)
+  check('redraw keeps edit session', get(pathDrawSession)?.editing === true)
+  draftPathDrawPoint({ x: 2.5, y: 4 })
+  draftPathDrawPoint({ x: 5, y: 0 })
+  savePathDrawSession()
+  const redrawn = get(program)?.events.find((e) => e.id === 'tw')?.pathCurve?.segments ?? []
+  check('redrawn leg replaces old geometry', redrawn.length > 0 && redrawn.some((sg) => Math.abs(sg.p3.y - 4) < 0.5 || Math.abs(sg.p1.y - 1) > 0.01))
+  check('redrawn leg still ends at target', redrawn.length > 0 && Math.hypot(redrawn[redrawn.length - 1].p3.x - 5, redrawn[redrawn.length - 1].p3.y) < 0.1)
   tw.pathCurve = { kind: 'bezier', segments: [leg] }
   updateProgram((doc) => ({ ...doc, events: [tw, ch] }), { recordHistory: false })
 

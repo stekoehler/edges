@@ -56,6 +56,7 @@ export {
   savePathDrawSession,
   setBuilderPreview,
   tryAutoSavePathDrawSession,
+  clearPathDrawDraft,
   undoPathDrawPoint,
   updateAnnotation,
   updateChapter,
