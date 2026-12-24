@@ -9,29 +9,29 @@
     <meta name="robots" content="index, follow" />
     <meta name="theme-color" content="#f2f2f7" />
 
-    <title>EDGES — Choreography, Drawn on the Rink</title>
+    <title>EDGES: Choreography, drawn on the rink</title>
     <meta
       name="description"
-      content="A choreography planning canvas for figure skating coaches. Draw the program on the rink, time every beat to the music, check it against the rules — then hand the whole thing to another coach in one file."
+      content="A choreography planner for figure skating coaches. Draw the program on the rink, time it to the music, check it against the rules and share it as one file."
     />
 
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="EDGES" />
     <meta property="og:url" content="https://edges-studio.com/" />
-    <meta property="og:title" content="EDGES — Choreography, Drawn on the Rink" />
+    <meta property="og:title" content="EDGES: Choreography, drawn on the rink" />
     <meta
       property="og:description"
-      content="Draw your program on the rink, time every beat to the music, and hand the whole thing to another coach — exactly as you built it, in one file."
+      content="Draw your program on the rink, time it to the music and send it to another coach as one file."
     />
     <meta property="og:image" content="https://edges-studio.com/og-image.png" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
 
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="EDGES — Choreography, Drawn on the Rink" />
+    <meta name="twitter:title" content="EDGES: Choreography, drawn on the rink" />
     <meta
       name="twitter:description"
-      content="Draw your program on the rink, time every beat to the music, and hand the whole thing to another coach — exactly as you built it, in one file."
+      content="Draw your program on the rink, time it to the music and send it to another coach as one file."
     />
     <meta name="twitter:image" content="https://edges-studio.com/og-image.png" />
   </head>
@@ -75,16 +75,11 @@
                       <defs>
 
                         <linearGradient id="glassSheen" x1="0.1" y1="0" x2="0.55" y2="1">
-                          <stop offset="0" stop-color="#2aa9e8" stop-opacity="0.62" />
-                          <stop offset="0.32" stop-color="#00b3c4" stop-opacity="0.6" />
-                          <stop offset="0.68" stop-color="#0a6fd0" stop-opacity="0.78" />
-                          <stop offset="1" stop-color="#0a3a63" stop-opacity="0.9" />
+                          <stop offset="0" stop-color="#f4f7f9" stop-opacity="0.5" />
+                          <stop offset="0.32" stop-color="#bcc6ce" stop-opacity="0.5" />
+                          <stop offset="0.68" stop-color="#84919c" stop-opacity="0.62" />
+                          <stop offset="1" stop-color="#4a5560" stop-opacity="0.75" />
                         </linearGradient>
-                        <radialGradient id="glintGlow">
-                          <stop offset="0" stop-color="#ffffff" stop-opacity="0.95" />
-                          <stop offset="0.35" stop-color="#7fe3f5" stop-opacity="0.5" />
-                          <stop offset="1" stop-color="#32ade6" stop-opacity="0" />
-                        </radialGradient>
 
                         <!-- Reach goal, and it landed: the field is genuinely bent through the glyph. -->
                         <filter
@@ -284,7 +279,6 @@
                             <use href="#field" filter="url(#refract)" />
                           </g>
                           <rect width="1440" height="900" fill="url(#glassSheen)" />
-                            <rect width="1440" height="900" fill="#12405f" opacity="0.04" />
                           </g>
                         </g>
                       </g>
@@ -298,27 +292,26 @@
                         </g>
                       </g>
                     
-                      <!-- 4 · the glint at the blade's tip while the mark is being written -->
-                      <g transform="translate(220 310)">
-                        <g class="glint" data-glint>
-                          <circle r="46" fill="url(#glintGlow)" />
-                          <path d="M0 -34 L3 -3 L34 0 L3 3 L0 34 L-3 3 L-34 0 L-3 -3 Z" fill="#fff" />
+                      <!-- 4 · the contour. Clear ice has no colour to be read by; its edge does that. -->
+                      <g mask="url(#wmReveal)">
+                        <g class="wm-edge" transform="translate(220 310)">
+                          <use href="#wm-outline" />
                         </g>
                       </g>
                     </svg>
 
             <div class="mark-copy">
               <h1 class="mark-title">
-                <span class="sr-only">EDGES — </span>
+                <span class="sr-only">EDGES: </span>
                 Choreography, drawn on the rink.
               </h1>
               <p class="mark-sub">
-                A planning canvas for figure skating coaches. Everything below is the real thing:
-                a real program, on a real sheet, in the panes you'll actually work in.
+                For figure skating coaches. Plan the whole program in one place:
+                jumps, spins, steps, paths and music.
               </p>
               <p class="mark-actions">
                 <a class="btn btn-primary btn-lg" href="/studio/">Open Studio</a>
-                <span class="mark-hint" aria-hidden="true">or scroll to see it skated</span>
+                <span class="mark-hint" aria-hidden="true">or scroll down to watch a sample program</span>
               </p>
             </div>
           </div>
@@ -342,7 +335,7 @@
               <article class="deskpane desk-design" data-pane="0">
                 <header class="pane-head">
                   <span class="pane-title">Design</span>
-                  <h2>Built element by element.</h2>
+                  <h2>Add jumps, spins and steps.</h2>
                 </header>
                 <div class="pane-body cue" data-live="cue" aria-hidden="true">
                   <span class="cue-tabs">
@@ -371,7 +364,7 @@
                   <span class="pane-title">Context</span>
                 </header>
                 <div class="pane-body">
-                  <h2>One file, not a pile of fragments.</h2>
+                  <h2>Everything in one file.</h2>
                   <dl class="facts">
                     <div><dt>Category</dt><dd>Junior Women</dd></div>
                     <div><dt>Segment</dt><dd>Free Skate</dd></div>
@@ -381,8 +374,8 @@
                     <div><dt>Length</dt><dd>3:39</dd></div>
                   </dl>
                   <p class="pane-foot">
-                    Paths, music, notes and rules travel together. The same file opens in Rinkside,
-                    on a phone at the boards.
+                    Paths, music, notes and rules are saved together. At the boards, open the same file
+                    on your phone in Rinkside.
                   </p>
                 </div>
               </article>
@@ -392,7 +385,7 @@
                   <span class="pane-title">Protocol</span>
                 </header>
                 <div class="pane-body">
-                  <h2>Checked while you build.</h2>
+                  <h2>Score and rule check.</h2>
                   <ol class="score-list" data-live="elements"></ol>
                   <p class="counts" data-live="counts"></p>
                   <p class="score-parts">
@@ -400,14 +393,14 @@
                     <span>PCS <b data-live="pcs"></b></span>
                   </p>
                   <p class="score-total">TSS <b data-live="tss">106.61</b></p>
-                  <p class="pane-foot">A planning aid. The technical panel decides.</p>
+                  <p class="pane-foot">For planning only. The technical panel makes the calls.</p>
                 </div>
               </article>
 
               <article class="deskpane desk-timeline" data-pane="3">
                 <header class="pane-head">
                   <span class="pane-title">Timeline</span>
-                  <h2>Timed to the music, to the beat.</h2>
+                  <h2>Set each element to the music.</h2>
                   <span class="pane-meta" data-live="clock">3:39</span>
                 </header>
                 <div class="pane-body lanes" data-live="lanes" aria-hidden="true"></div>
@@ -421,19 +414,17 @@
                   <span class="pane-title">Where your work lives</span>
                 </header>
                 <div class="pane-body">
-                  <h2>On your device. That's the architecture, not a promise.</h2>
+                  <h2>Your programs stay on your device.</h2>
                   <p>
-                    The host delivers the app — code, fonts, rules data. Your programs, notes,
-                    skaters and music stay in your browser. No accounts, no backend holding your
-                    work.
+                    EDGES runs in your browser and saves your programs, notes, skaters and music there.
+                    There is no account, and nothing is uploaded.
                   </p>
                   <p>
-                    Studio opens on your library: programs grouped by skater, the one you had open
-                    last, and the folder you keep them in.
+                    When you open Studio you see your library, with programs grouped by skater.
                   </p>
                   <p>
-                    To hand one over you send the file. The other coach opens it and sees exactly
-                    what you saw — or export a PDF handoff sheet if they have no app.
+                    To share a program, send the file. The other coach opens it in EDGES, or you can export
+                    a PDF for them.
                   </p>
                 </div>
               </article>
@@ -443,17 +434,17 @@
                   <span class="pane-title">Who can see your programs</span>
                 </header>
                 <div class="pane-body">
-                  <h2>Nobody, unless you hand them the file.</h2>
+                  <h2>Only the people you send the file to.</h2>
                   <table class="visibility-table">
                     <caption class="sr-only">Who can see your program content</caption>
                     <tbody>
                       <tr>
-                        <th scope="row">EDGES / the app's author</th>
-                        <td><span class="no">No</span> — by architecture, not policy</td>
+                        <th scope="row">The maker of EDGES</th>
+                        <td><span class="no">No.</span> Your programs never reach us</td>
                       </tr>
                       <tr>
-                        <th scope="row">The hosting provider</th>
-                        <td>Only ordinary web logs for loading the app</td>
+                        <th scope="row">The web host</th>
+                        <td><span class="no">No.</span> It only logs visits to the site</td>
                       </tr>
                       <tr>
                         <th scope="row">Another coach</th>
@@ -470,13 +461,12 @@
           <!-- Act IV — you have just watched Studio assemble; here is the real one -->
           <div class="layer layer-cta" data-cta>
             <div class="cta-card">
-              <p class="cta-kicker">That's Studio.</p>
-              <p class="cta-line">Open it and you land in your library — this program is the first row.</p>
+              <p class="cta-kicker">Plan your own program.</p>
+              <p class="cta-line">This sample program is in your library when you open Studio.</p>
               <a class="btn btn-primary btn-lg" href="/studio/">Open Studio</a>
-              <p class="cta-note">No account. Nothing uploaded. It stays on your device.</p>
+              <p class="cta-note">No account needed. Your programs stay on your device.</p>
               <p class="cta-more">
-                Also inside: ice coverage for Composition, chapters, notes anchored where they happen,
-                custom federation rulesets, and a Studio you can theme, light or dark.
+                Studio also has ice coverage, chapters, notes on the ice, custom rule sets and a dark mode.
               </p>
             </div>
           </div>
@@ -502,9 +492,8 @@
           <a href="/datenschutz/">Datenschutz</a>
         </div>
         <p class="footer-legal">
-          Studio and the shared engine are open source under the AGPL-3.0. Compliance checking is a
-          planning aid and not a guarantee of legality — the technical panel's call is the one that
-          counts.
+          Studio and its engine are open source (AGPL-3.0). The rule check is for planning only and can miss
+          things. The technical panel makes the calls.
         </p>
       </div>
     </footer>

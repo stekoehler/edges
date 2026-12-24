@@ -342,7 +342,7 @@ function initReel(morphs: Morph[], skating: Skating | null): void {
     const at = timeline()
     paint(at)
     // Reloaded further down the page: the mark is out of sight, so it is simply already written.
-    if (at < CUES.markOut[0]) writeMark(svg, () => stage.classList.add('is-written'))
+    if (at < CUES.markOut[0]) writeMark(svg)
   }
 
   if (document.visibilityState === 'visible') {
