@@ -32,6 +32,7 @@
   import { personalizationAllowed } from '../governance/featureGate'
   import AthleteConsentSection from './athlete/AthleteConsentSection.svelte'
   import AthletePathRosterPanel from './athlete/AthletePathRosterPanel.svelte'
+  import ScoresheetImportPanel from './athlete/ScoresheetImportPanel.svelte'
   import './contextForm.css'
   import RosterEditor from './athlete/RosterEditor.svelte'
   import RosterViewToggle from './athlete/RosterViewToggle.svelte'
@@ -62,6 +63,7 @@
   let doc = $state<import('../types').ProgramDocument | null>(null)
   let fileInput: HTMLInputElement | undefined = $state()
   let rosterView = $state<'known' | 'rates'>('known')
+  let scoresheetImportOpen = $state(false)
 
   athleteProfile.subscribe((v) => {
     profile = v
@@ -169,6 +171,12 @@
       <div class="athlete-scroll">
         <AthleteConsentSection />
 
+        <div class="import-scoresheets-row">
+          <button type="button" class="btn-secondary" onclick={() => (scoresheetImportOpen = true)}>
+            Import scoresheets…
+          </button>
+        </div>
+
         <div class="context-form-grid context-form-grid--pad profile" class:identity-locked={!identityEditable}>
           {#if !identityEditable}
             <p class="identity-gate">
@@ -256,6 +264,15 @@
   {/if}
 </div>
 
+<ScoresheetImportPanel
+  open={scoresheetImportOpen}
+  {profile}
+  {identityEditable}
+  onClose={() => (scoresheetImportOpen = false)}
+  onPatchProfile={patch}
+  onApplied={() => (rosterView = 'rates')}
+/>
+
 <style>
   .athlete-pane {
     overflow: hidden;
@@ -296,6 +313,11 @@
     background: var(--surface-warn);
     border: 1px solid var(--border-warn-subtle);
     border-radius: var(--control-radius);
+  }
+  .import-scoresheets-row {
+    display: flex;
+    justify-content: flex-end;
+    padding: 8px 12px 0;
   }
   .design-speed-notice {
     margin: 0 12px 8px;

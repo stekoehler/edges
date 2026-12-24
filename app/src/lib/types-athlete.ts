@@ -54,6 +54,8 @@ export interface AthleteProvenance {
   /** Binary gate for personalization; absent ⇒ none. */
   consent?: AthleteConsent
   lastUpdated?: string
+  /** Fingerprints of scoresheets already counted in the roster — no names, see `scoresheetFingerprint`. */
+  importedScoresheets?: string[]
 }
 
 /** @deprecated Program-level — use program.competition + ruleset resolver. Kept for import migration. */
@@ -172,6 +174,7 @@ function normalizeProvenance(
   return {
     primarySource,
     ...(lastUpdated ? { lastUpdated } : {}),
+    ...(raw?.importedScoresheets?.length ? { importedScoresheets: raw.importedScoresheets } : {}),
     consent,
   }
 }

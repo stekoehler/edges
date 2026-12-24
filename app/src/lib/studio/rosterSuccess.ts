@@ -9,9 +9,10 @@ export function entrySuccessRate(e: RosterEntry | undefined): number | undefined
   return e.successRate ?? e.landRate
 }
 
+/** A rate the coach typed. Marked so a scoresheet import leaves the entry alone. */
 export function withSuccessRate(e: RosterEntry, successRate: number): RosterEntry {
   const { landRate: _legacy, ...rest } = e
-  return { ...rest, successRate, enabled: true }
+  return { ...rest, successRate, enabled: true, manualOverride: true }
 }
 
 export function formatSuccessRate(rate: number | undefined): string {

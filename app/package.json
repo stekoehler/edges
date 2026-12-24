@@ -19,6 +19,7 @@
     "ajv-formats": "^3.0.1",
     "fflate": "^0.8.2",
     "jspdf": "^4.2.1",
+    "pdfjs-dist": "^6.3.289",
     "svg2pdf.js": "^2.7.0",
     "web-audio-beat-detector": "^8.2.37"
   },

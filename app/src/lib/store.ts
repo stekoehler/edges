@@ -67,6 +67,7 @@ export {
 } from './document/mutations'
 export {
   addRosterEntry,
+  applyScoresheetImport,
   athleteProfile,
   cancelPendingCategorySync,
   confirmPendingCategorySync,

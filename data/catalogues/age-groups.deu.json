@@ -13,7 +13,12 @@
       "typicalAge": "see DFBest. DKBEK Nr. 3–4",
       "pcs": { "composition": 2.5, "presentation": 2.25, "skatingSkills": 2.5 },
       "glideSpeedMps": 3.0,
-      "isuEquivalent": null
+      "isuEquivalent": null,
+      "eligibility": {
+        "reference": "DfBestDKBEK Nr. 4 (Altersbedingungen), Endfassung 30.09.2024",
+        "seasonRule": "Stichtag 1. Juli vor dem Wettbewerb/der Meisterschaft (age as of July 1 preceding the event)",
+        "byGender": { "ladies": { "maxAge": 7 }, "men": { "maxAge": 7 } }
+      }
     },
     {
       "id": "novice-u10",
@@ -21,7 +26,12 @@
       "discipline": "singles",
       "pcs": { "composition": 3.0, "presentation": 2.75, "skatingSkills": 3.0 },
       "glideSpeedMps": 3.2,
-      "isuEquivalent": null
+      "isuEquivalent": null,
+      "eligibility": {
+        "reference": "DfBestDKBEK Nr. 4 (Altersbedingungen), Endfassung 30.09.2024",
+        "seasonRule": "Stichtag 1. Juli vor dem Wettbewerb/der Meisterschaft (age as of July 1 preceding the event)",
+        "byGender": { "ladies": { "maxAge": 9 }, "men": { "maxAge": 9 } }
+      }
     },
     {
       "id": "pre-advanced-novice",
@@ -29,7 +39,12 @@
       "discipline": "singles",
       "pcs": { "composition": 4.5, "presentation": 4.25, "skatingSkills": 4.5 },
       "glideSpeedMps": 3.8,
-      "isuEquivalent": null
+      "isuEquivalent": null,
+      "eligibility": {
+        "reference": "DfBestDKBEK Nr. 4 (Altersbedingungen), Endfassung 30.09.2024",
+        "seasonRule": "Stichtag 1. Juli vor dem Wettbewerb/der Meisterschaft (age as of July 1 preceding the event)",
+        "byGender": { "ladies": { "maxAge": 11 }, "men": { "maxAge": 11 } }
+      }
     },
     {
       "id": "advanced-novice",
@@ -37,7 +52,11 @@
       "discipline": "singles",
       "pcs": { "composition": 5.75, "presentation": 5.5, "skatingSkills": 5.75 },
       "glideSpeedMps": 4.5,
-      "isuEquivalent": "advanced-novice"
+      "isuEquivalent": "advanced-novice",
+      "eligibility": {
+        "reference": "DfBestDKBEK Nr. 4 (Altersbedingungen), Endfassung 30.09.2024",
+        "seasonRule": "\"Gemäß ISU\" — DEU defers to the ISU Advanced Novice age band verbatim, not a DEU-specific number. Not independently sourced this pass; see the isu jurisdiction's advanced-novice entry instead of guessing one here."
+      }
     },
     {
       "id": "jugendklasse",
@@ -45,7 +64,11 @@
       "discipline": "singles",
       "pcs": { "composition": 5.5, "presentation": 5.25, "skatingSkills": 5.5 },
       "glideSpeedMps": 4.6,
-      "isuEquivalent": null
+      "isuEquivalent": null,
+      "eligibility": {
+        "reference": "DfBestDKBEK Nr. 4 (Altersbedingungen), Endfassung 30.09.2024",
+        "seasonRule": "\"Gemäß ISU Junioren\" — same age band as Juniorenklasse. Not independently sourced this pass; see the isu jurisdiction's junior entry instead of guessing one here."
+      }
     },
     {
       "id": "juniorenklasse",
@@ -53,7 +76,11 @@
       "discipline": "singles",
       "pcs": { "composition": 6.75, "presentation": 6.5, "skatingSkills": 6.75 },
       "glideSpeedMps": 5.0,
-      "isuEquivalent": "junior"
+      "isuEquivalent": "junior",
+      "eligibility": {
+        "reference": "DfBestDKBEK Nr. 4 (Altersbedingungen), Endfassung 30.09.2024",
+        "seasonRule": "\"Gemäß ISU\" — DEU defers to the ISU Junior age band verbatim. Not independently sourced this pass; see the isu jurisdiction's junior entry instead of guessing one here."
+      }
     },
     {
       "id": "meisterklasse",
@@ -61,7 +88,11 @@
       "discipline": "singles",
       "pcs": { "composition": 7.5, "presentation": 7.25, "skatingSkills": 7.5 },
       "glideSpeedMps": 5.5,
-      "isuEquivalent": "senior"
+      "isuEquivalent": "senior",
+      "eligibility": {
+        "reference": "DfBestDKBEK Nr. 4 (Altersbedingungen), Endfassung 30.09.2024",
+        "seasonRule": "\"Gemäß ISU\" — DEU defers to the ISU Senior minimum age verbatim, no maximum. Not independently sourced this pass; see the isu jurisdiction's senior entry instead of guessing one here."
+      }
     },
     {
       "id": "young-adult",
@@ -69,7 +100,12 @@
       "discipline": "singles",
       "pcs": { "composition": 6.0, "presentation": 5.75, "skatingSkills": 6.0 },
       "glideSpeedMps": 4.8,
-      "isuEquivalent": null
+      "isuEquivalent": null,
+      "eligibility": {
+        "reference": "DfBestDKBEK Nr. 4 (Altersbedingungen), Endfassung 30.09.2024",
+        "seasonRule": "Stichtag 1. Juli vor dem Wettbewerb/der Meisterschaft (age as of July 1 preceding the event)",
+        "byGender": { "ladies": { "minAge": 17, "maxAge": 27 }, "men": { "minAge": 17, "maxAge": 27 } }
+      }
     }
   ]
 }

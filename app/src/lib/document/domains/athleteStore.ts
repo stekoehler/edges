@@ -28,6 +28,8 @@ import {
   toggleRosterEntryKnown,
 } from '../../studio/jumpRoster'
 import { resolveDefaultSuccessRate } from '../../studio/rosterSuccess'
+import { mergeScoresheetIntoRoster, type RosterMergeResult } from '../../import/scoresheetRosterMerge'
+import { scoresheetFingerprint, type ParsedScoresheet } from '../../import/scoresheetParser'
 import {
   applyProgramContextPatch,
   deriveRulesetProfile,
@@ -250,6 +252,33 @@ export function setRosterSuccessRate(
 
 /** @deprecated Use setRosterSuccessRate */
 export const setRosterLandRate = setRosterSuccessRate
+
+/**
+ * Merge parsed scoresheets into the roster — same consent gate as manual success-rate edits.
+ * Returns null (and does nothing) when personalization isn't granted; otherwise returns the
+ * merge result (warnings, which codes updated, which were skipped for having `manualOverride`)
+ * so the review UI can report back to the coach.
+ */
+export function applyScoresheetImport(sheets: ParsedScoresheet[]): RosterMergeResult | null {
+  const p = get(athleteProfile)
+  if (!p || !personalizationAllowed('ROSTER_SUCCESS_RATES', p)) return null
+  const result = mergeScoresheetIntoRoster(p.roster, sheets, new Date().toISOString())
+  athleteProfile.update((current) => {
+    if (!current) return current
+    const importedScoresheets = [
+      ...new Set([
+        ...(current.provenance?.importedScoresheets ?? []),
+        ...sheets.map(scoresheetFingerprint),
+      ]),
+    ]
+    return persistAthleteProfile({
+      ...current,
+      roster: result.roster,
+      provenance: { ...current.provenance, importedScoresheets },
+    })
+  })
+  return result
+}
 
 /** Explicit coach action — attach a profile to whatever program is currently open. */
 export function importAthleteProfile(raw: AthleteProfile, opts?: { attestConsent?: boolean }) {

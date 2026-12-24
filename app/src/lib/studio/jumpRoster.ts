@@ -127,7 +127,7 @@ export function nextJumpRosterAfterSuccessRate(
   const clamped = Math.max(0.05, Math.min(1, successRate))
   const idx = list.findIndex((e) => e.code === code)
   if (idx < 0) {
-    return [...list, { code, successRate: clamped, enabled: true }]
+    return [...list, withSuccessRate({ code }, clamped)]
   }
   return list.map((e, i) => (i === idx ? withSuccessRate(e, clamped) : e))
 }
@@ -156,7 +156,7 @@ export function nextRosterAfterSuccessRate(
   const clamped = Math.max(0.05, Math.min(1, successRate))
   const idx = list.findIndex((e) => e.code === code)
   if (idx < 0) {
-    return [...list, { code, successRate: clamped, enabled: true }]
+    return [...list, withSuccessRate({ code }, clamped)]
   }
   return list.map((e, i) => (i === idx ? withSuccessRate(e, clamped) : e))
 }

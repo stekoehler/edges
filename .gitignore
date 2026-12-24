@@ -127,3 +127,9 @@ app/dist-desktop/
 # Generated desktop icon intermediates — rebuild with scripts/generate_desktop_icons.py.
 # The shipped icons live in desktop/src-tauri/icons/ and are tracked; these are the workings.
 build/desktop-icons/
+
+# Real athlete PII — reference material for building/testing features (e.g. scoresheet import),
+# never committed. Anything derived from this that DOES get committed (fixtures, samples) must
+# be anonymized/placeholder-only per project.md's "No PII in fixtures" rule — this directory is
+# where the real source stays, not where it goes to become a fixture.
+data/private/

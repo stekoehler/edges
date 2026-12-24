@@ -64,7 +64,12 @@
             }
           }
         },
-        "lastUpdated": { "type": "string", "format": "date-time" }
+        "lastUpdated": { "type": "string", "format": "date-time" },
+        "importedScoresheets": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "Fingerprints of scoresheets already counted in the roster, so the same sheet is not counted twice. Hashes only; no names."
+        }
       }
     }
   },
