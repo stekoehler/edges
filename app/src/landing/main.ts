@@ -5,30 +5,33 @@
  * timeline. This module turns that distance into a handful of normalised custom properties on
  * `[data-stage]`; landing.css maps them onto transforms, opacity and the stroke reveal.
  *
- * The one thing CSS cannot do is the opening: the page starts on a field of decorative ice
- * tracings that morph into the program's real glide paths. Interpolating path geometry needs a
- * lerp per control point, so those seven paths — and only those — are written per frame. Every
- * other element in the reel is still a pure function of the custom properties.
+ * Two things CSS cannot do. The opening field of decorative ice tracings morphs into the program's
+ * real glide paths, which needs a lerp per control point. And once the desk is built, the program
+ * is skated: skate.ts says where the skater is, skateView.ts and panes.ts show it. Everything else
+ * is a pure function of the custom properties.
  *
  * Deliberately framework-free — a cold visitor downloads a marketing page, not the Studio bundle.
  */
 
 import './landing.css'
 import programTraceSvg from './generated/program-trace.svg?raw'
+import performanceData from './generated/program-performance.json'
+import { writeMark } from './markIntro'
+import { createPanes } from './panes'
+import { buildPacing, coords, poseAt, type Performance } from './skate'
+import { createSkateView } from './skateView'
+
+const PERFORMANCE = performanceData as Performance
 
 const REDUCED_MOTION = window.matchMedia('(prefers-reduced-motion: reduce)').matches
 /** Below this the layout stacks (see landing.css) and the reel would have nowhere to play. */
 const STACKED = window.matchMedia('(max-width: 900px)')
 
-/** How far the mark writes itself on load, before scroll takes over.
- *
- *  At rest the blade has only just entered the ice: the reveal front sits at the very start of the
- *  stroke, well before the "e". The mask brush is 60 units wide on a 2326-unit path, so it reveals
- *  ~0.013 further than the front — resting any later than this and the letterform is already
- *  half-written, which reads as an animation that failed rather than one waiting to be asked. */
-const TEASER = 0.02
-const TEASER_MS = 1200
-const TEASER_DELAY_MS = 260
+/** How quickly the skater catches up with the scroll position: a mouse wheel moves in steps, a
+ *  blade doesn't. */
+const GLIDE_MS = 140
+/** A spin keeps turning when the visitor stops to look, but not forever. */
+const IDLE_MS = 5000
 
 /** Must match the `transform` attribute on the refracted field copy in index.html. */
 const REFRACT_SCALE = 1.55
@@ -40,26 +43,30 @@ const REFRACT_SCALE = 1.55
  * event rather than two.
  */
 const CUES = {
-  draw: [0.0, 0.12],
-  markOut: [0.12, 0.19],
-  /** The signature move: the decorative field swirling into the program's real glide paths. Given
-   *  more travel than anything else in the reel — roughly two screens of scroll. */
-  morph: [0.13, 0.38],
+  markOut: [0.02, 0.09],
+  /** The signature move: the decorative field swirling into the program's real glide paths. */
+  morph: [0.03, 0.24],
   /** The sheet materialises *under* the paths while they are still swirling — heavily overlapped
    *  on purpose. Run after the morph instead and there is a long window of fully-coloured program
    *  paths floating on an empty field, which is exactly the "messy" reading this replaced. */
-  sheet: [0.18, 0.4],
+  sheet: [0.09, 0.25],
   /** The rest of the program, drawn on in the order the skater performs it. */
-  trace: [0.42, 0.64],
+  trace: [0.24, 0.35],
   /** The grid opens: side columns and top/bottom strips grow from zero. */
-  desk: [0.68, 0.78],
-  p0: [0.68, 0.76],
-  p1: [0.71, 0.79],
-  p2: [0.74, 0.82],
-  p3: [0.77, 0.85],
+  desk: [0.36, 0.44],
+  p0: [0.36, 0.42],
+  p1: [0.375, 0.435],
+  p2: [0.39, 0.45],
+  p3: [0.405, 0.465],
+  /** The drawn program sits back to a plan, ready to be skated over. */
+  live: [0.45, 0.48],
+  /** The program performed from first beat to last. The longest act by far. */
+  skate: [0.475, 0.82],
+  /** The panel's components arrive and the total lands. */
+  finish: [0.82, 0.86],
   /** The desk pans up and a fourth row rises under the Timeline with the trust argument. */
-  trust: [0.88, 0.95],
-  cta: [0.96, 1.0],
+  trust: [0.885, 0.935],
+  cta: [0.95, 0.975],
 } as const
 
 function clamp01(value: number): number {
@@ -83,22 +90,12 @@ interface Morph {
   to: Float64Array
 }
 
-const NUMBER = /-?\d*\.?\d+(?:e[-+]?\d+)?/gi
-
 /** The sheet's own centreline in rink units — the axis the opening sweeps are stretched about. */
 const RINK_MID_X = 600
 
 /** How far past the frame the field bleeds, so no sweep ever visibly ends on screen. */
 const SWEEP_BLEED = 1.08
 
-
-/** `M x y (C ×6)*n` → a flat coordinate array. Returns null for anything else. */
-function coords(d: string | null): Float64Array | null {
-  if (!d) return null
-  const found = d.match(NUMBER)
-  if (!found || found.length < 8 || (found.length - 2) % 6 !== 0) return null
-  return Float64Array.from(found, Number)
-}
 
 function toPathData(values: Float64Array): string {
   let d = `M ${values[0].toFixed(1)} ${values[1].toFixed(1)}`
@@ -140,20 +137,69 @@ function initRink(): Morph[] {
   return morphs
 }
 
-/** Top bar appears once the reel has been scrolled past. */
-function initTopbar(): void {
+/** On the stacked page the bar takes over once the hero has been scrolled past. */
+function initStackedTopbar(): void {
   const bar = document.querySelector<HTMLElement>('[data-topbar]')
-  const reel = document.querySelector<HTMLElement>('[data-reel]')
-  if (!bar || !reel || !('IntersectionObserver' in window)) return
-
-  const observer = new IntersectionObserver(
-    ([entry]) => bar.classList.toggle('is-visible', !entry.isIntersecting),
-    { rootMargin: '-72px 0px 0px 0px' },
-  )
-  observer.observe(reel)
+  const hero = document.querySelector<HTMLElement>('.layer-mark')
+  if (!bar || !hero || !('IntersectionObserver' in window)) return
+  new IntersectionObserver(([entry]) => bar.classList.toggle('is-visible', !entry.isIntersecting)).observe(hero)
 }
 
-function initReel(morphs: Morph[]): void {
+interface Skating {
+  /** Where the scroll position wants the skater to be, and how far the final score has landed. */
+  seek(progress: number, finish: number): void
+}
+
+/**
+ * Drives the skater towards the scroll position. Runs its own frames only while there is something
+ * left to move: the glide to the new position, spray in the air, or a spin still turning.
+ */
+function initSkating(): Skating | null {
+  const host = document.querySelector<HTMLElement>('[data-rink-host]')
+  const panes = createPanes(PERFORMANCE)
+  // At rest the panes show the finished program, and the builder its biggest element.
+  const showpiece = PERFORMANCE.elements.reduce((a, b) => (b.value > a.value ? b : a))
+  panes?.show(PERFORMANCE.duration, 1, poseAt(PERFORMANCE, [], showpiece.start))
+  const view = host && !REDUCED_MOTION && !STACKED.matches ? createSkateView(host, PERFORMANCE) : null
+  if (!view) return null
+
+  const pacing = buildPacing(PERFORMANCE)
+  let shown = 0
+  let target = 0
+  let finish = 0
+  let frame = 0
+  let last = 0
+  let soughtAt = 0
+
+  const tick = (now: number): void => {
+    frame = 0
+    const dt = last ? Math.min(250, now - last) : 16
+    last = now
+    shown += (target - shown) * (1 - Math.exp(-dt / GLIDE_MS))
+    if (Math.abs(target - shown) < 0.0002) shown = target
+
+    const sec = pacing.timeAt(shown)
+    let moving = false
+    if (shown > 0) moving = view.paint(sec, now)
+    else view.clear()
+    // Every element is long scored by now; waiting for the last pixel would hold up the total.
+    panes?.show(sec, shown > 0.995 ? finish : 0, poseAt(PERFORMANCE, [], sec))
+
+    if (shown !== target || (moving && now - soughtAt < IDLE_MS)) frame = requestAnimationFrame(tick)
+    else last = 0
+  }
+
+  return {
+    seek(progress, finished) {
+      target = progress
+      finish = finished
+      soughtAt = performance.now()
+      if (!frame) frame = requestAnimationFrame(tick)
+    },
+  }
+}
+
+function initReel(morphs: Morph[], skating: Skating | null): void {
   const reel = document.querySelector<HTMLElement>('[data-reel]')
   const stage = document.querySelector<HTMLElement>('[data-stage]')
   const svg = document.querySelector<SVGSVGElement>('[data-hero-svg]')
@@ -161,12 +207,11 @@ function initReel(morphs: Morph[]): void {
   if (!reel || !stage || !svg) return
 
   // The stacked fallback shows every act at rest; driving it would fight the stylesheet.
-  if (REDUCED_MOTION || STACKED.matches) return
+  if (REDUCED_MOTION || STACKED.matches) {
+    initStackedTopbar()
+    return
+  }
 
-
-  let teaserStart = 0
-  let teaserDone = false
-  let frame = 0
   let running = false
 
   /** Scroll progress through the reel's sticky travel, 0–1. */
@@ -176,6 +221,8 @@ function initReel(morphs: Morph[]): void {
   }
 
   const mark = document.querySelector<HTMLElement>('.layer-mark')
+  const closing = document.querySelector<HTMLElement>('[data-cta]')
+  const topbar = document.querySelector<HTMLElement>('[data-topbar]')
 
   /** Last morph position written, so a scroll that doesn't move the sheet writes no geometry. */
   let morphed = -1
@@ -243,58 +290,41 @@ function initReel(morphs: Morph[]): void {
     }
   }
 
-  const paint = (t: number, drawFloor = 0): void => {
-    const draw = Math.max(drawFloor, cue(t, CUES.draw))
+  const paint = (t: number): void => {
     const markOut = cue(t, CUES.markOut)
-    const trust = easeOut(cue(t, CUES.trust))
-    // The wordmark's displacement + specular filters keep rasterising while merely transparent.
-    // It now parks above the desk instead of leaving, so this fires only once the desk has panned
-    // it off the top for good; it comes back on the way up.
-    mark?.classList.toggle('is-spent', trust >= 1)
+    // The hero mark hands over to the bar's: the mark never leaves, it just stops being the hero.
+    // Spent, its displacement and specular filters stop rasterising and its button can't be hit.
+    mark?.classList.toggle('is-spent', markOut >= 1)
+    topbar?.classList.toggle('is-visible', markOut > 0.55)
     applyMorph(cue(t, CUES.morph))
+    skating?.seek(cue(t, CUES.skate), cue(t, CUES.finish))
 
     stage.style.setProperty('--mark-out', markOut.toFixed(4))
     stage.style.setProperty('--sheet', easeOut(cue(t, CUES.sheet)).toFixed(4))
     stage.style.setProperty('--trace', cue(t, CUES.trace).toFixed(4))
+    stage.style.setProperty('--live', cue(t, CUES.live).toFixed(4))
     stage.style.setProperty('--desk', easeOut(cue(t, CUES.desk)).toFixed(4))
     stage.style.setProperty('--p0', easeOut(cue(t, CUES.p0)).toFixed(4))
     stage.style.setProperty('--p1', easeOut(cue(t, CUES.p1)).toFixed(4))
     stage.style.setProperty('--p2', easeOut(cue(t, CUES.p2)).toFixed(4))
     stage.style.setProperty('--p3', easeOut(cue(t, CUES.p3)).toFixed(4))
-    stage.style.setProperty('--trust', trust.toFixed(4))
-    stage.style.setProperty('--cta', easeOut(cue(t, CUES.cta)).toFixed(4))
+    stage.style.setProperty('--trust', easeOut(cue(t, CUES.trust)).toFixed(4))
+    const cta = cue(t, CUES.cta)
+    stage.style.setProperty('--cta', easeOut(cta).toFixed(4))
+    // Laid over the rink the whole time: it must not take clicks before it can be seen.
+    closing?.classList.toggle('is-live', cta > 0)
 
-    svg.style.setProperty('--draw', draw.toFixed(4))
-    // Nothing below is visible once the mark is spent, and both are filter-backed.
-    if (!refract || markOut >= 1) return
-    // Cheap parallax on the refracted copy: the field slides behind the glass as it writes.
-    // Transforming the copy is compositor work; re-running the displacement filter would not be.
+    // Cheap parallax on the refracted copy: the field slides behind the glass as the mark recedes.
     // Base scale must match the element's own transform attribute or the first frame jumps.
-    refract.style.transform =
-      `scale(${(REFRACT_SCALE + draw * 0.12).toFixed(3)}) ` +
-      `translate(${(draw * -34).toFixed(1)}px, ${(draw * 18).toFixed(1)}px)`
-  }
-
-  /** On load the mark writes itself as far as TEASER, so a visitor who never scrolls sees a
-   *  legible — and visibly unfinished — wordmark. That incompleteness is the invitation. */
-  const step = (now: number): void => {
-    if (!teaserStart) teaserStart = now
-    const p = clamp01((now - teaserStart - TEASER_DELAY_MS) / TEASER_MS)
-    paint(timeline(), easeOut(p) * TEASER)
-
-    if (p < 1) {
-      frame = requestAnimationFrame(step)
-    } else {
-      frame = 0
-      teaserDone = true
+    if (refract && markOut < 1) {
+      refract.style.transform =
+        `scale(${(REFRACT_SCALE + markOut * 0.12).toFixed(3)}) ` +
+        `translate(${(markOut * -34).toFixed(1)}px, ${(markOut * 18).toFixed(1)}px)`
     }
   }
 
   const onScroll = (): void => {
-    if (!running) return
-    // Once the load teaser has finished, scroll owns every value outright.
-    if (teaserDone) paint(timeline(), TEASER)
-    else if (!frame) frame = requestAnimationFrame(step)
+    if (running) paint(timeline())
   }
 
   /**
@@ -309,8 +339,10 @@ function initReel(morphs: Morph[]): void {
     document.documentElement.classList.add('js-reel')
     // Only now is the sheet at its reel size, which is what the stretch is measured against.
     measureSweep()
-    paint(timeline())
-    frame = requestAnimationFrame(step)
+    const at = timeline()
+    paint(at)
+    // Reloaded further down the page: the mark is out of sight, so it is simply already written.
+    if (at < CUES.markOut[0]) writeMark(svg, () => stage.classList.add('is-written'))
   }
 
   if (document.visibilityState === 'visible') {
@@ -378,6 +410,6 @@ function initProgramDrop(): void {
   })
 }
 
-initTopbar()
-initReel(initRink())
+const morphs = initRink()
+initReel(morphs, initSkating())
 initProgramDrop()

@@ -13,11 +13,14 @@ from __future__ import annotations
 
 import json
 import math
+import random
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
 SOURCE = REPO / "app/public/demo/example.junior-ladies-fs.json"
 OUTPUT = REPO / "app/src/landing/generated/program-trace.svg"
+SCRATCHES = REPO / "app/src/landing/generated/ice-scratches.svg"
+SCRATCH_COUNT = 170
 
 # Mirrors app/src/lib/rink/sheet-geometry.ts — keep in sync if the sheet spec ever changes.
 RINK_LENGTH_M = 60.0
@@ -98,7 +101,7 @@ def curve_length(event: dict) -> float:
 # wordmark — and then morphs those exact lines into this program's glide paths as the sheet
 # arrives. The longest paths are the ones marked: they read as a field rather than as legible
 # choreography, and they have the most room to swirl on the way in.
-AMBIENT_COUNT = 7
+AMBIENT_COUNT = 7  # one per SWEEP_BASELINES entry
 
 # The decorative sweep each ambient path starts as, in rink coordinates. The rink's 1200x600
 # viewBox fills roughly the width of the viewport at that point in the reel, so a sweep has to run
@@ -110,10 +113,10 @@ AMBIENT_COUNT = 7
 # is, so a span baked in here would either stop short of the edges on a large monitor or paint
 # thousands of pixels past them on a small one.
 SWEEP_X0, SWEEP_X1 = 0.0, 1200.0
-# A tighter band than the sheet itself: spread over the full 0-600 the outer lines sit at the very
-# edge of the viewport or past it, which reads as an off-centre field with a bare middle.
-SWEEP_Y0, SWEEP_Y1 = 70.0, 530.0
-SWEEP_AMP = 58.0
+# Where each line sits, top to bottom. Five run behind the wordmark, which needs something to bend;
+# two run along the foot of the frame. The gap is the headline: lines through it read as strikeouts.
+SWEEP_BASELINES = (-20.0, 60.0, 125.0, 190.0, 245.0, 640.0, 705.0)
+SWEEP_AMP = 40.0
 # Cycles across the authored span. The runtime stretch widens the wavelength with it, which is what
 # keeps the field looking the same at any display width.
 SWEEP_CYCLES = 1.0
@@ -124,7 +127,7 @@ SWEEP_CYCLES = 1.0
 SWEEP_CYCLES_PER_SEGMENT = 0.5
 
 
-def sweep_d(index: int, count: int, segments: int) -> str:
+def sweep_d(index: int, segments: int) -> str:
     """A gentle horizontal ice tracing with exactly `segments` cubics.
 
     Matching the segment count of the real path it will become is the whole trick: two paths with
@@ -132,8 +135,7 @@ def sweep_d(index: int, count: int, segments: int) -> str:
     matching at runtime — just a lerp. Deterministic; the variation comes from the index, never
     from randomness, so regenerating produces the same field.
     """
-    spread = index / max(1, count - 1)
-    y_base = SWEEP_Y0 + (SWEEP_Y1 - SWEEP_Y0) * spread
+    y_base = SWEEP_BASELINES[index]
     # Vary amplitude and phase per line so they cross rather than run as parallel rails.
     amp = SWEEP_AMP * (0.62 + 0.38 * ((index * 3) % 5) / 4)
     phase = (index * 2.399) % (2 * math.pi)
@@ -162,6 +164,30 @@ def sweep_d(index: int, count: int, segments: int) -> str:
             f"C {fmt(p1[0])} {fmt(p1[1])} {fmt(p2[0])} {fmt(p2[1])} {fmt(xb)} {fmt(y_at(xb))}"
         )
     return " ".join(parts)
+
+
+def ice_scratches() -> str:
+    """Skated-on ice: faint blade cuts over the whole frame, seeded so a rebuild is identical."""
+    rng = random.Random(1892)
+    cuts = []
+    for _ in range(SCRATCH_COUNT):
+        x, y = rng.uniform(-100, 1700), rng.uniform(-60, 1060)
+        length = rng.uniform(60, 420)
+        heading = rng.gauss(0.08, 0.5)
+        bend = rng.uniform(-0.22, 0.22) * length
+        dx, dy = math.cos(heading) * length, math.sin(heading) * length
+        mx, my = dx / 2 - math.sin(heading) * bend, dy / 2 + math.cos(heading) * bend
+        shade = "#fff" if rng.random() < 0.62 else "#7fa9d3"
+        cuts.append(
+            f'<path d="M{x:.0f} {y:.0f}q{mx:.0f} {my:.0f} {dx:.0f} {dy:.0f}" stroke="{shade}" '
+            f'stroke-width="{rng.uniform(0.5, 1.5):.1f}" opacity="{rng.uniform(0.2, 0.75):.2f}"/>'
+        )
+    return (
+        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1000" '
+        'preserveAspectRatio="xMidYMid slice" fill="none" stroke-linecap="round">'
+        + "".join(cuts)
+        + "</svg>\n"
+    )
 
 
 def trace_color(kind: str, has_element: bool) -> str:
@@ -243,7 +269,7 @@ def build() -> str:
         extra = f' style="--kind-c:{color}"'
         if id(event) in ambient:
             segments = len((event["pathCurve"] or {}).get("segments") or [])
-            sweep = sweep_d(ambient[id(event)], len(ambient), segments)
+            sweep = sweep_d(ambient[id(event)], segments)
             extra += f' data-ambient="1" data-d0="{sweep}"'
         out.append(
             f'<path class="trace" data-order="{order}" data-kind="{event["kind"]}" '
@@ -269,6 +295,9 @@ def build() -> str:
         "pose": ("marker marker-beat", 4),
     }
 
+    element_spots = [
+        to_svg(e["entry"]["pos"]["x"], e["entry"]["pos"]["y"]) for e in events if e["kind"] == "element"
+    ]
     out.append('<g class="markers">')
     for event in events:
         element = event.get("element") or {}
@@ -285,8 +314,10 @@ def build() -> str:
         cx, cy = to_svg(pos["x"], pos["y"])
         start = event["time"]["startSec"]
         color = trace_color(kind, bool(element))
+        # A label runs right from its marker; lift it when another element sits in its way.
+        crowded = any(0 < x - cx < 110 and abs(y - cy) < 30 for x, y in element_spots)
         label = (
-            f'<text x="{fmt(cx + 12)}" y="{fmt(cy + 4)}">{code}</text>'
+            f'<text x="{fmt(cx + 12)}" y="{fmt(cy - 12 if crowded else cy + 4)}">{code}</text>'
             if kind == "element" and code
             else ""
         )
@@ -307,6 +338,7 @@ def main() -> None:
     svg = build()
     OUTPUT.parent.mkdir(parents=True, exist_ok=True)
     OUTPUT.write_text(svg, encoding="utf-8")
+    SCRATCHES.write_text(ice_scratches(), encoding="utf-8")
     traces = svg.count('class="trace"')
     labelled = svg.count('class="marker"')
     nodes = svg.count('class="marker marker-node"')

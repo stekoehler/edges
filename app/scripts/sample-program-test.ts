@@ -58,7 +58,7 @@ async function main() {
   const stamp = pkg.manifest.library
   check('.edges stamp has the current score', stamp?.tss === tss && stamp?.tes === tes && stamp?.pcs === pcs)
   const landing = readFileSync(resolve(root, 'app/index.html'), 'utf-8')
-  check('landing page shows the current score', landing.includes(`TSS ${tss.toFixed(2)}<`))
+  check('landing page shows the current score', landing.includes(`data-live="tss">${tss.toFixed(2)}<`))
   check('.edges stamp says pass', stamp?.complianceStatus === 'pass')
 
   if (failed) {

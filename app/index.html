@@ -53,13 +53,16 @@
     <main id="main">
       <!-- ── The reel ────────────────────────────────────────────────────────
            One sticky stage, one scroll-driven timeline. The page assembles
-           Studio: the mark is written, the sheet comes forward and the program
+           Studio: the mark writes itself, the sheet comes forward and the program
            draws on it, the panes fly in around it in Studio's own arrangement,
-           then the two side panes hand over to the trust argument before the
-           call to action. Everything stays around the one rink.
+           the program is skated from first beat to last while every pane keeps
+           up, then the trust argument and the call to action.
            Narrow screens and reduced-motion get the same markup, stacked. -->
       <section class="reel" data-reel>
         <div class="reel-stage" data-stage>
+          <!-- The ice itself: arena light from above, blade cuts, and depth towards the edges. -->
+          <div class="ice" aria-hidden="true"></div>
+
           <!-- Act I — the mark -->
           <div class="layer layer-mark">
             <svg
@@ -72,11 +75,16 @@
                       <defs>
 
                         <linearGradient id="glassSheen" x1="0.1" y1="0" x2="0.55" y2="1">
-                          <stop offset="0" stop-color="#ffffff" stop-opacity="0.3" />
-                          <stop offset="0.32" stop-color="#00c7be" stop-opacity="0.12" />
-                          <stop offset="0.68" stop-color="#0a6fd0" stop-opacity="0.15" />
-                          <stop offset="1" stop-color="#0a3a63" stop-opacity="0.26" />
+                          <stop offset="0" stop-color="#2aa9e8" stop-opacity="0.62" />
+                          <stop offset="0.32" stop-color="#00b3c4" stop-opacity="0.6" />
+                          <stop offset="0.68" stop-color="#0a6fd0" stop-opacity="0.78" />
+                          <stop offset="1" stop-color="#0a3a63" stop-opacity="0.9" />
                         </linearGradient>
+                        <radialGradient id="glintGlow">
+                          <stop offset="0" stop-color="#ffffff" stop-opacity="0.95" />
+                          <stop offset="0.35" stop-color="#7fe3f5" stop-opacity="0.5" />
+                          <stop offset="1" stop-color="#32ade6" stop-opacity="0" />
+                        </radialGradient>
 
                         <!-- Reach goal, and it landed: the field is genuinely bent through the glyph. -->
                         <filter
@@ -289,6 +297,14 @@
                           </g>
                         </g>
                       </g>
+                    
+                      <!-- 4 · the glint at the blade's tip while the mark is being written -->
+                      <g transform="translate(220 310)">
+                        <g class="glint" data-glint>
+                          <circle r="46" fill="url(#glintGlow)" />
+                          <path d="M0 -34 L3 -3 L34 0 L3 3 L0 34 L-3 3 L-34 0 L-3 -3 Z" fill="#fff" />
+                        </g>
+                      </g>
                     </svg>
 
             <div class="mark-copy">
@@ -300,7 +316,10 @@
                 A planning canvas for figure skating coaches. Everything below is the real thing:
                 a real program, on a real sheet, in the panes you'll actually work in.
               </p>
-              <p class="mark-hint" aria-hidden="true">Scroll to build it</p>
+              <p class="mark-actions">
+                <a class="btn btn-primary btn-lg" href="/studio/">Open Studio</a>
+                <span class="mark-hint" aria-hidden="true">or scroll to see it skated</span>
+              </p>
             </div>
           </div>
 
@@ -323,13 +342,27 @@
               <article class="deskpane desk-design" data-pane="0">
                 <header class="pane-head">
                   <span class="pane-title">Design</span>
-                </header>
-                <div class="pane-body strip-body">
                   <h2>Built element by element.</h2>
-                  <p>
-                    Jumps, spins, steps and choreo, placed on the ice and shaped where they sit.
-                    The optimizer proposes alternatives one slot at a time — you decide.
-                  </p>
+                </header>
+                <div class="pane-body cue" data-live="cue" aria-hidden="true">
+                  <span class="cue-tabs">
+                    <span data-tab="jumps">Jumps</span>
+                    <span data-tab="spins">Spins</span>
+                    <span data-tab="steps">Steps</span>
+                    <span data-tab="expression">Expression</span>
+                  </span>
+                  <span class="cue-keys">
+                    <span data-takeoff="A">A</span>
+                    <span data-takeoff="T">T</span>
+                    <span data-takeoff="S">S</span>
+                    <span data-takeoff="Lo">Lo</span>
+                    <span data-takeoff="F">F</span>
+                    <span data-takeoff="Lz">Lz</span>
+                  </span>
+                  <span class="cue-now">
+                    <b data-live="cue-code"></b>
+                    <span data-live="cue-name"></span>
+                  </span>
                 </div>
               </article>
 
@@ -339,17 +372,17 @@
                 </header>
                 <div class="pane-body">
                   <h2>One file, not a pile of fragments.</h2>
-                  <p>
-                    Today a program travels as a PDF, some screenshots and a voice memo, and the
-                    other coach rebuilds it from pieces.
-                  </p>
-                  <ul class="carry-list">
-                    <li>Path geometry, element by element</li>
-                    <li>Notes, anchored where they belong</li>
-                    <li>The ruleset it was planned against</li>
-                  </ul>
+                  <dl class="facts">
+                    <div><dt>Category</dt><dd>Junior Women</dd></div>
+                    <div><dt>Segment</dt><dd>Free Skate</dd></div>
+                    <div><dt>Season</dt><dd>2026–27</dd></div>
+                    <div><dt>Rules</dt><dd>ISU, current</dd></div>
+                    <div><dt>Music</dt><dd>Morning Mood</dd></div>
+                    <div><dt>Length</dt><dd>3:39</dd></div>
+                  </dl>
                   <p class="pane-foot">
-                    The same file opens in Rinkside — the boards view, glanceable on a phone.
+                    Paths, music, notes and rules travel together. The same file opens in Rinkside,
+                    on a phone at the boards.
                   </p>
                 </div>
               </article>
@@ -357,32 +390,27 @@
               <article class="deskpane desk-protocol" data-pane="2">
                 <header class="pane-head">
                   <span class="pane-title">Protocol</span>
-                  <span class="pane-meta">TSS 106.61</span>
                 </header>
                 <div class="pane-body">
                   <h2>Checked while you build.</h2>
-                  <p>
-                    Requirements, repetitions and element counts, live against a bundled ruleset.
+                  <ol class="score-list" data-live="elements"></ol>
+                  <p class="counts" data-live="counts"></p>
+                  <p class="score-parts">
+                    <span>TES <b data-live="tes"></b></span>
+                    <span>PCS <b data-live="pcs"></b></span>
                   </p>
-                  <p>
-                    A planning aid that catches the obvious — not a guarantee of legality. The
-                    technical panel's call is still the one that counts.
-                  </p>
+                  <p class="score-total">TSS <b data-live="tss">106.61</b></p>
+                  <p class="pane-foot">A planning aid. The technical panel decides.</p>
                 </div>
               </article>
 
               <article class="deskpane desk-timeline" data-pane="3">
                 <header class="pane-head">
                   <span class="pane-title">Timeline</span>
-                  <span class="pane-meta">3:39.3</span>
-                </header>
-                <div class="pane-body strip-body">
                   <h2>Timed to the music, to the beat.</h2>
-                  <p>
-                    Load the track and place every element against the waveform — chapters, notes
-                    and movement all on the same timeline as the audio.
-                  </p>
-                </div>
+                  <span class="pane-meta" data-live="clock">3:39</span>
+                </header>
+                <div class="pane-body lanes" data-live="lanes" aria-hidden="true"></div>
               </article>
 
               <!-- Act IV — a row that opens under the Timeline once the desk is built: what
@@ -441,14 +469,16 @@
 
           <!-- Act IV — you have just watched Studio assemble; here is the real one -->
           <div class="layer layer-cta" data-cta>
-            <p class="cta-kicker">That's Studio.</p>
-            <p class="cta-line">Open it and you land in your library — this program is the first row.</p>
-            <a class="btn btn-primary btn-lg" href="/studio/">Open Studio</a>
-            <p class="cta-note">No account. Nothing uploaded. It stays on your device.</p>
-            <p class="cta-more">
-              Also inside: ice coverage for Composition, chapters, notes anchored where they happen,
-              custom federation rulesets, and a Studio you can theme, light or dark.
-            </p>
+            <div class="cta-card">
+              <p class="cta-kicker">That's Studio.</p>
+              <p class="cta-line">Open it and you land in your library — this program is the first row.</p>
+              <a class="btn btn-primary btn-lg" href="/studio/">Open Studio</a>
+              <p class="cta-note">No account. Nothing uploaded. It stays on your device.</p>
+              <p class="cta-more">
+                Also inside: ice coverage for Composition, chapters, notes anchored where they happen,
+                custom federation rulesets, and a Studio you can theme, light or dark.
+              </p>
+            </div>
           </div>
         </div>
       </section>
