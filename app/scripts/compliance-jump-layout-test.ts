@@ -71,10 +71,16 @@ const comboSeq = fsDoc(['2A', '2Lz', '2F'], [
 ])
 assert(isCompliant(checkCompliance(comboSeq, profile)), 'combo + sequence layout passes')
 
-const badLayout = fsDoc(['2A', '2Lz', '2F', '2Lo'], [{ code: '2Lo+2T' }])
+// Comm 2770 §2.1 a): "There may be up to two (2) jump combinations" — one is allowed.
+const oneCombo = fsDoc(['2A', '2Lz', '2F', '2Lo'], [{ code: '2Lo+2T' }])
+assert(isCompliant(checkCompliance(oneCombo, profile)), 'a single combo without a sequence passes')
+
+const threeCombos = fsDoc(['2A', '2Lz'], [{ code: '2Lo+2T' }, { code: '2S+1T' }, { code: '2F+1Lo' }])
 assert(
-  checkCompliance(badLayout, profile).some((f) => f.status === 'FAIL' && f.message.includes('Jump layout')),
-  'single combo without sequence fails layout',
+  checkCompliance(threeCombos, profile).some(
+    (f) => f.status === 'FAIL' && f.message.includes('Jump layout'),
+  ),
+  'three combos fail layout',
 )
 
 const tripleFail = fsDoc(['2A', '2Lz', '2F'], [

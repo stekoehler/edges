@@ -2,7 +2,7 @@
   import { checkCompliance, isCompliant } from '../engine/compliance'
   import { customProfileRuleCount } from '../compliance/customProfiles'
   import { elementValue, elementDisplayName } from '../engine/score'
-  import { derivedBaseValue } from '../studio/bvDisplay'
+  import { scoreProgram } from '../engine/programScore'
   import { childChoreoMovesForSequence } from '../engine/choreoSequence'
   import { childTurnsForSequence, turnCodeFromEvent } from '../engine/stepSequence'
   import { eventDisplayLabel } from '../data/expressions'
@@ -102,6 +102,8 @@
         code: string
         element: string
         bv: number
+        secondHalf: boolean
+        repeated: boolean
         goe: number | undefined
         status: string
         placed: boolean
@@ -126,13 +128,16 @@
         placed: boolean
       }
 
+  // From the whole program, so a chapter filter doesn't change what a jump is worth.
+  const scoreLines = $derived(new Map(scoreProgram(doc).elements.map((l) => [l.eventId, l])))
+
   const rows = $derived.by((): ProtocolRow[] => {
     let jp = 0
     const out: ProtocolRow[] = []
     elementEvents.forEach((e, i) => {
       const isJump = e.element!.type?.includes('jump')
       const pass = isJump ? ++jp : null
-      const bv = derivedBaseValue(e.element!.code, doc, e.element!.plannedBaseValue) ?? 0
+      const line = scoreLines.get(e.id)
       const goe = e.element!.plannedGOE
       const stepChildren =
         e.element?.type === 'step_sequence' ? childTurnsForSequence(doc.events, e.id) : []
@@ -151,7 +156,9 @@
         pass,
         code: e.element!.code,
         element: elementLabel,
-        bv,
+        bv: line?.baseValue ?? 0,
+        secondHalf: line?.secondHalf ?? false,
+        repeated: line?.repeated ?? false,
         goe,
         status: eventIsPlaced(e) ? 'placed' : 'unplaced',
         placed: eventIsPlaced(e),
@@ -334,14 +341,18 @@
           >
             <td class="data num-col">{row.num}</td>
             <td class="data pass-cell num-col">{formatPassCell(row.pass)}</td>
-            <td class="data code-cell">{row.code}</td>
+            <td class="data code-cell">
+              {row.code}{#if row.repeated}<span title="Same jump done solo twice — the second counts 80% of its base value">+REP</span>{/if}
+            </td>
             <td>
               {row.element}
               {#if row.turnCount > 0}
                 <span class="turn-count data">· {row.turnCount} turns</span>
               {/if}
             </td>
-            <td class="data num-col">{formatDecimal(row.bv)}</td>
+            <td class="data num-col">
+              {formatDecimal(row.bv)}{#if row.secondHalf}<span title="Second half of the program — base value × 1.1">&nbsp;x</span>{/if}
+            </td>
             <td class="data goe num-col" class:unset={row.goe == null}>{formatGoeCell(row.goe)}</td>
             <td class="status" class:unplaced={!row.placed}>{row.status}</td>
           </tr>

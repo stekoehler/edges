@@ -3,7 +3,7 @@
   "catalogueId": "chorecode.age-groups.isu",
   "jurisdiction": "isu",
   "description": "ISU international track — Advanced Novice through Senior. Novice sub-categories per Comm 2770 (2026/27).",
-  "source": "ISU Communication No. 2770 (International Novice Competitions 2026/27); junior/senior PCS are planning assumptions",
+  "source": "ISU Communication No. 2770 (International Novice Competitions 2026/27); junior/senior PCS marks are planning assumptions; junior/senior PCS factors per Comm 2786 (2026/27); novice PCS factors per Comm 2770",
   "levels": [
     {
       "id": "basic-novice",
@@ -20,6 +20,9 @@
         }
       },
       "pcs": { "composition": 4.75, "presentation": 4.5, "skatingSkills": 4.75 },
+      "pcsFactors": {
+        "free": { "men": 1.67, "ladies": 1.67, "pairs": 1.33 }
+      },
       "glideSpeedMps": 3.8,
       "isuEquivalent": null
     },
@@ -38,6 +41,9 @@
         }
       },
       "pcs": { "composition": 5.0, "presentation": 4.75, "skatingSkills": 5.0 },
+      "pcsFactors": {
+        "free": { "men": 2.0, "ladies": 1.7 }
+      },
       "glideSpeedMps": 4.2,
       "isuEquivalent": null
     },
@@ -56,6 +62,10 @@
         }
       },
       "pcs": { "composition": 5.75, "presentation": 5.5, "skatingSkills": 5.75 },
+      "pcsFactors": {
+        "short": { "men": 1.2, "ladies": 1.07, "pairs": 1.07 },
+        "free": { "men": 2.4, "ladies": 2.13, "pairs": 2.13 }
+      },
       "glideSpeedMps": 4.5,
       "isuEquivalent": null
     },
@@ -65,6 +75,10 @@
       "discipline": "singles",
       "typicalAge": "ISU junior",
       "pcs": { "composition": 6.75, "presentation": 6.5, "skatingSkills": 6.75 },
+      "pcsFactors": {
+        "short": { "men": 1.67, "ladies": 1.33, "pairs": 1.33 },
+        "free": { "men": 3.33, "ladies": 2.67, "pairs": 2.67 }
+      },
       "glideSpeedMps": 5.0,
       "isuEquivalent": "junior"
     },
@@ -74,6 +88,10 @@
       "discipline": "singles",
       "typicalAge": "ISU senior",
       "pcs": { "composition": 7.5, "presentation": 7.25, "skatingSkills": 7.5 },
+      "pcsFactors": {
+        "short": { "men": 1.67, "ladies": 1.33, "pairs": 1.33 },
+        "free": { "men": 3.33, "ladies": 2.67, "pairs": 2.67 }
+      },
       "glideSpeedMps": 5.5,
       "isuEquivalent": "senior"
     }

@@ -4,12 +4,13 @@ from __future__ import annotations
 
 from typing import Any, TypedDict
 
-from age_groups import PcsSource, resolve_pcs_baseline
-from score_engine import element_value
+from age_groups import PcsSource, resolve_pcs_baseline, segment_factor_for_program
+from data_loader import load_profile_for_document
+from jump_credits import credited_base_value, jump_credits
+from scoring import round_points
+from score_engine import element_value, goe_points as goe_points_for
 
 DEFAULT_PLANNED_GOE = 0.0
-GOE_FACTOR_JUMP = 0.5
-GOE_FACTOR_SPIN_SEQ = 0.35
 
 
 class ElementScoreLine(TypedDict):
@@ -31,15 +32,11 @@ class ProgramScoreForecast(TypedDict):
     pcsSource: PcsSource
 
 
-def goe_factor_for_element_type(element_type: str | None) -> float:
-    if not element_type:
-        return GOE_FACTOR_SPIN_SEQ
-    if "jump" in element_type:
-        return GOE_FACTOR_JUMP
-    return GOE_FACTOR_SPIN_SEQ
-
-
-def element_score_line(event: dict[str, Any], doc: dict[str, Any]) -> ElementScoreLine | None:
+def element_score_line(
+    event: dict[str, Any],
+    doc: dict[str, Any],
+    credit: tuple[float, float] | None = None,
+) -> ElementScoreLine | None:
     if event.get("kind") != "element" or not event.get("element"):
         return None
     el = event["element"]
@@ -52,8 +49,9 @@ def element_score_line(event: dict[str, Any], doc: dict[str, Any]) -> ElementSco
         base = el.get("plannedBaseValue")
     base = float(base or 0)
     planned_goe = float(el.get("plannedGOE", DEFAULT_PLANNED_GOE))
-    factor = goe_factor_for_element_type(el.get("type"))
-    goe_points = round(base * factor * planned_goe, 2)
+    goe_points = goe_points_for(code, planned_goe, base, doc)
+    # Neither factor touches GOE (Rule 353 1.h)iii; Comm 2786 remark 5).
+    base = credited_base_value(base, credit)
     total = round(base + goe_points, 2)
     return {
         "eventId": event["id"],
@@ -70,25 +68,30 @@ def score_program(
     doc: dict[str, Any],
     athlete: dict[str, Any] | None = None,
 ) -> ProgramScoreForecast:
+    try:
+        profile = load_profile_for_document(doc)
+    except (KeyError, ValueError):
+        profile = None  # custom or missing ruleset: plain table values
+    credits = jump_credits(doc, profile)
     lines: list[ElementScoreLine] = []
     for event in sorted(
         [e for e in doc.get("events", []) if e.get("kind") == "element" and e.get("element")],
         key=lambda e: e.get("time", {}).get("startSec", 0),
     ):
-        line = element_score_line(event, doc)
+        line = element_score_line(event, doc, credits.get(event["id"]))
         if line:
             lines.append(line)
 
     tes = round(sum(line["total"] for line in lines), 2)
-    pcs_components, pcs_source = resolve_pcs_baseline(athlete, doc.get("segment"))
-    pcs = round(
-        (
-            pcs_components["composition"]
-            + pcs_components["presentation"]
-            + pcs_components["skatingSkills"]
+    pcs_components, pcs_source = resolve_pcs_baseline(
+        athlete, doc.get("segment"), segment_factor_for_program(doc)
+    )
+    # Rule 353 1.m): each component is factored and rounded before they are added.
+    pcs = round_points(
+        sum(
+            round_points(pcs_components[key] * pcs_components["segmentFactor"])
+            for key in ("composition", "presentation", "skatingSkills")
         )
-        * pcs_components["segmentFactor"],
-        2,
     )
     tss = round(tes + pcs, 2)
     return {

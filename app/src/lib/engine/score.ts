@@ -1,6 +1,7 @@
 import type { ElementsCatalogue } from '../data/registry'
 import { indexCatalogue, resolveElementsCatalogue } from '../data/registry'
 import type { ProgramDocument } from '../types'
+import { roundPoints } from './roundPoints'
 
 /** Neutral planning GOE (−5…+5 scale) — set on draw; coaches edit in Protocol. */
 export const DEFAULT_PLANNED_GOE = 0
@@ -17,54 +18,92 @@ function tablesForDoc(doc: ProgramDocument): Tables | null {
   return cache.get(key)!
 }
 
-export function jumpValue(code: string, jump: Tables['JUMP']): number {
-  let sign = ''
-  for (const s of ['<<', '<']) {
-    if (code.endsWith(s)) {
-      sign = s
-      code = code.slice(0, -s.length)
-      break
-    }
-  }
-  if (code.endsWith('e') || code.endsWith('!')) code = code.slice(0, -1)
-  if (code.endsWith('q')) code = code.slice(0, -1)
+/** Share of base value kept: `<` or `e` alone, and both together. */
+const REDUCED = 0.8
+const REDUCED_TWICE = 0.6
+/** `V` on a spin. */
+const REDUCED_SPIN = 0.75
+const GOE_STEP_SHARE = 0.1
 
-  const base = jump[code]?.baseValue ?? 0
-  if (sign === '<<') {
-    const rev = jump[code]?.revolutions ?? 0
-    if (rev > 1) {
-      const lower = code.replace(String(rev), String(rev - 1))
-      return jump[lower]?.baseValue ?? 0
-    }
-    return 0
+/** Splits a jump into the clean code and its technical-panel signs, in whatever order they come. */
+export function splitJumpSigns(code: string): { clean: string; signs: string } {
+  const m = /^(\d?(?:Lo|Lz|Eu|T|S|F|A))([<!eq]*)$/.exec(code.trim())
+  if (!m) return { clean: code, signs: '' }
+  return { clean: m[1] === 'Eu' ? '1Eu' : m[1], signs: m[2] }
+}
+
+export function jumpValue(code: string, jump: Tables['JUMP']): number {
+  const { clean, signs } = splitJumpSigns(code)
+  const entry = jump[clean]
+  if (!entry) return 0
+  const wrongEdge = signs.includes('e')
+  if (signs.includes('<<')) {
+    const lower = `${entry.revolutions - 1}${clean.slice(1)}`
+    const value = entry.downgradedValue ?? jump[lower]?.baseValue ?? 0
+    return wrongEdge ? roundPoints(value * REDUCED) : value
   }
-  if (sign === '<') return Math.round(base * 0.8 * 100) / 100
-  return base
+  const under = signs.includes('<')
+  if (wrongEdge && under) return roundPoints(entry.baseValue * REDUCED_TWICE)
+  if (wrongEdge || under) return roundPoints(entry.baseValue * REDUCED)
+  return entry.baseValue
+}
+
+function comboParts(code: string): string[] {
+  return code
+    .replace('+SEQ', '')
+    .split('+')
+    .map((p) => p.trim())
 }
 
 export function comboValue(code: string, jump: Tables['JUMP']): number {
-  const parts = code.replace('+SEQ', '').split('+')
-  return Math.round(parts.reduce((sum, p) => sum + jumpValue(p, jump), 0) * 100) / 100
+  return roundPoints(comboParts(code).reduce((sum, p) => sum + jumpValue(p, jump), 0))
 }
 
-export function elementValueForTables(
+function levelledElement(
   code: string,
-  { JUMP, SPIN, SEQ }: Tables,
+  table: Tables['SPIN'],
+  defaultLevel: string,
+): { value: number; goeStep?: number } | null {
+  for (const key of Object.keys(table).sort((a, b) => b.length - a.length)) {
+    if (!code.startsWith(key)) continue
+    const rest = code.slice(key.length)
+    const reduced = rest.endsWith('V')
+    const level = (reduced ? rest.slice(0, -1) : rest) || defaultLevel
+    const value = table[key].levels[level] ?? 0
+    return { value: reduced ? roundPoints(value * REDUCED_SPIN) : value, goeStep: table[key].goeStep }
+  }
+  return null
+}
+
+function levelledElementForTables(code: string, { SPIN, SEQ }: Tables) {
+  // A choreographic spin has no levels, so a bare "ChSp" is its only one.
+  return levelledElement(code, SPIN, code.startsWith('Ch') ? '1' : 'B') ?? levelledElement(code, SEQ, '1')
+}
+
+export function elementValueForTables(code: string, tables: Tables): number {
+  const levelled = levelledElementForTables(code, tables)
+  if (levelled) return levelled.value
+  return code.includes('+') ? comboValue(code, tables.JUMP) : jumpValue(code, tables.JUMP)
+}
+
+/**
+ * Points for a planned GOE (Comm 2786): 10% of base value per step, or the fixed step of a
+ * choreographic element. A combination uses its most difficult jump, signs included (Rule 353).
+ */
+export function goePoints(
+  code: string,
+  goe: number,
+  baseValue: number,
+  doc: ProgramDocument,
 ): number {
-  for (const k of Object.keys(SPIN).sort((a, b) => b.length - a.length)) {
-    if (code.startsWith(k)) {
-      const lvl = code.slice(k.length) || 'B'
-      return SPIN[k].levels[lvl] ?? 0
-    }
-  }
-  for (const k of Object.keys(SEQ)) {
-    if (code.startsWith(k)) {
-      const lvl = code.slice(k.length) || '1'
-      return SEQ[k].levels[lvl] ?? 0
-    }
-  }
-  if (code.includes('+')) return comboValue(code, JUMP)
-  return jumpValue(code, JUMP)
+  const tables = tablesForDoc(doc)
+  const step = tables && levelledElementForTables(code, tables)?.goeStep
+  if (step != null) return roundPoints(step * goe)
+  const base =
+    tables && code.includes('+')
+      ? Math.max(...comboParts(code).map((p) => jumpValue(p, tables.JUMP)))
+      : baseValue
+  return roundPoints(base * GOE_STEP_SHARE * goe)
 }
 
 export function elementValue(code: string, doc: ProgramDocument): number | null {
@@ -86,15 +125,7 @@ export function elementDisplayName(code: string, doc: ProgramDocument): string {
       .join(' + ')
   }
 
-  let jumpLookup = code
-  for (const s of ['<<', '<']) {
-    if (jumpLookup.endsWith(s)) {
-      jumpLookup = jumpLookup.slice(0, -s.length)
-      break
-    }
-  }
-  if (jumpLookup.endsWith('e') || jumpLookup.endsWith('!')) jumpLookup = jumpLookup.slice(0, -1)
-  if (jumpLookup.endsWith('q')) jumpLookup = jumpLookup.slice(0, -1)
+  const jumpLookup = splitJumpSigns(code).clean
 
   const jump = cat.jumps.find((j) => j.code === jumpLookup)
   if (jump?.name) return jump.name

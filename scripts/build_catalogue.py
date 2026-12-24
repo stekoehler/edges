@@ -60,7 +60,7 @@ SPINS = {
 # ---- STEP / CHOREO SEQUENCES ----
 SEQUENCES = {
  "StSq": {"B":1.50,"1":1.80,"2":2.60,"3":3.30,"4":3.90, "name":"Step sequence"},
- "ChSq": {"1":3.00, "name":"Choreographic sequence (fixed value, GOE not percentage-based)"},
+ "ChSq": {"1":3.00, "goeStep":0.5, "name":"Choreographic sequence (fixed value, GOE ±0.50 per step)"},
 }
 
 def build():
@@ -79,7 +79,9 @@ def build():
         cat["spins"].append({"code":code,"name":d["name"],"levels":levels})
     for code,d in SEQUENCES.items():
         levels={k:v for k,v in d.items() if k in ("B","1","2","3","4")}
-        cat["sequences"].append({"code":code,"name":d["name"],"levels":levels})
+        entry={"code":code,"name":d["name"],"levels":levels}
+        if "goeStep" in d: entry["goeStep"]=d["goeStep"]
+        cat["sequences"].append(entry)
     return cat
 
 cat = build()

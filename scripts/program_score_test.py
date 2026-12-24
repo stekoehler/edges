@@ -14,6 +14,7 @@ FIXTURES = ROOT / "data" / "fixtures"
 
 sys.path.insert(0, str(ROOT / "scripts"))
 
+from age_groups import segment_factor_for_program  # noqa: E402
 from program_score import score_program  # noqa: E402
 
 TOLERANCE = 0.02
@@ -48,12 +49,20 @@ def main() -> int:
         print(f"[FAIL] element count py={len(py['elements'])} ts={ts['elementCount']}")
         failed += 1
 
-    if py["tes"] != 30.8:
-        print(f"[FAIL] expected TES 30.8 with neutral GOE, got {py['tes']}")
+    if py["tes"] != 31.29:
+        print(f"[FAIL] expected TES 31.29 with neutral GOE, got {py['tes']}")
         failed += 1
-    if py["pcs"] != 20.0:
-        print(f"[FAIL] expected PCS 20.0 for junior short, got {py['pcs']}")
+    if py["pcs"] != 26.61:
+        print(f"[FAIL] expected PCS 26.61 for junior women short, got {py['pcs']}")
         failed += 1
+
+    # The app stores female/male, older files ladies/men; both must find the published factor.
+    for gender, factor in (("female", 2.67), ("ladies", 2.67), ("male", 3.33), ("men", 3.33)):
+        free = {**doc, "segment": "free", "competition": {"category": "junior", "gender": gender}}
+        got = segment_factor_for_program(free)
+        if got != factor:
+            print(f"[FAIL] junior {gender} free factor: {got}, expected {factor}")
+            failed += 1
 
     if failed:
         print(f"[ERROR]: {failed} program score parity check(s) failed")

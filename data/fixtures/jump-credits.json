@@ -1,0 +1,66 @@
+{
+  "note": "Credited base values: Rule 353 1.h)iii) second-half factor, Rule 612 second solo execution at 80%. Shared by the TypeScript and Python engines. Each jump is [startSec, code, plannedGOE, expected credited base value, expected GOE points].",
+  "cases": [
+    {
+      "name": "free skate: only the last three jump elements of the second half, from its first second on",
+      "ruleset": "isu.singles.2026-27.junior.ladies.fs",
+      "jumps": [[104.9, "2A", 0, 3.3, 0], [105, "3F", 0, 5.3, 0], [120, "3Lo", 0, 5.39, 0], [140, "3Lz+3T", 0, 11.11, 0], [180, "3S", 0, 4.73, 0]]
+    },
+    {
+      "name": "free skate: fewer than three in the second half",
+      "ruleset": "isu.singles.2026-27.junior.ladies.fs",
+      "jumps": [[60, "3F", 0, 5.3, 0], [104, "3Lo", 0, 4.9, 0], [105, "2A", 0, 3.63, 0]]
+    },
+    {
+      "name": "senior free skate is 4:00, so its second half starts at 2:00",
+      "ruleset": "isu.singles.2026-27.senior.men.fs",
+      "jumps": [[119, "3Lo", 0, 4.9, 0], [120, "3F", 0, 5.83, 0]]
+    },
+    {
+      "name": "short program: the last jump element only",
+      "ruleset": "isu.singles.2026-27.junior.ladies.sp",
+      "jumps": [[30, "2A", 0, 3.3, 0], [81, "3Lz+3T", 0, 10.1, 0], [120, "3F", 0, 5.83, 0]]
+    },
+    {
+      "name": "the second-half factor leaves GOE alone",
+      "ruleset": "isu.singles.2026-27.junior.ladies.sp",
+      "jumps": [[120, "3F", 3, 5.83, 1.59]]
+    },
+    {
+      "name": "same triple twice as a solo jump: the second counts 80%, GOE still from the full value",
+      "ruleset": "isu.singles.2026-27.junior.ladies.fs",
+      "jumps": [[20, "3Lz", 0, 5.9, 0], [60, "3Lz", 1, 4.72, 0.59]]
+    },
+    {
+      "name": "both at once: 80%, rounded, then 1.1",
+      "ruleset": "isu.singles.2026-27.junior.ladies.fs",
+      "jumps": [[20, "3Lz", 0, 5.9, 0], [150, "3Lz", 0, 5.19, 0]]
+    },
+    {
+      "name": "no reduction when one of the two is in a combination, whichever comes first",
+      "ruleset": "isu.singles.2026-27.junior.ladies.fs",
+      "jumps": [[20, "3Lz+3T", 0, 10.1, 0], [40, "3Lz", 0, 5.9, 0], [60, "3F", 0, 5.3, 0], [80, "3F+2T", 0, 6.6, 0]]
+    },
+    {
+      "name": "a repeated double keeps full value",
+      "ruleset": "isu.singles.2026-27.junior.ladies.fs",
+      "jumps": [[20, "2A", 0, 3.3, 0], [60, "2A", 0, 3.3, 0]]
+    },
+    {
+      "name": "triple and quad of the same name are different jumps",
+      "ruleset": "isu.singles.2026-27.senior.men.fs",
+      "jumps": [[20, "3T", 0, 4.2, 0], [60, "4T", 0, 9.5, 0]]
+    },
+    {
+      "name": "novices get neither (Comm 2770)",
+      "ruleset": "isu.singles.2026-27.advanced-novice.ladies.fs",
+      "jumps": [[20, "3S", 0, 4.3, 0], [160, "3S", 0, 4.3, 0]]
+    },
+    {
+      "name": "2025-26 short program",
+      "ruleset": "isu.singles.2025-26.junior.ladies.sp",
+      "sov": "isu.comm2701.sov.2025-26",
+      "jumps": [[30, "2A", 0, 3.3, 0], [92, "3Lo", 0, 5.39, 0]]
+    }
+  ]
+}

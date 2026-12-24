@@ -12,7 +12,8 @@ assert(blank.formatVersion === CURRENT_PROGRAM_FORMAT_VERSION, 'formatVersion fr
 assert(Boolean(blank.documentId), 'documentId assigned at creation')
 assert(blank.meta?.title === 'Untitled program', 'default title')
 assert(blank.events.length === 0, 'empty events')
-assert(blank.music.durationSec === 150, '150s placeholder duration')
+// Rule 502: junior short program is 2:40, taken from the default ruleset.
+assert(blank.music.durationSec === 160, 'length comes from the ruleset')
 assert(blank.rink?.origin === 'center', 'Olympic center origin')
 assert(blank.rink?.axes === 'x_long_y_short_z_up', 'rink axes set (schema-required field)')
 assert(blank.segment === 'short', 'default segment short')

@@ -16,6 +16,8 @@ import { evaluateJumpCombination } from './compliance/jumpCombo'
 import { evaluateEulerSpCombo, evaluateJumpLayout } from './compliance/jumpLayout'
 import { evaluateJumpRepeatCaps } from './compliance/jumpRepeatCaps'
 import { evaluateJumpSequence } from './compliance/jumpSequence'
+import { evaluateSoloJumpSlots } from './compliance/soloJumpSlots'
+import { evaluateSpinPositions } from './compliance/spinPositions'
 import { evaluateStepSequenceRequirements } from './compliance/stepSequenceRequirements'
 import { jumpLegsFromProgram } from './jumpVarietyBonus'
 
@@ -68,7 +70,12 @@ export function checkCompliance(
   const jumpPasses = els.filter((e) =>
     ['jump', 'jump_combo', 'jump_sequence'].includes(e.element!.type ?? ''),
   )
-  if (jp.passes !== undefined) {
+  if (jp.passes !== undefined && jp.passesAreMaximum) {
+    const n = jumpPasses.length
+    if (n > jp.passes) err(`${n} jump elements; maximum ${jp.passes} allowed.`)
+    else if (n < jp.passes) findings.push({ status: 'WARN', message: `${n} of ${jp.passes} jump elements used.`, source: 'base' })
+    else ok(`${n} jump elements (maximum ${jp.passes}).`)
+  } else if (jp.passes !== undefined) {
     if (jumpPasses.length === jp.passes) ok(`${jumpPasses.length} jumping passes (need ${jp.passes}).`)
     else err(`${jumpPasses.length} jumping passes; profile requires ${jp.passes}.`)
   }
@@ -90,6 +97,8 @@ export function checkCompliance(
     else if (axelLegs.length) err(`Axel present (${JSON.stringify(axelLegs)}) but profile requires exactly ${reqAxel.code}.`)
     else err(`Required ${reqAxel.code} missing.`)
   }
+
+  findings.push(...evaluateSoloJumpSlots(doc, resolved))
 
   if (jp.soloNonAxel) {
     const minN = jp.soloNonAxel.min ?? 1
@@ -149,6 +158,7 @@ export function checkCompliance(
     if (matchSpinCodes(spinCodesList, req.match)) ok(`${label} present.`)
     else err(`${label} required but missing.`)
   }
+  findings.push(...evaluateSpinPositions(spinCodesList, resolved))
 
   const stepNeed = resolved.sequences?.stepSequence?.count ?? 0
   const stepRule = resolved.sequences?.stepSequence
@@ -167,10 +177,22 @@ export function checkCompliance(
     else err(`Choreographic sequence missing (need ${choreoNeed}).`)
   }
 
-  if (resolved.notPermitted?.choreoSequence) {
-    const cq = els.filter((e) => e.element?.type === 'choreo_sequence')
-    if (cq.length) err('Choreographic sequence present — NOT permitted in SP.')
-    else ok('No choreographic sequence (correct for SP).')
+  for (const [label, type, max, notPermitted] of [
+    ['step sequence', 'step_sequence', stepRule?.max, resolved.notPermitted?.stepSequence],
+    [
+      'choreographic sequence',
+      'choreo_sequence',
+      resolved.sequences?.choreoSequence?.max,
+      resolved.notPermitted?.choreoSequence,
+    ],
+  ] as const) {
+    const count = els.filter((e) => e.element?.type === type).length
+    if (notPermitted) {
+      if (count) err(`${label[0].toUpperCase()}${label.slice(1)} present — not permitted in this program.`)
+      else ok(`No ${label} (correct for this program).`)
+    } else if (max !== undefined && count > max) {
+      err(`${count} ${label}s; maximum ${max} allowed.`)
+    }
   }
 
   const elSpec = resolved.elements ?? {}

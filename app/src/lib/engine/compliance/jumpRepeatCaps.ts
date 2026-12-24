@@ -74,6 +74,14 @@ export function evaluateJumpRepeatCaps(
     }
   }
 
+  if (caps.forbidQuintInMulti) {
+    const quint = executions.find((e) => e.inMulti && e.rotations >= 5)
+    if (quint) {
+      fail(`Quintuple jump ${quint.key} — allowed as a solo jump only, not in a combination or sequence.`)
+      return findings
+    }
+  }
+
   const basic = caps.basicRepeat
   if (basic) {
     const singles = executions.filter((e) => e.rotations === 1)
@@ -126,6 +134,7 @@ export function evaluateJumpRepeatCaps(
   if (caps.maxExecutionsSameJump != null) {
     const byKey = new Map<string, number>()
     for (const e of executions) {
+      if (e.rotations < (caps.maxExecutionsMinRotations ?? 0)) continue
       byKey.set(e.key, (byKey.get(e.key) ?? 0) + 1)
     }
     for (const [key, n] of byKey) {
@@ -135,6 +144,20 @@ export function evaluateJumpRepeatCaps(
       }
     }
     ok(`Jump executions — each jump at most ${caps.maxExecutionsSameJump}×.`)
+  }
+
+  for (const [label, minRotations, max] of [
+    ['triple or quadruple', 3, caps.maxRepeatedTriplesUp],
+    ['quadruple', 4, caps.maxRepeatedQuadsUp],
+  ] as const) {
+    if (max == null) continue
+    const keys = executions.filter((e) => e.rotations >= minRotations).map((e) => e.key)
+    const repeated = [...new Set(keys.filter((key, i) => keys.indexOf(key) !== i))]
+    if (repeated.length > max) {
+      fail(`Jump repeat — ${repeated.length} ${label} jumps repeated (${repeated.join(', ')}); maximum ${max}.`)
+      return findings
+    }
+    ok(`Jump repeat — ${repeated.length} ${label} jumps repeated (maximum ${max}).`)
   }
 
   if (caps.tripleRepeatInMulti != null) {

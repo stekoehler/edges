@@ -42,7 +42,8 @@ for (const id of expectedIds) {
   assert(registered.has(id), `registered: ${id}`)
   const profile = loadRequirementsProfile(id)
   assert(profile?.season === DEFAULT_COMPETITION_SEASON, `${id} season`)
-  assert(profile?.version === '1.0.0', `${id} version`)
+  const version = id.startsWith('isu.singles.') ? '1.1.0' : '1.0.0'
+  assert(profile?.version === version, `${id} version`)
   assert(profile?.status === 'official', `${id} status`)
   assert(Boolean(profile?.source?.trim()), `${id} source`)
 }

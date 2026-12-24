@@ -5,18 +5,14 @@ from __future__ import annotations
 from typing import Any
 
 from compliance import is_axel, strip_signs
+from compliance_solo_jump_slots import resolve_prescribed_solos, solo_jump_codes
 from jump_legs import is_combo_element, listed_legs, parse_combo_legs, parse_single_jump
 
 
-def solo_jump_codes(doc: dict[str, Any]) -> list[str]:
-    return [
-        e["element"]["code"]
-        for e in doc.get("events", [])
-        if e.get("kind") == "element" and e.get("element", {}).get("type") == "jump"
-    ]
-
-
 def resolve_jump_slots(doc: dict[str, Any], profile: dict[str, Any]) -> dict[str, str | None]:
+    if (profile.get("jumps") or {}).get("soloJump"):
+        return resolve_prescribed_solos(doc, profile)
+
     solo_jumps = solo_jump_codes(doc)
     req_axel = (profile.get("jumps") or {}).get("requiredAxel") or {}
 
@@ -38,23 +34,19 @@ def resolve_jump_slots(doc: dict[str, Any], profile: dict[str, Any]) -> dict[str
     return {"requiredAxel": required_axel, "soloNonAxel": solo_non_axel}
 
 
+ROTATIONS = {"single": 1, "double": 2, "triple": 3, "quad": 4}
+
+
 def _leg_matches_pattern(legs: list[dict[str, Any]], pattern: str) -> bool:
-    if len(legs) != 2:
-        return False
-    a, b = legs
-    if pattern == "double+double":
-        return a["rotations"] == 2 and b["rotations"] == 2
-    if pattern == "double+triple":
-        return a["rotations"] == 2 and b["rotations"] == 3
-    return False
+    """"A double jump and a triple jump" is either order: 3S+2T is as legal as 2A+3T."""
+    wanted = sorted(ROTATIONS.get(word, 0) for word in pattern.split("+"))
+    return wanted == sorted(leg["rotations"] for leg in legs)
 
 
 def _leg_matches_slot(leg: dict[str, Any], slot_code: str) -> bool:
     parsed = parse_single_jump(slot_code)
     if not parsed:
         return strip_signs(leg["raw"]) == strip_signs(slot_code)
-    if is_axel(slot_code):
-        return leg["type"] == "A"
     return leg["type"] == parsed[1] and leg["rotations"] == parsed[0]
 
 
@@ -115,6 +107,7 @@ def evaluate_jump_combination(
             ok(f"Jump combination — second leg {leg['raw']} satisfies Toe Loop requirement.")
         else:
             fail(f"Jump combination — second leg must be double or triple Toe Loop; found {leg['raw']}.")
+            return findings
 
     slots = resolve_jump_slots(doc, profile)
     missing: list[str] = []
@@ -125,7 +118,7 @@ def evaluate_jump_combination(
         missing.append("solo non-axel jump")
     if missing:
         warn(f"Jump combination — cannot verify repeat rules until {' and '.join(missing)} assigned.")
-        return findings
+        # As in the TypeScript engine: one unresolved slot must not stop the other being checked.
 
     for leg in legs:
         if leg["type"] in (combo_rule.get("forbidTypes") or []):
@@ -140,5 +133,6 @@ def evaluate_jump_combination(
                 fail(f"Jump combination — {leg['raw']} repeats solo non-axel jump ({slots['soloNonAxel']}).")
                 return findings
 
-    ok(f"Jump combination — {code}; second leg Toe Loop; no repeat of axel or solo jump.")
+    if not missing:
+        ok(f"Jump combination — {code}; no repeat of axel or solo jump.")
     return findings

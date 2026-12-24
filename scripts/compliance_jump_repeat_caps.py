@@ -75,6 +75,15 @@ def evaluate_jump_repeat_caps(
             fail(f"Quadruple jump not permitted — {quad[0]['key']}.")
             return findings
 
+    if caps.get("forbidQuintInMulti"):
+        quint = next((e for e in executions if e["inMulti"] and e["rotations"] >= 5), None)
+        if quint:
+            fail(
+                f"Quintuple jump {quint['key']} — allowed as a solo jump only, "
+                "not in a combination or sequence."
+            )
+            return findings
+
     basic = caps.get("basicRepeat")
     if basic:
         singles = [e for e in executions if e["rotations"] == 1]
@@ -116,11 +125,39 @@ def evaluate_jump_repeat_caps(
     if max_same is not None:
         by_key: dict[str, int] = {}
         for e in executions:
+            if e["rotations"] < caps.get("maxExecutionsMinRotations", 0):
+                continue
             by_key[e["key"]] = by_key.get(e["key"], 0) + 1
         for key, n in by_key.items():
             if n > max_same:
                 fail(f"Jump {key} executed {n}× (max {max_same}).")
                 return findings
         ok(f"Jump executions — each jump at most {max_same}×.")
+
+    for label, min_rotations, max_n in (
+        ("triple or quadruple", 3, caps.get("maxRepeatedTriplesUp")),
+        ("quadruple", 4, caps.get("maxRepeatedQuadsUp")),
+    ):
+        if max_n is None:
+            continue
+        keys = [e["key"] for e in executions if e["rotations"] >= min_rotations]
+        repeated = [k for k in dict.fromkeys(keys) if keys.count(k) > 1]
+        if len(repeated) > max_n:
+            fail(
+                f"Jump repeat — {len(repeated)} {label} jumps repeated "
+                f"({', '.join(repeated)}); maximum {max_n}."
+            )
+            return findings
+        ok(f"Jump repeat — {len(repeated)} {label} jumps repeated (maximum {max_n}).")
+
+    max_in_multi = caps.get("tripleRepeatInMulti")
+    if max_in_multi is not None:
+        solo = {e["key"] for e in executions if not e["inMulti"] and e["rotations"] >= 3}
+        n = sum(1 for e in executions if e["inMulti"] and e["key"] in solo)
+        if n > max_in_multi:
+            fail(
+                f"Triple repeat in combo/sequence — {n} repeated triple legs (max {max_in_multi})."
+            )
+            return findings
 
     return findings

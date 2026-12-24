@@ -120,7 +120,8 @@
     URL.revokeObjectURL(url)
   }
 
-  function spinMatchLabel(match: { op: string; value?: string }): string {
+  function spinMatchLabel(match: { op: string; value?: string; values?: string[] }): string {
+    if (match.op === 'abbrev_in') return (match.values ?? []).join(', ')
     if (match.op === 'prefix') return `prefix "${match.value ?? ''}"`
     if (match.op === 'contains') return `contains "${match.value ?? ''}"`
     if (match.op === 'abbrev_not_prefix') return `abbrev not prefix "${match.value ?? ''}"`
@@ -261,10 +262,13 @@
         {:else if dimensionTab === 'jumps'}
           {#if selected.jumps}
             <dl class="field-dl">
-              {#if selected.jumps.passes != null}<dt>Jumping passes</dt><dd>{selected.jumps.passes}</dd>{/if}
+              {#if selected.jumps.passes != null}<dt>Jump elements</dt><dd>{selected.jumps.passesAreMaximum ? 'up to ' : ''}{selected.jumps.passes}</dd>{/if}
               {#if selected.jumps.boxes != null}<dt>Boxes</dt><dd>{selected.jumps.boxes}</dd>{/if}
               {#if selected.jumps.requiredAxel?.code}<dt>Required axel</dt><dd>{selected.jumps.requiredAxel.code}</dd>{/if}
               {#if selected.jumps.requiredAxel?.axelType}<dt>Required axel</dt><dd>Any axel type</dd>{/if}
+              {#if selected.jumps.requiredAxel?.soloCodes}<dt>Solo Axel</dt><dd>{selected.jumps.requiredAxel.soloCodes.join(' or ')}</dd>{/if}
+              {#if selected.jumps.soloJump?.codes}<dt>Solo jump</dt><dd>{selected.jumps.soloJump.codes.join(' or ')}</dd>{/if}
+              {#if selected.jumps.soloJump?.rotations}<dt>Solo jump</dt><dd>{selected.jumps.soloJump.rotations.join(' or ')} revolutions</dd>{/if}
               {#if selected.jumps.soloNonAxel?.min != null}<dt>Solo non-axel min</dt><dd>{selected.jumps.soloNonAxel.min}</dd>{/if}
               {#if selected.jumps.combination?.count != null}<dt>Combinations</dt><dd>{selected.jumps.combination.count}</dd>{/if}
             </dl>
@@ -289,10 +293,6 @@
                 {#if req.note}<p class="note">{req.note}</p>{/if}
               </div>
             {/each}
-            <p class="match-legend">
-              Match legend: <code>prefix "F"</code> = flying spin;
-              <code>contains "Co"</code> = combination spin.
-            </p>
           {:else}
             <p class="empty-dim">No spin rules in profile.</p>
           {/if}
@@ -317,7 +317,11 @@
         {:else if dimensionTab === 'notPermitted'}
           {#if selected.notPermitted?.choreoSequence}
             <p class="field-line">Choreographic sequence <strong>not permitted</strong></p>
-          {:else}
+          {/if}
+          {#if selected.notPermitted?.stepSequence}
+            <p class="field-line">Step sequence <strong>not permitted</strong></p>
+          {/if}
+          {#if !selected.notPermitted?.choreoSequence && !selected.notPermitted?.stepSequence}
             <p class="empty-dim">No explicit not-permitted rules.</p>
           {/if}
           {#if selected.notPermitted?.note}<p class="note">{selected.notPermitted.note}</p>{/if}
@@ -666,14 +670,8 @@
 
   .field-line,
   .note,
-  .empty-dim,
-  .match-legend {
+  .empty-dim {
     margin: 0 0 6px;
-  }
-
-  .match-legend {
-    font-size: var(--type-caption);
-    color: var(--edge);
   }
 
   .spin-req {

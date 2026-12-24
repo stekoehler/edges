@@ -77,7 +77,7 @@
   {#if achievementLine}
     <p class="variety-meta">{achievementLine}</p>
   {/if}
-  <p class="hint">Planned scores — BV + GOE per element; PCS from athlete baseline. No deductions.</p>
+  <p class="hint">Planned scores — BV + GOE per element, with the second-half bonus and repeated-jump reduction; PCS from athlete baseline. No deductions.</p>
 </div>
 
 <style>

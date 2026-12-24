@@ -12,150 +12,253 @@ from paths import PROFILES
 
 SEASON = "2026-27"
 PROFILE_DOCUMENT_VERSION = "1.0.0"
+SINGLES_DOCUMENT_VERSION = "1.1.0"
 PROFILE_STATUS_OFFICIAL = "official"
 SOV_ID = "isu.comm2786.sov.2026-27"
-HANDBOOK = "ISU Technical Panel Handbook Single Skating 2026-27"
+HANDBOOK = "ISU Technical Panel Handbook Single Skating 2026-27 (15 July 2026)"
+RULEBOOK = (
+    "ISU Special Regulations Single & Pair Skating and Ice Dance 2026 "
+    "(as of 12 June 2026), Rules 502, {rule}"
+)
 PAIRS_HANDBOOK = "ISU Sports Rules Single & Pair Skating 2026-27 (Rule 620/621)"
 SOV_COMM = "ISU Communication No. 2786 (2026-27 SOV)"
 PAIRS_SOV_COMM = "ISU Communication No. 2786 (pair elements; carry-forward from 2707 pending re-verify)"
 
-SP_SPINS = {
-    "count": 3,
-    "distinctAbbrev": True,
-    "requirements": [
-        {
-            "id": "flying",
-            "must": "flying spin",
-            "match": {"op": "prefix", "value": "F"},
+ONE_STEP_SEQUENCE = {"stepSequence": {"count": 1, "max": 1}}
+ONE_CHOREO_SEQUENCE = {"choreoSequence": {"count": 1, "max": 1}}
+
+
+def spin_requirement(req_id: str, must: str, *names: str) -> dict:
+    return {"id": req_id, "must": must, "match": {"op": "abbrev_in", "values": list(names)}}
+
+
+def short_program(
+    category: str,
+    gender: str,
+    *,
+    axel: list[str],
+    solo_jump: dict,
+    patterns: list[str],
+    flying: dict,
+    single_position: dict,
+    elements: list[str],
+) -> dict:
+    """Rule 611: seven prescribed elements."""
+    return {
+        "slug": f"{category}-{gender}-sp",
+        "category": category,
+        "gender": gender,
+        "segment": "short",
+        "duration": 160,
+        "jumps": {
+            "passes": 3,
+            "requiredAxel": {"soloCodes": axel},
+            "soloJump": solo_jump,
+            "combination": {
+                "count": 1,
+                "legs": 2,
+                "patterns": patterns,
+                "forbidRepeatOf": ["requiredAxel", "soloNonAxel"],
+                "forbidTypes": ["Eu"],
+            },
+            "euler": {"forbidInSpCombo": True},
+            "secondHalfBonus": {"factor": 1.1, "lastElements": 1},
+            "boxes": 3,
         },
-        {
-            "id": "changefoot_combo",
-            "must": "spin combination with change of foot",
-            "match": {"op": "contains", "value": "Co"},
+        "spins": {
+            "count": 3,
+            "distinctAbbrev": True,
+            "requirements": [
+                flying,
+                spin_requirement(
+                    "changefoot_combo", "spin combination with one change of foot", "CCoSp"
+                ),
+                single_position,
+            ],
+            "differentPositions": ["flying", "single_pos"],
         },
-        {
-            "id": "single_pos",
-            "must": "spin in one position (layback/camel/sit)",
-        },
-    ],
+        "sequences": ONE_STEP_SEQUENCE,
+        "notPermitted": {"choreoSequence": True},
+        "requiredElements": [
+            *elements,
+            "Spin combination with only one change of foot",
+            "Step sequence fully utilizing the ice surface",
+            "Combination jumps must differ from both solo jumps; no Euler; no quintuple jumps",
+        ],
+    }
+
+
+ANY_FLYING_SPIN = spin_requirement("flying", "flying spin", "FCSp", "FSSp", "FLSp", "FUSp")
+FLYING_CAMEL = spin_requirement("flying", "flying camel spin", "FCSp")
+
+# Rule 612 — the free skate limits are the same for every senior and junior skater.
+FS_JUMPS = {
+    "passes": 6,
+    "passesAreMaximum": True,
+    "requiredAxel": {"axelType": True},
+    "layout": {
+        "upTo": True,
+        "alternatives": [
+            {"combos": 2, "sequences": 0},
+            {"combos": 1, "sequences": 1, "comboWithoutEuler": True},
+        ],
+    },
+    "sequence": {
+        "legs": {"min": 2, "max": 3},
+        "axelPositions": [2, 3],
+        "maxLegsWhenPairedWithThree": 2,
+    },
+    "comboLegs": {"min": 2, "max": 3},
+    "euler": {"maxPerProgram": 1, "excludedFromLegCount": True},
+    "repeatCaps": {
+        "maxPerType": 3,
+        "maxExecutionsSameJump": 2,
+        "maxExecutionsMinRotations": 2,
+        "maxRepeatedTriplesUp": 2,
+        "maxRepeatedQuadsUp": 1,
+        "forbidQuintInMulti": True,
+    },
+    "secondHalfBonus": {"factor": 1.1, "lastElements": 3},
+    "repeatedSolo": {"factor": 0.8, "minRotations": 3},
+    "boxes": 6,
 }
 
 FS_SPINS = {
     "count": 3,
     "distinctAbbrev": True,
     "requirements": [
-        {
-            "id": "flying",
-            "must": "flying spin",
-            "match": {"op": "prefix", "value": "F"},
-        },
-        {
-            "id": "changefoot_combo",
-            "must": "spin combination with change of foot",
-            "match": {"op": "contains", "value": "Co"},
-        },
+        ANY_FLYING_SPIN,
+        spin_requirement(
+            "spin_combo",
+            "spin combination (change of foot optional)",
+            "CoSp",
+            "CCoSp",
+            "FCoSp",
+            "FCCoSp",
+        ),
+        spin_requirement("choreo_spin", "Choreographic Spin", "ChSp"),
     ],
 }
 
+
+def free_skate(category: str, gender: str) -> dict:
+    senior = category == "senior"
+    entry = {
+        "slug": f"{category}-{gender}-fs",
+        "category": category,
+        "gender": gender,
+        "segment": "free",
+        "duration": 240 if senior else 210,
+        "jumps": FS_JUMPS,
+        "spins": FS_SPINS,
+        "sequences": {**ONE_STEP_SEQUENCE, **ONE_CHOREO_SEQUENCE} if senior else ONE_CHOREO_SEQUENCE,
+        "wellBalanced": [
+            "Max 6 jump elements, one of them an Axel type jump",
+            "Up to 2 combinations, or 1 combination without an Euler plus 1 sequence; "
+            "one of them up to 3 jumps, the other up to 2",
+            "Same jump type at most 3 times; any double at most twice",
+            "Only 2 triples or quads may be done twice, and only one of those a quad or quint; "
+            "a repeat as a second solo jump counts 80%",
+            "Quintuple jumps as solo jumps only",
+            "Max 3 spins: a flying spin, a spin combination and a choreographic spin",
+            "Max 1 step sequence and 1 choreographic sequence"
+            if senior
+            else "Max 1 choreographic sequence; no step sequence",
+        ],
+    }
+    if not senior:
+        entry["notPermitted"] = {"stepSequence": True}
+    return entry
+
+
 PACK = [
-    # SP
-    {
-        "slug": "junior-ladies-sp",
-        "category": "junior",
-        "gender": "ladies",
-        "segment": "short",
-        "duration": 150,
-        "jumps": {
-            "passes": 3,
-            "requiredAxel": {"code": "2A"},
-            "soloNonAxel": {"min": 1},
-            "combination": {"count": 1, "allowTwoDoubles": True},
-            "boxes": 3,
-        },
-        "notPermitted": {"choreoSequence": True},
-    },
-    {
-        "slug": "junior-men-sp",
-        "category": "junior",
-        "gender": "men",
-        "segment": "short",
-        "duration": 150,
-        "jumps": {
-            "passes": 3,
-            "requiredAxel": {"code": "1A"},
-            "soloNonAxel": {"min": 1},
-            "combination": {"count": 1, "allowTwoDoubles": True},
-            "boxes": 3,
-        },
-        "notPermitted": {"choreoSequence": True},
-    },
-    {
-        "slug": "senior-ladies-sp",
-        "category": "senior",
-        "gender": "ladies",
-        "segment": "short",
-        "duration": 160,
-        "jumps": {
-            "passes": 3,
-            "requiredAxel": {"code": "2A"},
-            "soloNonAxel": {"min": 1},
-            "combination": {"count": 1},
-            "boxes": 3,
-        },
-        "notPermitted": {"choreoSequence": True},
-    },
-    {
-        "slug": "senior-men-sp",
-        "category": "senior",
-        "gender": "men",
-        "segment": "short",
-        "duration": 160,
-        "jumps": {
-            "passes": 3,
-            "requiredAxel": {"code": "2A"},
-            "soloNonAxel": {"min": 1},
-            "combination": {"count": 1},
-            "boxes": 3,
-        },
-        "notPermitted": {"choreoSequence": True},
-    },
-    # FS
-    {
-        "slug": "junior-ladies-fs",
-        "category": "junior",
-        "gender": "ladies",
-        "segment": "free",
-        "duration": 210,
-        "jumps": {"passes": 7, "boxes": 7},
-        "sequences": {"stepSequence": {"count": 1}, "choreoSequence": {"count": 1}},
-    },
-    {
-        "slug": "junior-men-fs",
-        "category": "junior",
-        "gender": "men",
-        "segment": "free",
-        "duration": 210,
-        "jumps": {"passes": 7, "boxes": 7},
-        "sequences": {"stepSequence": {"count": 1}, "choreoSequence": {"count": 1}},
-    },
-    {
-        "slug": "senior-ladies-fs",
-        "category": "senior",
-        "gender": "ladies",
-        "segment": "free",
-        "duration": 240,
-        "jumps": {"passes": 7, "boxes": 7},
-        "sequences": {"stepSequence": {"count": 1}, "choreoSequence": {"count": 1}},
-    },
-    {
-        "slug": "senior-men-fs",
-        "category": "senior",
-        "gender": "men",
-        "segment": "free",
-        "duration": 270,
-        "jumps": {"passes": 7, "boxes": 7},
-        "sequences": {"stepSequence": {"count": 1}, "choreoSequence": {"count": 1}},
-    },
+    # The junior groups rotate every season: Rule 611 3. lists 2027-28 and 2028-29 too.
+    short_program(
+        "junior",
+        "ladies",
+        axel=["2A"],
+        solo_jump={"codes": ["2Lz", "3Lz"]},
+        patterns=["double+double", "double+triple", "triple+triple"],
+        flying=FLYING_CAMEL,
+        single_position=spin_requirement(
+            "single_pos",
+            "spin in one position without change of foot (layback or sit)",
+            "LSp",
+            "SSp",
+        ),
+        elements=[
+            "Double Axel",
+            "Double or triple Lutz",
+            "Jump combination: two doubles, a double and a triple, or two triples",
+            "Flying camel spin",
+            "Layback/sideways leaning spin or sit spin without change of foot",
+        ],
+    ),
+    short_program(
+        "junior",
+        "men",
+        axel=["2A", "3A"],
+        solo_jump={"codes": ["2Lz", "3Lz"]},
+        patterns=["double+triple", "triple+triple"],
+        flying=FLYING_CAMEL,
+        single_position=spin_requirement(
+            "single_pos", "spin in one position with one change of foot (sit)", "CSSp"
+        ),
+        elements=[
+            "Double or triple Axel",
+            "Double or triple Lutz",
+            "Jump combination: a double and a triple, or two triples",
+            "Flying camel spin",
+            "Sit spin with only one change of foot",
+        ],
+    ),
+    short_program(
+        "senior",
+        "ladies",
+        axel=["2A", "3A"],
+        solo_jump={"rotations": [3]},
+        patterns=["double+triple", "triple+triple"],
+        flying=ANY_FLYING_SPIN,
+        single_position=spin_requirement(
+            "single_pos",
+            "spin in one position without change of foot (layback, sit or camel)",
+            "LSp",
+            "SSp",
+            "CSp",
+        ),
+        elements=[
+            "Double or triple Axel",
+            "Triple jump",
+            "Jump combination: a double and a triple, or two triples",
+            "Flying spin, landing in a different position from the spin in one position",
+            "Layback/sideways leaning, sit or camel spin without change of foot",
+        ],
+    ),
+    short_program(
+        "senior",
+        "men",
+        axel=["2A", "3A"],
+        solo_jump={"rotations": [3, 4]},
+        patterns=["double+triple", "triple+triple", "quad+double", "quad+triple"],
+        flying=ANY_FLYING_SPIN,
+        single_position=spin_requirement(
+            "single_pos",
+            "spin in one position with one change of foot (camel or sit)",
+            "CCSp",
+            "CSSp",
+        ),
+        elements=[
+            "Double or triple Axel",
+            "Triple or quadruple jump",
+            "Jump combination: a double and a triple, two triples, or a quad and a double or triple",
+            "Flying spin, landing in a different position from the spin in one position",
+            "Camel or sit spin with only one change of foot",
+        ],
+    ),
+    free_skate("junior", "ladies"),
+    free_skate("junior", "men"),
+    free_skate("senior", "ladies"),
+    free_skate("senior", "men"),
 ]
 
 
@@ -252,11 +355,11 @@ def build_singles_profile(entry: dict) -> dict:
     out: dict = {
         "$schema": "https://chorecode.org/schema/v0.2/requirements.schema.json",
         "profileId": profile_id(entry),
-        "version": PROFILE_DOCUMENT_VERSION,
+        "version": SINGLES_DOCUMENT_VERSION,
         "status": PROFILE_STATUS_OFFICIAL,
         "sovTableId": SOV_ID,
         "season": SEASON,
-        "source": f"{HANDBOOK}; {SOV_COMM}",
+        "source": f"{RULEBOOK.format(rule=611 if seg == 'short' else 612)}; {HANDBOOK}; {SOV_COMM}",
         "discipline": "singles",
         "segment": seg,
         "category": entry["category"],
@@ -268,11 +371,12 @@ def build_singles_profile(entry: dict) -> dict:
                 "A jump not satisfying requirements has no value but still blocks an empty jumping box."
             ),
         },
-        "spins": SP_SPINS if seg == "short" else FS_SPINS,
-        "sequences": entry.get("sequences", {"stepSequence": {"count": 1}}),
+        "spins": entry["spins"],
+        "sequences": entry["sequences"],
     }
-    if entry.get("notPermitted"):
-        out["notPermitted"] = entry["notPermitted"]
+    for key in ("notPermitted", "requiredElements", "wellBalanced"):
+        if entry.get(key):
+            out[key] = entry[key]
     return out
 
 

@@ -2,12 +2,12 @@
   "$schema": "https://chorecode.org/schema/v0.2/catalogue.schema.json",
   "catalogueVersion": "0.2",
   "source": {
-    "sovEdition": "isu.2707.2026-27",
+    "sovEdition": "isu.2786.2026-27",
     "communication": "ISU Communication No. 2786",
-    "validAsOf": "2025-07-01",
-    "replaces": "ISU Communication No. 2656",
+    "validAsOf": "2026-07-01",
+    "replaces": "ISU Communication No. 2707",
     "discipline": "singles_pairs",
-    "note": "Base values are the clean (no error sign) values. Error-sign variants and combination totals are derived by the engine per ISU rules. Singles BV carry-forward from Comm 2656 verified identical (0 diffs vs 2025-26 catalogue)."
+    "note": "Base values are the clean (no error sign) values, checked row by row against Comm 2786 (update of 2 June 2026) by app/scripts/official-sov-test.ts. Error-sign variants and combination totals are derived by the engine per ISU rules."
   },
   "jumps": [
     {
@@ -37,7 +37,7 @@
     {
       "code": "1Eu",
       "name": "Single Euler",
-      "baseValue": 0.5,
+      "baseValue": 0.0,
       "revolutions": 1,
       "takeoff": "edge",
       "edgeError": false
@@ -216,7 +216,8 @@
       "baseValue": 14.0,
       "revolutions": 5,
       "takeoff": "toe",
-      "edgeError": false
+      "edgeError": false,
+      "downgradedValue": 9.5
     },
     {
       "code": "5S",
@@ -224,7 +225,8 @@
       "baseValue": 14.0,
       "revolutions": 5,
       "takeoff": "edge",
-      "edgeError": false
+      "edgeError": false,
+      "downgradedValue": 9.5
     },
     {
       "code": "5Lo",
@@ -232,7 +234,8 @@
       "baseValue": 14.0,
       "revolutions": 5,
       "takeoff": "edge",
-      "edgeError": false
+      "edgeError": false,
+      "downgradedValue": 9.5
     },
     {
       "code": "5F",
@@ -240,7 +243,8 @@
       "baseValue": 14.0,
       "revolutions": 5,
       "takeoff": "toe",
-      "edgeError": true
+      "edgeError": true,
+      "downgradedValue": 9.5
     },
     {
       "code": "5Lz",
@@ -248,7 +252,8 @@
       "baseValue": 14.0,
       "revolutions": 5,
       "takeoff": "toe",
-      "edgeError": true
+      "edgeError": true,
+      "downgradedValue": 9.5
     }
   ],
   "spins": [
@@ -256,235 +261,237 @@
       "code": "USp",
       "name": "Upright spin, one position, no change of foot",
       "levels": {
-        "B": 1.0,
-        "1": 1.2,
-        "2": 1.5,
-        "3": 1.9,
-        "4": 2.4
+        "B": 1.2,
+        "1": 1.4,
+        "2": 1.8,
+        "3": 2.3,
+        "4": 2.9
       }
     },
     {
       "code": "LSp",
       "name": "Layback spin, one position, no change of foot",
       "levels": {
-        "B": 1.2,
-        "1": 1.5,
-        "2": 1.9,
-        "3": 2.4,
-        "4": 2.7
+        "B": 1.4,
+        "1": 1.8,
+        "2": 2.3,
+        "3": 2.9,
+        "4": 3.2
       }
     },
     {
       "code": "CSp",
       "name": "Camel spin, one position, no change of foot",
       "levels": {
-        "B": 1.1,
-        "1": 1.4,
-        "2": 1.8,
-        "3": 2.3,
-        "4": 2.6
+        "B": 1.3,
+        "1": 1.7,
+        "2": 2.2,
+        "3": 2.8,
+        "4": 3.1
       }
     },
     {
       "code": "SSp",
       "name": "Sit spin, one position, no change of foot",
       "levels": {
-        "B": 1.1,
-        "1": 1.3,
-        "2": 1.6,
-        "3": 2.1,
-        "4": 2.5
+        "B": 1.3,
+        "1": 1.6,
+        "2": 1.9,
+        "3": 2.5,
+        "4": 3.0
       }
     },
     {
       "code": "FUSp",
       "name": "Flying upright spin",
       "levels": {
-        "B": 1.5,
-        "1": 1.7,
-        "2": 2.0,
-        "3": 2.4,
-        "4": 2.9
+        "B": 1.8,
+        "1": 2.0,
+        "2": 2.4,
+        "3": 2.9,
+        "4": 3.5
       }
     },
     {
       "code": "FLSp",
       "name": "Flying layback spin",
       "levels": {
-        "B": 1.7,
-        "1": 2.0,
-        "2": 2.4,
-        "3": 2.9,
-        "4": 3.2
+        "B": 2.0,
+        "1": 2.4,
+        "2": 2.9,
+        "3": 3.5,
+        "4": 3.8
       }
     },
     {
       "code": "FCSp",
       "name": "Flying camel spin",
       "levels": {
-        "B": 1.6,
-        "1": 1.9,
-        "2": 2.3,
-        "3": 2.8,
-        "4": 3.2
+        "B": 1.9,
+        "1": 2.3,
+        "2": 2.8,
+        "3": 3.4,
+        "4": 3.8
       }
     },
     {
       "code": "FSSp",
       "name": "Flying sit spin",
       "levels": {
-        "B": 1.7,
-        "1": 2.0,
-        "2": 2.3,
-        "3": 2.6,
-        "4": 3.0
+        "B": 2.0,
+        "1": 2.4,
+        "2": 2.8,
+        "3": 3.1,
+        "4": 3.6
       }
     },
     {
       "code": "CUSp",
       "name": "Upright spin, change of foot",
       "levels": {
-        "B": 1.5,
-        "1": 1.7,
-        "2": 2.0,
-        "3": 2.4,
-        "4": 2.9
+        "B": 1.8,
+        "1": 2.0,
+        "2": 2.4,
+        "3": 2.9,
+        "4": 3.5
       }
     },
     {
       "code": "FCUSp",
       "name": "Flying upright spin, change of foot",
       "levels": {
-        "B": 1.5,
-        "1": 1.7,
-        "2": 2.0,
-        "3": 2.4,
-        "4": 2.9
+        "B": 1.8,
+        "1": 2.0,
+        "2": 2.4,
+        "3": 2.9,
+        "4": 3.5
       }
     },
     {
       "code": "CLSp",
       "name": "Layback spin, change of foot",
       "levels": {
-        "B": 1.7,
-        "1": 2.0,
-        "2": 2.4,
-        "3": 2.9,
-        "4": 3.2
+        "B": 2.0,
+        "1": 2.4,
+        "2": 2.9,
+        "3": 3.5,
+        "4": 3.8
       }
     },
     {
       "code": "FCLSp",
       "name": "Flying layback spin, change of foot",
       "levels": {
-        "B": 1.7,
-        "1": 2.0,
-        "2": 2.4,
-        "3": 2.9,
-        "4": 3.2
+        "B": 2.0,
+        "1": 2.4,
+        "2": 2.9,
+        "3": 3.5,
+        "4": 3.8
       }
     },
     {
       "code": "CCSp",
       "name": "Camel spin, change of foot",
       "levels": {
-        "B": 1.7,
-        "1": 2.0,
-        "2": 2.3,
-        "3": 2.8,
-        "4": 3.2
+        "B": 2.0,
+        "1": 2.4,
+        "2": 2.8,
+        "3": 3.4,
+        "4": 3.8
       }
     },
     {
       "code": "FCCSp",
       "name": "Flying camel spin, change of foot",
       "levels": {
-        "B": 1.7,
-        "1": 2.0,
-        "2": 2.3,
-        "3": 2.8,
-        "4": 3.2
+        "B": 2.0,
+        "1": 2.4,
+        "2": 2.8,
+        "3": 3.4,
+        "4": 3.8
       }
     },
     {
       "code": "CSSp",
       "name": "Sit spin, change of foot",
       "levels": {
-        "B": 1.6,
-        "1": 1.9,
-        "2": 2.3,
-        "3": 2.6,
-        "4": 3.0
+        "B": 1.9,
+        "1": 2.3,
+        "2": 2.8,
+        "3": 3.1,
+        "4": 3.6
       }
     },
     {
       "code": "FCSSp",
       "name": "Flying sit spin, change of foot",
       "levels": {
-        "B": 1.6,
-        "1": 1.9,
-        "2": 2.3,
-        "3": 2.6,
-        "4": 3.0
+        "B": 1.9,
+        "1": 2.3,
+        "2": 2.8,
+        "3": 3.1,
+        "4": 3.6
       }
     },
     {
       "code": "CoSp",
       "name": "Spin combination, change of position, no change of foot",
       "levels": {
-        "B": 1.5,
-        "1": 1.7,
-        "2": 2.0,
-        "3": 2.5,
-        "4": 3.0
+        "B": 1.8,
+        "1": 2.0,
+        "2": 2.4,
+        "3": 3.0,
+        "4": 3.6
       }
     },
     {
       "code": "FCoSp",
       "name": "Flying spin combination, change of position, no change of foot",
       "levels": {
-        "B": 1.5,
-        "1": 1.7,
-        "2": 2.0,
-        "3": 2.5,
-        "4": 3.0
+        "B": 1.8,
+        "1": 2.0,
+        "2": 2.4,
+        "3": 3.0,
+        "4": 3.6
       }
     },
     {
       "code": "CCoSp",
       "name": "Spin combination, change of position and change of foot",
       "levels": {
-        "B": 1.7,
-        "1": 2.0,
-        "2": 2.5,
-        "3": 3.0,
-        "4": 3.5
+        "B": 2.0,
+        "1": 2.4,
+        "2": 3.0,
+        "3": 3.6,
+        "4": 4.2
       }
     },
     {
       "code": "FCCoSp",
       "name": "Flying spin combination, change of position and change of foot",
       "levels": {
-        "B": 1.7,
-        "1": 2.0,
-        "2": 2.5,
-        "3": 3.0,
-        "4": 3.5
+        "B": 2.0,
+        "1": 2.4,
+        "2": 3.0,
+        "3": 3.6,
+        "4": 4.2
       }
     },
     {
       "code": "ChSp",
-      "name": "Choreographic spin (fixed value, GOE not percentage-based)",
+      "name": "Choreographic spin (fixed value, GOE ±0.50 per step)",
       "levels": {
         "1": 3.5
-      }
+      },
+      "goeStep": 0.5
     },
     {
       "code": "ChPSp",
-      "name": "Choreographic pair spin (fixed value, GOE not percentage-based)",
+      "name": "Choreographic pair spin (fixed value, GOE ±0.50 per step)",
       "levels": {
         "1": 3.5
-      }
+      },
+      "goeStep": 0.5
     }
   ],
   "sequences": [
@@ -492,19 +499,20 @@
       "code": "StSq",
       "name": "Step sequence",
       "levels": {
-        "B": 1.5,
-        "1": 1.8,
-        "2": 2.6,
-        "3": 3.3,
-        "4": 3.9
+        "B": 1.6,
+        "1": 1.9,
+        "2": 2.7,
+        "3": 3.5,
+        "4": 4.1
       }
     },
     {
       "code": "ChSq",
-      "name": "Choreographic sequence (fixed value, GOE not percentage-based)",
+      "name": "Choreographic sequence (fixed value, GOE ±0.50 per step)",
       "levels": {
-        "1": 3.0
-      }
+        "1": 3.5
+      },
+      "goeStep": 0.5
     }
   ]
 }

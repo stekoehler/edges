@@ -1,7 +1,7 @@
 {
   "$schema": "https://chorecode.org/schema/v0.2/requirements.schema.json",
   "profileId": "isu.singles.2025-26.junior.ladies.sp",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "status": "official",
   "sovTableId": "isu.comm2701.sov.2025-26",
   "season": "2025-26",
@@ -29,6 +29,7 @@
       "note": "One jump combination. Junior Women: two double jumps also permitted.",
       "allowTwoDoubles": true
     },
+    "secondHalfBonus": { "factor": 1.1, "lastElements": 1 },
     "boxes": 3,
     "boxBlockingRule": "A jump not satisfying requirements has no value but still blocks an empty jumping box."
   },
@@ -50,14 +51,18 @@
         "must": "spin combination with change of foot",
         "note": "One combination spin with change of foot.",
         "match": {
-          "op": "contains",
-          "value": "Co"
+          "op": "abbrev_in",
+          "values": ["CCoSp"]
         }
       },
       {
         "id": "single_pos",
         "must": "spin in one position (layback/camel/sit)",
-        "note": "One spin in one position; change of foot per season rules."
+        "note": "One spin in one position; change of foot per season rules.",
+        "match": {
+          "op": "abbrev_in",
+          "values": ["LSp", "CSp", "SSp", "CCSp", "CSSp"]
+        }
       }
     ]
   },

@@ -6,6 +6,7 @@ export {
   plannedPcsTotal,
   resolvePcsBaseline,
   resolveProgramPcsBaseline,
+  segmentFactorForProgram,
   segmentFactorForSegment,
   type PcsBaselineSource,
   type PcsComponents,

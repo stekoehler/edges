@@ -1,11 +1,11 @@
 {
   "$schema": "https://chorecode.org/schema/v0.2/requirements.schema.json",
   "profileId": "isu.singles.2026-27.junior.ladies.fs",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "status": "official",
   "sovTableId": "isu.comm2786.sov.2026-27",
   "season": "2026-27",
-  "source": "ISU Technical Panel Handbook Single Skating 2026-27; ISU Communication No. 2786 (2026-27 SOV)",
+  "source": "ISU Special Regulations Single & Pair Skating and Ice Dance 2026 (as of 12 June 2026), Rules 502, 612; ISU Technical Panel Handbook Single Skating 2026-27 (15 July 2026); ISU Communication No. 2786 (2026-27 SOV)",
   "discipline": "singles",
   "segment": "free",
   "category": "junior",
@@ -15,8 +15,61 @@
     "toleranceSec": 10
   },
   "jumps": {
-    "passes": 7,
-    "boxes": 7,
+    "passes": 6,
+    "passesAreMaximum": true,
+    "requiredAxel": {
+      "axelType": true
+    },
+    "layout": {
+      "upTo": true,
+      "alternatives": [
+        {
+          "combos": 2,
+          "sequences": 0
+        },
+        {
+          "combos": 1,
+          "sequences": 1,
+          "comboWithoutEuler": true
+        }
+      ]
+    },
+    "sequence": {
+      "legs": {
+        "min": 2,
+        "max": 3
+      },
+      "axelPositions": [
+        2,
+        3
+      ],
+      "maxLegsWhenPairedWithThree": 2
+    },
+    "comboLegs": {
+      "min": 2,
+      "max": 3
+    },
+    "euler": {
+      "maxPerProgram": 1,
+      "excludedFromLegCount": true
+    },
+    "repeatCaps": {
+      "maxPerType": 3,
+      "maxExecutionsSameJump": 2,
+      "maxExecutionsMinRotations": 2,
+      "maxRepeatedTriplesUp": 2,
+      "maxRepeatedQuadsUp": 1,
+      "forbidQuintInMulti": true
+    },
+    "secondHalfBonus": {
+      "factor": 1.1,
+      "lastElements": 3
+    },
+    "repeatedSolo": {
+      "factor": 0.8,
+      "minRotations": 3
+    },
+    "boxes": 6,
     "boxBlockingRule": "A jump not satisfying requirements has no value but still blocks an empty jumping box."
   },
   "spins": {
@@ -27,34 +80,56 @@
         "id": "flying",
         "must": "flying spin",
         "match": {
-          "op": "prefix",
-          "value": "F"
+          "op": "abbrev_in",
+          "values": [
+            "FCSp",
+            "FSSp",
+            "FLSp",
+            "FUSp"
+          ]
         }
       },
       {
-        "id": "changefoot_combo",
-        "must": "spin combination with change of foot",
+        "id": "spin_combo",
+        "must": "spin combination (change of foot optional)",
         "match": {
-          "op": "contains",
-          "value": "Co"
+          "op": "abbrev_in",
+          "values": [
+            "CoSp",
+            "CCoSp",
+            "FCoSp",
+            "FCCoSp"
+          ]
         }
       },
       {
         "id": "choreo_spin",
         "must": "Choreographic Spin",
         "match": {
-          "op": "prefix",
-          "value": "ChSp"
+          "op": "abbrev_in",
+          "values": [
+            "ChSp"
+          ]
         }
       }
     ]
   },
   "sequences": {
-    "stepSequence": {
-      "count": 1
-    },
     "choreoSequence": {
-      "count": 1
+      "count": 1,
+      "max": 1
     }
-  }
+  },
+  "notPermitted": {
+    "stepSequence": true
+  },
+  "wellBalanced": [
+    "Max 6 jump elements, one of them an Axel type jump",
+    "Up to 2 combinations, or 1 combination without an Euler plus 1 sequence; one of them up to 3 jumps, the other up to 2",
+    "Same jump type at most 3 times; any double at most twice",
+    "Only 2 triples or quads may be done twice, and only one of those a quad or quint; a repeat as a second solo jump counts 80%",
+    "Quintuple jumps as solo jumps only",
+    "Max 3 spins: a flying spin, a spin combination and a choreographic spin",
+    "Max 1 choreographic sequence; no step sequence"
+  ]
 }

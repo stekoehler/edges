@@ -4,6 +4,7 @@ import { parseSingleJump } from '../../rosterIntel'
 import type { RequirementsProfile } from '../../data/registry'
 import type { Finding, ProgramDocument } from '../../types'
 import { isAxel, jumpPassElements, soloJumpCodes, stripSigns } from '../complianceHelpers'
+import { resolvePrescribedSolos } from './soloJumpSlots'
 import { isComboElement, listedLegs, parseComboLegs } from '../jumpLegs'
 
 export interface JumpSlots {
@@ -14,6 +15,8 @@ export interface JumpSlots {
 export { parseComboLegs } from '../jumpLegs'
 
 export function resolveJumpSlots(doc: ProgramDocument, profile: RequirementsProfile): JumpSlots {
+  if (profile.jumps?.soloJump) return resolvePrescribedSolos(doc, profile)
+
   const soloJumps = soloJumpCodes(doc)
   const reqAxel = profile.jumps?.requiredAxel
 
@@ -35,23 +38,21 @@ export function resolveJumpSlots(doc: ProgramDocument, profile: RequirementsProf
   return { requiredAxel, soloNonAxel }
 }
 
+const ROTATIONS: Record<string, number> = { single: 1, double: 2, triple: 3, quad: 4 }
+
 function legMatchesPattern(
   legs: ReturnType<typeof parseComboLegs>,
   pattern: string,
 ): boolean {
-  if (legs.length !== 2) return false
-  const [a, b] = legs
-  if (pattern === 'double+double') return a.rotations === 2 && b.rotations === 2
-  if (pattern === 'double+triple') return a.rotations === 2 && b.rotations === 3
-  return false
+  // "A double jump and a triple jump" is either order: 3S+2T is as legal as 2A+3T.
+  const wanted = pattern.split('+').map((word) => ROTATIONS[word] ?? 0)
+  const found = legs.map((leg) => leg.rotations)
+  return wanted.sort().join() === found.sort().join()
 }
 
 function legMatchesSlot(leg: ReturnType<typeof parseComboLegs>[number], slotCode: string): boolean {
   const parsed = parseSingleJump(slotCode)
   if (!parsed) return stripSigns(leg.raw) === stripSigns(slotCode)
-  if (isAxel(slotCode)) {
-    return leg.type === 'A'
-  }
   return leg.type === parsed.type && leg.rotations === parsed.rotations
 }
 
@@ -115,6 +116,7 @@ export function evaluateJumpCombination(
       ok(`Jump combination — second leg ${leg.raw} satisfies Toe Loop requirement.`)
     } else {
       fail(`Jump combination — second leg must be double or triple Toe Loop; found ${leg.raw}.`)
+      return findings
     }
   }
 
@@ -155,7 +157,7 @@ export function evaluateJumpCombination(
   }
 
   if (!missingSlots.length) {
-    ok(`Jump combination — ${code}; second leg Toe Loop; no repeat of axel or solo jump.`)
+    ok(`Jump combination — ${code}; no repeat of axel or solo jump.`)
   }
   return findings
 }

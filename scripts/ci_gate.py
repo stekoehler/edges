@@ -300,8 +300,16 @@ def main() -> int:
         ["uv", "run", "python", "scripts/program_score_test.py"],
     )
     code |= run_cmd(
+        "jump credits",
+        ["uv", "run", "python", "scripts/jump_credits_test.py"],
+    )
+    code |= run_cmd(
         "variety bonus",
         ["uv", "run", "python", "scripts/variety_bonus_test.py"],
+    )
+    code |= run_cmd(
+        "isu singles rules",
+        ["uv", "run", "python", "scripts/compliance_isu_rules_test.py"],
     )
     code |= run_cmd(
         "jump combo",

@@ -1,5 +1,8 @@
 /**
- * Required-axel-by-exact-code check (senior/junior SP profiles, `requiredAxel.code`) must find
+ * The 2026-27 short programs use `requiredAxel.soloCodes` instead: Rule 611 a) makes the Axel its
+ * own element, so there it must stand alone (compliance-isu-rules-test.ts).
+ *
+ * Required-axel-by-exact-code check (`requiredAxel.code`, 2025-26 profile) must find
  * the axel as a combo leg, not just as a solo pass — same reasoning already applied to the
  * sibling `requiredAxel.axelType` branch (jump legs, not raw pass codes, because a combo code
  * like "2A+2T" doesn't itself end in "A" even though its first leg is an Axel).
@@ -18,7 +21,7 @@ function assert(cond: boolean, msg: string) {
   }
 }
 
-const PROFILE_ID = 'isu.singles.2026-27.senior.ladies.sp'
+const PROFILE_ID = 'isu.singles.2025-26.junior.ladies.sp'
 const profile = loadRequirementsProfile(PROFILE_ID)
 assert(profile != null, `load ${PROFILE_ID}`)
 

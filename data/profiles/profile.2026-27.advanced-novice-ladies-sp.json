@@ -1,7 +1,7 @@
 {
   "$schema": "https://chorecode.org/schema/v0.2/requirements.schema.json",
   "profileId": "isu.singles.2026-27.advanced-novice.ladies.sp",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "status": "official",
   "sovTableId": "isu.comm2786.sov.2026-27",
   "season": "2026-27",
@@ -79,11 +79,24 @@
     "distinctAbbrev": true,
     "requirements": [
       {
-        "id": "changefoot_combo",
-        "must": "spin combination with change of foot",
+        "id": "spin_combo",
+        "must": "spin combination with change of foot, no flying entry",
         "match": {
-          "op": "contains",
-          "value": "Co"
+          "op": "abbrev_in",
+          "values": [
+            "CCoSp"
+          ]
+        }
+      },
+      {
+        "id": "single_pos",
+        "must": "spin in one position without change of foot (layback or sit), no flying entry",
+        "match": {
+          "op": "abbrev_in",
+          "values": [
+            "LSp",
+            "SSp"
+          ]
         }
       }
     ]
@@ -91,6 +104,7 @@
   "sequences": {
     "stepSequence": {
       "count": 1,
+      "max": 1,
       "requiredTurnPresets": [
         "novice.fo-counter",
         "novice.bo-loop"

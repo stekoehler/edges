@@ -26,6 +26,24 @@ export interface ProfileFixtureSuiteResult {
   allPassed: boolean
 }
 
+/** The 2025-26 reference program with the elements Rule 611 prescribes for 2026-27 juniors. */
+const JL_SP_2026_27_CODES: Record<string, string> = {
+  '3Lz+3T': '3Lo+3T',
+  '3Lo': '3Lz',
+  FSSp4: 'FCSp4',
+}
+
+function withJuniorSp2026Elements(doc: ProgramDocument): ProgramDocument {
+  return {
+    ...doc,
+    events: doc.events.map((e) =>
+      e.element
+        ? { ...e, element: { ...e.element, code: JL_SP_2026_27_CODES[e.element.code] ?? e.element.code } }
+        : e,
+    ),
+  }
+}
+
 /** Profiles with mapped gold programs in repo fixtures. */
 const FIXTURE_SUITE: Record<
   string,
@@ -61,9 +79,9 @@ const FIXTURE_SUITE: Record<
   'isu.singles.2026-27.junior.ladies.sp': {
     legal: {
       id: 'legal-jl-sp-2026-27',
-      label: 'Reference JL SP (legal, ruleset patched)',
+      label: 'Reference JL SP (legal, 2026-27 elements)',
       doc: {
-        ...(jlSpLegal as ProgramDocument),
+        ...withJuniorSp2026Elements(jlSpLegal as ProgramDocument),
         ruleset: {
           id: 'isu.singles.2026-27.junior.ladies.sp',
           sovTableId: 'isu.comm2786.sov.2026-27',

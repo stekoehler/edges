@@ -19,7 +19,14 @@ def is_axel(code: str) -> bool:
 
 
 def abbrev_spin(code: str) -> str:
-    return re.sub(r"[B1234]$", "", code)
+    """Spin name without its level or the panel's V / * marks: CCoSp3V -> CCoSp."""
+    return re.sub(r"[0B1234]?[V*]*$", "", code, count=1)
+
+
+def spin_position(code: str) -> str | None:
+    """Basic position a spin ends in — a flying spin is named for its landing position."""
+    m = re.match(r"^F?C?([CSLU])Sp$", abbrev_spin(code))
+    return m.group(1) if m else None
 
 
 SPIN_TYPE_ORDER = ("CoSp", "SSp", "CSp", "LSp", "USp")
@@ -64,6 +71,8 @@ def _spin_codes(elements: list[dict[str, Any]]) -> list[str]:
 def _match_spin_codes(codes: list[str], matcher: dict[str, Any]) -> bool:
     op = matcher.get("op")
     value = matcher.get("value", "")
+    if op == "abbrev_in":
+        return any(abbrev_spin(c) in matcher.get("values", []) for c in codes)
     if op == "prefix":
         return any(c.startswith(value) for c in codes)
     if op == "contains":
@@ -71,6 +80,33 @@ def _match_spin_codes(codes: list[str], matcher: dict[str, Any]) -> bool:
     if op == "abbrev_not_prefix":
         return any(not abbrev_spin(c).startswith(value) for c in codes)
     raise ValueError(f"Unknown spin matcher op: {op!r}")
+
+
+POSITION_NAMES = {"C": "camel", "S": "sit", "L": "layback", "U": "upright"}
+
+
+def _check_spin_positions(codes: list[str], spins: dict[str, Any]) -> list[tuple[str, str]]:
+    """Short-program spins that must end in different basic positions — Rule 611 4.c)-e)."""
+    ids = spins.get("differentPositions") or []
+    matchers = {r["id"]: r.get("match") for r in spins.get("requirements", [])}
+    found = [
+        next((c for c in codes if matchers.get(i) and _match_spin_codes([c], matchers[i])), None)
+        for i in ids
+    ]
+    if not ids or None in found:
+        return []
+    positions = [spin_position(c) for c in found]
+    names = " and ".join(found)
+    if len(set(positions)) == len(positions):
+        return [("PASS", f"{names} end in different positions.")]
+    name = POSITION_NAMES.get(positions[0] or "", "same")
+    return [
+        (
+            "FAIL",
+            f"{names} are both {name} spins — each needs a different position; "
+            "the later one will not count.",
+        )
+    ]
 
 
 def check(
@@ -98,7 +134,15 @@ def check(
     jump_passes = [
         e for e in els if e["element"]["type"] in ("jump", "jump_combo", "jump_sequence")
     ]
-    if "passes" in jp:
+    if "passes" in jp and jp.get("passesAreMaximum"):
+        n = len(jump_passes)
+        if n > jp["passes"]:
+            err(f"{n} jump elements; maximum {jp['passes']} allowed.")
+        elif n < jp["passes"]:
+            findings.append(("WARN", f"{n} of {jp['passes']} jump elements used."))
+        else:
+            ok(f"{n} jump elements (maximum {jp['passes']}).")
+    elif "passes" in jp:
         if len(jump_passes) == jp["passes"]:
             ok(f"{len(jump_passes)} jumping passes (need {jp['passes']}).")
         else:
@@ -116,13 +160,19 @@ def check(
             err("Axel type jump required.")
     elif req_axel.get("code"):
         code = req_axel["code"]
-        axels = [c for c in solo_jumps if is_axel(c)]
+        # Legs, not pass codes, as in the TypeScript engine: "2A+2T" does not itself end in "A".
+        legs = jump_legs_from_program(doc)
+        axels = [c for c in legs if is_axel(c)]
         if any(strip_signs(c) == code for c in axels):
             ok(f"Required {code} present.")
         elif axels:
             err(f"Axel present ({axels}) but profile requires exactly {code}.")
         else:
             err(f"Required {code} missing.")
+
+    from compliance_solo_jump_slots import evaluate_solo_jump_slots
+
+    findings.extend(evaluate_solo_jump_slots(doc, profile))
 
     solo_non_axel = jp.get("soloNonAxel")
     if solo_non_axel:
@@ -224,6 +274,7 @@ def check(
             ok(f"{label} present.")
         else:
             err(f"{label} required but missing.")
+    findings.extend(_check_spin_positions(spin_codes, sp))
 
     step_spec = profile.get("sequences", {}).get("stepSequence", {})
     if step_spec and step_spec.get("requiredTurnPresets"):
@@ -253,15 +304,24 @@ def check(
         else:
             err(f"Choreographic sequence missing (need {need}).")
 
-    if profile.get("notPermitted", {}).get("choreoSequence"):
-        cq = [e for e in els if e["element"]["type"] == "choreo_sequence"]
-        if cq:
-            err(
-                f"Choreographic sequence present ({[e['element']['code'] for e in cq]}) "
-                "— NOT permitted in SP (free skate element)."
-            )
-        else:
-            ok("No choreographic sequence (correct for SP).")
+    not_permitted = profile.get("notPermitted", {})
+    for label, el_type, max_n, forbidden in (
+        ("step sequence", "step_sequence", step_spec.get("max"), not_permitted.get("stepSequence")),
+        (
+            "choreographic sequence",
+            "choreo_sequence",
+            choreo_spec.get("max"),
+            not_permitted.get("choreoSequence"),
+        ),
+    ):
+        n = sum(1 for e in els if e["element"]["type"] == el_type)
+        if forbidden:
+            if n:
+                err(f"{label.capitalize()} present — not permitted in this program.")
+            else:
+                ok(f"No {label} (correct for this program).")
+        elif max_n is not None and n > max_n:
+            err(f"{n} {label}s; maximum {max_n} allowed.")
 
     el_spec = profile.get("elements", {})
     if "passes" in el_spec:

@@ -10,12 +10,22 @@ export function isAxel(code: string): boolean {
   return stripSigns(code).endsWith('A')
 }
 
+/** Spin name without its level or the panel's `V` / `*` marks: `CCoSp3V` → `CCoSp`. */
 export function spinAbbrev(code: string): string {
-  return code.replace(/[B1234]$/, '')
+  return code.replace(/[0B1234]?[V*]*$/, '')
 }
 
-export function matchSpinCodes(codes: string[], matcher: { op: string; value?: string }): boolean {
+/** Basic position a spin ends in — a flying spin is named for its landing position. */
+export function spinPosition(code: string): string | null {
+  return /^F?C?([CSLU])Sp$/.exec(spinAbbrev(code))?.[1] ?? null
+}
+
+export function matchSpinCodes(
+  codes: string[],
+  matcher: { op: string; value?: string; values?: string[] },
+): boolean {
   const value = matcher.value ?? ''
+  if (matcher.op === 'abbrev_in') return codes.some((c) => matcher.values?.includes(spinAbbrev(c)))
   if (matcher.op === 'prefix') return codes.some((c) => c.startsWith(value))
   if (matcher.op === 'contains') return codes.some((c) => c.includes(value))
   if (matcher.op === 'abbrev_not_prefix') return codes.some((c) => !spinAbbrev(c).startsWith(value))

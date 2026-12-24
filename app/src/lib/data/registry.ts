@@ -4,6 +4,13 @@ import type { ProgramDocument } from '../types'
 
 export type RequirementsProfileStatus = 'official' | 'community' | 'derived' | 'local'
 
+export type JumpCombinationPattern =
+  | 'double+double'
+  | 'double+triple'
+  | 'triple+triple'
+  | 'quad+double'
+  | 'quad+triple'
+
 export interface RequirementsProfile {
   profileId: string
   version: string
@@ -21,15 +28,21 @@ export interface RequirementsProfile {
   durationSec: { target: number; toleranceSec: number }
   jumps?: {
     passes?: number
+    /** `passes` is a ceiling (free skate), not an exact count (short program). */
+    passesAreMaximum?: boolean
     boxes?: number
     boxBlockingRule?: string
-    requiredAxel?: { code?: string; axelType?: boolean; note?: string }
+    /** `soloCodes`: one of these must stand alone as its own element (Rule 611 a). */
+    requiredAxel?: { code?: string; axelType?: boolean; soloCodes?: string[]; note?: string }
+    /** The prescribed solo jump beside the Axel (Rule 611 b): exact codes, or any jump of these rotations. */
+    soloJump?: { codes?: string[]; rotations?: number[]; note?: string }
     soloNonAxel?: { min?: number; note?: string }
     combination?: {
       count: number
       allowTwoDoubles?: boolean
       legs?: number
-      patterns?: ('double+double' | 'double+triple')[]
+      /** Rotations of the two jumps, in either order. */
+      patterns?: JumpCombinationPattern[]
       secondJump?: { type?: string; minRot?: number; maxRot?: number }
       forbidRepeatOf?: ('requiredAxel' | 'soloNonAxel')[]
       forbidTypes?: string[]
@@ -41,6 +54,8 @@ export interface RequirementsProfile {
       note?: string
     }
     layout?: {
+      /** Alternatives are ceilings ("up to two"), not exact counts. */
+      upTo?: boolean
       alternatives?: {
         combos: number
         sequences: number
@@ -64,8 +79,18 @@ export interface RequirementsProfile {
       basicRepeat?: { oneSingle?: number; oneDouble?: number }
       maxPerType?: number
       maxExecutionsSameJump?: number
+      /** Lowest rotation `maxExecutionsSameJump` applies to; absent = every jump. */
+      maxExecutionsMinRotations?: number
+      /** How many different triple-or-higher jumps may be done twice, and how many of those quads or quints. */
+      maxRepeatedTriplesUp?: number
+      maxRepeatedQuadsUp?: number
+      forbidQuintInMulti?: boolean
       tripleRepeatInMulti?: number
     }
+    /** Rule 353: the last N jump elements started in the second half; base value × factor. */
+    secondHalfBonus?: { factor: number; lastElements: number }
+    /** Rule 612: second execution of the same jump when both are solo; base value × factor. */
+    repeatedSolo?: { factor: number; minRotations: number }
     achievementBonus?: {
       maxTotal?: number
       orderMatters?: boolean
@@ -86,19 +111,26 @@ export interface RequirementsProfile {
       id: string
       must?: string
       note?: string
-      match?: { op: 'prefix' | 'contains' | 'abbrev_not_prefix'; value?: string }
+      match?: {
+        op: 'prefix' | 'contains' | 'abbrev_not_prefix' | 'abbrev_in'
+        value?: string
+        values?: string[]
+      }
     }[]
+    /** Requirement ids whose spins must end in different basic positions. */
+    differentPositions?: string[]
   }
   sequences?: {
     stepSequence?: {
       count?: number
+      max?: number
       note?: string
       requiredTurnPresets?: string[]
       coverage?: 'allInOne' | 'acrossSequences'
     }
-    choreoSequence?: { count?: number; note?: string }
+    choreoSequence?: { count?: number; max?: number; note?: string }
   }
-  notPermitted?: { choreoSequence?: boolean; note?: string }
+  notPermitted?: { choreoSequence?: boolean; stepSequence?: boolean; note?: string }
   /** Pairs / generic scored-element slots (type → minimum count). */
   elements?: {
     passes?: number
@@ -112,10 +144,25 @@ export interface RequirementsProfile {
   review?: ProfileReview
 }
 
+export interface LevelledElement {
+  code: string
+  name?: string
+  levels: Record<string, number>
+  /** Fixed points per GOE step (choreographic elements); otherwise 10% of base value. */
+  goeStep?: number
+}
+
 export interface ElementsCatalogue {
-  jumps: { code: string; name?: string; baseValue: number; revolutions: number }[]
-  spins: { code: string; name?: string; levels: Record<string, number> }[]
-  sequences: { code: string; name?: string; levels: Record<string, number> }[]
+  jumps: {
+    code: string
+    name?: string
+    baseValue: number
+    revolutions: number
+    /** Set only where a downgraded jump isn't worth the same jump with one revolution less. */
+    downgradedValue?: number
+  }[]
+  spins: LevelledElement[]
+  sequences: LevelledElement[]
 }
 
 export interface TurnStepEntry {

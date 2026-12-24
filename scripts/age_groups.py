@@ -12,6 +12,7 @@ from paths import DATA
 
 PcsSource = Literal["age-preset", "manual", "mixed", "unset"]
 
+# Used where no published factor is on file (domestic levels, unknown category).
 SEGMENT_FACTOR = {"short": 1.0, "free": 1.67, "show": 1.0}
 
 FEDERATION_TO_JURISDICTION: dict[str, str] = {
@@ -180,9 +181,33 @@ def segment_factor_for_segment(segment: str | None) -> float:
     return SEGMENT_FACTOR.get(segment, SEGMENT_FACTOR["short"])
 
 
+def segment_factor_for_program(doc: dict[str, Any] | None) -> float:
+    """ISU-published factor for the program's category and gender, else the segment default."""
+    doc = doc or {}
+    axes = ((doc.get("ruleset") or {}).get("id") or "").split(".")
+    competition = doc.get("competition") or {}
+    category = competition.get("category") or (axes[3] if len(axes) > 4 else None)
+    gender = competition.get("gender") or (axes[4] if len(axes) > 4 else None)
+    segment = doc.get("segment") or "short"
+    # Programs store female/male/mixed; the catalogue is keyed ladies/men/pairs like the rule profiles.
+    discipline = doc.get("discipline") or "singles"
+    if gender and discipline == "singles":
+        gender = "men" if gender in ("men", "male") else "ladies"
+    elif gender:
+        gender = discipline
+    if category and gender:
+        isu = _catalogues_by_jurisdiction().get("isu")
+        level = _find_level(isu, category, discipline) or {}
+        factor = level.get("pcsFactors", {}).get(segment, {}).get(gender)
+        if factor is not None:
+            return float(factor)
+    return segment_factor_for_segment(segment)
+
+
 def resolve_pcs_baseline(
     athlete: dict[str, Any] | None,
     segment: str | None,
+    default_factor: float | None = None,
 ) -> tuple[dict[str, float], PcsSource]:
     manual = (athlete or {}).get("pcsBaseline") or {}
     preset = resolve_athlete_level(athlete)
@@ -210,7 +235,9 @@ def resolve_pcs_baseline(
 
     factor = manual.get("segmentFactor")
     if factor is None:
-        factor = segment_factor_for_segment(segment)
+        factor = (
+            default_factor if default_factor is not None else segment_factor_for_segment(segment)
+        )
     else:
         if source == "age-preset":
             source = "mixed"

@@ -44,7 +44,9 @@ export function evaluateJumpLayout(
   const seqRule = profile.jumps?.sequence
 
   const matches = layoutRule.alternatives.some(
-    (alt) => alt.combos === combos.length && alt.sequences === sequences.length,
+    (alt) =>
+      (alt.combos === combos.length && alt.sequences === sequences.length) ||
+      (layoutRule.upTo && combos.length <= alt.combos && sequences.length <= alt.sequences),
   )
   if (!matches) {
     const opts = layoutRule.alternatives
@@ -55,7 +57,7 @@ export function evaluateJumpLayout(
       )
       .join(' or ')
     fail(
-      `Jump layout — ${combos.length} combo(s) and ${sequences.length} sequence(s); must be ${opts}.`,
+      `Jump layout — ${combos.length} combo(s) and ${sequences.length} sequence(s); must be ${layoutRule.upTo ? 'up to ' : ''}${opts}.`,
     )
     return findings
   }
@@ -103,45 +105,28 @@ export function evaluateJumpLayout(
 
   const comboMin = comboLegRule?.min ?? 2
   const comboMax = comboLegRule?.max ?? 2
+  const seqMin = seqRule?.legs?.min ?? 2
+  const seqMax = seqRule?.legs?.max ?? 2
   const pairedMax = seqRule?.maxLegsWhenPairedWithThree ?? 2
 
-  for (const { code } of combos) {
-    const legs = listedLegs(code)
-    let effMax = usesComboSeqLayout ? Math.max(comboMax, 3) : comboMax
-    if (usesComboSeqLayout) {
-      const seqLegs = listedLegs(sequences[0]?.code ?? '').length
-      if (seqLegs >= 3) effMax = pairedMax
-      else if (legs.length >= 3) {
-        if (seqLegs > pairedMax) {
-          fail(`Jump sequence — ${seqLegs} listed legs; max ${pairedMax} when combo has 3 jumps.`)
-          return findings
-        }
-      }
-    }
-    if (legs.length < comboMin || legs.length > effMax) {
-      fail(`Jump combination — ${legs.length} listed legs in ${code}; require ${comboMin}–${effMax}.`)
-      return findings
-    }
+  const long = [...combos, ...sequences].filter(({ code }) => listedLegs(code).length > pairedMax)
+  if (long.length > 1 && Math.max(comboMax, seqMax) > pairedMax) {
+    fail(
+      `Jump layout — only one combination or sequence may have three jumps; found ${long.map((l) => l.code).join(' and ')}.`,
+    )
+    return findings
   }
 
-  for (const { code } of sequences) {
-    const legs = listedLegs(code)
-    const seqMin = seqRule?.legs?.min ?? 2
-    const seqMax = seqRule?.legs?.max ?? 2
-    let effMax = usesComboSeqLayout ? Math.max(seqMax, 3) : seqMax
-    if (usesComboSeqLayout) {
-      const comboLegs = listedLegs(combos[0]?.code ?? '').length
-      if (comboLegs >= 3) effMax = pairedMax
-      else if (legs.length >= 3) {
-        if (comboLegs > pairedMax) {
-          fail(`Jump combination — ${comboLegs} listed legs; max ${pairedMax} when sequence has 3 jumps.`)
-          return findings
-        }
+  for (const [label, elements, min, max] of [
+    ['combination', combos, comboMin, comboMax],
+    ['sequence', sequences, seqMin, seqMax],
+  ] as const) {
+    for (const { code } of elements) {
+      const legs = listedLegs(code).length
+      if (legs < min || legs > max) {
+        fail(`Jump ${label} — ${legs} listed legs in ${code}; require ${min}–${max}.`)
+        return findings
       }
-    }
-    if (legs.length < seqMin || legs.length > effMax) {
-      fail(`Jump sequence — ${legs.length} listed legs in ${code}; require ${seqMin}–${effMax}.`)
-      return findings
     }
   }
 

@@ -6,7 +6,7 @@
   } from '../../store'
   import { formatNumber, parseDecimalInput } from '../../studio/formatNumber'
   import { snapDecimal } from '../../studio/decimalStep'
-  import { displayPcsBaseline } from '../../studio/pcsDefaults'
+  import { displayPcsBaseline, segmentFactorForProgram } from '../../studio/pcsDefaults'
   import type { AthleteProfile, PcsBaseline } from '../../types-athlete'
   import type { ProgramDocument } from '../../types'
   import DecimalStepper from './DecimalStepper.svelte'
@@ -15,7 +15,7 @@
   const PCS_COMPONENT_MIN = 0
   const PCS_COMPONENT_MAX = 10
   const PCS_FACTOR_MIN = 0.5
-  const PCS_FACTOR_MAX = 3
+  const PCS_FACTOR_MAX = 4
 
   interface Props {
     compact?: boolean
@@ -33,7 +33,7 @@
     doc = v
   })
 
-  const pcs = $derived(displayPcsBaseline(profile, doc?.segment))
+  const pcs = $derived(displayPcsBaseline(profile, doc?.segment, segmentFactorForProgram(doc)))
   const pcsSource = $derived(pcs.source)
 
   function pcsBounds(field: keyof PcsBaseline): { min: number; max: number } {

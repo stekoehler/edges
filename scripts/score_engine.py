@@ -3,6 +3,7 @@ import json
 from data_loader import load_elements_catalogue, load_elements_catalogue_for_document
 from paths import FIXTURES
 from scoring import element_value as _element_value
+from scoring import goe_points as _goe_points
 from scoring import index_catalogue
 
 _DEFAULT_CAT = None
@@ -27,6 +28,11 @@ def element_value(code: str, doc: dict | None = None) -> float:
     else:
         jump, spin, seq = _default_tables()
     return _element_value(code, jump=jump, spin=spin, seq=seq)
+
+
+def goe_points(code: str, goe: float, base_value: float, doc: dict) -> float:
+    jump, spin, seq = tables_for_document(doc)
+    return _goe_points(code, goe, base_value, jump=jump, spin=spin, seq=seq)
 
 
 if __name__ == "__main__":

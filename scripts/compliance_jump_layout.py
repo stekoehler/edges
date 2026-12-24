@@ -58,7 +58,12 @@ def evaluate_jump_layout(
     seq_rule = jumps.get("sequence") or {}
 
     matches = any(
-        alt.get("combos") == len(combos) and alt.get("sequences") == len(sequences)
+        (alt.get("combos") == len(combos) and alt.get("sequences") == len(sequences))
+        or (
+            layout_rule.get("upTo")
+            and len(combos) <= alt.get("combos", 0)
+            and len(sequences) <= alt.get("sequences", 0)
+        )
         for alt in alternatives
     )
     if not matches:
@@ -68,7 +73,8 @@ def evaluate_jump_layout(
             for a in alternatives
         )
         fail(
-            f"Jump layout — {len(combos)} combo(s) and {len(sequences)} sequence(s); must be {opts}."
+            f"Jump layout — {len(combos)} combo(s) and {len(sequences)} sequence(s); "
+            f"must be {'up to ' if layout_rule.get('upTo') else ''}{opts}."
         )
         return findings
 
@@ -106,45 +112,29 @@ def evaluate_jump_layout(
 
     combo_min = combo_leg_rule.get("min", 2)
     combo_max = combo_leg_rule.get("max", 2)
+    seq_min = (seq_rule.get("legs") or {}).get("min", 2)
+    seq_max = (seq_rule.get("legs") or {}).get("max", 2)
     paired_max = seq_rule.get("maxLegsWhenPairedWithThree", 2)
 
-    for item in combos:
-        legs = listed_legs(item["code"])
-        eff_max = max(combo_max, 3) if uses_combo_seq else combo_max
-        if uses_combo_seq:
-            seq_legs = len(listed_legs(sequences[0]["code"]))
-            if seq_legs >= 3:
-                eff_max = paired_max
-            elif len(legs) >= 3 and seq_legs > paired_max:
-                fail(
-                    f"Jump sequence — {seq_legs} listed legs; max {paired_max} when combo has 3 jumps."
-                )
-                return findings
-        if len(legs) < combo_min or len(legs) > eff_max:
-            fail(
-                f"Jump combination — {len(legs)} listed legs in {item['code']}; require {combo_min}–{eff_max}."
-            )
-            return findings
+    long = [i["code"] for i in [*combos, *sequences] if len(listed_legs(i["code"])) > paired_max]
+    if len(long) > 1 and max(combo_max, seq_max) > paired_max:
+        fail(
+            "Jump layout — only one combination or sequence may have three jumps; "
+            f"found {' and '.join(long)}."
+        )
+        return findings
 
-    for item in sequences:
-        legs = listed_legs(item["code"])
-        seq_min = (seq_rule.get("legs") or {}).get("min", 2)
-        seq_max = (seq_rule.get("legs") or {}).get("max", 2)
-        eff_max = max(seq_max, 3) if uses_combo_seq else seq_max
-        if uses_combo_seq:
-            combo_legs = len(listed_legs(combos[0]["code"]))
-            if combo_legs >= 3:
-                eff_max = paired_max
-            elif len(legs) >= 3 and combo_legs > paired_max:
+    for label, elements, min_n, max_n in (
+        ("combination", combos, combo_min, combo_max),
+        ("sequence", sequences, seq_min, seq_max),
+    ):
+        for item in elements:
+            legs = len(listed_legs(item["code"]))
+            if legs < min_n or legs > max_n:
                 fail(
-                    f"Jump combination — {combo_legs} listed legs; max {paired_max} when sequence has 3 jumps."
+                    f"Jump {label} — {legs} listed legs in {item['code']}; require {min_n}–{max_n}."
                 )
                 return findings
-        if len(legs) < seq_min or len(legs) > eff_max:
-            fail(
-                f"Jump sequence — {len(legs)} listed legs in {item['code']}; require {seq_min}–{eff_max}."
-            )
-            return findings
 
     return findings
 

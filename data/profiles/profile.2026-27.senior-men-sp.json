@@ -1,11 +1,11 @@
 {
   "$schema": "https://chorecode.org/schema/v0.2/requirements.schema.json",
   "profileId": "isu.singles.2026-27.senior.men.sp",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "status": "official",
   "sovTableId": "isu.comm2786.sov.2026-27",
   "season": "2026-27",
-  "source": "ISU Technical Panel Handbook Single Skating 2026-27; ISU Communication No. 2786 (2026-27 SOV)",
+  "source": "ISU Special Regulations Single & Pair Skating and Ice Dance 2026 (as of 12 June 2026), Rules 502, 611; ISU Technical Panel Handbook Single Skating 2026-27 (15 July 2026); ISU Communication No. 2786 (2026-27 SOV)",
   "discipline": "singles",
   "segment": "short",
   "category": "senior",
@@ -17,13 +17,40 @@
   "jumps": {
     "passes": 3,
     "requiredAxel": {
-      "code": "2A"
+      "soloCodes": [
+        "2A",
+        "3A"
+      ]
     },
-    "soloNonAxel": {
-      "min": 1
+    "soloJump": {
+      "rotations": [
+        3,
+        4
+      ]
     },
     "combination": {
-      "count": 1
+      "count": 1,
+      "legs": 2,
+      "patterns": [
+        "double+triple",
+        "triple+triple",
+        "quad+double",
+        "quad+triple"
+      ],
+      "forbidRepeatOf": [
+        "requiredAxel",
+        "soloNonAxel"
+      ],
+      "forbidTypes": [
+        "Eu"
+      ]
+    },
+    "euler": {
+      "forbidInSpCombo": true
+    },
+    "secondHalfBonus": {
+      "factor": 1.1,
+      "lastElements": 1
     },
     "boxes": 3,
     "boxBlockingRule": "A jump not satisfying requirements has no value but still blocks an empty jumping box."
@@ -36,30 +63,59 @@
         "id": "flying",
         "must": "flying spin",
         "match": {
-          "op": "prefix",
-          "value": "F"
+          "op": "abbrev_in",
+          "values": [
+            "FCSp",
+            "FSSp",
+            "FLSp",
+            "FUSp"
+          ]
         }
       },
       {
         "id": "changefoot_combo",
-        "must": "spin combination with change of foot",
+        "must": "spin combination with one change of foot",
         "match": {
-          "op": "contains",
-          "value": "Co"
+          "op": "abbrev_in",
+          "values": [
+            "CCoSp"
+          ]
         }
       },
       {
         "id": "single_pos",
-        "must": "spin in one position (layback/camel/sit)"
+        "must": "spin in one position with one change of foot (camel or sit)",
+        "match": {
+          "op": "abbrev_in",
+          "values": [
+            "CCSp",
+            "CSSp"
+          ]
+        }
       }
+    ],
+    "differentPositions": [
+      "flying",
+      "single_pos"
     ]
   },
   "sequences": {
     "stepSequence": {
-      "count": 1
+      "count": 1,
+      "max": 1
     }
   },
   "notPermitted": {
     "choreoSequence": true
-  }
+  },
+  "requiredElements": [
+    "Double or triple Axel",
+    "Triple or quadruple jump",
+    "Jump combination: a double and a triple, two triples, or a quad and a double or triple",
+    "Flying spin, landing in a different position from the spin in one position",
+    "Camel or sit spin with only one change of foot",
+    "Spin combination with only one change of foot",
+    "Step sequence fully utilizing the ice surface",
+    "Combination jumps must differ from both solo jumps; no Euler; no quintuple jumps"
+  ]
 }

@@ -31,9 +31,11 @@ const athleteRaw = JSON.parse(
 const athlete = normalizeAthleteProfile(athleteRaw)
 const forecast = scoreProgram(doc, athlete)
 
-assert('TES matches BV when GOE neutral', forecast.tes === 30.8)
-assert('PCS junior short preset', forecast.pcs === 20.0)
-assert('TSS is TES + PCS', forecast.tss === 50.8)
+// Table values add up to 30.8; the 3Lo in the second half counts 5.39 instead of 4.9.
+assert('TES is BV with the second-half bonus when GOE neutral', forecast.tes === 31.29)
+// Junior women SP: 6.75, 6.5, 6.75 at factor 1.33, each rounded, then added.
+assert('PCS junior short preset', forecast.pcs === 26.61)
+assert('TSS is TES + PCS', forecast.tss === 57.9)
 assert('element lines count', forecast.elements.length === 7)
 
 const goeDoc: ProgramDocument = structuredClone(doc)

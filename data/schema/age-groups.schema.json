@@ -26,6 +26,14 @@
               "skatingSkills": { "type": "number" }
             }
           },
+          "pcsFactors": {
+            "type": "object",
+            "description": "Program component factor by segment, then by competition gender.",
+            "additionalProperties": {
+              "type": "object",
+              "additionalProperties": { "type": "number", "exclusiveMinimum": 0 }
+            }
+          },
           "glideSpeedMps": { "type": "number" },
           "isuEquivalent": { "type": ["string", "null"] },
           "eligibility": {

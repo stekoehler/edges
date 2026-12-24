@@ -3,6 +3,8 @@
  * Catalogues: data/catalogues/age-groups.*.json via manifest.
  */
 
+import { roundPoints } from '../engine/roundPoints'
+import { profileGenderFromProgram, readStoredProgramGender } from './rulesetResolver'
 import manifest from '@data/manifest.json'
 import type { AthleteProfile, PcsBaseline } from '../types-athlete'
 import { AGE_GROUP_OPTIONS, type AgeGroup } from '../types-athlete'
@@ -48,6 +50,8 @@ export interface AgeGroupLevelEntry {
     presentation: number
     skatingSkills: number
   }
+  /** Program component factor by segment, then by competition gender. */
+  pcsFactors?: Record<string, Record<string, number>>
   glideSpeedMps?: number
   isuEquivalent?: string | null
   eligibility?: {
@@ -137,6 +141,7 @@ const LEGACY_AGE_GROUP_MAP: Partial<
   senior: { jurisdiction: 'isu', levelId: 'senior' },
 }
 
+/** Used where no published factor is on file (domestic levels, unknown category). */
 export const SEGMENT_FACTOR_BY_SEGMENT: Record<string, number> = {
   short: 1.0,
   free: 1.67,
@@ -273,9 +278,34 @@ export function segmentFactorForSegment(segment?: ProgramDocument['segment']): n
   return SEGMENT_FACTOR_BY_SEGMENT[segment] ?? SEGMENT_FACTOR_BY_SEGMENT.short
 }
 
+/** Category and gender as set on the program, else as spelled in its ruleset id. */
+function competitionAxes(doc: ProgramDocument | null): { category?: string; gender?: string } {
+  // e.g. isu.singles.2026-27.junior.ladies.sp
+  const [, , , category, gender] = doc?.ruleset?.id?.split('.') ?? []
+  return {
+    category: doc?.competition?.category ?? category,
+    gender: doc?.competition?.gender ?? gender,
+  }
+}
+
+function publishedSegmentFactor(doc: ProgramDocument | null): number | undefined {
+  const { category, gender } = competitionAxes(doc)
+  if (!category || !gender) return undefined
+  const discipline = documentDisciplineTrack(doc)
+  // Programs store female/male; the catalogue is keyed ladies/men like the rule profiles.
+  const key = profileGenderFromProgram(discipline, readStoredProgramGender(discipline, gender))
+  return findIsuLevel(category, discipline)?.pcsFactors?.[doc?.segment ?? 'short']?.[key]
+}
+
+/** PCS factor for this program: ISU-published where there is one, else the segment default. */
+export function segmentFactorForProgram(doc: ProgramDocument | null): number {
+  return publishedSegmentFactor(doc) ?? segmentFactorForSegment(doc?.segment)
+}
+
 export function resolvePcsBaseline(
   profile: AthleteProfile | null,
   segment?: ProgramDocument['segment'],
+  defaultFactor = segmentFactorForSegment(segment),
 ): ResolvedPcsBaseline {
   const manual: PcsBaseline = profile?.pcsBaseline ?? {}
   const preset = resolveAthleteLevel(profile)
@@ -308,7 +338,7 @@ export function resolvePcsBaseline(
   const segmentFactor =
     manual.segmentFactor != null && Number.isFinite(manual.segmentFactor)
       ? manual.segmentFactor
-      : segmentFactorForSegment(segment)
+      : defaultFactor
 
   if (manual.segmentFactor != null && source === 'age-preset') {
     source = 'mixed'
@@ -340,7 +370,7 @@ export function resolveProgramPcsBaseline(
 ): ResolvedPcsBaseline {
   const segment = doc?.segment
   if (profile) {
-    return resolvePcsBaseline(profile, segment)
+    return resolvePcsBaseline(profile, segment, segmentFactorForProgram(doc))
   }
 
   const transported = doc?.meta?.pcs
@@ -349,7 +379,12 @@ export function resolveProgramPcsBaseline(
       composition: transported.composition,
       presentation: transported.presentation,
       skatingSkills: transported.skatingSkills,
-      segmentFactor: transported.segmentFactor,
+      // Files saved before men's and women's factors existed carry the old default, which was
+      // never right for a level that has a published factor. A factor the coach set is kept.
+      segmentFactor:
+        transported.segmentFactor === segmentFactorForSegment(segment)
+          ? segmentFactorForProgram(doc)
+          : transported.segmentFactor,
       source: 'transported',
       levelId: null,
       levelLabel: null,
@@ -362,7 +397,7 @@ export function resolveProgramPcsBaseline(
   const components = preset?.pcs ?? { composition: 0, presentation: 0, skatingSkills: 0 }
   return {
     ...components,
-    segmentFactor: segmentFactorForSegment(segment),
+    segmentFactor: segmentFactorForProgram(doc),
     source: preset ? 'compliance-default' : 'unset',
     levelId: preset?.levelId ?? null,
     levelLabel: preset?.levelLabel ?? null,
@@ -376,7 +411,7 @@ export function capturePcsSnapshot(
   profile: AthleteProfile,
   doc: ProgramDocument | null,
 ): ProgramPcsSnapshot {
-  const baseline = resolvePcsBaseline(profile, doc?.segment)
+  const baseline = resolvePcsBaseline(profile, doc?.segment, segmentFactorForProgram(doc))
   return {
     composition: baseline.composition,
     presentation: baseline.presentation,
@@ -388,18 +423,24 @@ export function capturePcsSnapshot(
 }
 
 export function plannedPcsTotal(baseline: ResolvedPcsBaseline): number {
-  const sum = baseline.composition + baseline.presentation + baseline.skatingSkills
-  return Math.round(sum * baseline.segmentFactor * 100) / 100
+  // Rule 353 1.m): each component is factored and rounded before they are added.
+  const { composition, presentation, skatingSkills, segmentFactor } = baseline
+  const total = [composition, presentation, skatingSkills].reduce(
+    (sum, mark) => sum + roundPoints(mark * segmentFactor),
+    0,
+  )
+  return roundPoints(total)
 }
 
 export function displayPcsBaseline(
   profile: AthleteProfile | null,
   segment?: ProgramDocument['segment'],
+  defaultFactor?: number,
 ): PcsBaseline & {
   source: PcsBaselineSource
   levelLabel: string | null
 } {
-  const resolved = resolvePcsBaseline(profile, segment)
+  const resolved = resolvePcsBaseline(profile, segment, defaultFactor)
   return {
     composition: resolved.composition,
     presentation: resolved.presentation,

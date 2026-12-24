@@ -14,6 +14,7 @@ from paths import PROFILES
 
 SEASON = "2026-27"
 PROFILE_DOCUMENT_VERSION = "1.0.0"
+SINGLES_DOCUMENT_VERSION = "1.1.0"
 PROFILE_STATUS_OFFICIAL = "official"
 SOV_ID = "isu.comm2786.sov.2026-27"
 COMM = "ISU Communication No. 2770 (International Novice Competitions 2026/27)"
@@ -23,29 +24,59 @@ COMM_URL = (
     "2770-SP-Novice-Guidelines-2026-27--1773847099-7438.pdf"
 )
 
-NOVICE_SPIN_COMBO = {
-    "id": "changefoot_combo",
-    "must": "spin combination with change of foot",
-    "match": {"op": "contains", "value": "Co"},
-}
 
-BASIC_FS_SPINS = {
-    "count": 2,
-    "distinctAbbrev": True,
-    "requirements": [NOVICE_SPIN_COMBO],
-}
+def two_spins(combination: tuple[str, list[str]], other: tuple[str, str, list[str]]) -> dict:
+    combo_must, combo_names = combination
+    other_id, other_must, other_names = other
+    return {
+        "count": 2,
+        "distinctAbbrev": True,
+        "requirements": [
+            {
+                "id": "spin_combo",
+                "must": combo_must,
+                "match": {"op": "abbrev_in", "values": combo_names},
+            },
+            {
+                "id": other_id,
+                "must": other_must,
+                "match": {"op": "abbrev_in", "values": other_names},
+            },
+        ],
+    }
 
-INTERMEDIATE_FS_SPINS = {
-    "count": 2,
-    "distinctAbbrev": True,
-    "requirements": [NOVICE_SPIN_COMBO],
-}
 
-ADVANCED_SP_SPINS = {
-    "count": 2,
-    "distinctAbbrev": True,
-    "requirements": [NOVICE_SPIN_COMBO],
-}
+STATIONARY = ["CSp", "SSp", "LSp", "USp"]
+CHANGE_FOOT = ["CCSp", "CSSp", "CLSp", "CUSp"]
+CHANGE_FOOT_COMBO = ("spin combination with change of foot, no flying entry", ["CCoSp"])
+
+BASIC_FS_SPINS = two_spins(
+    ("spin combination (change of foot optional)", ["CoSp", "CCoSp", "FCoSp", "FCCoSp"]),
+    ("single_pos", "spin in one position, no change of foot, no flying entry", STATIONARY),
+)
+
+INTERMEDIATE_FS_SPINS = two_spins(
+    ("spin combination (change of foot optional), no flying entry", ["CoSp", "CCoSp"]),
+    (
+        "single_pos",
+        "spin in one position (change of foot or flying entry allowed)",
+        [f"{fly}{name}" for fly in ("", "F") for name in (*STATIONARY, *CHANGE_FOOT)],
+    ),
+)
+
+ADVANCED_SP_SPINS_GIRLS = two_spins(
+    CHANGE_FOOT_COMBO,
+    (
+        "single_pos",
+        "spin in one position without change of foot (layback or sit), no flying entry",
+        ["LSp", "SSp"],
+    ),
+)
+
+ADVANCED_SP_SPINS_BOYS = two_spins(
+    CHANGE_FOOT_COMBO,
+    ("single_pos", "spin in one position with change of foot (sit), no flying entry", ["CSSp"]),
+)
 
 ADVANCED_SP_COMBO = {
     "count": 1,
@@ -59,22 +90,15 @@ ADVANCED_SP_COMBO = {
 
 ADVANCED_SP_STSQ = {
     "count": 1,
+    "max": 1,
     "requiredTurnPresets": ["novice.fo-counter", "novice.bo-loop"],
     "coverage": "allInOne",
 }
 
-ADVANCED_FS_SPINS = {
-    "count": 2,
-    "distinctAbbrev": True,
-    "requirements": [
-        NOVICE_SPIN_COMBO,
-        {
-            "id": "flying_camel",
-            "must": "flying camel spin (no change of foot)",
-            "match": {"op": "prefix", "value": "F"},
-        },
-    ],
-}
+ADVANCED_FS_SPINS = two_spins(
+    CHANGE_FOOT_COMBO,
+    ("flying_camel", "flying camel spin (no change of foot)", ["FCSp"]),
+)
 
 EULER_NOTE = (
     "Euler (half-loop) in combo/sequence: called but not counted as listed jump; "
@@ -92,6 +116,7 @@ VARIETY_BONUS = {
 }
 
 FS_JUMP_LAYOUT = {
+    "upTo": True,
     "alternatives": [
         {"combos": 2, "sequences": 0},
         {"combos": 1, "sequences": 1, "comboWithoutEuler": True},
@@ -194,19 +219,20 @@ SINGLES_PACK = [
         "duration": 150,
         "jumps": {
             "passes": 5,
+            "passesAreMaximum": True,
             "requiredAxel": {"axelType": True},
             "boxes": 5,
             "varietyBonus": VARIETY_BONUS,
             **FS_JUMPS_BASIC,
         },
         "spins": BASIC_FS_SPINS,
-        "sequences": {"stepSequence": {"count": 1}},
+        "sequences": {"stepSequence": {"count": 1, "max": 1}},
         "notPermitted": {"choreoSequence": True},
         "wellBalanced": [
             "Max 5 jump elements; up to 2 combos or 1 combo (no Euler) + 1 sequence (2 jumps each)",
             EULER_NOTE,
             "No triple/quadruple jumps; repeat rules per Comm 2770 §2.1",
-            "2 spins: combo with change of foot + single-position basic (camel/sit/layback/upright), no flying on latter",
+            "2 spins: combo (change of foot optional) + single-position basic (camel/sit/layback/upright), no flying on latter",
             "StSq: skating movement required; twizzle min 2 rev for difficult turn credit",
             "Levels capped at 2",
             VARIETY_BONUS_NOTE,
@@ -220,19 +246,20 @@ SINGLES_PACK = [
         "duration": 150,
         "jumps": {
             "passes": 5,
+            "passesAreMaximum": True,
             "requiredAxel": {"axelType": True},
             "boxes": 5,
             "varietyBonus": VARIETY_BONUS,
             **FS_JUMPS_BASIC,
         },
         "spins": BASIC_FS_SPINS,
-        "sequences": {"stepSequence": {"count": 1}},
+        "sequences": {"stepSequence": {"count": 1, "max": 1}},
         "notPermitted": {"choreoSequence": True},
         "wellBalanced": [
             "Max 5 jump elements; up to 2 combos or 1 combo (no Euler) + 1 sequence (2 jumps each)",
             EULER_NOTE,
             "No triple/quadruple jumps; repeat rules per Comm 2770 §2.1",
-            "2 spins: combo with change of foot + single-position basic (camel/sit/layback/upright), no flying on latter",
+            "2 spins: combo (change of foot optional) + single-position basic (camel/sit/layback/upright), no flying on latter",
             "StSq: skating movement required; twizzle min 2 rev for difficult turn credit",
             "Levels capped at 2",
             VARIETY_BONUS_NOTE,
@@ -247,13 +274,14 @@ SINGLES_PACK = [
         "duration": 150,
         "jumps": {
             "passes": 5,
+            "passesAreMaximum": True,
             "requiredAxel": {"axelType": True},
             "boxes": 5,
             "varietyBonus": VARIETY_BONUS,
             **FS_JUMPS_BASIC,
         },
         "spins": INTERMEDIATE_FS_SPINS,
-        "sequences": {"stepSequence": {"count": 1}},
+        "sequences": {"stepSequence": {"count": 1, "max": 1}},
         "notPermitted": {"choreoSequence": True},
         "wellBalanced": [
             "Max 5 jump elements; up to 2 combos or 1 combo (no Euler) + 1 sequence (2 jumps each)",
@@ -273,13 +301,14 @@ SINGLES_PACK = [
         "duration": 150,
         "jumps": {
             "passes": 5,
+            "passesAreMaximum": True,
             "requiredAxel": {"axelType": True},
             "boxes": 5,
             "varietyBonus": VARIETY_BONUS,
             **FS_JUMPS_BASIC,
         },
         "spins": INTERMEDIATE_FS_SPINS,
-        "sequences": {"stepSequence": {"count": 1}},
+        "sequences": {"stepSequence": {"count": 1, "max": 1}},
         "notPermitted": {"choreoSequence": True},
         "wellBalanced": [
             "Max 5 jump elements; up to 2 combos or 1 combo (no Euler) + 1 sequence (2 jumps each)",
@@ -307,7 +336,7 @@ SINGLES_PACK = [
             "achievementBonus": ADV_ACHIEVEMENT_SP,
             "boxes": 3,
         },
-        "spins": ADVANCED_SP_SPINS,
+        "spins": ADVANCED_SP_SPINS_GIRLS,
         "sequences": {"stepSequence": ADVANCED_SP_STSQ},
         "notPermitted": {"choreoSequence": True},
         "requiredElements": [
@@ -335,7 +364,7 @@ SINGLES_PACK = [
             "achievementBonus": ADV_ACHIEVEMENT_SP,
             "boxes": 3,
         },
-        "spins": ADVANCED_SP_SPINS,
+        "spins": ADVANCED_SP_SPINS_BOYS,
         "sequences": {"stepSequence": ADVANCED_SP_STSQ},
         "notPermitted": {"choreoSequence": True},
         "requiredElements": [
@@ -356,6 +385,7 @@ SINGLES_PACK = [
         "duration": 180,
         "jumps": {
             "passes": 5,
+            "passesAreMaximum": True,
             "requiredAxel": {"axelType": True},
             "boxes": 5,
             "varietyBonus": VARIETY_BONUS,
@@ -363,7 +393,8 @@ SINGLES_PACK = [
             **FS_JUMPS_ADVANCED,
         },
         "spins": ADVANCED_FS_SPINS,
-        "sequences": {"choreoSequence": {"count": 1}},
+        "sequences": {"choreoSequence": {"count": 1, "max": 1}},
+        "notPermitted": {"stepSequence": True},
         "wellBalanced": [
             "Max 5 jump elements (Comm 2770 §2.3; was 6 in 2699)",
             "Up to 2 combos or 1 combo (no Euler) + 1 sequence (one up to 3 jumps)",
@@ -383,6 +414,7 @@ SINGLES_PACK = [
         "duration": 180,
         "jumps": {
             "passes": 5,
+            "passesAreMaximum": True,
             "requiredAxel": {"axelType": True},
             "boxes": 5,
             "varietyBonus": VARIETY_BONUS,
@@ -390,7 +422,8 @@ SINGLES_PACK = [
             **FS_JUMPS_ADVANCED,
         },
         "spins": ADVANCED_FS_SPINS,
-        "sequences": {"choreoSequence": {"count": 1}},
+        "sequences": {"choreoSequence": {"count": 1, "max": 1}},
+        "notPermitted": {"stepSequence": True},
         "wellBalanced": [
             "Max 5 jump elements (Comm 2770 §2.3; was 6 in 2699)",
             "Up to 2 combos or 1 combo (no Euler) + 1 sequence (one up to 3 jumps)",
@@ -501,7 +534,7 @@ def build_singles_profile(entry: dict) -> dict:
     out: dict = {
         "$schema": "https://chorecode.org/schema/v0.2/requirements.schema.json",
         "profileId": profile_id(entry),
-        "version": PROFILE_DOCUMENT_VERSION,
+        "version": SINGLES_DOCUMENT_VERSION,
         "status": PROFILE_STATUS_OFFICIAL,
         "sovTableId": SOV_ID,
         "season": SEASON,
