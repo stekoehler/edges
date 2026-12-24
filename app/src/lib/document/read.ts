@@ -508,6 +508,30 @@ export function boardsNoteEventLabel(
   return programEventLabel(event)
 }
 
+/**
+ * Plain-text digest of a Rinkside boards session, for the OS share sheet / clipboard.
+ * Deliberately text, not a structured re-importable file — boards notes are already
+ * unstructured quick jottings (no role/carriage/quality tagging like full coach
+ * Annotations), so flattening to text loses little. Getting a note from phone-Rinkside to a
+ * different Studio machine has no shared storage to rely on (see appendAnnotationToWorkspace's
+ * doc comment) — this is the explicit, manual handoff for that gap, same idiom as the rest of
+ * the product's file-based handoffs.
+ */
+export function formatBoardsNotesForShare(
+  doc: ProgramDocument | null,
+  formatTime: (sec: number) => string,
+): string {
+  const notes = getBoardsLiveNotes(doc)
+  if (!notes.length) return ''
+  const title = doc?.meta?.title?.trim() || 'Program'
+  const lines = notes.map((note) => {
+    const label = formatBoardsNoteLabel(note, formatTime)
+    const eventLabel = boardsNoteEventLabel(doc, note)
+    return eventLabel ? `${label} (${eventLabel})` : label
+  })
+  return [`Rinkside session notes — ${title}`, '', ...lines].join('\n')
+}
+
 export interface MapPathEvent {
   id: string
   label: string

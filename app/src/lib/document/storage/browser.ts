@@ -25,6 +25,7 @@ import {
   workspaceLoadedPackage,
   audioBytesFromBlob,
   mimeFromLoadedAudio,
+  unpackPackage,
 } from '../../package/edges'
 import type { DocumentStorage } from './types'
 import type { ProgramDocument } from '../../types'
@@ -33,6 +34,7 @@ import {
   fsaaAvailable,
   pickOpenFileHandle,
   pickSaveFileHandle,
+  readHandleBytes,
   subscribePendingOpen,
   takePendingOpenHandle,
 } from './nativeFile'
@@ -44,6 +46,24 @@ import { bindVaultDirectory, getVaultBinding, pickVaultDirectory } from '../libr
 import { recordProgramOpened, removeRecent } from '../library/recentsIndex'
 import { excludeFromLibrary } from '../library/libraryExclusions'
 import { resolveAthleteProfileForProgram } from '../../studio/athleteProfileForProgram'
+
+/** Music the bound file already holds, if it is still this program's track. */
+async function musicAlreadyInFile(
+  handle: FileSystemFileHandle,
+  audioRef: string | undefined,
+): Promise<{ audioBytes: Uint8Array; audioMime: string } | null> {
+  if (!audioRef) return null
+  try {
+    const existing = await unpackPackage(await readHandleBytes(handle))
+    if (!existing.audioBlob || existing.program.music?.audioRef !== audioRef) return null
+    return {
+      audioBytes: await audioBytesFromBlob(existing.audioBlob),
+      audioMime: mimeFromLoadedAudio(existing.audioBlob),
+    }
+  } catch {
+    return null // unreadable or empty file — nothing to carry over
+  }
+}
 
 async function packAndWriteProgramToBoundFile(
   program: ProgramDocument,
@@ -58,11 +78,18 @@ async function packAndWriteProgramToBoundFile(
     throw new Error('No file is associated with this program.')
   }
   const policy = binding.packPolicy
+  // A save with no audio in hand (e.g. fired just after the program was closed) must not strip
+  // the music from a file that carries it.
+  const music = !policy.embedAudio
+    ? null
+    : options?.audioBytes?.length
+      ? { audioBytes: options.audioBytes, audioMime: options.audioMime }
+      : await musicAlreadyInFile(binding.handle, program.music?.audioRef)
   const bytes = await prepareProgramExport(program, {
-    embedAudio: policy.embedAudio && Boolean(options?.audioBytes?.length),
+    embedAudio: Boolean(music),
     embedAthlete: policy.embedAthlete,
-    audioBytes: policy.embedAudio ? options?.audioBytes : undefined,
-    audioMime: options?.audioMime,
+    audioBytes: music?.audioBytes,
+    audioMime: music?.audioMime,
     athleteProfile: resolveAthleteProfileForProgram(program),
   })
   return writeBoundFile(program, bytes)

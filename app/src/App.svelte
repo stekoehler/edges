@@ -26,7 +26,6 @@
   import ReceiveBanner from './lib/components/studio/ReceiveBanner.svelte'
   import DuplicateProgramDialog from './lib/components/studio/DuplicateProgramDialog.svelte'
   import { keepProgram, type ExistingProgram } from './lib/document/library/keepProgram'
-  import type { PackPolicy } from './lib/document/storage/packPolicy'
   import { installProgramDropTarget } from './lib/receive/programDrop'
   import NewProgramDialog from './lib/components/studio/NewProgramDialog.svelte'
   import LibraryScreen from './lib/components/studio/LibraryScreen.svelte'
@@ -67,11 +66,13 @@
     clearDismissedOpenConsent,
     loadDismissedOpenConsentIds,
     persistDismissedOpenConsent,
+    saveOpenProgramToNewFile,
   } from './lib/document/fileAccessConsent'
   import { initTabLock } from './lib/document/storage/tabLock'
   import type { LibraryProgramRef } from './lib/document/library/types'
   import type { DurabilityState } from './lib/document/storage/durability'
   import { loadFileBinding } from './lib/document/storage/fileBindings'
+  import { packPolicyFromFile, type PackPolicy } from './lib/document/storage/packPolicy'
   import {
     dismissFsaaNudge,
     FSAA_NUDGE_COPY,
@@ -192,6 +193,7 @@
     updateProgram,
     type PendingCategorySync,
   } from './lib/store'
+  import { programAudioBlob } from './lib/music/programAudio'
   import type { LoadedPackage, ProgramDocument } from './lib/types'
   import { physicsHintClass, type PlacementPhysicsHint } from './lib/studio/placementPhysics'
   import { studioStatusAnnouncement } from './lib/studio/statusAnnouncement'
@@ -237,6 +239,8 @@
   let libraryScanning = $state(false)
   let libraryLoading = $state(true)
   let tabBlocked = $state(false)
+  /** The other tab closed, but this copy may be older than what it saved — reload before editing. */
+  let tabFreed = $state(false)
   let fileSaveConsent = $state<FileWriteConsent | null>(null)
   let categorySync = $state<PendingCategorySync | null>(null)
   let fileConsentAuthorizing = $state(false)
@@ -338,6 +342,7 @@
       doc,
       libraryActive,
       tabBlocked,
+      tabFreed,
       fileConsentAuthorizing,
       durabilityState,
       durabilityAtMs,
@@ -665,6 +670,7 @@
   }
 
   function onClearProgram() {
+    if (tabBlocked) return
     if (!doc) return
     const n = doc.events.filter((e) => e.kind === 'element' && e.element).length
     if (n === 0) {
@@ -697,7 +703,7 @@
           await saveBoundFileNow(
             current,
             async () => {
-              const blob = get(loaded)?.audioBlob
+              const blob = programAudioBlob(get(loaded))
               return blob ? documentStorage.audioBytesFromBlob(blob) : undefined
             },
             () => getLoadedAudioMime(),
@@ -713,6 +719,7 @@
   }
 
   function onKeydown(e: KeyboardEvent) {
+    if (tabBlocked && e.key !== 'Escape') return
     const typing = isTypingTarget(e.target)
 
     if (e.key === 'Escape') {
@@ -953,15 +960,26 @@
   }
 
   onMount(() => {
-    const stopAutosave = documentStorage.initAutosave(
-      program,
-      () => get(loaded)?.audioBlob ?? null,
-      () => get(program)?.music?.sourceLabel ?? get(program)?.meta?.title,
-      () => getLoadedAudioMime(),
-    )
+    const startAutosave = () =>
+      documentStorage.initAutosave(
+        program,
+        () => programAudioBlob(get(loaded)),
+        () => get(program)?.music?.sourceLabel ?? get(program)?.meta?.title,
+        () => getLoadedAudioMime(),
+      )
+    let stopAutosave = startAutosave()
 
+    // A blocked tab must not save either: its copy goes stale while the other tab edits.
     const tabLock = initTabLock((blocked) => {
-      tabBlocked = blocked
+      if (blocked) {
+        tabBlocked = true
+        stopAutosave()
+      } else if (get(program)) {
+        tabFreed = true
+      } else {
+        tabBlocked = false
+        stopAutosave = startAutosave()
+      }
     })
 
     void (async () => {
@@ -1136,10 +1154,7 @@
     receivedBytes = bytes
     receivedFileName = fileName
     // Carried from what actually arrived, so a file sent with music keeps its music on save.
-    receivedPackPolicy = {
-      embedAudio: Boolean(pkg.audioBlob),
-      embedAthlete: Boolean(pkg.athleteProfile),
-    }
+    receivedPackPolicy = packPolicyFromFile(pkg)
     receiveHasLibrary = await coachHasPrograms(receivedDocumentId)
     onExportStatus(null)
     await ensureAthleteProfile()
@@ -1400,6 +1415,27 @@
     if (consent) fileSaveConsent = consent
   }
 
+  async function saveToNewFile() {
+    if (tabBlocked || fileConsentAuthorizing) return
+    fileConsentAuthorizing = true
+    try {
+      const saved = await saveOpenProgramToNewFile()
+      if (!saved) return
+      hasFileBinding = true
+      const pkg = get(loaded)
+      if (pkg) await recordLibraryRecent(pkg, saved.displayName)
+      onExportStatus(
+        saved.songLeftOut
+          ? `Saved to ${saved.displayName} without the song. Share with “Include music” makes a copy that has it.`
+          : `Saved to ${saved.displayName}`,
+      )
+    } catch (err) {
+      onExportStatus(err instanceof Error ? err.message : 'Could not save to a file', 'error')
+    } finally {
+      fileConsentAuthorizing = false
+    }
+  }
+
   async function reopenRelocatePrompt() {
     const id = doc?.documentId
     if (!id || fileConsentAuthorizing) return
@@ -1643,7 +1679,11 @@
         <ProgramSegmentControl disabled={placing || pathDrawing} />
         <PaneLayoutSegmentControl disabled={placing || pathDrawing} />
         <SkaterPinToggle disabled={placing || pathDrawing} />
-        {#if tabBlocked}
+        {#if tabFreed}
+          <button type="button" class="save-hint save-hint-btn warn" onclick={() => location.reload()}>
+            · The other EDGES tab is closed. Reload to edit here
+          </button>
+        {:else if tabBlocked}
           <span class="save-hint warn"> · Another EDGES tab is open — editing is disabled here</span>
         {:else if fileConsentAuthorizing}
           <span class="save-hint"> · Authorizing file access…</span>
@@ -1678,7 +1718,7 @@
         {/if}
         {#if showFsaaNudge}
           <span class="save-hint"> · {FSAA_NUDGE_COPY}</span>
-          <button type="button" class="save-hint save-hint-btn" onclick={reopenFileSaveConsent}>
+          <button type="button" class="save-hint save-hint-btn" onclick={saveToNewFile}>
             Save to file…
           </button>
           <button type="button" class="save-hint save-hint-btn" onclick={onDismissFsaaNudge}>

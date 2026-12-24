@@ -3,7 +3,7 @@
  * Not the source of truth; durable files are (storage keystone).
  */
 
-import type { ProgramDocument } from '../../types'
+import type { Annotation, ProgramDocument } from '../../types'
 import { normalizeLoadedProgram } from '../../package/normalizeProgram'
 import { resetProgramHistory } from '../../studio/programHistory'
 import { DEFAULT_PACK_POLICY, type PackPolicy } from './packPolicy'
@@ -28,6 +28,8 @@ export interface WorkspaceSnapshot {
   dirty?: boolean
   lastFileSaveAt?: number
   packPolicy?: PackPolicy
+  /** Notes Rinkside added to this row that no Studio tab has taken over yet. */
+  unclaimedNoteIds?: string[]
 }
 
 export interface RecoveryProgramSummary {
@@ -235,10 +237,51 @@ function withStore<T>(_mode: IDBTransactionMode, fn: (db: IDBDatabase) => IDBReq
   )
 }
 
+/**
+ * Read a workspace row and write its replacement in one transaction, so nothing another tab writes
+ * in between can be lost. Return null to leave the row alone.
+ */
+async function updateWorkspaceRow(
+  documentId: string,
+  change: (existing: WorkspaceSnapshot | undefined) => WorkspaceSnapshot | null,
+): Promise<void> {
+  const db = await openDb()
+  await new Promise<void>((resolve, reject) => {
+    const tx = db.transaction('workspace', 'readwrite')
+    const store = tx.objectStore('workspace')
+    const read = store.get(documentId)
+    read.onsuccess = () => {
+      const next = change(read.result as WorkspaceSnapshot | undefined)
+      if (next) store.put(next, documentId)
+    }
+    tx.oncomplete = () => resolve()
+    tx.onerror = () => reject(tx.error ?? new Error('IndexedDB request failed'))
+    tx.onabort = () => reject(tx.error ?? new Error('IndexedDB write aborted'))
+  })
+}
+
+type NotesListener = (documentId: string, notes: Annotation[]) => void
+let notesListener: NotesListener | null = null
+
+/** Told when an autosave finds notes in storage that this tab's copy of the program lacks. */
+export function onNotesFromOtherTab(listener: NotesListener): void {
+  notesListener = listener
+}
+
+/** Autosave this tab's copy, keeping notes another tab has added to the stored one meanwhile. */
 async function writeWorkspace(snapshot: WorkspaceSnapshot): Promise<void> {
-  await withStore('readwrite', (db) =>
-    db.transaction('workspace', 'readwrite').objectStore('workspace').put(snapshot, snapshot.documentId),
-  )
+  let foreign: Annotation[] = []
+  await updateWorkspaceRow(snapshot.documentId, (existing) => {
+    const own = snapshot.program.annotations ?? []
+    const ownIds = new Set(own.map((a) => a.id))
+    const unclaimed = new Set(existing?.unclaimedNoteIds ?? [])
+    foreign = (existing?.program.annotations ?? []).filter(
+      (a) => unclaimed.has(a.id) && !ownIds.has(a.id),
+    )
+    if (!foreign.length) return snapshot
+    return { ...snapshot, program: { ...snapshot.program, annotations: [...own, ...foreign] } }
+  })
+  if (foreign.length) notesListener?.(snapshot.documentId, foreign)
 }
 
 let testVersionWriteFailures = 0
@@ -444,9 +487,7 @@ export async function checkpointVersion(program: ProgramDocument, label: string)
 }
 
 async function writeWorkspaceRow(documentId: string, patch: Partial<WorkspaceSnapshot>): Promise<void> {
-  const existing = await loadWorkspaceSnapshot(documentId)
-  if (!existing) return
-  await writeWorkspace({ ...existing, ...patch })
+  await updateWorkspaceRow(documentId, (existing) => (existing ? { ...existing, ...patch } : null))
 }
 
 /** Called after durable file write succeeds. */
@@ -459,6 +500,50 @@ export async function markWorkspaceFileSynced(
     throw new Error('[test] injected workspace sync failure')
   }
   await writeWorkspaceRow(documentId, { dirty: false, lastFileSaveAt })
+}
+
+/**
+ * Append one annotation directly into IndexedDB, merged against whatever is currently
+ * persisted there rather than the caller's in-memory copy (Rinkside boards notes, RS-6).
+ *
+ * Rinkside can't safely echo its whole in-memory document back into storage — a second
+ * device open on the same document could clobber a newer Studio save with a stale
+ * snapshot, which is exactly why Rinkside's generic autosave wiring was removed. Appending
+ * a single item on top of a *fresh read*, in one transaction, is narrow enough to be safe.
+ * The id is also listed in `unclaimedNoteIds`: a Studio tab open on the same program has never
+ * heard of the note, and its next autosave would otherwise write the program back without it.
+ * Falls back to `fallbackProgram` (the caller's in-memory copy) only
+ * when no workspace row exists yet for this document — nothing fresher to prefer.
+ *
+ * This durably saves the note on *this* device only; it does not reach a bound file (no
+ * FSAA handle on iOS, Rinkside's primary target) or a different device's storage. Getting a
+ * note from Rinkside to a separate Studio machine is still a file-handoff problem, same as
+ * the rest of the product.
+ */
+export async function appendAnnotationToWorkspace(
+  documentId: string,
+  annotation: Annotation,
+  fallbackProgram: ProgramDocument,
+): Promise<void> {
+  await updateWorkspaceRow(documentId, (existing) => {
+    const base = existing?.program ?? fallbackProgram
+    const merged: ProgramDocument = {
+      ...base,
+      annotations: [...(base.annotations ?? []), annotation],
+    }
+    return {
+      program: merged,
+      savedAt: Date.now(),
+      documentId,
+      dirty: true,
+      sourceLabel: existing?.sourceLabel ?? merged.music?.sourceLabel ?? merged.meta?.title,
+      audio: existing?.audio,
+      audioMime: existing?.audioMime,
+      lastFileSaveAt: existing?.lastFileSaveAt,
+      packPolicy: existing?.packPolicy ?? DEFAULT_PACK_POLICY,
+      unclaimedNoteIds: [...(existing?.unclaimedNoteIds ?? []), annotation.id],
+    }
+  })
 }
 
 export async function loadWorkspaceSnapshot(documentId?: string): Promise<WorkspaceSnapshot | null> {

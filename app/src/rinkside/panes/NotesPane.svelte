@@ -4,7 +4,11 @@
     BoardsNoteError,
     type BoardsNoteKind,
   } from '../../lib/document/domains/boardsNotesControl'
-  import { boardsNoteEventLabel, boardsNoteKind } from '../../lib/document/read'
+  import {
+    boardsNoteEventLabel,
+    boardsNoteKind,
+    formatBoardsNotesForShare,
+  } from '../../lib/document/read'
   import { formatTimecodeSec } from '../../lib/studio/transportTime'
   import type { PaneSlotLayout } from '../layout/paneSlotLayout'
   import type { RinksideProjectionSnapshot } from '../projection'
@@ -26,6 +30,32 @@
 
   const hasHandoff = $derived(Boolean(snapshot.notes?.trim()))
   const hasSession = $derived(snapshot.boardsLiveNotes.length > 0)
+  let shareStatus = $state('')
+
+  async function shareNotes() {
+    const text = formatBoardsNotesForShare(snapshot.doc, formatTimecodeSec)
+    if (!text) return
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: 'Rinkside session notes', text })
+        shareStatus = 'Shared'
+      } catch (err) {
+        if (err instanceof Error && err.name === 'AbortError') return
+        shareStatus = await copyToClipboard(text)
+      }
+      return
+    }
+    shareStatus = await copyToClipboard(text)
+  }
+
+  async function copyToClipboard(text: string): Promise<string> {
+    try {
+      await navigator.clipboard.writeText(text)
+      return 'Copied to clipboard'
+    } catch {
+      return 'Could not share or copy notes'
+    }
+  }
   const timedHint = $derived(
     noteKind === 'timestamped'
       ? snapshot.activeEventLabel !== '—'
@@ -39,11 +69,11 @@
     fieldError = null
   }
 
-  function submitNote() {
+  async function submitNote() {
     fieldError = null
     if (!snapshot.doc) return
     try {
-      appendBoardsNote({
+      await appendBoardsNote({
         kind: noteKind,
         body: draft,
         atSec: snapshot.playheadSec,
@@ -83,7 +113,15 @@
         {/if}
 
         <section class="notes-section" aria-labelledby="session-notes-heading">
-          <h3 class="section-label" id="session-notes-heading">Session notes</h3>
+          <div class="session-header">
+            <h3 class="section-label" id="session-notes-heading">Session notes</h3>
+            {#if hasSession}
+              <button type="button" class="share-btn" onclick={shareNotes}>Share notes</button>
+            {/if}
+          </div>
+          {#if shareStatus}
+            <p class="share-status" aria-live="polite">{shareStatus}</p>
+          {/if}
           {#if !hasSession}
             <p class="empty inline-empty">No session notes yet.</p>
           {:else}
@@ -202,6 +240,34 @@
     font-weight: 650;
     text-transform: uppercase;
     letter-spacing: 0.08em;
+    color: var(--edge);
+  }
+  .session-header {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--space-2);
+  }
+  .session-header .section-label {
+    margin: 0 0 var(--space-2);
+  }
+  .share-btn {
+    flex-shrink: 0;
+    min-height: 1.75rem;
+    padding: 0 var(--space-2);
+    border: 1px solid color-mix(in oklab, var(--ink) 16%, transparent);
+    border-radius: calc(var(--control-radius) - 2px);
+    background: transparent;
+    color: var(--edge);
+    font: inherit;
+    font-size: var(--type-caption);
+    font-weight: 600;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+  .share-status {
+    margin: 0 0 var(--space-2);
+    font-size: var(--type-caption);
     color: var(--edge);
   }
   .handoff-body {

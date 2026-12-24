@@ -11,7 +11,7 @@ import { syncDurabilityFromStorageError, syncLegacyAutosaveStores } from './dura
 export async function writeProgramToBoundFile(
   program: ProgramDocument,
   bytes: Uint8Array,
-): Promise<{ savedAt: number; restored?: boolean }> {
+): Promise<{ savedAt: number }> {
   const documentId = program.documentId
   if (!documentId) {
     throw new FileStorageError('unsupported', 'Program has no document id.')
@@ -48,19 +48,11 @@ export async function writeProgramToBoundFile(
   } catch (err) {
     try {
       _setTestWriteFailure(null)
-      const restored = await restoreLastKnownGoodToFile(documentId, binding.handle)
-      if (restored) {
-        const savedAt = Date.now()
-        await saveFileBinding({
-          ...binding,
-          lastFileSaveAt: savedAt,
-          displayName: binding.handle.name,
-        })
-        syncLegacyAutosaveStores('file_saved', savedAt)
-        return { savedAt, restored: true }
-      }
-    } catch {
-      /* restore failed — fall through to error state */
+      // Puts the previous version back so the file is never left broken. That is damage control,
+      // not a save — the edit is not on disk, so this still reports the original failure.
+      await restoreLastKnownGoodToFile(documentId, binding.handle)
+    } catch (restoreErr) {
+      console.error('[ERROR]: could not restore the previous file version', restoreErr)
     }
     syncDurabilityFromStorageError(err)
     throw err

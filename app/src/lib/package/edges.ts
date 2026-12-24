@@ -1,6 +1,7 @@
 import { unzipSync, zipSync } from 'fflate'
 
 import { cacheAudioBlob, loadCachedAudio, loadWorkspaceSnapshot } from '../document/storage/recoveryCache'
+import { programAudioBlob } from '../music/programAudio'
 import { silentWavBlob } from '../music/silentWav'
 import { sha256HexBytes } from '../crypto/sha256'
 import { musicAssetPath } from '../music/audioMeta'
@@ -255,6 +256,7 @@ export async function unpackPackage(data: Uint8Array): Promise<LoadedPackage> {
     manifest,
     program: normalized.program,
     audioBlob,
+    musicInFile: Boolean(audioBlob),
     athleteProfile,
     warnings: mergeLoadWarnings(
       preSchemaWarnings.length ? preSchemaWarnings : undefined,
@@ -263,20 +265,23 @@ export async function unpackPackage(data: Uint8Array): Promise<LoadedPackage> {
   }
 }
 
+async function audioMatchesRef(bytes: Uint8Array, audioRef: string): Promise<boolean> {
+  return audioRef === `sha256:${await sha256HexBytes(bytes)}`
+}
+
 /** Resolve audio from bundled asset, IndexedDB cache, or recovery workspace snapshot. */
 export async function resolveLoadedPackageAudio(pkg: LoadedPackage): Promise<LoadedPackage> {
-  if (pkg.audioBlob?.size) return { ...pkg, musicMissing: false }
+  if (programAudioBlob(pkg)) return { ...pkg, musicMissing: false }
   const audioRef = pkg.program.music?.audioRef
   if (!audioRef) return { ...pkg, musicMissing: false }
 
   const cached = await loadCachedAudio(audioRef)
   if (cached) {
-    const buf = new Uint8Array(await cached.arrayBuffer())
-    const actual = await sha256HexBytes(buf)
-    if (actual !== audioRef.slice(7)) {
-      throw new Error('cached audio does not match program.music.audioRef')
+    if (await audioMatchesRef(new Uint8Array(await cached.arrayBuffer()), audioRef)) {
+      return { ...pkg, audioBlob: cached, musicMissing: false }
     }
-    return { ...pkg, audioBlob: cached, musicMissing: false }
+    // A bad cache entry means the music is missing here, never that the program can't open (E7).
+    console.warn('[edges] cached audio does not match this program — treating it as missing')
   }
 
   const documentId = pkg.program.documentId
@@ -285,8 +290,7 @@ export async function resolveLoadedPackageAudio(pkg: LoadedPackage): Promise<Loa
     if (ws?.audio?.byteLength) {
       const mime = ws.audioMime ?? 'audio/wav'
       const blob = new Blob([ws.audio], { type: mime })
-      const actual = await sha256HexBytes(new Uint8Array(ws.audio))
-      if (actual === audioRef.slice(7)) {
+      if (await audioMatchesRef(new Uint8Array(ws.audio), audioRef)) {
         await cacheAudioBlob(audioRef, blob, mime, ws.sourceLabel)
         return { ...pkg, audioBlob: blob, musicMissing: false }
       }
@@ -319,7 +323,9 @@ export async function workspaceLoadedPackage(
     schemaWarnings,
   )
 
-  if (audio) {
+  const savedRef = programOut.music?.audioRef
+  // Recovery copies written before placeholder audio was filtered out can hold silence.
+  if (audio && (!savedRef || (await audioMatchesRef(new Uint8Array(audio), savedRef)))) {
     return {
       manifest,
       program: programOut,

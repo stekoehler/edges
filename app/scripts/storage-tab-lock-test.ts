@@ -1,80 +1,52 @@
 /**
- * Tab lock handshake (Stage 5).
- * Run: npx vite-node scripts/storage-tab-lock-test.ts
+ * One editing tab at a time: the tab that was there first keeps editing, and closing it frees the
+ * next one. Run: npx vite-node scripts/storage-tab-lock-test.ts
  */
-
+import './testSupport/webLocksPolyfill.mjs'
 import { initTabLock } from '../src/lib/document/storage/tabLock'
 
 let failed = 0
-
 function check(label: string, cond: boolean) {
-  if (!cond) {
-    console.error(`[FAIL]: ${label}`)
-    failed++
-  }
+  if (cond) return
+  console.error(`[FAIL]: ${label}`)
+  failed++
 }
 
-class MockBroadcastChannel {
-  static channels = new Map<string, Set<MockBroadcastChannel>>()
-  private listeners = new Set<(event: MessageEvent) => void>()
+const settle = () => new Promise((resolve) => setTimeout(resolve, 40))
 
-  constructor(public name: string) {
-    if (!MockBroadcastChannel.channels.has(name)) {
-      MockBroadcastChannel.channels.set(name, new Set())
-    }
-    MockBroadcastChannel.channels.get(name)!.add(this)
-  }
-
-  postMessage(data: unknown) {
-    const peers = MockBroadcastChannel.channels.get(this.name)
-    if (!peers) return
-    for (const peer of peers) {
-      if (peer === this) continue
-      for (const listener of peer.listeners) {
-        listener({ data } as MessageEvent)
-      }
-    }
-  }
-
-  addEventListener(_type: string, listener: (event: MessageEvent) => void) {
-    this.listeners.add(listener)
-  }
-
-  removeEventListener(_type: string, listener: (event: MessageEvent) => void) {
-    this.listeners.delete(listener)
-  }
-
-  close() {
-    MockBroadcastChannel.channels.get(this.name)?.delete(this)
-    this.listeners.clear()
-  }
+function openTab() {
+  const events: boolean[] = []
+  const handle = initTabLock((blocked) => events.push(blocked))
+  return { events, handle }
 }
 
-function main() {
-  const ids = ['00000000-0000-4000-8000-000000000001', '00000000-0000-4000-8000-000000000002']
-  let i = 0
-  const originalUuid = crypto.randomUUID.bind(crypto)
-  crypto.randomUUID = () => ids[i++] ?? originalUuid()
-  ;(globalThis as { BroadcastChannel?: typeof MockBroadcastChannel }).BroadcastChannel =
-    MockBroadcastChannel
+async function main() {
+  // Ran many times because the old guard compared random ids: the newcomer won about half the time.
+  for (let round = 0; round < 8; round++) {
+    const first = openTab()
+    await settle()
+    const second = openTab()
+    const third = openTab()
+    await settle()
+    check(`round ${round}: the first tab is never blocked`, first.events.length === 0)
+    check(`round ${round}: the second tab is blocked`, second.events.join() === 'true')
+    check(`round ${round}: the third tab is blocked`, third.events.join() === 'true')
 
-  let firstBlocked = false
-  const first = initTabLock((v) => {
-    firstBlocked = v
-  })
-  check('first tab not blocked initially', !firstBlocked)
+    first.handle?.close()
+    await settle()
+    check(`round ${round}: closing the first tab frees the second`, second.events.join() === 'true,false')
+    check(`round ${round}: but not the third`, third.events.join() === 'true')
 
-  let secondBlocked = false
-  const second = initTabLock((v) => {
-    secondBlocked = v
-  })
-  check('second tab blocked when first active', secondBlocked)
-  check('first tab stays editable', !firstBlocked)
-
-  first?.close()
-  second?.close()
-  crypto.randomUUID = originalUuid
-  MockBroadcastChannel.channels.clear()
+    // Closing a tab that was only waiting must not disturb the queue.
+    third.handle?.close()
+    second.handle?.close()
+    await settle()
+    const fresh = openTab()
+    await settle()
+    check(`round ${round}: with all closed, a new tab edits straight away`, fresh.events.length === 0)
+    fresh.handle?.close()
+    await settle()
+  }
 
   if (failed) {
     console.error(`[ERROR]: ${failed} assertion(s) failed`)
@@ -83,4 +55,4 @@ function main() {
   console.log('[SUCCESS]: storage-tab-lock-test passed')
 }
 
-main()
+void main()

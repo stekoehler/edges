@@ -5,7 +5,7 @@
 
 import { get } from 'svelte/store'
 import { documentStorage } from './storage/browser'
-import { DEFAULT_PACK_POLICY, packPolicyFromLoadedPackage } from './storage/packPolicy'
+import { NEW_PROGRAM_PACK_POLICY, packPolicyFromFile } from './storage/packPolicy'
 import {
   consentForOpenedHandleIfNeeded,
   type FileWriteConsent,
@@ -16,6 +16,9 @@ import { createBlankProgram, blankProgramOptionsFromAthlete } from '../package/p
 import { withCapturedDesignInputs } from '../studio/designInputs'
 import { athleteProfile } from './domains/athleteStore'
 import type { LoadedPackage, ProgramDocument } from '../types'
+import { programAudioBlob } from '../music/programAudio'
+import { flushPendingWorkspaceAutosave } from './storage/recoveryCache'
+import { findUnsavedBrowserCopy } from './unsavedCopy'
 import type { RecoveryProgramSummary } from './storage/types'
 import type { LibraryProgramRef } from './library/types'
 import { isPlaceholderSkater } from '../package/athletePack'
@@ -74,21 +77,68 @@ export async function bootFromWorkspace(): Promise<boolean> {
   return (await restoreFromRecovery(programs[0].documentId)) != null
 }
 
+/**
+ * Opening a file replaces this browser's recovery copy, so edits that only exist there would be
+ * lost. Whichever version is not opened goes to version history, and the coach is told.
+ */
+async function reconcileUnsavedCopy(
+  filePkg: LoadedPackage,
+  file: File,
+  preferNewerUnsaved: boolean,
+): Promise<LoadedPackage> {
+  await flushPendingWorkspaceAutosave()
+  const unsaved = await findUnsavedBrowserCopy(filePkg.program)
+  if (!unsaved) return filePkg
+
+  if (!preferNewerUnsaved || unsaved.savedAt <= file.lastModified) {
+    await documentStorage.checkpointVersion(unsaved.program, 'Unsaved edits before open')
+    return {
+      ...filePkg,
+      warnings: [
+        ...(filePkg.warnings ?? []),
+        'This browser also had unsaved edits to this program. They are in Version history.',
+      ],
+    }
+  }
+
+  await documentStorage.checkpointVersion(filePkg.program, `Version in ${file.name}`)
+  const recovered = await documentStorage.workspaceLoadedPackage(unsaved.program, unsaved.audio)
+  const sameTrack = recovered.program.music?.audioRef === filePkg.program.music?.audioRef
+  const music =
+    !programAudioBlob(recovered) && sameTrack
+      ? { audioBlob: filePkg.audioBlob, musicMissing: filePkg.musicMissing }
+      : {}
+  return {
+    ...recovered,
+    ...music,
+    manifest: filePkg.manifest,
+    musicInFile: filePkg.musicInFile,
+    athleteProfile: filePkg.athleteProfile,
+    warnings: [
+      ...(recovered.warnings ?? []),
+      'Opened your newer unsaved edits. The version from your file is in Version history.',
+    ],
+  }
+}
+
 /** Open a `.edges` file; optional checkpoint of the current document first. */
 export async function openEdgesFile(
   file: File,
-  options?: { checkpointBefore?: ProgramDocument | null; handle?: FileSystemFileHandle | null },
+  options?: {
+    checkpointBefore?: ProgramDocument | null
+    handle?: FileSystemFileHandle | null
+    /** Library rows mean "my program", not "this exact file" — open newer unsaved edits if any. */
+    preferNewerUnsaved?: boolean
+  },
 ): Promise<OpenEdgesResult> {
   if (options?.checkpointBefore) {
     await documentStorage.checkpointVersion(options.checkpointBefore, 'Before open')
   }
-  const pkg = await documentStorage.loadPackageFile(file)
+  const filePkg = await documentStorage.loadPackageFile(file)
+  const pkg = await reconcileUnsavedCopy(filePkg, file, options?.preferNewerUnsaved ?? false)
   setPackage(pkg, { checkpointLabel: `Opened ${file.name}` })
   if (options?.handle && pkg.program.documentId) {
-    const packPolicy = packPolicyFromLoadedPackage({
-      hasBundledAudio: Boolean(pkg.audioBlob),
-      hasBundledAthlete: Boolean(pkg.athleteProfile),
-    })
+    const packPolicy = packPolicyFromFile(filePkg)
     const consent = await consentForOpenedHandleIfNeeded(
       pkg.program.documentId,
       options.handle,
@@ -211,7 +261,7 @@ export async function createNewProgramWithOptionalBinding(options?: {
       const documentId = pkg.program.documentId
       if (!documentId) throw new Error('New program is missing a document id.')
       setPackage(pkg, { checkpointLabel: 'New program' })
-      await documentStorage.bindFile(documentId, handle, DEFAULT_PACK_POLICY)
+      await documentStorage.bindFile(documentId, handle, NEW_PROGRAM_PACK_POLICY)
       try {
         await documentStorage.writeProgramToBoundFile(pkg.program, {})
         return true
@@ -293,7 +343,11 @@ export async function openLibraryProgramRow(
   }
   if (handle) {
     const file = await handle.getFile()
-    return openEdgesFile(file, { checkpointBefore: get(program), handle })
+    return openEdgesFile(file, {
+      checkpointBefore: get(program),
+      handle,
+      preferNewerUnsaved: true,
+    })
   }
   const restored = await restoreFromRecovery(row.documentId)
   if (restored) return { pkg: restored }

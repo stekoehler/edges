@@ -40,8 +40,7 @@ export function createOrchestratedAutosave(
       fileTimer = null
       void flushFileWrite(
         doc,
-        gen,
-        fileWriteGen,
+        () => gen === fileWriteGen,
         getAudio,
         getAudioMime,
         audioBytesFromBlob,
@@ -65,13 +64,13 @@ export async function flushFileWriteForTest(
   audioBytesFromBlob: (blob: Blob) => Promise<Uint8Array>,
   writeProgramToFile: WriteProgramToFile,
 ): Promise<void> {
-  return flushFileWrite(program, 1, 1, getAudio, getAudioMime, audioBytesFromBlob, writeProgramToFile)
+  return flushFileWrite(program, () => true, getAudio, getAudioMime, audioBytesFromBlob, writeProgramToFile)
 }
 
 async function flushFileWrite(
   program: ProgramDocument,
-  gen: number,
-  currentGen: number,
+  /** False once a newer edit has been scheduled while this write was running. */
+  isLatest: () => boolean,
   getAudio: () => Blob | null,
   getAudioMime: () => string | undefined,
   audioBytesFromBlob: (blob: Blob) => Promise<Uint8Array>,
@@ -79,6 +78,9 @@ async function flushFileWrite(
 ): Promise<void> {
   const documentId = program.documentId
   if (!documentId) return
+  // Read before the first await: another program may be open by the time the write starts.
+  const audioBlob = getAudio()
+  const audioMime = getAudioMime()
 
   const binding = await loadFileBinding(documentId)
   if (!binding) {
@@ -99,18 +101,17 @@ async function flushFileWrite(
 
   let savedAt: number
   try {
-    const audioBlob = getAudio()
     const audioBytes =
       audioBlob && binding.packPolicy.embedAudio ? await audioBytesFromBlob(audioBlob) : undefined
     ;({ savedAt } = await writeProgramToFile(program, {
       audioBytes,
-      audioMime: getAudioMime(),
+      audioMime,
     }))
   } catch {
     /* writeProgramToBoundFile sets file_error */
     return
   }
-  if (gen !== currentGen) return
+  if (!isLatest()) return
   try {
     await markWorkspaceFileSynced(documentId, savedAt)
   } catch (err) {

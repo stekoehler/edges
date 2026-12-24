@@ -12,9 +12,11 @@ import { setPackage } from '../src/lib/document/core'
 import {
   BOARDS_NOTE_ROLE_GENERAL,
   BOARDS_NOTE_ROLE_TIMED,
+  formatBoardsNotesForShare,
   getBoardsLiveNotes,
   isBoardsLiveNote,
 } from '../src/lib/document/read'
+import { loadWorkspaceSnapshot } from '../src/lib/document/storage/recoveryCache'
 import { workspaceLoadedPackage } from '../src/lib/package/edges'
 import { createBlankProgram } from '../src/lib/package/programFactory'
 import { program } from '../src/lib/store'
@@ -48,14 +50,14 @@ async function main() {
 
   let threw = false
   try {
-    appendBoardsNote({ kind: 'general', body: '   ' })
+    await appendBoardsNote({ kind: 'general', body: '   ' })
   } catch (err) {
     threw = err instanceof BoardsNoteError
   }
   check('empty body rejected', threw)
 
-  const generalId = appendBoardsNote({ kind: 'general', body: 'Bring water bottles' })
-  const timedId = appendBoardsNote({
+  const generalId = await appendBoardsNote({ kind: 'general', body: 'Bring water bottles' })
+  const timedId = await appendBoardsNote({
     kind: 'timestamped',
     body: 'Entry felt tight',
     atSec: 12.5,
@@ -73,6 +75,28 @@ async function main() {
   )
   check('general has no atSec', live.find((n) => n.id === generalId)?.anchor.atSec === undefined)
   check('isBoardsLiveNote', isBoardsLiveNote(live[0]!))
+
+  // RS-6 — durable write. Read straight from the IndexedDB workspace row, not the in-memory
+  // store, so this actually proves the note survives a reload rather than just living in memory.
+  const documentId = get(program)?.documentId
+  const snapshot = documentId ? await loadWorkspaceSnapshot(documentId) : null
+  const persistedNotes = getBoardsLiveNotes(snapshot?.program ?? null)
+  check('persisted to workspace snapshot', persistedNotes.length === 2)
+  check(
+    'persisted note bodies match',
+    persistedNotes.some((n) => n.body === 'Bring water bottles') &&
+      persistedNotes.some((n) => n.body === 'Entry felt tight'),
+  )
+
+  // Share-notes export (RS-6 follow-up) — plain-text digest for the OS share sheet/clipboard.
+  const shareText = formatBoardsNotesForShare(get(program), (sec) => `${sec}s`)
+  check('share text has title', shareText.includes('Boards notes test'))
+  check('share text has general note', shareText.includes('Bring water bottles'))
+  check(
+    'share text has timed note with time + event label',
+    shareText.includes('12.5s — Entry felt tight (3Lz)'),
+  )
+  check('empty doc produces empty string', formatBoardsNotesForShare(null, (sec) => `${sec}s`) === '')
 
   if (failed) {
     console.error(`[ERROR]: ${failed} rinkside boards-notes test(s) failed`)

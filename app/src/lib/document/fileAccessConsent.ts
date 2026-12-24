@@ -3,11 +3,13 @@
  */
 
 import { get } from 'svelte/store'
-import { program } from './core'
+import { loaded, program } from './core'
+import { getLoadedAudioBytes, getLoadedAudioMime } from './domains/musicStore'
 import { documentStorage } from './storage/browser'
 import { queryFilePermission, requestFilePermission } from './storage/nativeFile'
 import type { PackPolicy } from './storage/packPolicy'
-import { DEFAULT_PACK_POLICY } from './storage/packPolicy'
+import { DEFAULT_PACK_POLICY, packPolicyFromFile } from './storage/packPolicy'
+import type { ProgramDocument } from '../types'
 import { syncDurabilityFromStorageError, syncLegacyAutosaveStores } from './storage/durability'
 
 const DISMISSED_OPEN_CONSENT_KEY = 'edges.fileConsent.openDismissed.v1'
@@ -95,7 +97,7 @@ export async function consentForOpenedHandleIfNeeded(
       documentId,
       handle,
       fileName: binding?.displayName || handle.name,
-      packPolicy: binding?.packPolicy ?? packPolicy,
+      packPolicy,
       mode: 'reauthorize',
     }
   }
@@ -121,6 +123,38 @@ export async function fileWriteConsentIfNeeded(
   }
 }
 
+/** First write after linking a file — carries the music, which the file may be meant to hold. */
+async function writeOpenProgram(doc: ProgramDocument, packPolicy: PackPolicy): Promise<void> {
+  await documentStorage.writeProgramToBoundFile(doc, {
+    audioBytes: packPolicy.embedAudio ? await getLoadedAudioBytes() : undefined,
+    audioMime: getLoadedAudioMime(),
+  })
+}
+
+/**
+ * "Save to file…" for a program that lives only in this browser: pick a file, link it, write it.
+ * Null when the coach dismisses the picker.
+ */
+export async function saveOpenProgramToNewFile(): Promise<{
+  displayName: string
+  /** The program names a song it arrived without, and the file was saved without it too. */
+  songLeftOut: boolean
+} | null> {
+  const documentId = get(program)?.documentId
+  if (!documentId) return null
+  const handle = await documentStorage.pickSaveFileHandle(
+    documentStorage.exportFilename(get(program)?.meta?.title),
+  )
+  const doc = get(program)
+  const pkg = get(loaded)
+  if (!handle || !pkg || doc?.documentId !== documentId) return null
+
+  const packPolicy = packPolicyFromFile({ ...pkg, program: doc })
+  await documentStorage.bindFile(documentId, handle, packPolicy)
+  await writeOpenProgram(doc, packPolicy)
+  return { displayName: handle.name, songLeftOut: !packPolicy.embedAudio }
+}
+
 export async function grantFileWriteConsent(consent: FileWriteConsent): Promise<boolean> {
   if (!consent.handle) return false
   const granted = await requestFilePermission(consent.handle, 'readwrite')
@@ -140,7 +174,7 @@ export async function grantFileWriteConsent(consent: FileWriteConsent): Promise<
   const doc = get(program)
   if (doc?.documentId === consent.documentId) {
     try {
-      await documentStorage.writeProgramToBoundFile(doc, {})
+      await writeOpenProgram(doc, consent.packPolicy)
     } catch (err) {
       syncDurabilityFromStorageError(err)
       return false
@@ -195,7 +229,7 @@ export async function relocateBoundFile(
   const doc = get(program)
   if (doc?.documentId === documentId) {
     try {
-      await documentStorage.writeProgramToBoundFile(doc, {})
+      await writeOpenProgram(doc, packPolicy)
     } catch (err) {
       syncDurabilityFromStorageError(err)
       return false

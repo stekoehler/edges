@@ -4,6 +4,7 @@
   import MenuButton from './MenuButton.svelte'
   import { loaded, program, athleteProfile, studioConfig } from '../../store'
   import { downloadCoachHandoffOverviewPdf, downloadCoachHandoffPdf } from '../../export/coachHandoffPrint'
+  import { programAudioBlob } from '../../music/programAudio'
   import { revokeShareDownloadUrl, runShareExport } from '../../studio/shareExport'
   import { glyphOverrides, glyphScale } from '../../preferences/glyphPrefs'
   import { studioTheme, buildFromPrefs } from '../../studio/studioTheme'
@@ -33,7 +34,7 @@
   let exportedIncludeMusic = $state(false)
   let exportedIncludeAthlete = $state(false)
 
-  const hasAudio = $derived(Boolean($loaded?.audioBlob && $program?.music?.audioRef))
+  const hasAudio = $derived(Boolean(programAudioBlob($loaded) && $program?.music?.audioRef))
   const hasAthlete = $derived(Boolean($athleteProfile))
   const downloadStale = $derived(
     phase === 'ready' &&

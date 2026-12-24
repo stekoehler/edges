@@ -27,6 +27,15 @@ export function makeSilentWav(durationSec = 1, sampleRate = 22050): Uint8Array {
   return new Uint8Array(buffer)
 }
 
+/** Remembered so placeholder silence can always be told apart from a coach's real track. */
+const placeholders = new WeakSet<Blob>()
+
 export function silentWavBlob(durationSec = 150): Blob {
-  return new Blob([makeSilentWav(durationSec)], { type: 'audio/wav' })
+  const blob = new Blob([makeSilentWav(durationSec)], { type: 'audio/wav' })
+  placeholders.add(blob)
+  return blob
+}
+
+export function isPlaceholderAudio(blob: Blob): boolean {
+  return placeholders.has(blob)
 }

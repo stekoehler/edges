@@ -30,6 +30,15 @@ export function pushProgramHistory(doc: ProgramDocument | null) {
   sync()
 }
 
+/**
+ * Apply one change to every step on the undo and redo stacks — for something that is not itself
+ * undoable (the attached song, a note from another tab), so undoing an edit cannot revert it.
+ */
+export function rewriteProgramHistory(change: (doc: ProgramDocument) => ProgramDocument) {
+  past = past.map(change)
+  future = future.map(change)
+}
+
 export function undoProgram(current: ProgramDocument | null): ProgramDocument | null {
   if (!current || past.length === 0) return current
   future.unshift(structuredClone(current))

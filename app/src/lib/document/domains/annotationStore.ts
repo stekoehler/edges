@@ -9,10 +9,14 @@ import {
   nextAnnotationId,
 } from '../../studio/annotations'
 import type { Annotation, Point } from '../../types'
-import { updateProgram } from '../core'
+import { adoptAnnotations, updateProgram } from '../core'
+import { onNotesFromOtherTab } from '../storage/recoveryCache'
 import { annotationMenu } from './contextMenuStore'
 import { selectedAnnotationId, selectedId } from './selectionStore'
 import { currentTime } from './transportStore'
+
+// A boards note Rinkside saved while this program is open here: show it, so it reaches the file too.
+onNotesFromOtherTab(adoptAnnotations)
 
 export function updateAnnotation(
   id: string,

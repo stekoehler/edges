@@ -338,6 +338,11 @@ export interface LoadedPackage {
   athleteProfile?: AthleteProfile
   /** True when program references audioRef but zip had no bundled audio and cache miss. */
   musicMissing?: boolean
+  /**
+   * True when the opened file itself carried its music, or the coach attached it here — not when it
+   * came from the cache. Decides whether saving puts the song in the file.
+   */
+  musicInFile?: boolean
   /** Non-fatal load notices (e.g. newer formatVersion than app). */
   warnings?: string[]
 }

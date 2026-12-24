@@ -78,12 +78,19 @@ async function main() {
 
   const packed = await packProgram(program, { embedAudio: false })
   _setTestWriteFailure('before_close')
-  const result = await writeProgramToBoundFile(program, packed).catch(() => null)
+  // A restored old file is not a save: the write must still fail, or the coach is told
+  // "Saved" while their latest edit is missing from disk.
+  const reportedSaved = await writeProgramToBoundFile(program, packed).then(
+    () => true,
+    () => false,
+  )
   _setTestWriteFailure(null)
 
   check('E: LKG store has old bytes', Boolean(lkgStore.get(documentId) && bytesEqual(lkgStore.get(documentId)!, oldBytes)))
   check('F: restore writes old bytes back', bytesEqual(readMockHandleBytes(handle), oldBytes))
-  check('F: write returns restored flag', Boolean(result?.restored))
+  check('F: failed write is not reported as saved', !reportedSaved)
+  check('F: durability shows file_error after restore', get(durabilityStatus) === 'file_error')
+  check('F: binding keeps no false save time', bindings.get(documentId)?.lastFileSaveAt == null)
 
   const noPrior = createBlankProgram({ title: 'No prior file' })
   const noId = noPrior.documentId!

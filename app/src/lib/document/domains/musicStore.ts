@@ -2,8 +2,9 @@
 
 import { get, writable } from 'svelte/store'
 
-import { attachMusicToProgram } from '../../music/attachMusic'
-import type { LoadedPackage } from '../../types'
+import { applyAttachedMusic, attachMusicToProgram } from '../../music/attachMusic'
+import { programAudioBlob } from '../../music/programAudio'
+import type { LoadedPackage, ProgramDocument } from '../../types'
 import { loaded, program, registerPackageLoadEffect, setPackage, updateProgram } from '../core'
 import { documentStorage } from '../storage/browser'
 import { registerUiReset } from '../resetRegistry'
@@ -40,6 +41,12 @@ export async function attachMusic(file: File): Promise<void> {
     attached.mime,
     attached.sourceLabel,
   )
+  // Reading a long song takes a moment. Apply it to the program as it is now, not as it was then.
+  const current = get(program)
+  if (!current || current.documentId !== doc.documentId) {
+    throw new Error('Another program was opened while the music was loading, so it was not attached.')
+  }
+  const withSong = (d: ProgramDocument) => applyAttachedMusic(d, attached)
   const pkg: LoadedPackage = {
     manifest: get(loaded)?.manifest ?? {
       packageVersion: '1.0',
@@ -52,36 +59,35 @@ export async function attachMusic(file: File): Promise<void> {
       },
       assets: [],
     },
-    program: attached.program,
+    program: withSong(current),
     audioBlob: attached.blob,
     musicMissing: false,
+    musicInFile: true,
   }
-  setPackage(pkg, { checkpointLabel: `Attached ${file.name}` })
+  setPackage(pkg, { checkpointLabel: `Attached ${file.name}`, rewriteHistory: withSong })
 }
 
 export async function clearMusic(): Promise<void> {
   const doc = get(program)
   if (!doc) return
-  const durationSec = doc.music.durationSec
-  updateProgram(
-    (d) => ({
-      ...d,
-      music: {
-        durationSec,
-        beatMap: d.music.beatMap,
-        phrases: d.music.phrases,
-      },
-    }),
-    { recordHistory: true },
-  )
+  const withoutSong = (d: ProgramDocument): ProgramDocument => ({
+    ...d,
+    music: {
+      durationSec: d.music.durationSec,
+      beatMap: d.music.beatMap,
+      phrases: d.music.phrases,
+    },
+  })
+  updateProgram(withoutSong, { recordHistory: false })
   const cleared = get(program)
   if (!cleared) return
   const pkg = await documentStorage.workspaceLoadedPackage(cleared)
-  setPackage(pkg, { checkpointLabel: 'Removed music' })
+  setPackage(pkg, { checkpointLabel: 'Removed music', rewriteHistory: withoutSong })
 }
 
+/** The loaded program's real music — undefined when it is missing, never placeholder silence. */
 export function getLoadedAudioBytes(): Promise<Uint8Array | undefined> {
-  const blob = get(loaded)?.audioBlob
+  const blob = programAudioBlob(get(loaded))
   if (!blob) return Promise.resolve(undefined)
   return documentStorage.audioBytesFromBlob(blob)
 }

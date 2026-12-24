@@ -18,6 +18,7 @@ export interface StatusAnnouncementInput {
   doc: unknown | null
   libraryActive: boolean
   tabBlocked: boolean
+  tabFreed?: boolean
   fileConsentAuthorizing: boolean
   durabilityState: DurabilityState
   durabilityAtMs: number | null
@@ -33,7 +34,9 @@ export interface StatusAnnouncementInput {
 
 function saveHints(input: StatusAnnouncementInput): string | null {
   const parts: string[] = []
-  if (input.tabBlocked) {
+  if (input.tabFreed) {
+    parts.push('The other EDGES tab is closed. Reload to edit here')
+  } else if (input.tabBlocked) {
     parts.push('Another EDGES tab is open — editing is disabled here')
   } else if (input.fileConsentAuthorizing) {
     parts.push('Authorizing file access…')

@@ -12,6 +12,7 @@ import {
   pushProgramHistory,
   redoProgram,
   resetProgramHistory,
+  rewriteProgramHistory,
   undoProgram,
 } from '../studio/programHistory'
 import {
@@ -23,7 +24,7 @@ import { documentStorage } from './storage/browser'
 import { runUiResets } from './resetRegistry'
 import { resolveLoadedPackageAudio } from '../package/edges'
 import { normalizeLoadedProgram } from '../package/normalizeProgram'
-import type { LoadedPackage, ProgramDocument, ProgramSegment } from '../types'
+import type { Annotation, LoadedPackage, ProgramDocument, ProgramSegment } from '../types'
 
 export const program = writable<ProgramDocument | null>(null)
 export const loaded = writable<LoadedPackage | null>(null)
@@ -100,6 +101,18 @@ export function beginSpatialEdit() {
   pushProgramHistory(get(program))
 }
 
+/** Add annotations another tab wrote to this program. Not an edit of this coach's, so not undoable. */
+export function adoptAnnotations(documentId: string, annotations: Annotation[]): void {
+  if (get(program)?.documentId !== documentId) return
+  const add = (doc: ProgramDocument): ProgramDocument => {
+    const have = new Set((doc.annotations ?? []).map((a) => a.id))
+    const missing = annotations.filter((a) => !have.has(a.id))
+    return missing.length ? { ...doc, annotations: [...(doc.annotations ?? []), ...missing] } : doc
+  }
+  rewriteProgramHistory(add)
+  updateProgram(add, { recordHistory: false })
+}
+
 /** Apply undo stack to program only — Studio UI clears separately. */
 export function applyDocumentUndo(): void {
   const next = undoProgram(get(program))
@@ -142,7 +155,14 @@ export async function restoreProgramVersion(doc: ProgramDocument) {
 
 export function setPackage(
   pkg: LoadedPackage,
-  options?: { checkpointLabel?: string | false },
+  options?: {
+    checkpointLabel?: string | false
+    /**
+     * The package is the same program with one change (new music): keep its undo steps, with this
+     * change applied to each. Without it, the undo history belongs to another program and is cleared.
+     */
+    rewriteHistory?: (doc: ProgramDocument) => ProgramDocument
+  },
 ) {
   const normalized = normalizeLoadedProgram(pkg.program)
   const loadedPkg: LoadedPackage = {
@@ -155,7 +175,8 @@ export function setPackage(
   loaded.set(loadedPkg)
   // Clear undo/redo before the new document goes live — a subscriber firing between the two
   // could otherwise see the new document with the previous one's history still attached.
-  resetProgramHistory()
+  if (options?.rewriteHistory) rewriteProgramHistory(options.rewriteHistory)
+  else resetProgramHistory()
   program.set(applySequenceSync(loadedPkg.program))
   runUiResets()
   runPackageLoadEffects(loadedPkg)
