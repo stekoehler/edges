@@ -9,21 +9,21 @@
     },
     "analytics": {
       "iceCoverage": {
-        "computedAt": "2026-08-03T08:20:06.487Z",
-        "touchFraction": 0.2586111111111111,
-        "weightedFraction": 0.010282680516790625,
-        "balanceScore": 0.3068853965416276,
-        "stretchIndex": 14,
-        "pathCoverage": 0.8620689655172413,
+        "computedAt": "2026-12-24T18:23:37.810Z",
+        "touchFraction": 0.2569444444444444,
+        "weightedFraction": 0.22957835345852803,
+        "balanceScore": 0.9148940470901112,
+        "stretchIndex": 54,
+        "pathCoverage": 0.9642857142857143,
         "zoneTime": {
-          "tl": 0.009340652962971182,
-          "tml": 0.018051841015821617,
-          "tmr": 0.0669139335067579,
-          "tr": 0.017090181416013997,
-          "bl": 0.009727667063595211,
-          "bml": 0.023992842950667583,
-          "bmr": 0.027000003406562424,
-          "br": 0.008214416014506672
+          "tl": 0.06393781607186648,
+          "tml": 0.10583836223652607,
+          "tmr": 0.30979066992213733,
+          "tr": 0.10381914565579044,
+          "bl": 0.05778857427194235,
+          "bml": 0.14490780086300264,
+          "bmr": 0.16401683519852536,
+          "br": 0.04990079578021416
         },
         "bladeWidthM": 1.5,
         "engine": "iceCoverage/v1"
@@ -33,7 +33,7 @@
       "composition": 6.75,
       "presentation": 6.5,
       "skatingSkills": 6.75,
-      "segmentFactor": 1.67,
+      "segmentFactor": 2.67,
       "capturedAtUtc": "2026-08-03T08:24:50.150Z",
       "sourceAthleteId": "ref-junior-lady"
     }
@@ -519,7 +519,7 @@
       "element": {
         "code": "FCSp3",
         "type": "spin",
-        "plannedBaseValue": 2.8,
+        "plannedBaseValue": 3.4,
         "plannedGOE": 0
       },
       "pathCurve": {
@@ -617,7 +617,6 @@
         "plannedBaseValue": 0,
         "plannedGOE": 0
       },
-      "stepSequenceRef": "e21",
       "pathCurve": {
         "kind": "bezier",
         "segments": [
@@ -637,57 +636,6 @@
             "p3": {
               "x": 6,
               "y": -8
-            }
-          }
-        ]
-      }
-    },
-    {
-      "id": "e21",
-      "kind": "element",
-      "label": "StSq3",
-      "time": {
-        "startSec": 78,
-        "durationSec": 17
-      },
-      "entry": {
-        "pos": {
-          "x": 0,
-          "y": -10
-        }
-      },
-      "exit": {
-        "pos": {
-          "x": 2.2,
-          "y": 2
-        }
-      },
-      "element": {
-        "code": "StSq3",
-        "type": "step_sequence",
-        "plannedBaseValue": 3.3,
-        "plannedGOE": 0,
-        "levelOverride": "3"
-      },
-      "pathCurve": {
-        "kind": "bezier",
-        "segments": [
-          {
-            "p0": {
-              "x": 2.2,
-              "y": 2
-            },
-            "p1": {
-              "x": -0.9809817344916567,
-              "y": 5.31902588436591
-            },
-            "p2": {
-              "x": 14.036748150437262,
-              "y": -0.861042564476806
-            },
-            "p3": {
-              "x": 15,
-              "y": -10
             }
           }
         ]
@@ -719,7 +667,6 @@
         "plannedBaseValue": 0,
         "plannedGOE": 0
       },
-      "stepSequenceRef": "e21",
       "pathCurve": {
         "kind": "bezier",
         "segments": [
@@ -770,7 +717,6 @@
         "plannedBaseValue": 0,
         "plannedGOE": 0
       },
-      "stepSequenceRef": "e21",
       "pathCurve": {
         "kind": "bezier",
         "segments": [
@@ -821,7 +767,6 @@
         "plannedBaseValue": 0,
         "plannedGOE": 0
       },
-      "stepSequenceRef": "e21",
       "pathCurve": {
         "kind": "bezier",
         "segments": [
@@ -872,7 +817,29 @@
         "plannedBaseValue": 0,
         "plannedGOE": 0
       },
-      "stepSequenceRef": "e21"
+      "pathCurve": {
+        "kind": "bezier",
+        "segments": [
+          {
+            "p0": {
+              "x": 2.2,
+              "y": 2
+            },
+            "p1": {
+              "x": -0.9809817344916567,
+              "y": 5.31902588436591
+            },
+            "p2": {
+              "x": 14.036748150437262,
+              "y": -0.861042564476806
+            },
+            "p3": {
+              "x": 15,
+              "y": -10
+            }
+          }
+        ]
+      }
     },
     {
       "id": "c3",
@@ -992,7 +959,7 @@
       "element": {
         "code": "CCoSp4",
         "type": "spin",
-        "plannedBaseValue": 3.5,
+        "plannedBaseValue": 4.2,
         "plannedGOE": 0
       },
       "pathCurve": {
@@ -1217,7 +1184,7 @@
     {
       "id": "e13",
       "kind": "element",
-      "label": "LSp4",
+      "label": "ChSp1",
       "time": {
         "startSec": 166,
         "durationSec": 8
@@ -1235,9 +1202,9 @@
         }
       },
       "element": {
-        "code": "LSp4",
+        "code": "ChSp1",
         "type": "spin",
-        "plannedBaseValue": 2.7,
+        "plannedBaseValue": 3.5,
         "plannedGOE": 0
       },
       "pathCurve": {
@@ -1333,12 +1300,13 @@
       }
     },
     {
-      "id": "e15",
-      "kind": "element",
-      "label": "2A+1Eu+3S",
+      "id": "c8",
+      "kind": "choreo",
+      "label": "Spread eagle",
+      "expressionId": "choreo.spread_eagle.outside",
       "time": {
         "startSec": 188,
-        "durationSec": 2.3
+        "durationSec": 4
       },
       "entry": {
         "pos": {
@@ -1351,12 +1319,6 @@
           "x": -17.6,
           "y": 6.4
         }
-      },
-      "element": {
-        "code": "2A+1Eu+3S",
-        "type": "jump_combo",
-        "plannedBaseValue": 8.1,
-        "plannedGOE": 0
       },
       "pathCurve": {
         "kind": "bezier",
@@ -1469,7 +1431,7 @@
       "element": {
         "code": "ChSq1",
         "type": "choreo_sequence",
-        "plannedBaseValue": 3,
+        "plannedBaseValue": 3.5,
         "plannedGOE": 0
       },
       "pathCurve": {
