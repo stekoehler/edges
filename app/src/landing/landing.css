@@ -246,30 +246,15 @@ body.landing {
 /* drop-shadow sits on the wrapper so it reads the *masked* result — a filter on the masked
    element itself would shadow the whole field rect instead. */
 .wm-glass {
-  filter: drop-shadow(0 8px 8px rgba(28, 34, 40, 0.22));
+  filter: drop-shadow(0 12px 12px rgba(10, 58, 99, 0.3));
 }
 
 .wm-spec {
   mix-blend-mode: screen;
-  opacity: 0.9;
-}
-
-/* In the outline's own units, 20 to a pixel. */
-.wm-edge use {
-  fill: none;
-  stroke: rgba(57, 67, 77, 0.9);
-  stroke-width: 40px;
-}
-
-/* A phone draws the letters a few pixels thick: too little for a see-through body, so it fills. */
-@media (max-width: 720px) {
-  .wm-edge use {
-    fill: rgba(57, 67, 77, 0.82);
-  }
+  opacity: 0.95;
 }
 
 [data-refract] {
-  opacity: 0.5;
   transform-box: view-box;
   transform-origin: 720px 450px;
 }
