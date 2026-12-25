@@ -774,23 +774,15 @@ body.landing {
        ramp on vw alone is what left the Context pane silently clipped on a 13" laptop. */
     --pane-type: clamp(0.76rem, 0.5rem + 0.62vh, 0.95rem);
     --pane-h2-type: clamp(0.92rem, 0.62rem + 0.72vh, 1.16rem);
-    /* How far the desk rides up so the new row is on screen: nothing while the taller desk still
-       fits the stage — on a large display it simply grows and stays centred — and no more than
-       half the new row once it doesn't, which is the point where the desk is centred on its own
-       new shape rather than its old one. */
-    /* Never so far that the program itself starts leaving the top of the stage — on a short
-       viewport the desk would otherwise ride up past the sheet to make room for the new row. */
-    --pan-max: min(
-      calc(var(--trust-row) / 2),
-      calc(
-        (var(--room) - var(--desk-h) - var(--trust-row)) / 2 + var(--design-h) +
-          var(--desk-gap)
-      )
-    );
-    --pan: clamp(
+    /* How far the desk rides up as the new row opens: until the row stands clear of the bottom
+       edge, whatever that costs at the top. By then the program has been skated, and the row is
+       what there is to read. A display that fits the taller desk needs no ride at all. */
+    --foot: calc(18px * var(--trust, 0));
+    --pan: max(
       0px,
-      calc((var(--desk-h) + var(--trust-row) - var(--room)) / 2 + var(--desk-gap)),
-      var(--pan-max)
+      calc(
+        (var(--desk-h) + var(--trust-row) - var(--room)) / 2 + var(--foot)
+      )
     );
     position: sticky;
     top: 0;
@@ -1228,9 +1220,7 @@ body.landing {
     padding-block: 10px;
   }
 
-  /* Rides up with the desk so it stays over the rink rather than landing on the Timeline strip.
-     The offset is the desk's pan plus half a gutter — derived, not eyeballed: the program cell's
-     centre sits exactly that far above the centre of the stage once the trust row has opened. */
+  /* Centred in what is left above the trust row, so it covers neither the row nor the top bar. */
   .js-reel .layer-cta {
     top: var(--bar);
     grid-auto-rows: min-content;
@@ -1240,10 +1230,7 @@ body.landing {
     opacity: var(--cta, 0);
     transform: translate3d(
       0,
-      calc(
-        var(--trust-row) / -2 - var(--pan) +
-          (var(--design-h) - var(--timeline-h) - var(--desk-gap)) / 2
-      ),
+      calc((var(--trust-row) + var(--foot)) / -2),
       calc((1 - var(--cta, 0)) * -180px)
     );
     pointer-events: none;
@@ -1289,6 +1276,26 @@ body.landing {
 
     .js-reel .sheet-body {
       padding: 8px;
+    }
+  }
+
+  /* Browser bars and display scaling can leave a work laptop with very little height. */
+  @media (max-height: 700px) {
+    .js-reel .reel-stage {
+      --trust-h: 236px;
+    }
+
+    .js-reel .cta-more,
+    .js-reel .desk-protocol h2 {
+      display: none;
+    }
+
+    .js-reel .cta-card {
+      padding-block: 18px;
+    }
+
+    .js-reel .cta-line {
+      margin-bottom: 0.7em;
     }
   }
 }
